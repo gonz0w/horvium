@@ -2,9 +2,9 @@
 
 Repository: https://github.com/gonz0w/agent-temper
 
-Revision: `1c9e9fb7e5e1152691dbc669d5f7222a7c0c377d`
+Revision: `35492a5376b48ce1603dc847624104b9af175ec1`
 
-Source: https://github.com/gonz0w/agent-temper/tree/1c9e9fb7e5e1152691dbc669d5f7222a7c0c377d
+Source: https://github.com/gonz0w/agent-temper/tree/35492a5376b48ce1603dc847624104b9af175ec1
 
 Local selection: [project policy](../PROJECT.md); only Codex is selected.
 Historical routing update: https://github.com/gonz0w/horvium/issues/426
@@ -29,14 +29,16 @@ Current modular-policy adoption: https://github.com/gonz0w/horvium/issues/430. T
 checker are outside this immutable bundle. This adoption preserves existing local
 requirements, historical decisions and all five role files. CI is unchanged.
 
-Tree: `80bff32f08baa772cf9b9b570bf44f057c103bec`
+Tree: `a967720e03ebf6815cc650b1be67e91a828de4f4`
 
 Earlier guidance refresh: https://github.com/gonz0w/horvium/issues/436
 
 Current artifact-retention refresh: https://github.com/gonz0w/horvium/issues/439
 
-Current refresh: documentation/template metadata only. Selected profiles, local
+Prior refresh: documentation/template metadata only. Selected profiles, local
 checks, execution authority and existing holds are unchanged. Optional upstream
 storage tooling is not installed by this bundle refresh.
 
 Current template refresh: https://github.com/gonz0w/horvium/issues/444
+
+Step-specific guidance adoption: https://github.com/gonz0w/horvium/issues/450.
