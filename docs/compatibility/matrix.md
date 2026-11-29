@@ -1,5 +1,10 @@
 # Compatibility matrix
 
+The [first appliance image target](../project/charter.md#first-appliance-image-target)
+applies to M7. Image compatibility requires evidence from the exact pinned image
+and target hardware. The package and source compatibility evidence below retains
+its own scope.
+
 The [read-only package/lifecycle proposal](../milestones/M5/PRD.md) specifies a
 private native package path for the existing 15.1/14.5 amd64 design targets.
 The [private source overlay](../milestones/M5/source-profile.md) now implements
