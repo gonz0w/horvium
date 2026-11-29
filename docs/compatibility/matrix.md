@@ -2468,3 +2468,9 @@ non-consuming owner death, counterexample and own-guard drain remain required;
 isolated self-reaper disposal supplies only fixture cleanup. Both-release native
 qualification is NOT_RUN. Portable faults/cross-builds are source evidence only;
 all historical manifests and runtime write denial remain unchanged.
+
+The [first-release ownership-correction gate](../testing/M2/property-supervisor.md#first-release-acceptance-for-the-ownership-correction)
+uses FreeBSD 15.1 for PR #415. The complete 44-case suite passed on the pinned
+disposable 15.1/amd64 guest, including real reboot, retained-state checks and
+verified guest/host teardown. The 14.5 run never started. Other compatibility
+and release gates retain their declared scope.

@@ -216,3 +216,27 @@ original-guard reservation callback; no FindProcess or metadata signal helper is
 accepted. Host tests and a FreeBSD cross-build cannot qualify these changed native
 fixtures. Both pinned-release native qualification remains pending, and this PR
 stays draft with no runtime-write or execution authority.
+
+## First-release acceptance for the ownership correction
+
+On 2026-11-29 the maintainer selected FreeBSD 15.1 only for the first-release
+native gate of [PR #415](https://github.com/gonz0w/horvium/pull/415) and its
+[cleanup acceptance issue](https://github.com/gonz0w/horvium/issues/414).
+This replaces the two-release gate stated above for this change and release.
+Keep the full 44-case suite, actual reboot and retained-state checks, original
+fixture and process teardown, and source and input identity checks. The 14.5
+run was cancelled before guest launch and is outside this first-release gate.
+Historical receipts retain their original scope. Other native gates keep the
+scope recorded in their own requirements.
+
+FreeBSD 15.1-RELEASE-p3 amd64 passed all 44 cases at signed native source
+`a47eff173631d9f6a3960600576fed36b7416fb2` with executable SHA-256
+`e47dda699f524e8a9745a2105d061e0b482ff3b0ec1140d1c0dcb9eb73aee718`. The run observed an actual reboot, validated state after reboot,
+and verified guest fixture retirement, host supervisor teardown, and preservation
+of the base image and runtime inputs. The native receipt SHA-256 is
+`a7c8fed4be58fa127b9870548e1e6997250cef2d96bcc350edbe4cec967dcbf6`.
+The original transcript SHA-256 is
+`4989e8d996162651cc090fb767e71463f4fa7a96d0393f914db4a2b2437b6cde`.
+
+This scope covers the ownership correction. Storage runtime writes remain
+unavailable and packaging, file-client, hardware and release gates are separate.
