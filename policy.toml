@@ -63,3 +63,9 @@ id = "history"
 path = "docs/policy/history.md"
 owner = "Cam (@gonz0w)"
 requires = ["project"]
+
+[[modules]]
+id = "temper-ui-ux"
+path = "docs/policy/temper-ui-ux/profile.md"
+owner = "Cam (@gonz0w)"
+requires = ["project", "product", "documentation", "verification"]
