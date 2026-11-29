@@ -47,6 +47,23 @@ VM/container hosting, application stores, and generic workload orchestration are
 outside the dedicated-NAS mission. Optional Time Machine and additional file
 protocols require their own client compatibility evidence.
 
+## First appliance image target
+
+On 2026-11-29 the maintainer selected one FreeBSD target for the first M7
+appliance image. Use the latest production FreeBSD RELEASE at image qualification.
+At this decision, the [FreeBSD Project](https://www.freebsd.org/where/) lists 15.1
+as the production release. Record the exact release, patch level, architecture
+and image/package build inputs for each candidate. If a newer production release
+becomes the target, qualify the new candidate before shipping it.
+
+FreeBSD 14.x compatibility is outside the first image's scope. The image uses
+the qualified native package under [ADR 0002](../adr/0002-distribution-and-license.md).
+Package and source deployments keep their own declared targets and acceptance.
+[Image design #164](https://github.com/gonz0w/horvium/issues/164) and
+[image qualification #165](https://github.com/gonz0w/horvium/issues/165) own
+the boot, install, update and recovery evidence. The target decision provides
+no image or hardware qualification.
+
 ## Unresolved before product design
 
 Supported FreeBSD/Go/dependency versions; representative clients/workloads;

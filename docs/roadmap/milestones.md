@@ -25,7 +25,7 @@ claim. Each milestone links requirements, tests, and compatibility evidence.
 | M4 Protection | Snapshots, peer registration, incremental replication, retention, restore | Interrupted/resumed sends, identity mismatch, receiver full/offline, independent history, restored file evidence |
 | M5 Port/package | Native build/install/service integration and upgrade/removal | Clean poudriere builds; staging; install/upgrade/deinstall preserve operator data/config |
 | M6 Release qualification | Complete NAS workflow, hardware/performance/security runbooks | Small reference machine, representative larger configuration, restore and upgrade gates |
-| M7 Appliance image | Image using the same tested package and behavior | Boot/install/update/recovery on supported hardware |
+| M7 Appliance image | Image using the same tested package and behavior on the [first-image FreeBSD target](../project/charter.md#first-appliance-image-target) | Boot/install/update/recovery of the pinned image on supported hardware |
 
 AD, fleet management, and automatic failover need demonstrated demand and separate
 designs after the first release. Packaging research begins in M1 and build metadata
