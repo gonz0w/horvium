@@ -2,9 +2,10 @@
 
 Adopt the pinned [Agent Temper method](.agent-temper/METHOD.md) as the portable development
 method. The [source record](.agent-temper/SOURCE.md) identifies the immutable revision and retained
-bytes. Only the [Codex profile](.agent-temper/profiles/codex.md) is selected. Existing local
-verification and GitHub practices remain local extensions; the bundled GitHub
-and strict-test-first profiles are inactive.
+bytes. Only the [Codex profile](.agent-temper/profiles/codex.md) is selected from
+the core bundle. The [UI and UX profile](#ui-and-ux-guidance) is selected separately.
+Existing local verification and GitHub practices remain local extensions. The bundled
+GitHub and strict-test-first profiles are inactive.
 The [project charter](docs/project/charter.md) owns product scope. This policy owns development decisions and
 authority; it does not replace those product contracts.
 
@@ -32,6 +33,24 @@ Read the canonical [review and action authority](docs/policy/authority.md#decisi
 
 Read the canonical [documentation and method maintenance](docs/policy/documentation.md#documentation-for-readers).
 
+### UI and UX guidance
+
+Cam selected the [UI and UX profile](docs/policy/temper-ui-ux/profile.md) in
+[issue #453](https://github.com/gonz0w/horvium/issues/453). Read it before changing
+the Horvium Console, its interactions and its user-facing help.
+Use the existing Safari and manual accessibility contract for #137. [Current acceptance](https://github.com/gonz0w/horvium/issues/137)
+
+Use the local design, verification, execution and review policy with the profile.
+Plan the affected task and help walkthrough in the owning issue. Reuse applicable
+evidence under local policy. Required native, manual or browser checks remain
+owned by their existing acceptance issues.
+
+Source: [Agent Temper profile](https://github.com/gonz0w/agent-temper/blob/fc48b1cdd8ad90aea14865bede2d5d97f017eb41/extensions/ui-ux.md) at
+`fc48b1cdd8ad90aea14865bede2d5d97f017eb41`, `extensions/ui-ux.md`.
+Profile SHA-256: `a247018e72667bc280ac365addcee1540ab1fd1d38ee2834ed48ea6ecea4a65e`.
+[Retained BSD-3-Clause license](docs/policy/temper-ui-ux/LICENSE) from the same revision's
+`LICENSE`, SHA-256 `1bc9ce76b659a58c7b8edb88304880f36fd2a005f7b7f3349d1efc860d8deb87`.
+
 ### Maintenance of the method
 
 Read the canonical [documentation and method maintenance](docs/policy/documentation.md#maintenance-of-the-method).
@@ -54,6 +73,7 @@ Use the sections of the local rules that govern the action.
 | --- | --- |
 | Select or resume work | [work and issue selection](docs/policy/work.md) |
 | Plan or run verification | [verification](docs/policy/verification.md) |
+| Plan or review a user-facing change | [UI and UX guidance](#ui-and-ux-guidance) |
 | Resolve a permission or review boundary | [action authority](docs/policy/authority.md) |
 | Choose or apply an optional role | [optional role selection](docs/policy/routing.md) |
 
