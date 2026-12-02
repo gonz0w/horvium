@@ -159,5 +159,16 @@ horvium_stop_wait=2
         self.assertTrue((self.run / 'management.pid').exists())
 
 
+class PackageRcManifestTests(unittest.TestCase):
+    def test_rc_entries_have_one_explicit_owner_and_mode(self):
+        plist = (FILES.parent / 'pkg-plist').read_text().splitlines()
+        for name in ('horvium', 'horvium_helper'):
+            path = 'etc/rc.d/' + name
+            self.assertEqual([line for line in plist if line.split()[-1] == path],
+                             ['@(root,wheel,0555) ' + path])
+        # USE_RC_SUBR appends a second manifest entry with mode 0755.
+        self.assertNotRegex((FILES.parent / 'Makefile').read_text(), r'(?m)^USE_RC_SUBR\s*=')
+
+
 if __name__ == '__main__':
     unittest.main()

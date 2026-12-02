@@ -5,6 +5,30 @@ Date: 2026-10-23. Refs [#159](https://github.com/gonz0w/horvium/issues/159),
 [#160](https://github.com/gonz0w/horvium/issues/160),
 [#161](https://github.com/gonz0w/horvium/issues/161).
 
+## FreeBSD 15.1 package staging
+
+The first retained 15.1 amd64 candidate built all 29 ports. Its package SHA-256
+was `73d43f7c14b8759b61787ef40953a8abf6444fbd9bc7b7bb8b2a0a4fccabafcc`.
+Both archived rc.d scripts had mode `0755`. The run stopped at the mode audit.
+Poudriere reported deleting the named jail. The remaining guest cleanup steps
+shared an exit status, so the failing step is unknown. The Mac supervisor
+stopped the guest and host teardown was verified. [Native receipt](https://github.com/gonz0w/horvium/issues/160#issuecomment-7323405536).
+
+Package revision 1 installs the substituted rc scripts into the stage and
+assigns each a single `root:wheel` mode `0555` packing-list entry. The pinned
+Ports framework's automatic rc-script packing-list entry specifies `0755`.
+The private source distfile and service defaults are unchanged.
+
+For the next #160 run, export and checksum the archive before auditing the exact
+payload. Pass the disposable guest's existing SSH argv and QEMU process to
+[`retire`](../../../tools/m5_package_teardown.py) with an open text log and
+`stage=True`. It records jail removal, an empty active/dying jail census,
+scratch unmount, the guest's poweroff request and the original QEMU exit.
+Verify supervisor group retirement, listener absence, fixture removal and
+input hashes separately on the host. A forced stop remains a failed guest
+teardown. #161 requires the qualified archive digest and successful guest and
+host teardown before a fresh install guest may be used.
+
 ## What is implemented
 
 The [overlay](../../../packaging/ports/horvium/Makefile) composes the existing
@@ -71,7 +95,7 @@ custom stop/restart methods retain uncertainty instead of using force/default
 restart behavior. Actual child identity, signal/wait semantics and exit ordering
 must still be qualified on both installed targets.
 
-## Story-to-acceptance mapping and remaining work
+## Original October source review and remaining work
 
 | Owning story / criterion | Source result | Acceptance still required |
 | --- | --- | --- |
