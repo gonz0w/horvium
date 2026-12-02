@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Private experimental overlay: no public source fetch or upstream claim.
 PORTNAME=	horvium
+PORTREVISION=	1
 CATEGORIES=	sysutils
 MASTER_SITES=
 FETCH_CMD=	${FALSE}
@@ -30,8 +31,8 @@ GO_ENV+=	GOTOOLCHAIN=local GOENV=off GOWORK=off GOTELEMETRY=off
 # GO_MODULE is intentionally unset: the authenticated private bundle is vendored.
 # Defining it would select the framework's module-proxy fetch/tidy path.
 
-USE_RC_SUBR=	horvium_helper horvium
-SUB_FILES=	horvium_rc.subr pkg-message pkg-pre-install pkg-pre-deinstall
+# USE_RC_SUBR would add mode 0755 entries to the generated plist.
+SUB_FILES=	horvium horvium_helper horvium_rc.subr pkg-message pkg-pre-install pkg-pre-deinstall
 
 .include <bsd.port.pre.mk>
 
@@ -40,7 +41,8 @@ IGNORE=	this first lab profile requires PREFIX=/usr/local
 .endif
 
 post-install:
-	${MKDIR} ${STAGEDIR}${PREFIX}/libexec/horvium ${STAGEDIR}${DOCSDIR}
+	${MKDIR} ${STAGEDIR}${PREFIX}/etc/rc.d ${STAGEDIR}${PREFIX}/libexec/horvium ${STAGEDIR}${DOCSDIR}
+	${INSTALL_SCRIPT} ${WRKDIR}/horvium ${WRKDIR}/horvium_helper ${STAGEDIR}${PREFIX}/etc/rc.d
 	${INSTALL_SCRIPT} ${WRKDIR}/horvium_rc.subr ${STAGEDIR}${PREFIX}/libexec/horvium/rc.subr
 	${INSTALL_DATA} ${FILESDIR}/horvium.json.sample ${STAGEDIR}${PREFIX}/etc/horvium.json.sample
 	${INSTALL_DATA} ${WRKSRC}/LICENSE ${WRKSRC}/NOTICE.md ${WRKSRC}/PORT-SOURCE.json ${STAGEDIR}${DOCSDIR}
