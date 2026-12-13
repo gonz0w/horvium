@@ -5,13 +5,13 @@ applies to M7. Image compatibility requires evidence from the exact pinned image
 and target hardware. The package and source compatibility evidence below retains
 its own scope.
 
-The private FreeBSD 15.1 amd64 package built in poudriere. The archive had
-mode `0755` on both rc.d scripts where the M5 design requires `0555`. Guest
-retirement was incomplete and Mac-side cleanup passed. The revised overlay
-sets the two package modes explicitly. Staging and clean guest shutdown still
-need a passing run on that revision before inert install/removal testing.
-[Package profile](../milestones/M5/source-profile.md#freebsd-151-package-staging)
-and [original run](https://github.com/gonz0w/horvium/issues/160#issuecomment-7323405536).
+The private FreeBSD 15.1/amd64 package revision 1 passed build, staging,
+inert install and removal on disposable guests. Both rc.d scripts installed
+as `root:wheel 0555`. The earlier archive failed its mode audit. The
+[package receipts](../milestones/M5/source-profile.md#freebsd-151-package-staging)
+identify the tested source and archive. Installed service use, upgrade and
+recovery remain open. Later source and dependency updates require their own
+qualification before distribution.
 
 The [storage-control contract](../milestones/M2/storage-control-contract.md) has a
 [complete unregistered source consumer](../testing/M2/storage-control.md) for

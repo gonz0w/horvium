@@ -30,8 +30,9 @@ continuity and automated Firefox qualification are accepted. The consolidated
 qualification record was accepted in PR 18. At PR 18’s acceptance, Safari/manual
 accessibility observations remained pending; consult the linked live gate for current status. See the
 [M1 qualification review](docs/testing/M1/qualification-status.md) for evidence and
-remaining gates. There is no installable port, appliance image or production
-support claim.
+remaining gates. The [private FreeBSD package](docs/milestones/M5/source-profile.md#freebsd-151-package-staging)
+has passed staging and inert installation/removal. Installed service operation,
+managed shares, peer restore and the appliance image remain release work.
 
 The next M2 work follows the accepted
 [property runtime delivery contract](docs/milestones/M2/property-runtime.md):
