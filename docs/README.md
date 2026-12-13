@@ -3,8 +3,9 @@
 [M5 read-only package/lifecycle design](milestones/M5/PRD.md),
 [EDD](milestones/M5/EDD.md) and [Test Design](milestones/M5/TDD.md) describe
 the install and restart contracts. Follow the [disposable guest procedure](operations/M5-installed-inventory.md)
-for the private archive and matching service script. The [native record](testing/M5/installed-inventory.md)
-distinguishes the original package from the corrected lab configuration.
+with the [tested revision 2 package](testing/M5/revision-2.md). The
+[revision 1 record](testing/M5/installed-inventory.md) preserves the original
+failure and the trial with a replacement script.
 
 [Advisory suite standards](standards/README.md) pin shared development guidance;
 existing project review and acceptance gates retain authority.
