@@ -2,9 +2,9 @@
 
 Repository: https://github.com/gonz0w/agent-temper
 
-Revision: `35492a5376b48ce1603dc847624104b9af175ec1`
+Revision: `38582d6f08504a82b5990ce83a1aad30357828cb`
 
-Source: https://github.com/gonz0w/agent-temper/tree/35492a5376b48ce1603dc847624104b9af175ec1
+Source: https://github.com/gonz0w/agent-temper/tree/38582d6f08504a82b5990ce83a1aad30357828cb
 
 Local selection: [project policy](../PROJECT.md); only Codex is selected.
 Historical routing update: https://github.com/gonz0w/horvium/issues/426
@@ -29,7 +29,7 @@ Current modular-policy adoption: https://github.com/gonz0w/horvium/issues/430. T
 checker are outside this immutable bundle. This adoption preserves existing local
 requirements, historical decisions and all five role files. CI is unchanged.
 
-Tree: `a967720e03ebf6815cc650b1be67e91a828de4f4`
+Tree: `41a8ecb69ec2a0f765b74a4ea1f823d9b3c36f61`
 
 Earlier guidance refresh: https://github.com/gonz0w/horvium/issues/436
 
@@ -42,3 +42,5 @@ storage tooling is not installed by this bundle refresh.
 Current template refresh: https://github.com/gonz0w/horvium/issues/444
 
 Step-specific guidance adoption: https://github.com/gonz0w/horvium/issues/450.
+
+Engineering and verification guidance adopted through https://github.com/gonz0w/horvium/issues/457.
