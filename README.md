@@ -31,11 +31,11 @@ qualification record was accepted in PR 18. At PR 18’s acceptance, Safari/manu
 accessibility observations remained pending; consult the linked live gate for current status. See the
 [M1 qualification review](docs/testing/M1/qualification-status.md) for evidence and
 remaining gates. The [private FreeBSD package](docs/milestones/M5/source-profile.md#freebsd-151-package-staging)
-passed staging and inert install/removal. A [disposable guest](docs/testing/M5/installed-inventory.md)
-also passed browser login, CLI inventory and restart with a corrected service
-script. The [lab walkthrough](docs/operations/M5-installed-inventory.md) requires
-that correction. The rebuilt package, managed shares, peer restore and the
-appliance image remain release work.
+revision 2 passed staging, inert install/removal and [authenticated inventory
+after restart](docs/testing/M5/revision-2.md) on FreeBSD 15.1/amd64. Follow the
+[lab walkthrough](docs/operations/M5-installed-inventory.md) in a disposable guest.
+The package is read-only. Managed shares, peer restore and the appliance image
+remain release work.
 
 The next M2 work follows the accepted
 [property runtime delivery contract](docs/milestones/M2/property-runtime.md):

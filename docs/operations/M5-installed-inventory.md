@@ -13,33 +13,25 @@ during and after the restart. Use a private root session without tracing or
 terminal recording. Stop on any unexpected output, link, existing account, file
 or directory. Discard the snapshot on failure.
 
-The [revision 1 archive](../milestones/M5/source-profile.md#freebsd-151-package-staging)
-has a known service-control defect. Its script expects group 0 on the supervisor
-PID files. FreeBSD gave them the runtime directory's service group. The following
-lab procedure pairs the existing binary with the corrected rc script from this
-change. It cannot establish that a new package builds or installs correctly.
-
-Copy the private archive as `horvium.pkg` and the reviewed
-[rc template](../../packaging/ports/horvium/files/horvium_rc.subr.in) into a
-new root-only directory in the guest. Start `/bin/sh` there as root. Check the
-guest and the original package before substituting the one script.
+Use the [tested revision 2 archive](../testing/M5/revision-2.md). Revision 1
+has a [known supervisor group defect](../testing/M5/installed-inventory.md).
+Discard any previous test guest and start fresh. Copy the private package as
+`horvium.pkg` into a new root-only directory and start `/bin/sh` there as root.
+Stop if the digest, version, service script or package checksums differ.
 
 ```sh
 set -eu
 umask 077
 freebsd-version -kru
+freebsd-version -r | grep '^15[.]1-RELEASE'
 test "$(uname -m)" = amd64
-test "$(sha256 -q horvium.pkg)" = cd1487d76ac455dc86a5dd9059c931ae0047b05fc25cc039caabe0582afa0f3e
+test "$(sha256 -q horvium.pkg)" = b18dd8d9e9cfb1bf5bb7b085f84ab2795aced82a9e23eff30fced1e3ccf0a6d8
 pkg -o HANDLE_RC_SCRIPTS=false add ./horvium.pkg
+test "$(pkg query '%v' horvium)" = 0.0.0.20261023_2
 pkg check -s horvium
-sed 's|%%PREFIX%%|/usr/local|g' horvium_rc.subr.in > candidate
-test "$(sha256 -q candidate)" = 2fc9ec6aedc360446c490e7167e5277fcd090a2f381a03c47703c43c159541af
-install -o root -g wheel -m 0555 candidate /usr/local/libexec/horvium/rc.subr
-cmp candidate /usr/local/libexec/horvium/rc.subr
+test "$(sha256 -q /usr/local/libexec/horvium/rc.subr)" = 2fc9ec6aedc360446c490e7167e5277fcd090a2f381a03c47703c43c159541af
+if service horvium enabled || service horvium_helper enabled; then exit 1; fi
 ```
-
-The installed script now differs from the package manifest. Keep the archive
-unchanged. Do not distribute this installation or use this procedure for upgrades.
 
 ## Set up a non-login identity
 
@@ -151,9 +143,10 @@ without signing out first. Expect a sign-in prompt. Sign in with the retained
 token and compare the new observation with the CLI again. Do not run token
 setup a second time.
 
-Repeat the ordered stop and state checks. Dispose of the temporary token and
+Repeat the ordered stop and state checks. Run `pkg check -s horvium` again
+and confirm all package files still match. Dispose of the temporary token and
 private browser profile, close the SSH forward, shut down the guest and verify
 the original QEMU process exited. Confirm the listeners and temporary guest
 files are gone. Keep only sanitized evidence and the original package.
-See the [qualification record](../testing/M5/installed-inventory.md) for the
+See the [qualification record](../testing/M5/revision-2.md) for the
 exact coverage and remaining limits.

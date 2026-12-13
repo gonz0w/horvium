@@ -12,9 +12,13 @@ as `root:wheel 0555`. The earlier archive failed its mode audit. The
 identify the tested source and archive. Revision 1 expected the wrong group on
 the supervisor PID files. The [installed inventory run](../testing/M5/installed-inventory.md)
 passed login, matching browser/CLI observations and ordered restart with the
-corrected rc script on 15.1-RELEASE-p3. A rebuilt revision 2 package, upgrade
-and recovery remain unqualified. Later source and dependency updates require
-their own qualification before distribution.
+corrected rc script on 15.1-RELEASE-p3.
+
+[Revision 2](../testing/M5/revision-2.md) passed build, staging, inert
+install/removal and the same login and restart checks with all packaged
+files intact. Coverage is limited to the private read-only 15.1/amd64
+candidate. Later application and dependency changes, upgrade, rollback
+and failure recovery remain unqualified.
 
 The [storage-control contract](../milestones/M2/storage-control-contract.md) has a
 [complete unregistered source consumer](../testing/M2/storage-control.md) for

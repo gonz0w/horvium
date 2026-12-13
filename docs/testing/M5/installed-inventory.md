@@ -1,7 +1,7 @@
 # Installed inventory and restart on FreeBSD 15.1
 
 2026-12-13 · [Issue #458](https://github.com/gonz0w/horvium/issues/458) ·
-[Operator procedure](../../operations/M5-installed-inventory.md) ·
+[Original operator procedure](https://github.com/gonz0w/horvium/blob/98909a42963dc7c1be7f3a7a1e61c62ed9ffefb5/docs/operations/M5-installed-inventory.md) ·
 [M5 Test Design](../../milestones/M5/TDD.md)
 
 ## Tested inputs
@@ -84,8 +84,8 @@ QEMU, firmware and original package hashes were unchanged.
 
 ## Limits
 
-Revision 1 alone failed. The [package gate](https://github.com/gonz0w/horvium/issues/160)
-still needs the rebuilt archive and its own staging evidence. The
+Revision 1 alone failed. See the separate [revision 2 record](revision-2.md)
+for the subsequent build, staging and installed checks. The
 [lifecycle gate](https://github.com/gonz0w/horvium/issues/161) retains native
 failure cases, interruption, upgrade, supported rollback and removal. SFTP reads
 cover the independent fixture file only. This run did not exercise SMB/NFS,

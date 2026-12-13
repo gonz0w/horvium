@@ -1,6 +1,6 @@
 # Private read-only package source profile
 
-Status: FreeBSD 15.1/amd64 staging and inert install/removal passed. Installed service qualification remains open.
+FreeBSD 15.1/amd64 revision 2 passed staging, inert install/removal and normal installed restart.
 Date: 2026-10-23. Refs [#159](https://github.com/gonz0w/horvium/issues/159),
 [#160](https://github.com/gonz0w/horvium/issues/160),
 [#161](https://github.com/gonz0w/horvium/issues/161).
@@ -32,10 +32,13 @@ this private archive only.
 The subsequent [installed inventory run](../../testing/M5/installed-inventory.md)
 found a PID file group mismatch in revision 1. The port now selects revision 2
 and validates the group inherited from the protected runtime directory.
-The [lab procedure](../../operations/M5-installed-inventory.md) used the original
-binary with the corrected service script and passed login and restart. A new
-archive still requires build, staging and installed checks. Upgrade and rollback
-remain open.
+The initial trial used the original binary with a replacement service script.
+
+[Revision 2](../../testing/M5/revision-2.md) built all 29 ports and passed the
+15-file audit, inert install/removal and normal installed restart on 15.1/amd64.
+The [lab procedure](../../operations/M5-installed-inventory.md) uses the intact
+archive `b18dd8d9e9cfb1bf5bb7b085f84ab2795aced82a9e23eff30fced1e3ccf0a6d8`.
+The application pin is unchanged. Recovery, upgrade and rollback remain open.
 
 For subsequent builds, export and checksum the archive before auditing the exact
 payload. Pass the disposable guest's existing SSH argv and QEMU process to
