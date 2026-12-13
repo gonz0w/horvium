@@ -27,8 +27,15 @@ passed the 15-file audit. A [second guest](https://github.com/gonz0w/horvium/iss
 installed that digest with rc handling disabled, verified the files and removed
 all 15 while preserving the fixture configuration at mode `0640`. Both guest
 shutdowns and independent host cleanup checks passed. The receipts apply to
-this private archive only. Service startup, authentication, restart, upgrade
-and rollback require their own evidence.
+this private archive only.
+
+The subsequent [installed inventory run](../../testing/M5/installed-inventory.md)
+found a PID file group mismatch in revision 1. The port now selects revision 2
+and validates the group inherited from the protected runtime directory.
+The [lab procedure](../../operations/M5-installed-inventory.md) used the original
+binary with the corrected service script and passed login and restart. A new
+archive still requires build, staging and installed checks. Upgrade and rollback
+remain open.
 
 For subsequent builds, export and checksum the archive before auditing the exact
 payload. Pass the disposable guest's existing SSH argv and QEMU process to

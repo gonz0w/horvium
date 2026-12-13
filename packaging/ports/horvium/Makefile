@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Private experimental overlay: no public source fetch or upstream claim.
 PORTNAME=	horvium
-PORTREVISION=	1
+PORTREVISION=	2
 CATEGORIES=	sysutils
 MASTER_SITES=
 FETCH_CMD=	${FALSE}
