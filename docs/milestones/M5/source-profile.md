@@ -1,6 +1,6 @@
 # Private read-only package source profile
 
-Status: source implementation for review, native qualification open.
+Status: FreeBSD 15.1/amd64 staging and inert install/removal passed. Installed service qualification remains open.
 Date: 2026-10-23. Refs [#159](https://github.com/gonz0w/horvium/issues/159),
 [#160](https://github.com/gonz0w/horvium/issues/160),
 [#161](https://github.com/gonz0w/horvium/issues/161).
@@ -19,7 +19,18 @@ assigns each a single `root:wheel` mode `0555` packing-list entry. The pinned
 Ports framework's automatic rc-script packing-list entry specifies `0755`.
 The private source distfile and service defaults are unchanged.
 
-For the next #160 run, export and checksum the archive before auditing the exact
+The [revision 1 build](https://github.com/gonz0w/horvium/issues/160#issuecomment-7362919389)
+used application source `d392a97a79da9c5374a1a7f1c5e8cee2f479f380` and overlay
+`4ca53dfe1e9b524902d5c2f5b3dad4b884c757aa`. All 29 ports built. The archive
+`cd1487d76ac455dc86a5dd9059c931ae0047b05fc25cc039caabe0582afa0f3e`
+passed the 15-file audit. A [second guest](https://github.com/gonz0w/horvium/issues/161#issuecomment-7362950415)
+installed that digest with rc handling disabled, verified the files and removed
+all 15 while preserving the fixture configuration at mode `0640`. Both guest
+shutdowns and independent host cleanup checks passed. The receipts apply to
+this private archive only. Service startup, authentication, restart, upgrade
+and rollback require their own evidence.
+
+For subsequent builds, export and checksum the archive before auditing the exact
 payload. Pass the disposable guest's existing SSH argv and QEMU process to
 [`retire`](../../../tools/m5_package_teardown.py) with an open text log and
 `stage=True`. It records jail removal, an empty active/dying jail census,

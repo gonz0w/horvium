@@ -1,10 +1,22 @@
 # GitHub roadmap index
 
-[Dashboard qualification integration (#380)](https://github.com/gonz0w/horvium/issues/380)
-owns the remaining runner/fixture/control/teardown assembly as one coherent
-implementation outcome under #290. See the [contract and qualification handoff](../testing/dashboards/runner-integration.md).
-Actual both-release resource execution and broader dashboard/browser acceptance
-remain separate; GitHub owns live status and dependencies.
+## First lab deployment
+
+Use the existing issues to deliver one working path on a disposable FreeBSD
+host. Review each complete operator outcome together with its affected checks.
+Keep the milestone gates below for broader release acceptance.
+
+| Operator outcome | Owning issues and evidence |
+|---|---|
+| Install the private package, start management, authenticate, inspect inventory and restart | [Package](https://github.com/gonz0w/horvium/issues/160), [installed lifecycle](https://github.com/gonz0w/horvium/issues/161), [tested archive](../milestones/M5/source-profile.md#freebsd-151-package-staging) |
+| Select and manage a disposable ZFS dataset with recovery after interruption | [Storage](https://github.com/gonz0w/horvium/issues/131), [startup and ownership](https://github.com/gonz0w/horvium/issues/139), [adoption](https://github.com/gonz0w/horvium/issues/144) |
+| Share that dataset with a local user and verify allowed and denied access from Finder and Linux | [Sharing design](https://github.com/gonz0w/horvium/issues/149), [identities](https://github.com/gonz0w/horvium/issues/150), [SMB](https://github.com/gonz0w/horvium/issues/151) |
+| Send a snapshot to a second NAS and recover files with contents and permissions intact | [Protection](https://github.com/gonz0w/horvium/issues/133), [restore](https://github.com/gonz0w/horvium/issues/158) |
+| Repeat on disposable Gen8 storage before using operator data | [Hardware](https://github.com/gonz0w/horvium/issues/162), [recovery](https://github.com/gonz0w/horvium/issues/163) |
+
+The [release roadmap](milestones.md) also covers NFS, SFTP, larger systems and
+the package-based image. Dashboard resource evidence belongs to
+[#382](https://github.com/gonz0w/horvium/issues/382).
 
 Live status, priority and dependencies are in the [shared private Project](https://github.com/users/gonz0w/projects/2).
 This index supplies stable links, not a second progress checklist. The [capability roadmap](milestones.md)
