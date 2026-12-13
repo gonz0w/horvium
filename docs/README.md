@@ -2,10 +2,9 @@
 
 [M5 read-only package/lifecycle design](milestones/M5/PRD.md),
 [EDD](milestones/M5/EDD.md) and [Test Design](milestones/M5/TDD.md) describe
-the proposed install/setup/start/use/restart path and concrete existing gaps.
-The [private Ports source profile](milestones/M5/source-profile.md) implements
-the stock package/rc.d baseline for portable review. Native package and installed
-lifecycle qualification remain open; this is not a delivered release.
+the install and restart contracts. Follow the [disposable guest procedure](operations/M5-installed-inventory.md)
+for the private archive and matching service script. The [native record](testing/M5/installed-inventory.md)
+distinguishes the original package from the corrected lab configuration.
 
 [Advisory suite standards](standards/README.md) pin shared development guidance;
 existing project review and acceptance gates retain authority.

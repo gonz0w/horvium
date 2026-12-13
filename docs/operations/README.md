@@ -3,8 +3,9 @@
 Runbooks become executable guidance as the relevant feature is implemented and
 tested. See [M1 foreground development](M1-development.md) and the
 [M2 retained job-status diagnostic](M2-job-status.md) for implemented development
-interfaces and their qualification limits. Installation and full recovery remain
-later gates.
+interfaces and their qualification limits. Use the [installed inventory
+walkthrough](M5-installed-inventory.md) for the private FreeBSD 15.1 guest.
+Full installation and recovery qualification remain open.
 
 Required before first release: install/first login; storage discovery/adoption;
 share/identity setup; disk replacement and scrub failures; capacity exhaustion;

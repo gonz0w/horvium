@@ -34,9 +34,10 @@ if name=='id': print('0' if args==['-u'] else '521')
 elif name=='stat':
  p=pathlib.Path(args[-1]); mode=os.environ.get('PORT_TEST_MODE','')
  if p.is_dir():
-  values=['0','521','750','1'] if p.name=='run' else ['0','0',os.environ.get('PORT_TEST_ANCESTOR_MODE','755'),'1']
+  values=['0',os.environ.get('PORT_TEST_RUN_GID','521'),'750','1'] if p.name=='run' else ['0','0',os.environ.get('PORT_TEST_ANCESTOR_MODE','755'),'1']
   count=len(args[1].split(':'));print(':'.join([values[0],values[2]]) if count==2 else ':'.join(values[:count]))
- elif p.name.endswith('.pid'):print('0:0:'+ (mode or '600') +':1')
+ elif p.name.endswith('.pid'):
+  print(os.environ.get('PORT_TEST_PID_META', '0:521:' + (mode or '600') + ':1'))
  else:print('0:521:640:1')
 elif name=='daemon':pathlib.Path(args[args.index('-P')+1]).write_text('4242\\n')
 elif name=='kill':
@@ -62,6 +63,7 @@ elif name=='kill':
         if pid:
             pidfile.write_text('4242\n')
             pidfile.chmod(0o600)
+        self.calls.unlink(missing_ok=True)
         env = dict(os.environ, PORT_TEST_CALLS=str(self.calls),
                    PORT_TEST_PIDFILE=str(pidfile), **updates)
         script = '''name=horvium
@@ -102,7 +104,6 @@ horvium_stop_wait=2
                 result, calls = self.invoke('horvium_start', PORT_TEST_ANCESTOR_MODE=mode)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse(any(c[0] == 'daemon' for c in calls))
-                self.calls.unlink(missing_ok=True)
 
     def test_package_guards_preserve_unknown_active_state(self):
         for hook in ['pkg-pre-install.in', 'pkg-pre-deinstall.in']:
@@ -143,13 +144,37 @@ horvium_stop_wait=2
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([c for c in calls if c[:2] == ['kill', '-TERM']], [['kill', '-TERM', '4242']])
 
+    def test_status_matches_group_inherited_from_runtime_directory(self):
+        for role in ['helper', 'serve']:
+            with self.subTest(role=role):
+                result, calls = self.invoke('horvium_status', role=role, pid=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual([c for c in calls if c[0] == 'id'], [['id', '-u']])
+                self.assertFalse(any(c[0] == 'kill' for c in calls))
+
+    def test_stop_uses_runtime_group_without_account_lookup(self):
+        for gid, expected in [('1001', 0), ('0', 1)]:
+            with self.subTest(gid=gid):
+                result, calls = self.invoke('horvium_stop', pid=True, PORT_TEST_RUN_GID=gid,
+                                            PORT_TEST_PID_META=f'0:{gid}:600:1')
+                self.assertEqual(result.returncode, expected, result.stderr)
+                self.assertEqual([c for c in calls if c[0] == 'id'], [['id', '-u']])
+                self.assertEqual(any(c[:2] == ['kill', '-TERM'] for c in calls), expected == 0)
+
+    def test_foreign_or_unsafe_pidfile_never_signals(self):
+        for meta in ['0:0:600:1', '0:522:600:1', '521:521:600:1',
+                     '0:521:640:1', '0:521:600:2']:
+            with self.subTest(meta=meta):
+                result, calls = self.invoke('horvium_stop', pid=True, PORT_TEST_PID_META=meta)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(any(c[0] == 'kill' for c in calls))
+
     def test_unsafe_or_unmatched_pidfile_never_signals(self):
         for updates in [{'PORT_TEST_MODE': '666'}, {'PORT_TEST_MATCH': '0'}]:
             with self.subTest(updates=updates):
                 result, calls = self.invoke('horvium_stop', pid=True, **updates)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse(any(c[0] == 'kill' for c in calls))
-                self.calls.unlink(missing_ok=True)
 
     def test_uncertain_stop_does_not_escalate_or_restart(self):
         result, calls = self.invoke('horvium_restart', pid=True, PORT_TEST_STUCK='1')

@@ -9,9 +9,12 @@ The private FreeBSD 15.1/amd64 package revision 1 passed build, staging,
 inert install and removal on disposable guests. Both rc.d scripts installed
 as `root:wheel 0555`. The earlier archive failed its mode audit. The
 [package receipts](../milestones/M5/source-profile.md#freebsd-151-package-staging)
-identify the tested source and archive. Installed service use, upgrade and
-recovery remain open. Later source and dependency updates require their own
-qualification before distribution.
+identify the tested source and archive. Revision 1 expected the wrong group on
+the supervisor PID files. The [installed inventory run](../testing/M5/installed-inventory.md)
+passed login, matching browser/CLI observations and ordered restart with the
+corrected rc script on 15.1-RELEASE-p3. A rebuilt revision 2 package, upgrade
+and recovery remain unqualified. Later source and dependency updates require
+their own qualification before distribution.
 
 The [storage-control contract](../milestones/M2/storage-control-contract.md) has a
 [complete unregistered source consumer](../testing/M2/storage-control.md) for
