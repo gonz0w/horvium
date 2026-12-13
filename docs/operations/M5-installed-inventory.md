@@ -13,6 +13,10 @@ during and after the restart. Use a private root session without tracing or
 terminal recording. Stop on any unexpected output, link, existing account, file
 or directory. Discard the snapshot on failure.
 
+This historical procedure covers a fresh disposable guest only.
+Revision 2 lacks package guards. Discard the guest after the test.
+Never upgrade or remove a running installation.
+
 Use the [tested revision 2 archive](../testing/M5/revision-2.md). Revision 1
 has a [known supervisor group defect](../testing/M5/installed-inventory.md).
 Discard any previous test guest and start fresh. Copy the private package as

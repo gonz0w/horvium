@@ -34,6 +34,22 @@ Ports/jail/OS identities and resulting package/staged manifest on both targets.
 This profile fixes `PREFIX=/usr/local` and FreeBSD/amd6415.1/14.5; actual native
 compatibility is unqualified until those checks run.
 
+## Verify the package guards
+
+Run the following from the repository root on the approved build host after
+verifying the private archive digest. Set `package` to its absolute path.
+Extract only the full manifest into the checker. Stop on any error.
+
+```sh
+tar -xOf "$package" +MANIFEST | python3 tools/check-port-guards.py
+```
+
+The checker requires both pre-scripts to match this overlay exactly.
+The October revision 2 archive lacks both scripts. Keep that archive for
+evidence only. A matching manifest does not establish that pkg enforces a
+refusal. Use disposable guests to check actual behavior and compare the
+payload and operator state before and after a refused operation.
+
 ## Explicit operator lifecycle
 
 Payload includes the binary, both disabled rc.d front ends, shared service logic,
@@ -47,7 +63,7 @@ existing explicit identity/config/token setup and ordered helper/management
 launch, authenticated use, stop/restart and preservation. A launch acknowledgement
 is not readiness. Ordinary trusted-administrator PID control has a disclosed
 check/signal race; qualification separately requires original fixture waits and
-retirement. The known #414 cleanup correction/qualification remains required.
+retirement. The December application includes the #415 correction.
 
 Appliance images later consume the tested package, with separate boot/install,
 hardening, monitoring and OS-update evidence. The read-only package does not

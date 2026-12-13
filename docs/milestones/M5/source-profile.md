@@ -1,6 +1,7 @@
 # Private read-only package source profile
 
-FreeBSD 15.1/amd64 revision 2 passed staging, inert install/removal and normal installed restart.
+The December package source includes the cleanup correction and both pkg guards.
+The older October package has separate [native results](#freebsd-151-package-staging).
 Date: 2026-10-23. Refs [#159](https://github.com/gonz0w/horvium/issues/159),
 [#160](https://github.com/gonz0w/horvium/issues/160),
 [#161](https://github.com/gonz0w/horvium/issues/161).
@@ -38,7 +39,15 @@ The initial trial used the original binary with a replacement service script.
 15-file audit, inert install/removal and normal installed restart on 15.1/amd64.
 The [lab procedure](../../operations/M5-installed-inventory.md) uses the intact
 archive `b18dd8d9e9cfb1bf5bb7b085f84ab2795aced82a9e23eff30fced1e3ccf0a6d8`.
-The application pin is unchanged. Recovery, upgrade and rollback remain open.
+That application pin predates #415. Inspection of its retained `+MANIFEST`
+found no scripts. The 15-file audit did not check package hooks. Never rely
+on revision 2 for guarded replacement or removal.
+
+The pinned [Ports framework](https://github.com/freebsd/freebsd-ports/blob/2e67f384802ff04abd34e706fb098e4cd999e7e6/Mk/bsd.port.mk#L4633-L4647)
+expands the templates but does not register these two pre-scripts through
+`SUB_FILES`. The current port puts both files in the standard package
+directory. Check [the actual manifest](../../../packaging/ports/README.md#verify-the-package-guards)
+before installation. Recovery, upgrade and rollback remain open.
 
 For subsequent builds, export and checksum the archive before auditing the exact
 payload. Pass the disposable guest's existing SSH argv and QEMU process to
@@ -72,29 +81,31 @@ boot provisioning/enablement is outside this first lab profile.
 
 ## Application and overlay are two bound inputs
 
-The signed application source is
-`d392a97a79da9c5374a1a7f1c5e8cee2f479f380`, tree
-`6952bc5cd1fa79cdb7a04e4a41398566e9fbb1ab`. Its product Go code is unchanged
-from assessment baseline `a3a3bb405045e3470d27aad786fb1e3767df1e87`.
-The overlay is the separately reviewed source candidate containing this document;
-future package receipts must bind both. No release tag is invented.
+The private lab version `0.0.0.20261213` uses the SSH-signed [PR #464
+head](https://github.com/gonz0w/horvium/commit/31ed0102a4f75bcb2ef07cd126491bee59a6d937).
+Its tree `25c13deb8dadd440559aab9bd9d0c7c9bd715f2d` matches the signed
+merge `0cf9c155a6640b7731d89673088e4a99eafb1d20`. It includes the cleanup
+correction from #415 and `golang.org/x/sys v0.51.0` from #459. The port
+overlay is reviewed separately. Each native receipt must identify both
+commits. The new distversion starts without a port revision.
 
-The private lab version is `0.0.0.20261023`. Prepared distfile:
-`horvium-0.0.0.20261023-d392a97a79da9c5374a1a7f1c5e8cee2f479f380.tar.gz`,
-4,284,683 bytes, SHA256
-`a6106e05e5e0c450579fbd74b2e8a89fd042ee33bb9c2eb80d7268176b4518d6`.
-`source.mk` and `distinfo` contain these actual bindings. Preparation verified the
-source SSH signature, unchanged go.mod/go.sum, the cached module contents and
-325 vendored files. `PORT-SOURCE.json` in the bundle records the signed tree,
-original Git-archive hash, SDK binary/version and vendor manifest hash. The Go
-SDK was the already cached Go1.27.1; no new SDK/module was downloaded. Module
-downloads were disabled with GOPROXY=off, cleared GONOPROXY/GOPRIVATE and
-GOVCS=*:off under a fixed environment allowlist; ambient GOFLAGS/modfile/overlay,
-SDK, proxy and VCS settings are not inherited. This is not an OS-level network
-isolation claim. The regenerated provenance also binds the preparation script.
-The earlier archive is retained after independent review found ambient environment
-control insufficient; its replacement changes provenance, not product/vendor bytes.
-No native package or installed runtime was produced.
+Two independent offline preparations on the Mac produced the same archive,
+`source.mk`, `distinfo` and provenance. Each verified the source signature,
+Go 1.27.1 binary, cached modules and unchanged go.mod and go.sum. The
+[preparer](../../../tools/prepare-port-source.py) disables module downloads
+and excludes ambient Go, proxy and VCS settings. It verified and vendored
+325 files. This is a source check only.
+
+| Input | Value |
+| --- | --- |
+| Private archive | `horvium-0.0.0.20261213-31ed0102a4f75bcb2ef07cd126491bee59a6d937.tar.gz` |
+| Bytes | 4,424,220 |
+| Archive SHA-256 | `e453e8e0d200b8883435c33b50084a1f16ee27f4db6f90643a0ca308b33d5c49` |
+| Vendor manifest SHA-256 | `7a11170815d6d2fe60c7d3b5a6de1b65670f9a55cedd24742124f748536cc1d3` |
+| Go binary SHA-256 | `132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598` |
+
+The [previous source profile](https://github.com/gonz0w/horvium/blob/0cf9c155a6640b7731d89673088e4a99eafb1d20/docs/milestones/M5/source-profile.md#application-and-overlay-are-two-bound-inputs)
+retains the October inputs and original preparation limits.
 
 The overlay uses the pinned M1 Ports framework commit
 `2e67f384802ff04abd34e706fb098e4cd999e7e6`, including its
