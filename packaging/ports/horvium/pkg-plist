@@ -1,5 +1,7 @@
 sbin/horvium
 etc/horvium.json.sample
+@(root,wheel,0555) etc/rc.d/horvium
+@(root,wheel,0555) etc/rc.d/horvium_helper
 libexec/horvium/rc.subr
 %%DOCSDIR%%/LICENSE
 %%DOCSDIR%%/NOTICE.md

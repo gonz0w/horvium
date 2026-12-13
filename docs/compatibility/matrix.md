@@ -5,13 +5,13 @@ applies to M7. Image compatibility requires evidence from the exact pinned image
 and target hardware. The package and source compatibility evidence below retains
 its own scope.
 
-The [read-only package/lifecycle proposal](../milestones/M5/PRD.md) specifies a
-private native package path for the existing 15.1/14.5 amd64 design targets.
-The [private source overlay](../milestones/M5/source-profile.md) now implements
-inert payload and explicit stock rc.d control, with an offline source distfile.
-There is no native package build/install/upgrade evidence or installed service
-claim from this source-only packet. Stock service-control qualification, exact distribution
-inputs and both-release native lifecycle acceptance remain explicit gates.
+The private FreeBSD 15.1 amd64 package built in poudriere. The archive had
+mode `0755` on both rc.d scripts where the M5 design requires `0555`. Guest
+retirement was incomplete and Mac-side cleanup passed. The revised overlay
+sets the two package modes explicitly. Staging and clean guest shutdown still
+need a passing run on that revision before inert install/removal testing.
+[Package profile](../milestones/M5/source-profile.md#freebsd-151-package-staging)
+and [original run](https://github.com/gonz0w/horvium/issues/160#issuecomment-7323405536).
 
 The [storage-control contract](../milestones/M2/storage-control-contract.md) has a
 [complete unregistered source consumer](../testing/M2/storage-control.md) for
