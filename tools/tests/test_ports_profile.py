@@ -204,6 +204,9 @@ class PackageRcManifestTests(unittest.TestCase):
                    for key in ('pre-install', 'pre-deinstall')}
         for label, actual, allowed in [
             ('both', scripts, True),
+            ('pkg omits final LF', {k: v.removesuffix('\n') for k, v in scripts.items()}, True),
+            ('extra LF', {k: v + '\n' for k, v in scripts.items()}, False),
+            ('trailing space', {k: v.rstrip() + ' ' for k, v in scripts.items()}, False),
             ('missing', {}, False),
             ('only install', {'pre-install': scripts['pre-install']}, False),
             ('only removal', {'pre-deinstall': scripts['pre-deinstall']}, False),

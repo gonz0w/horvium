@@ -44,7 +44,8 @@ Extract only the full manifest into the checker. Stop on any error.
 tar -xOf "$package" +MANIFEST | python3 tools/check-port-guards.py
 ```
 
-The checker requires both pre-scripts to match this overlay exactly.
+The checker requires both pre-scripts and rejects extra scripts. The only
+allowed difference is the final newline that pkg 2.8.4 omits.
 The October revision 2 archive lacks both scripts. Keep that archive for
 evidence only. A matching manifest does not establish that pkg enforces a
 refusal. Use disposable guests to check actual behavior and compare the
