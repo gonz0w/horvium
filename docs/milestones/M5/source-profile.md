@@ -1,6 +1,7 @@
 # Private read-only package source profile
 
-The December package source includes the cleanup correction and both pkg guards.
+The [December package](../../testing/M5/december-package.md) built with the
+cleanup correction and both pkg scripts. Default removal failed the refusal test.
 The older October package has separate [native results](#freebsd-151-package-staging).
 Date: 2026-10-23. Refs [#159](https://github.com/gonz0w/horvium/issues/159),
 [#160](https://github.com/gonz0w/horvium/issues/160),
@@ -65,8 +66,9 @@ The [overlay](../../../packaging/ports/horvium/Makefile) composes the existing
 read-only helper and management commands through stock rc.subr and base daemon.
 It contains fixed command/identity selection, separate protected supervisor
 pidfiles, disabled service defaults, bounded TERM observation and refusal to
-restart after uncertain stop. Package guards refuse active/unknown profile state
-without signals or cleanup. Active config, credential state, identities and data
+restart after uncertain stop. The package scripts report active or unknown
+profile state without signals or cleanup. Ordinary pkg deletion can continue
+after a script error. Do not rely on this to stop removal. Active config, credential state, identities and data
 are not package-owned files. Setup/credential actions remain explicit existing
 OS-administrator commands, never install hooks or logged service actions.
 

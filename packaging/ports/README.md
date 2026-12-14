@@ -56,8 +56,12 @@ payload and operator state before and after a refused operation.
 Payload includes the binary, both disabled rc.d front ends, shared service logic,
 an intentionally invalid-until-configured sample, licenses and an operator guide.
 The active config is deliberately not an `@sample` plist entry: removal must
-preserve it even if its bytes equal the sample. Package hooks refuse existing
-profile pidfile/socket entries; they never signal, unlink, provision or restart.
+preserve it even if its bytes equal the sample. The hooks report existing
+PID files and sockets without signalling, unlinking, provisioning or restarting.
+**Do not rely on ordinary pkg deletion to stop on a hook error.** The
+[December test](../../docs/testing/M5/december-package.md) observed a successful
+exit with an unknown management PID file present. Keep this package in
+disposable guests.
 
 The [installed operator guide](horvium/files/package-lifecycle.md) describes the
 existing explicit identity/config/token setup and ordered helper/management

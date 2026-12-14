@@ -34,8 +34,10 @@ remaining gates. The [private FreeBSD package](docs/milestones/M5/source-profile
 revision 2 passed staging, inert install/removal and [authenticated inventory
 after restart](docs/testing/M5/revision-2.md) on FreeBSD 15.1/amd64. Follow the
 [lab walkthrough](docs/operations/M5-installed-inventory.md) in a disposable guest.
-The package is read-only. Managed shares, peer restore and the appliance image
-remain release work.
+The newer [December package](docs/testing/M5/december-package.md) passed
+staging and inert installation but failed the default removal check.
+Both packages are read-only lab candidates. Managed shares, peer restore and
+the appliance image remain release work.
 
 The next M2 work follows the accepted
 [property runtime delivery contract](docs/milestones/M2/property-runtime.md):
