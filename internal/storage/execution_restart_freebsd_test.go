@@ -110,6 +110,9 @@ func nativeClosedStartupPublication(t *testing.T, kind string) {
 		defer a.Close()
 	}
 	check("original_active_receipt", e == nil && a != nil && n.pair.native.journal.acknowledged)
+	if state, err := a.PropertyRuntimeState(); state != nil || !errors.Is(err, ErrDenied) || a.runtime != nil {
+		t.Fatal("empty startup transferred a property backend", err)
+	}
 	check("real_sync_order", reflect.DeepEqual(phases, []string{"file", "directory"}))
 	data, e := os.ReadFile(filepath.Join(j, executionJournalName))
 	record, de := decodeExecutionJournal(data)

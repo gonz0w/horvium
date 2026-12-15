@@ -9,8 +9,8 @@ import (
 	"sync"
 )
 
-// Original newly published active incarnation. Observation, unused clean
-// retirement and explicit release only; no runtime publisher or native launch.
+// Original newly published active incarnation. Only a nonempty policy review
+// can supply the private journaled backend. This is not a native launch permit.
 type ExecutionRestartActivation struct {
 	mu              sync.Mutex
 	original        *ExecutionRestartActivation
@@ -19,6 +19,8 @@ type ExecutionRestartActivation struct {
 	release         func() error
 	closed, blocked bool
 	closeErr        error
+	runtime         *executionPropertyRuntime
+	used            bool
 }
 
 // Framing only. Original review and native durable publication remain mandatory.

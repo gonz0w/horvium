@@ -2,6 +2,7 @@
 package storage
 
 import (
+	"bytes"
 	"errors"
 	"os"
 
@@ -43,6 +44,19 @@ func (s *StateDirectory) publishPropertySubmissionBounded(p PropertyJob, limits 
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.publishPropertySubmissionLocked(bound, data, limits, wrap)
+}
+
+// Caller holds the original ledger mutex, alone or after pair/journal locks.
+// This entry never locks it again; all original reservation/pipeline checks remain.
+func (s *StateDirectory) publishPropertySubmissionLocked(bound PropertyJob, data []byte, limits stateCatalogLimits, wrap func(ownershipPublication) ownershipPublication) (PropertyJob, bool, error) {
+	if s == nil || s.propertyOrigin != s || os.Getuid() != 0 || os.Geteuid() != 0 || len(bound.job.History) != 1 || !limits.valid() {
+		return PropertyJob{}, false, ErrDenied
+	}
+	canonical, encodingErr := EncodePropertyJob(bound)
+	if encodingErr != nil || !bytes.Equal(canonical, data) {
+		return PropertyJob{}, false, ErrDenied
+	}
 	if s.publicationBlocked {
 		return PropertyJob{}, false, ErrStateUncertain
 	}

@@ -20,7 +20,7 @@ func (a *ExecutionRestartActivation) FinishIdle(ctx context.Context) error {
 	if e := ctx.Err(); e != nil {
 		return e
 	}
-	if a.closed {
+	if a.closed || a.used {
 		return ErrDenied
 	}
 	if a.blocked {

@@ -29,7 +29,7 @@ func (n *executionStartupNative) inspectPoliciesLocked(ctx context.Context, got 
 	if census != got.census {
 		return ErrDrift
 	}
-	if e = checkExecutionStartupPolicyCatalog(catalog); e != nil {
+	if e = checkExecutionOwnerCatalog(catalog, n.runtimeJob); e != nil {
 		return e
 	}
 	digests := make(map[string][32]byte, len(catalog.Ownership))
@@ -38,6 +38,9 @@ func (n *executionStartupNative) inspectPoliciesLocked(ctx context.Context, got 
 			return e
 		}
 		if entry.poolGUID == "" {
+			if n.runtimeJob != "" && entry.jobID == n.runtimeJob {
+				return nil
+			}
 			return ErrDenied
 		}
 		p, e := DecodeOwnershipRecord(data)

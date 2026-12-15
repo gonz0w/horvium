@@ -397,7 +397,7 @@ func TestPropertyBackendFactoryUnavailable(t *testing.T) {
 	if nativeSupported {
 		t.Skip("non-FreeBSD refusal")
 	}
-	if b, err := newPropertyBackend(nil, "100", func(context.Context) error { return nil }); b != nil || !errors.Is(err, ErrUnsupported) {
+	if b, err := newFixturePropertyBackend(nil, "100", func(context.Context) error { return nil }); b != nil || !errors.Is(err, ErrUnsupported) {
 		t.Fatal("unsupported factory", err)
 	}
 }

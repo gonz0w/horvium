@@ -214,7 +214,7 @@ func TestNativeRecoveryBackendChild(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
-	b, err := newPropertyBackend(s, guid, func(c context.Context) error { return c.Err() })
+	b, err := newFixturePropertyBackend(s, guid, func(c context.Context) error { return c.Err() })
 	if err != nil {
 		t.Fatal(err)
 	}

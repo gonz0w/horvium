@@ -28,3 +28,26 @@ func checkExecutionStartupPolicyCatalog(c StateCatalog) error {
 	}
 	return nil
 }
+
+// A newly reviewed ledger must still contain zero jobs. Only the original
+// activation can retain its single acknowledged job across later observations.
+// The journal snapshot independently binds its full history and census.
+func checkExecutionOwnerCatalog(c StateCatalog, ownerJob string) error {
+	if ownerJob == "" {
+		return checkExecutionStartupPolicyCatalog(c)
+	}
+	if len(c.Jobs) != 1 || c.Jobs[0].ID != ownerJob {
+		return ErrDenied
+	}
+	switch c.Jobs[0].State {
+	case JobSucceeded, JobFailed, JobCancelled:
+		if c.Terminal == 1 && c.Nonterminal == 0 {
+			return nil
+		}
+	case JobQueued, JobApplying, JobObserving, JobReconcileRequired:
+		if c.Terminal == 0 && c.Nonterminal == 1 {
+			return nil
+		}
+	}
+	return ErrDenied
+}

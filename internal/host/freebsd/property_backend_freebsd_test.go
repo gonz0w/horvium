@@ -20,6 +20,10 @@ import (
 // installed authenticator or recovered-executor proof. All native methods and
 // fixed control execute unchanged; the wrapper independently witnesses applying.
 func nativePropertyBackend(t *testing.T, ctx context.Context, anchor string, policy storage.Policy, phase string) {
+	if phase == "original-owner" {
+		nativeOriginalPropertyBackendFixture(t, ctx, anchor, policy)
+		return
+	}
 	t.Run("backend-integration", func(t *testing.T) {
 		command := func(c context.Context, args ...string) (string, error) {
 			out, err := execute(c, "/sbin/zfs", args, 4096)
@@ -84,7 +88,7 @@ func nativePropertyBackend(t *testing.T, ctx context.Context, anchor string, pol
 		if phase == "success-and-denials" {
 			state, path, policyBytes := setup("success")
 			allowed := false
-			backend, err := newPropertyBackend(state, policy.PoolGUID, func(c context.Context) error {
+			backend, err := newFixturePropertyBackend(state, policy.PoolGUID, func(c context.Context) error {
 				if err := c.Err(); err != nil {
 					return err
 				}
@@ -244,7 +248,7 @@ func nativePropertyBackend(t *testing.T, ctx context.Context, anchor string, pol
 				t.Run(mode, func(t *testing.T) {
 					state, path, _ := setup(mode)
 					allowed := true
-					b, err := newPropertyBackend(state, policy.PoolGUID, func(c context.Context) error {
+					b, err := newFixturePropertyBackend(state, policy.PoolGUID, func(c context.Context) error {
 						if !allowed {
 							return storage.ErrDenied
 						}
@@ -306,7 +310,7 @@ func nativePropertyBackend(t *testing.T, ctx context.Context, anchor string, pol
 			for _, boundary := range []string{"applying", "succeeded"} {
 				t.Run("lost-"+boundary+"-ack", func(t *testing.T) {
 					state, path, _ := setup("lost-" + boundary)
-					b, err := newPropertyBackend(state, policy.PoolGUID, func(c context.Context) error { return c.Err() })
+					b, err := newFixturePropertyBackend(state, policy.PoolGUID, func(c context.Context) error { return c.Err() })
 					if err != nil {
 						t.Fatal(err)
 					}

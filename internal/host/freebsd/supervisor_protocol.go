@@ -3,6 +3,7 @@ package freebsd
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/binary"
 	"github.com/gonz0w/horvium/internal/storage"
 	"io"
@@ -82,4 +83,20 @@ func validSupervisorPipe(mode, uid uint32, links uint64, flags int) bool {
 	// FreeBSD creates both anonymous endpoints with FREAD | FWRITE. The original
 	// descriptor positions and phase protocol define their roles, not O_RDONLY.
 	return mode == fifo && uid == 0 && links == 0 && flags&3 == 2
+}
+
+// Allocate before native-pending or applying publication, never after Start.
+func allocatePropertySupervisor(token *[16]byte) error {
+	if token == nil {
+		return ErrUnavailable
+	}
+	_, e := rand.Read(token[:])
+	return e
+}
+
+// Only the original owned exchange creates this after completion, successful
+// actual cmd.Wait and exact EOF. Copies and matching token bytes are insufficient.
+type supervisorCompletion struct {
+	original *supervisorCompletion
+	token    [16]byte
 }

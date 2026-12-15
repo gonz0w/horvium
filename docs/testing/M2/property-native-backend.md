@@ -7,6 +7,12 @@ Authority: [approved EDD](../../milestones/M2/EDD.md),
 Partial M2-PLAN-001, M2-PROPERTY-001, M2-JOB-001, M2-PRIV-001,
 M2-DRIFT-001, M2-STATE-001 and M2-RECOVERY-001 evidence.
 
+The subsequent [property runtime owner composition](property-runtime-owner.md)
+connects the private backend to the original policy-reviewed startup owner,
+journaled metadata, shared launch permit and original supervisor wait. Its
+native integration is unqualified. The historical callback-based sequence and
+receipts below apply to their original candidate and do not qualify this composition.
+
 ## One original native sequence
 
 The private `newPropertyBackend` composes the existing review/submission

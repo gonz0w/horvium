@@ -103,6 +103,10 @@ func (n *executionStartupNative) activate(ctx context.Context, entropy io.Reader
 	}
 	a := &ExecutionRestartActivation{observe: n.observe, release: p.Close, finish: func(c context.Context) error { return n.finishIdle(c, nil) }}
 	a.original = a
+	// Empty-history activation never transfers ledger or publisher access.
+	if n.policy != nil && len(n.policyDigests) != 0 {
+		a.runtime = &executionPropertyRuntime{state: l, check: n.observe, publish: n.publishPropertyRuntime, native: n.transitionPropertyNative}
+	}
 	success = true
 	return a, nil
 }
@@ -193,7 +197,7 @@ func (n *executionStartupNative) checkRecord(j executionJournal, b executionJour
 	if n.finished {
 		state = "closed"
 	}
-	if j.Owner.State != state || j.Metadata.Pending || j.Native.Pending || j.Disarmed {
+	if j.Owner.State != state || j.Metadata.Pending || (j.Native.Pending && (n.runtimeJob == "" || j.Native.Job != n.runtimeJob)) || j.Disarmed {
 		return ErrDenied
 	}
 	if j != n.snapshot.record || j.Binding != b || j.Census != census {

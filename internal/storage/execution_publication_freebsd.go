@@ -18,6 +18,8 @@ type executionPublicationRecord struct {
 	expected     uint64
 	policy       *Policy
 	job          *PropertyJob
+	publish      func(func(ownershipPublication) ownershipPublication) error
+	observe      func() error
 }
 type executionPublicationPlan struct {
 	before, after, previous string
@@ -35,7 +37,7 @@ func (p *ExecutionDomainLeases) publishJournaledOwnership(ctx context.Context, n
 	if e != nil {
 		return e
 	}
-	return p.publishJournaledRecord(ctx, executionPublicationRecord{"ownership-" + owned.PoolGUID + ".json", ".ownership-", data, expected, &owned, nil}, read, wrap)
+	return p.publishJournaledRecord(ctx, executionPublicationRecord{"ownership-" + owned.PoolGUID + ".json", ".ownership-", data, expected, &owned, nil, nil, nil}, read, wrap)
 }
 func (p *ExecutionDomainLeases) publishJournaledPropertyJob(ctx context.Context, next PropertyJob, expected uint64, read func(context.Context, int) (ExecutionBackingObservation, error), wrap func(string, ownershipPublication) ownershipPublication) error {
 	data, e := EncodePropertyJob(next)
@@ -49,7 +51,7 @@ func (p *ExecutionDomainLeases) publishJournaledPropertyJob(ctx context.Context,
 	if e != nil {
 		return e
 	}
-	return p.publishJournaledRecord(ctx, executionPublicationRecord{"job-" + owned.job.ID + ".json", ".job-", data, expected, nil, &owned}, read, wrap)
+	return p.publishJournaledRecord(ctx, executionPublicationRecord{"job-" + owned.job.ID + ".json", ".job-", data, expected, nil, &owned, nil, nil}, read, wrap)
 }
 func (r executionPublicationRecord) validate(c StateCatalog) error {
 	if r.policy != nil {
@@ -116,7 +118,24 @@ func (p *ExecutionDomainLeases) publishJournaledRecord(ctx context.Context, r ex
 	defer j.lease.mu.Unlock()
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if !j.acknowledged {
+	return p.publishJournaledRecordLocked(ctx, r, read, wrap)
+}
+
+// Caller holds original pair, journal and ledger mutexes in that order. Runtime
+// admission resolves strict read-only duplicates under these same locks before
+// preparing a mutation; the ordinary entry above preserves its original guards.
+func (p *ExecutionDomainLeases) publishJournaledRecordLocked(ctx context.Context, r executionPublicationRecord, read func(context.Context, int) (ExecutionBackingObservation, error), wrap func(string, ownershipPublication) ownershipPublication) error {
+	if p == nil || ctx == nil || read == nil || os.Geteuid() != 0 || p.origin != p || p.closed || p.native == nil || !p.bound {
+		return ErrDenied
+	}
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	if p.blocked {
+		return ErrStateUncertain
+	}
+	j, l := p.native.journal, p.native.ledger
+	if j == nil || l == nil || j.original != j || j.lease == nil || j.lease == l || !j.acknowledged {
 		return ErrDenied
 	}
 	success := false
@@ -140,6 +159,11 @@ func (p *ExecutionDomainLeases) publishJournaledRecord(ctx context.Context, r ex
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		if r.observe != nil {
+			if e := r.observe(); e != nil {
+				return e
+			}
+		}
 		got, e := p.observeLocked(ctx, p.binding.Installation, read, nil)
 		if e != nil {
 			return e
@@ -153,6 +177,9 @@ func (p *ExecutionDomainLeases) publishJournaledRecord(ctx context.Context, r ex
 		}
 		if !receipt.present || receipt.record != j.ack || !bytes.Equal(receipt.data, j.ackBytes) || !sameOwnershipMetadata(receipt.metadata, j.ackMetadata) {
 			return ErrDrift
+		}
+		if r.observe != nil {
+			return r.observe()
 		}
 		return nil
 	}
@@ -194,20 +221,25 @@ func (p *ExecutionDomainLeases) publishJournaledRecord(ctx context.Context, r ex
 	if e = observe(pending, plan.before); e != nil {
 		return e
 	}
-	if e = l.publishStateLocked(r.name, r.prefix, r.data, r.expected, defaultStateCatalogLimits, r.validate, func() error {
-		old, e := l.readStateBytesLocked(r.name)
-		if e != nil {
-			return e
-		}
-		oldDigest := ""
-		if len(old) != 0 {
-			oldDigest = executionRecordDigest(old)
-		}
-		if oldDigest != plan.previous {
-			return ErrDrift
-		}
-		return r.predecessor(old)
-	}, seam("ledger")); e != nil {
+	if r.publish != nil {
+		e = r.publish(seam("ledger"))
+	} else {
+		e = l.publishStateLocked(r.name, r.prefix, r.data, r.expected, defaultStateCatalogLimits, r.validate, func() error {
+			old, e := l.readStateBytesLocked(r.name)
+			if e != nil {
+				return e
+			}
+			oldDigest := ""
+			if len(old) != 0 {
+				oldDigest = executionRecordDigest(old)
+			}
+			if oldDigest != plan.previous {
+				return ErrDrift
+			}
+			return r.predecessor(old)
+		}, seam("ledger"))
+	}
+	if e != nil {
 		return e
 	}
 	if e = observe(pending, plan.after); e != nil {

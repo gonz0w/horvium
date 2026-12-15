@@ -3,7 +3,6 @@ package freebsd
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"github.com/gonz0w/horvium/internal/storage"
 	"golang.org/x/sys/unix"
@@ -226,6 +225,49 @@ func exchangePropertySupervisor(ctx context.Context, intent storage.PropertyInte
 // Native research may retain the born original command before its sole Wait.
 // The handshake continues independently; normal callers always use Cmd.Wait.
 func exchangePropertySupervisorWait(ctx context.Context, intent storage.PropertyIntent, encoded []byte, owner *bootOwner, prepare func(*exec.Cmd), wait func(*exec.Cmd) error) error {
+	var token [16]byte
+	if err := allocatePropertySupervisor(&token); err != nil {
+		return err
+	}
+	return exchangeOwnedPropertySupervisorWait(ctx, intent, encoded, owner, token, nil, prepare, wait)
+}
+
+// The original registered owner supplies this identity before any pending intent.
+func propertySetOwnedSupervised(ctx context.Context, intent storage.PropertyIntent, token [16]byte, authorize func(context.Context) error) (*supervisorCompletion, error) {
+	if ctx == nil || authorize == nil || !executionRoot() {
+		return nil, ErrPermission
+	}
+	encoded, err := storage.EncodePropertyIntent(intent)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = propertySetArguments(intent); err != nil {
+		return nil, err
+	}
+	owner, err := bindBootOwner(readNativeBoot)
+	if err != nil {
+		return nil, err
+	}
+	return completeOwnedPropertySupervisor(ctx, intent, encoded, owner, token, authorize, nil)
+}
+
+func completeOwnedPropertySupervisor(ctx context.Context, intent storage.PropertyIntent, encoded []byte, owner *bootOwner, token [16]byte, authorize func(context.Context) error, prepare func(*exec.Cmd)) (*supervisorCompletion, error) {
+	return completeOwnedPropertySupervisorWait(ctx, intent, encoded, owner, token, authorize, prepare, (*exec.Cmd).Wait)
+}
+
+func completeOwnedPropertySupervisorWait(ctx context.Context, intent storage.PropertyIntent, encoded []byte, owner *bootOwner, token [16]byte, authorize func(context.Context) error, prepare func(*exec.Cmd), wait func(*exec.Cmd) error) (*supervisorCompletion, error) {
+	if authorize == nil {
+		return nil, storage.ErrDenied
+	}
+	if err := exchangeOwnedPropertySupervisorWait(ctx, intent, encoded, owner, token, authorize, prepare, wait); err != nil {
+		return nil, err
+	}
+	completion := &supervisorCompletion{token: token}
+	completion.original = completion
+	return completion, nil
+}
+
+func exchangeOwnedPropertySupervisorWait(ctx context.Context, intent storage.PropertyIntent, encoded []byte, owner *bootOwner, token [16]byte, authorize func(context.Context) error, prepare func(*exec.Cmd), wait func(*exec.Cmd) error) error {
 	if wait == nil {
 		return ErrUnavailable
 	}
@@ -286,14 +328,18 @@ func exchangePropertySupervisorWait(ctx context.Context, intent storage.Property
 			}
 		}
 	}()
-	var token [16]byte
-	if _, err = rand.Read(token[:]); err != nil {
-		return ErrUnavailable
-	}
 	if writeSupervisorRequest(writer, token, owner.identity, encoded) != nil || readSupervisorFrame(statusReader, 1, token, owner.identity) != nil {
 		return ErrUnavailable
 	}
 	if ctx.Err() != nil || owner.check() != nil || time.Now().Before(intent.Review().CreatedAt) || !time.Now().Before(intent.Review().ExpiresAt) {
+		return ErrUnavailable
+	}
+	if authorize != nil {
+		if err = authorize(ctx); err != nil {
+			return err
+		}
+	}
+	if ctx.Err() != nil || owner.check() != nil || !executionRoot() || time.Now().Before(intent.Review().CreatedAt) || !time.Now().Before(intent.Review().ExpiresAt) {
 		return ErrUnavailable
 	}
 	goFrame := supervisorFrame(2, token, owner.identity)

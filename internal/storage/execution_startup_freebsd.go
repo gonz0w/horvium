@@ -28,6 +28,8 @@ type executionStartupNative struct {
 	reviewed      bool
 	activated     bool
 	finished      bool
+	runtimeJob    string
+	runtimeWrap   func(string, ownershipPublication) ownershipPublication
 	policy        ExecutionStartupPolicySource
 	policyDigests map[string][32]byte
 	read          func(context.Context, int) (ExecutionBackingObservation, error)
