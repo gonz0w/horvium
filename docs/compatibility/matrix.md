@@ -21,7 +21,11 @@ candidate. Its manifest omitted both package guards. The [December source
 profile](../milestones/M5/source-profile.md#application-and-overlay-are-two-bound-inputs)
 includes #415, the newer x/sys and both package hooks. The [December
 build](../testing/M5/december-package.md) passed staging and inert installation.
-Ordinary removal returned success with a fixture PID file present. Installation
+Ordinary removal returned success with a fixture PID file present. With
+command-local strict handling, pkg 2.8.4 refused the same condition and
+later removed the inert package while preserving the configuration. A separate
+guest passed login, matching browser and CLI inventory, restart and session
+invalidation. Neither test covered removal after service use. Installation
 on live systems, upgrade, rollback and failure recovery remain unqualified.
 
 The [storage-control contract](../milestones/M2/storage-control-contract.md) has a

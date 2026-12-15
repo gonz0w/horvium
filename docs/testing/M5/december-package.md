@@ -1,12 +1,14 @@
 # December read-only package on FreeBSD 15.1
 
-2026-12-14 · [Build and staging](https://github.com/gonz0w/horvium/issues/160#issuecomment-7714866622)
+2026-12-14 and 2026-12-15 · [Build and staging](https://github.com/gonz0w/horvium/issues/160#issuecomment-7714866622)
 · [Removal failure](https://github.com/gonz0w/horvium/issues/161#issuecomment-7714910145)
 · [Test Design](../../milestones/M5/TDD.md)
 
 The build and staged payload passed. **Ordinary package removal failed the
 refusal test.** The installation guest returned success for deletion while
-a fixture PID file was still present. Do not use this package on a live NAS.
+a fixture PID file was still present. A separate [strict deletion
+experiment](#strict-deletion-in-an-inert-guest-december-15) and a fresh
+installed login and restart passed. Do not use this package on a live NAS.
 
 ## Reproduce the candidate
 
@@ -67,10 +69,10 @@ capture the installed pkg version or the command's diagnostic output.
 The [pkg 2.8.4 deletion path](https://github.com/freebsd/pkg/blob/2.8.4/libpkg/pkg_delete.c#L91-L109)
 can continue after a shell pre-deinstall error under default settings. This
 is consistent with the observation. The package hook alone cannot establish
-refusal. The run skipped clean removal, login, restart, upgrade and rollback.
+refusal. That initial run skipped clean removal, login, restart, upgrade and rollback.
 The October service evidence does not transfer to this executable.
 
-## Retirement and retained evidence
+## December 14 retirement and retained evidence
 
 Poudriere removed its jail. The staging guest had an empty jail census and
 unmounted the serial-checked 24 GiB scratch filesystem. The install guest
@@ -85,3 +87,75 @@ owned processes, listeners or temporary fixtures, and unchanged inputs.
 | Package manifest | `394f07d42bbb728b12329cca8503e5d712b5b17de4867d8bbe9f393e84a3fa98` |
 | Failed removal receipt | `2ab5070980de317f29b7d5666503a38eeb91cedd2572c89d5dcfb4cabc861395` |
 | Installation log | `a50ff3ce46733b9cc5313e3aaee4108709a8bc0767e2bc5f3db066235174d7d5` |
+
+## Strict deletion in an inert guest, December 15
+
+A busy Mac stopped one preflight before QEMU started. The launcher retired
+and the private image, key and firmware copy were gone before proceeding.
+A new FreeBSD 15.1-RELEASE-p3 guest used the same archive and pkg 2.8.4.
+It refused installation over the dangling socket and preserved the link.
+Clean installation passed the same inert checks and all 15 file checks.
+
+For this disposable experiment only, both deletion attempts used the following
+command. Neither option changed host or guest defaults.
+
+```sh
+pkg -o HANDLE_RC_SCRIPTS=false -o DEVELOPER_MODE=true delete -y horvium
+```
+
+With the unknown management PID marker present, the hook reported refusal
+and pkg exited 3. Registration, package checksums and all 15 files' owners,
+groups and modes matched. The marker and active configuration kept their
+contents, inode, ownership, mode and link count. Only the test harness knew
+it had created the marker. Never remove an unexplained PID file to proceed.
+
+After the harness removed its fixture, the same command succeeded. Package
+registration and the 15 paths were gone. The sample-identical active
+configuration remained root-owned at mode 0640 with its original digest.
+This covers part of M5-UPGRADE-001. Ordinary deletion remains unsafe.
+
+## Installed inventory and restart, December 15
+
+After verifying retirement of the inert guest, a separate fresh snapshot
+ran the [installed walkthrough](../../operations/M5-installed-inventory.md)
+with the unchanged package. The packaged service script matched SHA-256
+`2fc9ec6aedc360446c490e7167e5277fcd090a2f381a03c47703c43c159541af`.
+The executable matched the staging digest. Both services were disabled by
+default. A dedicated non-login identity, protected configuration and token
+verifier were created explicitly. Only the helper ran as root. Management
+ran as the dedicated user and listened on guest loopback.
+
+In a private headless Brave session over an SSH forward, anonymous access
+was denied. After form login, browser and CLI inventory matched for the
+same generation, counts and section states. Host, GEOM, pools and datasets
+reported success. Management stopped before the helper. On restart, the
+old session was rejected and the same token established a fresh session.
+The second complete observation used a new generation and again matched
+the CLI. Both stops per cycle had original supervisor waits, drained
+descendants and retired endpoints. Package checksums still passed. The
+configuration, verifier, account and independently retrieved SFTP file
+remained unchanged at the sampled boundaries.
+
+This covers the normal paths of M5-SETUP-001 and M5-LIFE-001/002 only.
+SFTP checks do not establish SMB or NFS continuity. No post-service deletion,
+signed upgrade or rollback pair, fault matrix, logging stress, hardware
+qualification or release acceptance was attempted.
+
+## December 15 retirement and retained evidence
+
+Both guests had empty jail and Horvium process checks, acknowledged poweroff
+and exited QEMU with status 0. Both launcher groups retired without escalation.
+Independent checks found no owned processes, listeners, guest images, firmware
+copies or keys. The service run also retired its browser profile and SSH forward.
+The package and base inputs were unchanged. The test checkout was
+`5d6fcd045aa6fca9fba97ecfe3ff6a7868cbe101`.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Preflight stopped before launch | `a030fbb840ca845258b2a1f8946b3d123d08d2bf016ae5e80c39ac3050402be5` |
+| Strict removal receipt | `5dc745aeaba28d235ab00f58d40324e6b4bfd32e635ebde8b510e9d3ce7a0ba9` |
+| Strict removal log | `2bd1e0840902e7777b65dec05bdeb36ce15b08a85eebd0941f93e0754eae2481` |
+| Removal guest teardown | `d9523f8bf4188312dd3f1f06360058738ae4de228f67a2698bec0ffd95718483` |
+| Installed service receipt | `f9645c3f3194588b943cbf4ac5625f38041f59642a72c4e7531f720241c98c99` |
+| Installed service log | `9e6abbef7567acf4fc9f61e9a533d0321eb1a8b69d02183477ef8457ada040a1` |
+| Service guest teardown | `81ff4030bd0e70c2ed42522779b2de3a3738ed503f219db458e7f95ce6e33a2e` |

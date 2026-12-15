@@ -2,7 +2,9 @@
 
 The [December package](../../testing/M5/december-package.md) built with the
 cleanup correction and both pkg scripts. Default removal failed the refusal test.
-The older October package has separate [native results](#freebsd-151-package-staging).
+On December 15 the same archive passed strict, command-local deletion in an
+inert guest and [installed inventory and restart](../../operations/M5-installed-inventory.md)
+in a different guest. The older October package has separate [native results](#freebsd-151-package-staging).
 Date: 2026-10-23. Refs [#159](https://github.com/gonz0w/horvium/issues/159),
 [#160](https://github.com/gonz0w/horvium/issues/160),
 [#161](https://github.com/gonz0w/horvium/issues/161).
@@ -32,14 +34,13 @@ shutdowns and independent host cleanup checks passed. The receipts apply to
 this private archive only.
 
 The subsequent [installed inventory run](../../testing/M5/installed-inventory.md)
-found a PID file group mismatch in revision 1. The port now selects revision 2
+found a PID file group mismatch in revision 1. The revision 2 port uses the corrected script
 and validates the group inherited from the protected runtime directory.
 The initial trial used the original binary with a replacement service script.
 
 [Revision 2](../../testing/M5/revision-2.md) built all 29 ports and passed the
 15-file audit, inert install/removal and normal installed restart on 15.1/amd64.
-The [lab procedure](../../operations/M5-installed-inventory.md) uses the intact
-archive `b18dd8d9e9cfb1bf5bb7b085f84ab2795aced82a9e23eff30fced1e3ccf0a6d8`.
+That trial used the intact archive `b18dd8d9e9cfb1bf5bb7b085f84ab2795aced82a9e23eff30fced1e3ccf0a6d8`.
 That application pin predates #415. Inspection of its retained `+MANIFEST`
 found no scripts. The 15-file audit did not check package hooks. Never rely
 on revision 2 for guarded replacement or removal.
@@ -68,7 +69,8 @@ It contains fixed command/identity selection, separate protected supervisor
 pidfiles, disabled service defaults, bounded TERM observation and refusal to
 restart after uncertain stop. The package scripts report active or unknown
 profile state without signals or cleanup. Ordinary pkg deletion can continue
-after a script error. Do not rely on this to stop removal. Active config, credential state, identities and data
+after a script error. Only the [strict command in an inert guest](../../testing/M5/december-package.md#strict-deletion-in-an-inert-guest-december-15)
+demonstrated refusal with pkg 2.8.4. Active config, credential state, identities and data
 are not package-owned files. Setup/credential actions remain explicit existing
 OS-administrator commands, never install hooks or logged service actions.
 
@@ -130,6 +132,8 @@ restart behavior. Actual child identity, signal/wait semantics and exit ordering
 must still be qualified on both installed targets.
 
 ## Original October source review and remaining work
+
+The following table records the original source review. See the [December results](../../testing/M5/december-package.md) for later native coverage.
 
 | Owning story / criterion | Source result | Acceptance still required |
 | --- | --- | --- |

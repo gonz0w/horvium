@@ -60,8 +60,11 @@ preserve it even if its bytes equal the sample. The hooks report existing
 PID files and sockets without signalling, unlinking, provisioning or restarting.
 **Do not rely on ordinary pkg deletion to stop on a hook error.** The
 [December test](../../docs/testing/M5/december-package.md) observed a successful
-exit with an unknown management PID file present. Keep this package in
-disposable guests.
+exit with an unknown management PID file present. Only the
+[strict deletion experiment](../../docs/testing/M5/december-package.md#strict-deletion-in-an-inert-guest-december-15)
+with pkg 2.8.4 refused that condition. It used command-local settings on
+an inert installation. Never clear unknown PID files to force deletion.
+Discard the guest after service tests. Removal after use remains unverified.
 
 The [installed operator guide](horvium/files/package-lifecycle.md) describes the
 existing explicit identity/config/token setup and ordered helper/management
