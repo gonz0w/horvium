@@ -39,11 +39,13 @@ The [property runtime owner composition](../testing/M2/property-runtime-owner.md
 connects the private policy-reviewed startup owner to journaled backend metadata,
 a shared launch permit and the original supervisor wait. On disposable FreeBSD
 15.1/amd64, all three selected startup suites, the UFS/ZFS journal cases and
-the isolated supervisor tests passed. The real backend timed out during review
-before changing quota. Its guest cleanup failed. Host teardown passed for all
-four guests. The #305 both-target startup gate, retained-state recovery and
-used-owner retirement remain open. Configured storage-control remains empty-only
-and unregistered. Operator writes remain disabled.
+the isolated supervisor tests passed on their recorded candidates. The first
+real backend timed out during review. The [backend-only rerun](../testing/M2/property-runtime-owner.md#backend-only-rerun-on-december-15)
+passed review, submission and claim, then the five-minute plan expired before
+the quota change. Both backend guests failed internal cleanup. Mac teardown
+passed for all five guests. The #305 both-target startup gate, retained-state
+recovery and used-owner retirement remain open. Configured storage-control
+remains empty-only and unregistered. Operator writes remain disabled.
 
 The [original-owner root-identity correction](../testing/M2/execution-root-identity.md)
 requires real and effective UID 0 at existing fixed commissioning/startup owner

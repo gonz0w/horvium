@@ -143,9 +143,59 @@ separates bounded ready, fresh authorization and native effect phases. The
 caller deadline, cancellation, five-minute plan expiry, original 145-second
 control limit, complete fresh checks, original wait and reaper drain fence
 remain binding. The disposable fixture records elapsed times for finite phases
-and uses a separate cleanup context. This source correction does not alter the
-failed observation above or establish native acceptance. Candidate-specific
-qualification follows separately.
+and uses a separate cleanup context. This correction preserves the failed
+observation above.
+
+### Backend-only rerun on December 15
+
+The [timing receipt](property-runtime-timing-manifest.json) covers signed
+`77974d739f12a7102e3a2a6bb223619ebd209ac4`. **The original review timeout is
+resolved. The full quota path remains unqualified.** The earlier #305 and
+journal suites were outside this rerun.
+
+Portable tests first exercised a characterization of the former shared
+ten-second deadline. It cut the full authorization allowance short and did
+not cap the callback at the earlier plan expiry. The integrated timing helper
+passed the deadline, cancellation, missing callback and revocation tests.
+Focused backend, acknowledgement and control tests passed. FreeBSD/amd64
+compilation, signed focused portable review and supervised cleanup passed.
+
+One disposable FreeBSD 15.1-RELEASE-p3/amd64 guest ran the three affected
+tests with a single checksummed binary. No other QEMU guest was present at
+launch. The backend test used `GOMAXPROCS=1` on the two-vCPU guest. The two
+supervisor tests passed, including authorization delayed for eleven seconds,
+cancellation and revocation at ready, start and ready failures, completion
+without successful wait and a withheld original wait.
+
+| Original backend phase | Elapsed seconds | Result |
+| --- | ---: | --- |
+| Seed | 39.42 | Passed |
+| Activation | 87.65 | Passed |
+| Review | 49.23 | Plan created |
+| Submit | 183.15 | Queued acknowledgement |
+| Claim | 0.02 | Original worker obtained |
+| Execution | 138.84 | Plan expired before applying acknowledgement |
+
+Submission, claim and execution to failure took about 322 seconds together.
+The five-minute plan starts after review, before submission. Nine successful
+clearance calls across review, submission and execution took 21.86 to 23.88
+seconds each. These nested times are already included in the phase times.
+They do not measure production performance.
+
+The worker returned its last acknowledged queued record with plan expiry,
+reconciliation and invalid-record errors. The [handoff](../../../internal/storage/property_handoff.go)
+also encodes the returned acknowledgement on error. The invalid-record error
+alone does not establish on-disk corruption. No quota launch occurred. The
+real supervisor authorization, exact postcondition, restoration and terminal
+hold checks were not reached. The observed expiry does not establish the
+final journal contents or permit a retry of the job.
+
+The original owner refused close with a pending permit. Guest teardown failed
+with one extra metadata pool and three ZFS mounts. No guard or hold was reset.
+The guest powered off, QEMU exited with status zero and independent Mac
+teardown passed. The base image, runtime and disk backing hashes matched.
+No owned processes, listener or temporary fixture remained. The host result
+does not clear the guest failure.
 
 ### Remaining limits
 

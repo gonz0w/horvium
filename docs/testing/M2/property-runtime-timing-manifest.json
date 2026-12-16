@@ -1,0 +1,151 @@
+{
+  "date": "2026-12-15",
+  "issue": 139,
+  "pull_request": 466,
+  "source_commit": "77974d739f12a7102e3a2a6bb223619ebd209ac4",
+  "tree": "9680ce215d91e205651baa17f57e1bd88ca736ea",
+  "base_commit": "bda1f9ffd845a56493a48415ce1a9e4c6bc877fd",
+  "qualified": false,
+  "host": "Darwin arm64",
+  "guest": "15.1-RELEASE-p3",
+  "emulator": "QEMU emulator version 11.1.1",
+  "cpu": "qemu64",
+  "acceleration": "tcg",
+  "vcpus": 2,
+  "memory_mib": 6144,
+  "disposable_64_mib_disks": 5,
+  "other_guests_at_launch": 0,
+  "backend_gomaxprocs": 1,
+  "backend_process_limit_seconds": 1380,
+  "fixture_limit_seconds": 1200,
+  "plan_seconds": 300,
+  "control_seconds": 145,
+  "authorization_limit_seconds": 135,
+  "effect_limit_seconds": 10,
+  "binary": {
+    "sha256": "634791cbdea5329557e37f4e1e8372fdb2ba9a5c8a400d09582ad2a512e9c296",
+    "go_version": "go version go1.27.1 darwin/arm64",
+    "target": "freebsd/amd64",
+    "goamd64": "v1",
+    "cgo_enabled": false,
+    "build_arguments": [
+      "go",
+      "test",
+      "-c",
+      "-trimpath",
+      "-tags=horvium_native_fixture",
+      "-o",
+      "<owned-artifact>",
+      "./internal/host/freebsd"
+    ],
+    "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+    "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64"
+  },
+  "tests": {
+    "TestNativeOwnedSupervisorAuthorizationAndWait": {
+      "result": "PASS",
+      "seconds": 15.52
+    },
+    "TestNativeOwnedSupervisorAuthorizationAndWait/normal": {
+      "result": "PASS",
+      "seconds": 0.13
+    },
+    "TestNativeOwnedSupervisorAuthorizationAndWait/slow-authorization": {
+      "result": "PASS",
+      "seconds": 11.06
+    },
+    "TestNativeOwnedSupervisorAuthorizationAndWait/cancel-at-ready": {
+      "result": "PASS",
+      "seconds": 0.05
+    },
+    "TestNativeOwnedSupervisorAuthorizationAndWait/revoked-at-ready": {
+      "result": "PASS",
+      "seconds": 0.05
+    },
+    "TestNativeOwnedSupervisorAuthorizationAndWait/start-failure": {
+      "result": "PASS",
+      "seconds": 0.02
+    },
+    "TestNativeOwnedSupervisorAuthorizationAndWait/ready-failure": {
+      "result": "PASS",
+      "seconds": 0.03
+    },
+    "TestNativeOwnedSupervisorAuthorizationAndWait/completion-without-wait": {
+      "result": "PASS",
+      "seconds": 4.17
+    },
+    "TestNativeOriginalPropertyBackend": {
+      "result": "FAIL",
+      "seconds": 503.65
+    },
+    "TestNativeOriginalPropertyBackend/native-claim-source": {
+      "result": "FAIL",
+      "seconds": 501.04
+    },
+    "TestNativeOriginalPropertyBackend/native-claim-source/independent-backing": {
+      "result": "PASS",
+      "seconds": 1.75
+    },
+    "TestNativeOwnedSupervisorRetainsOriginalWait": {
+      "result": "PASS",
+      "seconds": 0.11
+    }
+  },
+  "phase_elapsed_ns": {
+    "data_setup": 2366303000,
+    "metadata": 421790000,
+    "seed": 39420603000,
+    "activation": 87651164999,
+    "review": 49234830000,
+    "submit": 183145451169,
+    "claim": 19117873,
+    "execution": 138835198375,
+    "cleanup": 305997
+  },
+  "successful_clearance_elapsed_ns": [
+    22363139000,
+    22194981000,
+    21888527000,
+    22142181000,
+    21860202000,
+    23882208000,
+    22134395409,
+    22321638217,
+    22308546595
+  ],
+  "last_acknowledgement": "queued",
+  "failure": "Plan expired during applying publication. Reconciliation required. No actual quota launch or restoration verified.",
+  "guest_census_match": false,
+  "extra_guest_pools": 1,
+  "extra_guest_zfs_mounts": 3,
+  "guest_poweroff": true,
+  "qemu_exit": 0,
+  "inputs_preserved": true,
+  "disk_backings_preserved": true,
+  "owned_host_processes": 0,
+  "listener_absent": true,
+  "temporary_files_removed": true,
+  "supervisor_escalated": false,
+  "sha256": {
+    "base": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+    "emulator": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+    "firmware": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+    "variable_template": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+    "local_driver": "a06f676cf18d3dc4d7372cc2efa402ac9473840192feba0f765ea9f7ca1c3d74",
+    "capacity": "8174e80b9bb3266ac2f2069785e40b46ad0ae93d045622b2578bfaeb3dded347",
+    "baseline_and_deep": "62399f83187b4ae3eac33a28fe44afee198c15bc9dece89ce8930e972c99a0c0",
+    "portable_timing_characterization": "712134581ea12c5f0e9a41a83b7759aa835678b3de45c7c76c47df0a6078f4d1",
+    "focused_pass": "9c02ca5c903b4a5d7d7e422effb414564e66434ea1c566df293bfbf4e835f055",
+    "cross_build": "542bf03615ad06eb88462f34f223f88d1c4d1b423ca46fd7a4ed4843d86878d8",
+    "lab_status": "73b46730924a92b2025fee917cea96616244d812f5d1ec6ffa3b2ebe5cdb8370",
+    "independent": "4cccf36ccc3eb28b68e6167ce99a24c207405e38ae1a9e27b228f38e43d41ec1",
+    "result.json": "c6e3d587477a943961085e3f1b362a533e441427b6e2c84dfac37bd5190f3c16",
+    "TestNativeOwnedSupervisorAuthorizationAndWait.log": "7789d4b2d636ada7401cc4a4b6dbc17c14cf078c44b6ff690011be1a2c07442d",
+    "serial.log": "aaf7e8116fed68261d9c0c96e93f6840e42eea5f14e227abc96232d983ce0324",
+    "TestNativeOriginalPropertyBackend.log": "c3a2773f62af1bf729b147e574e784a72bfcdb6a318495277436607fffa03ddc",
+    "before.log": "7d94ecad2bdaed6548b590c830ed4cc2f87e7583a403d8a893d680af1d0e2d94",
+    "TestNativeOwnedSupervisorRetainsOriginalWait.log": "a78083abe5c92b51343d67cdf19762996568d2effe2a22489cec303766abe762",
+    "poweroff.log": "c66cbf932f8dd05b4e8c5536fb06da5b87e30b318fa76e10e665c4d766771e3e",
+    "after.log": "328079e66aef4c7cd851215c0340b8928e16a692a2ac0d4b426cf959ef122b24"
+  }
+}
