@@ -1,0 +1,341 @@
+{
+  "date": "2026-12-15",
+  "issues": [
+    305,
+    139
+  ],
+  "pull_request": 466,
+  "source_commit": "3303b7c45bf905b405d682c6918aac5dabfd724c",
+  "tree": "29f3a707b13df65d218411a169a92552117af583",
+  "base_commit": "bda1f9ffd845a56493a48415ce1a9e4c6bc877fd",
+  "host": "Darwin arm64",
+  "portable_review_sha256": "4999f8cbb840319523c4917d783eef2c6220f054ead05d1ce85d291be475af8c",
+  "local_driver_sha256": "4a2e34283d36a0a9e2a168b9eaed4de5d0bad8efb61d030629644f2e436eb597",
+  "capacity_check_sha256": "7c8c3f309e4f99cb30bb96f52142764a94f7d2428a8a2650959830814924f1b8",
+  "qualified": false,
+  "stages": {
+    "publication": {
+      "passed": true,
+      "vcpus": 2,
+      "other_guests_at_launch": 0,
+      "disposable_64_mib_disks": 0,
+      "binary_sha256": "4ff86e556a486b84ff57dd7987add197ca1aa2f42661cfefa4c7679f02ce911a",
+      "build": [
+        "go",
+        "test",
+        "-c",
+        "-trimpath",
+        "-o",
+        "<owned-artifact>",
+        "./internal/storage"
+      ],
+      "guest_census_match": true,
+      "guest_poweroff": true,
+      "qemu_exit": 0,
+      "inputs_preserved": true,
+      "devices_preserved": null,
+      "host_group_retired": true,
+      "host_listener_absent": true,
+      "host_files_retired": true,
+      "supervisor_escalated": false,
+      "independent_receipt_sha256": "449004c521645cbc47678a1cd60baa4cf835a3f8dcc4f6f87d310e803bf48b17",
+      "sha256": {
+        "result.json": "a387b78f52c6636790e4caacb3530c24df5c5a9b482d218a349044b4d8cd931a",
+        "qualification.log": "fdd1ce6ff28f9051026ca5e66b44c1fe7d45117f609fb271bf45fab06a9fb146",
+        "TestNativeExecutionPropertyRuntimeUFS.log": "a09ddd00e166ac34d1fa22653c41886cfec053de0fd7f68ee2854844246398d7",
+        "serial.log": "a6268de6b8a6c5ac5988270b065bb50f75deac559535bb9849d73a111ff36eda",
+        "before.log": "34e927fd791c97a355d33b02b8a26520cc9372dbec02a32b52ee7be97920b1a8",
+        "TestNativeExecutionPropertyRuntimeZFS.log": "0bb12754dc9df133f682b457ddf0be9a36281bff95c6c2b904793b0f90dcb41a",
+        "poweroff.log": "93c6bd57a9a4e452b2a4bce18359b80757926438e09f8b5f991a5e57debc8d65",
+        "after.log": "34e927fd791c97a355d33b02b8a26520cc9372dbec02a32b52ee7be97920b1a8"
+      },
+      "parents": {
+        "TestNativeExecutionPropertyRuntimeUFS": {
+          "result": "PASS",
+          "seconds": 14.05,
+          "passed_cases": [
+            "none",
+            "duplicates",
+            "queued-directory-after-pending",
+            "queued-directory-after-ledger",
+            "queued-pending",
+            "native-pending",
+            "applying-ledger",
+            "outcome-confirmation",
+            "native-clear"
+          ]
+        },
+        "TestNativeExecutionPropertyRuntimeZFS": {
+          "result": "PASS",
+          "seconds": 105.03,
+          "passed_cases": [
+            "none",
+            "duplicates",
+            "queued-directory-after-pending",
+            "queued-directory-after-ledger",
+            "queued-pending",
+            "native-pending",
+            "applying-ledger",
+            "outcome-confirmation",
+            "native-clear"
+          ]
+        },
+        "TestNativePolicyStartupUFS": {
+          "result": "PASS",
+          "seconds": 16.64
+        },
+        "TestNativePolicyStartupZFS": {
+          "result": "PASS",
+          "seconds": 155.15
+        },
+        "TestNativeClosedStartupPublicationUFS": {
+          "result": "PASS",
+          "seconds": 1.7
+        },
+        "TestNativeClosedStartupPublicationZFS": {
+          "result": "PASS",
+          "seconds": 47.95
+        },
+        "TestNativeClosedStartupPublicationCuts": {
+          "result": "PASS",
+          "seconds": 0.51
+        },
+        "TestNativeClosedStartupRetirementUFS": {
+          "result": "PASS",
+          "seconds": 2.17
+        },
+        "TestNativeClosedStartupRetirementZFS": {
+          "result": "PASS",
+          "seconds": 62.93
+        },
+        "TestNativeClosedStartupRetirementCuts": {
+          "result": "PASS",
+          "seconds": 0.78
+        }
+      },
+      "policy_suite": "policy-startup-publication",
+      "policy_controls_passed": 990
+    },
+    "backend": {
+      "passed": false,
+      "vcpus": 2,
+      "other_guests_at_launch": 1,
+      "disposable_64_mib_disks": 5,
+      "binary_sha256": "bc51c95e185ebdd236e0c5229c3be9870a00b08fe0c130b54e6f76e41eb90b39",
+      "build": [
+        "go",
+        "test",
+        "-c",
+        "-trimpath",
+        "-tags=horvium_native_fixture",
+        "-o",
+        "<owned-artifact>",
+        "./internal/host/freebsd"
+      ],
+      "guest_census_match": false,
+      "guest_poweroff": true,
+      "qemu_exit": 0,
+      "inputs_preserved": true,
+      "devices_preserved": true,
+      "host_group_retired": true,
+      "host_listener_absent": true,
+      "host_files_retired": true,
+      "supervisor_escalated": false,
+      "independent_receipt_sha256": "d92a4e5dc733f4cf90a3139f9d2e504be7b0ff115e387c746485f80882973f14",
+      "sha256": {
+        "result.json": "db082c7f57804f13ac149f5fc5c17e36a9ab0145edf2e849aa5c7e6e20fb1457",
+        "TestNativeOwnedSupervisorAuthorizationAndWait.log": "d989cd568286c9866bfc5a46a9bbba1e93f079038215b47733eaf7dc08ed67ed",
+        "serial.log": "734397683d0dedb90f3a419679ade16b9e209e8650cc408402cbf75f3555e0f8",
+        "TestNativeOriginalPropertyBackend.log": "9adb37be33b38466b9c80e188862bd1754c3ea924cf412f544463b1b8e9dffb4",
+        "before.log": "2c3278a1d5e1d56b21f204698b6a8067b9d70f9ded7e74f7e623a509fea494e1",
+        "TestNativeOwnedSupervisorRetainsOriginalWait.log": "bed9922f9223a6524bd60aef4ebd1643ae3095b812073695fb6b670c31bb6c92",
+        "poweroff.log": "e5b4b34f63a5a3ca53472ba7f2e98a6da5cebb6fc98378b469b059952710616b",
+        "after.log": "05c3043c32543d1b3d492a6bb1e5a5505b66b50d60ddc53eba2ef3e5a9d7216a"
+      },
+      "parents": {
+        "TestNativeOriginalPropertyBackend": {
+          "result": "FAIL",
+          "seconds": 135.04
+        },
+        "TestNativeOwnedSupervisorAuthorizationAndWait": {
+          "result": "PASS",
+          "seconds": 4.23
+        },
+        "TestNativeOwnedSupervisorRetainsOriginalWait": {
+          "result": "PASS",
+          "seconds": 0.12
+        }
+      },
+      "failure": {
+        "stage": "Review",
+        "shared_fixture_seconds": 135,
+        "native_probe_retirement": "uncertain",
+        "submission_reached": false,
+        "quota_change_attempted": false,
+        "guest_cleanup_passed": false,
+        "extra_guest_pools": 2,
+        "extra_guest_zfs_mounts": 4
+      }
+    },
+    "lifecycle": {
+      "passed": true,
+      "vcpus": 1,
+      "other_guests_at_launch": 0,
+      "disposable_64_mib_disks": 7,
+      "binary_sha256": "bc51c95e185ebdd236e0c5229c3be9870a00b08fe0c130b54e6f76e41eb90b39",
+      "build": [
+        "go",
+        "test",
+        "-c",
+        "-trimpath",
+        "-tags=horvium_native_fixture",
+        "-o",
+        "<owned-artifact>",
+        "./internal/host/freebsd"
+      ],
+      "guest_census_match": true,
+      "guest_poweroff": true,
+      "qemu_exit": 0,
+      "inputs_preserved": true,
+      "devices_preserved": true,
+      "host_group_retired": true,
+      "host_listener_absent": true,
+      "host_files_retired": true,
+      "supervisor_escalated": false,
+      "independent_receipt_sha256": "7fd4d1f65ede9762eed323df814000846df9a30b74f3db2ff736f6395bf44590",
+      "sha256": {
+        "result.json": "0402525e4c3e33b9f677e2834cfc2eb5bb39dc9907ba697e425f9ad55e7ab672",
+        "qualification.log": "54d80e462849225341f96449920154cd4c3571cbc832d19d133efce4c1b096e3",
+        "serial.log": "a10041364a3a1487d7131b57e1cd595564a215f4a57861d382f48b6036131694",
+        "before.log": "8258ca44ff83dabd0802fee38141609235c8c7b1708997a7fc3dc41bbae29205",
+        "poweroff.log": "65b54adde4d6e64e47a6bfeded5d17b1205e8e8c67467acf82cf45a43becdfdc",
+        "after.log": "8258ca44ff83dabd0802fee38141609235c8c7b1708997a7fc3dc41bbae29205"
+      },
+      "parents": {
+        "TestNativeMultiplePolicyFacts": {
+          "result": "PASS",
+          "seconds": 13.44
+        },
+        "TestNativeMultiplePolicyReviewUFS": {
+          "result": "PASS",
+          "seconds": 158.48
+        },
+        "TestNativeMultiplePolicyReviewZFS": {
+          "result": "PASS",
+          "seconds": 175.1
+        },
+        "TestNativeMultiplePolicyLifecycleUFS": {
+          "result": "PASS",
+          "seconds": 345.15
+        },
+        "TestNativeMultiplePolicyLifecycleZFS": {
+          "result": "PASS",
+          "seconds": 377.33
+        }
+      },
+      "policy_suite": "policy-startup-lifecycle",
+      "policy_controls_passed": 293,
+      "ordered_stage_count": 40,
+      "startup_ns_in_order_ufs_first_restart_zfs_first_restart": [
+        85274303524,
+        83056005305,
+        90213034238,
+        92687972276
+      ]
+    },
+    "owner": {
+      "passed": true,
+      "vcpus": 2,
+      "other_guests_at_launch": 0,
+      "disposable_64_mib_disks": 5,
+      "binary_sha256": "bc51c95e185ebdd236e0c5229c3be9870a00b08fe0c130b54e6f76e41eb90b39",
+      "build": [
+        "go",
+        "test",
+        "-c",
+        "-trimpath",
+        "-tags=horvium_native_fixture",
+        "-o",
+        "<owned-artifact>",
+        "./internal/host/freebsd"
+      ],
+      "guest_census_match": true,
+      "guest_poweroff": true,
+      "qemu_exit": 0,
+      "inputs_preserved": true,
+      "devices_preserved": true,
+      "host_group_retired": true,
+      "host_listener_absent": true,
+      "host_files_retired": true,
+      "supervisor_escalated": false,
+      "independent_receipt_sha256": "273002c6a8c366ee853f553b1cf37276d59e32c85ab852192d6ce06f292a4988",
+      "sha256": {
+        "result.json": "42b136ad5a7b65aef44d52efa965f02f19834aed00e311c24f73224db81bdb1e",
+        "qualification.log": "4233ef4c635be4d18a07b009c86264cb1cad00fdcf0b2d65e54bb4841fe7d924",
+        "serial.log": "c7c63f1b6f43fc8b36d978a3e6ab4470096088d90695a9681f3d734e86d9fa6a",
+        "before.log": "c00204662efc233ebd75a044544b0552727742d758522ea5b056c3f258481bee",
+        "poweroff.log": "8be8e4b4ee021b0c0cabcc475ad6aa60605e51f1444c04e84a87319205514d5c",
+        "after.log": "c00204662efc233ebd75a044544b0552727742d758522ea5b056c3f258481bee"
+      },
+      "parents": {
+        "TestNativePolicyStartupLifecycleOwnerUFS": {
+          "result": "PASS",
+          "seconds": 237.0
+        },
+        "TestNativePolicyStartupLifecycleOwnerZFS": {
+          "result": "PASS",
+          "seconds": 270.51
+        },
+        "TestNativePolicyStartupRevocationOwnerUFS": {
+          "result": "PASS",
+          "seconds": 172.01
+        },
+        "TestNativePolicyStartupRevocationOwnerZFS": {
+          "result": "PASS",
+          "seconds": 200.44
+        },
+        "TestNativePolicyStartupDenialOwnerUFS": {
+          "result": "PASS",
+          "seconds": 140.16
+        },
+        "TestNativePolicyStartupDenialOwnerZFS": {
+          "result": "PASS",
+          "seconds": 159.25
+        },
+        "TestNativeClosedStartupOwnerZFS": {
+          "result": "PASS",
+          "seconds": 328.16
+        },
+        "TestNativeClosedStartupOwnerUFS": {
+          "result": "PASS",
+          "seconds": 290.29
+        },
+        "TestNativeExecutionStartupZFS": {
+          "result": "PASS",
+          "seconds": 106.63
+        },
+        "TestNativeExecutionStartupUFS": {
+          "result": "PASS",
+          "seconds": 92.92
+        }
+      },
+      "policy_suite": "policy-startup-owner",
+      "policy_controls_passed": 580
+    }
+  },
+  "profile": {
+    "freebsd_amd64": "15.1-RELEASE-p3",
+    "memory_mib": 6144,
+    "qemu": "QEMU emulator version 11.1.1",
+    "cpu": "qemu64",
+    "acceleration": "tcg",
+    "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+    "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+    "variable_template_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+    "base_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+    "go": "go version go1.27.1 darwin/arm64",
+    "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+    "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64"
+  },
+  "post_guest_lab_status_sha256": "015f1d27a987458c868cc4f473028c65ac48450f967c3a948c96d4ce44a99160"
+}

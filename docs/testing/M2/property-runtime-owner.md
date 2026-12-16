@@ -83,16 +83,63 @@ the `horvium_native_fixture` tag. The outputs were hashed and removed without
 execution. The private compile log has SHA-256
 `e26481f215ddfeda46c38aed99b505ccc353ce62237d2bf0554c5138641d7248`.
 
-### Native limits
+### December 15 native results
 
-The source includes cases for owner copy refusal, shared permit contention,
-publication uncertainty, journal and ledger ordering, supervisor authorization
-and the original wait. The new native composition has not been qualified. The
-same-candidate lifecycle and fault evidence, original fixture retirement and
-both-target startup gate in [#305](https://github.com/gonz0w/horvium/issues/305)
-remain open. Earlier failed and incomplete observations retain their original
-limits. Retained-job recovery, restore/rebinding, used-owner retirement and full
-[#139](https://github.com/gonz0w/horvium/issues/139) acceptance remain open.
+The [candidate manifest](property-runtime-owner-manifest.json) binds the four
+disposable FreeBSD 15.1-RELEASE-p3/amd64 QEMU guests to signed source
+`3303b7c45bf905b405d682c6918aac5dabfd724c` after PR 465. Focused portable review
+passed on that source. **The real quota path failed before submission.**
+No timeouts, policy checks or launch requirements changed.
+
+| Issue | Native check | Observed result |
+| --- | --- | --- |
+| [#305](https://github.com/gonz0w/horvium/issues/305) | Publication, retirement and interruption on UFS and ZFS | 8 parents and 990 controls passed with supplied policy facts |
+| #305 | Two-policy native facts, review, first startup and restart on both filesystems | 5 parents, 293 controls, 13 waited children and 40 ordered observations passed |
+| #305 | Fixed-root single-policy lifecycle, revocation, denials and retained startup | 10 parents and 580 controls passed |
+| [#139](https://github.com/gonz0w/horvium/issues/139) | Journal ordering, retries, directory drift and lost acknowledgements | 9 cases passed on each filesystem |
+| #139 | Supervisor authorization and original wait | Both parents passed, including revocation at ready and completion without a successful wait |
+| #139 | Original backend, actual quota and independent postcondition | Review timed out at 135.04 seconds. No plan, admission, mutation or postcondition resulted |
+
+A local driver used the repository's [prebuilt suites and result validators](../../../tools/local-qualification.py)
+for the three #305 runs. The publication guest also ran the two journal tests.
+A separate backend guest ran both supervisor tests and the quota test in order.
+The driver checked the binary digest in each guest and required the expected
+test names without skips. All three host-package guests used the same tagged
+binary. The single-CPU lifecycle guest used seven disposable disks and the
+[adopted caller limits](retained-policy-lifecycle-caller.md). The two-CPU owner
+and backend guests each used five disks. One unrelated QEMU guest was present
+at backend launch. These observations do not identify its effect on timing.
+
+### Failure and teardown
+
+The [backend fixture](../../../internal/host/freebsd/property_runtime_freebsd_test.go)
+shares one 135-second allowance across setup, seeding, activation, review and
+execution. It reported an expired context and uncertain native probe retirement
+during review. The log does not identify which inner check exhausted the time.
+The five-minute plan lifetime had not started. Cleanup could not verify the
+owned datasets and pools. Two extra pools and four ZFS mounts remained at the
+final guest census. That guest failed teardown. There was no retry.
+
+The other three guests matched their starting pool, mount, memory disk, swap,
+jail and test-process inventories. All four powered off and QEMU exited with
+status zero. Independent checks found no owned process groups, listeners or
+temporary fixtures on the Mac. The base image, firmware, emulator and attached
+disk backings retained their expected hashes before disposal of the temporary
+copies. Host cleanup and `make lab-status` passed.
+
+### Remaining limits
+
+A longer fixture allowance alone would leave a second timing question. The
+[supervisor](../../../internal/host/freebsd/supervisor_freebsd.go) starts its
+ten-second exchange before ready. The [backend](../../../internal/host/freebsd/property_backend.go)
+then rechecks the runtime on both sides of a fresh claim collection before
+authorizing the effect. This run never reached that exchange with the real
+backend. The isolated supervisor passes cannot establish that timing.
+
+The 15.1 results preserve earlier failed attempts. Supplied mixed-history cases
+do not qualify fixed-root mixed history. The existing both-target startup gate,
+retained-job recovery, restore and rebinding, used-owner retirement and full
+#139 acceptance remain open. This campaign did not run FreeBSD 14.5.
 
 Configured storage-control remains empty-only, foreground and unregistered. Its
 unused shutdown path has no backend attached. No CLI, helper or service command
