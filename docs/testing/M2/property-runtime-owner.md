@@ -210,9 +210,30 @@ holds. Independent collections still validate the selected pool and its native
 facts. Multiple or mismatched policies use full checks. No observation is cached.
 
 The plan expiry, caller deadlines, full fresh authority checks, durable ordering,
-original wait and #415 drain fence remain binding. The prior expiry and guest
-cleanup failures remain recorded above. One affected backend rerun is authorized
-after review; the amended implementation and native outcome are not yet qualified.
+original wait and #415 drain fence remain binding. During the refactor, the new
+regressions failed when ready used ordinary binding checks and when the
+inspection compared only the binding and census. They now require full checks
+on each side of the claim and rejection of changed generation, boot, native
+pending or unconfirmed metadata. The corrected candidate passed the focused
+host and storage tests. Earlier failures remain recorded above.
+
+### December 16 backend result
+
+The [inspection manifest](property-runtime-inspection-manifest.json) records the
+single disposable FreeBSD 15.1-RELEASE-p3/amd64 backend run on signed candidate
+`a28dc38c327307a2e30d8a883f0d9b4115322fbc`. The original backend test passed in
+463.57 seconds. Review took 14.70 seconds, submission 76.50 seconds and
+execution 245.17 seconds. The second full ready-time inspection finished with
+74.46 seconds remaining in the five-minute launch window. The worker finished
+after expiry, as permitted for recording an already authorized effect.
+These timings describe this fixture and do not establish production performance.
+
+The run observed the 2 MiB local quota, exact durable succeeded outcome,
+original supervisor wait, native-pending clearance, permit release and retained
+pool hold. Used-owner idle retirement remained denied. Cleanup restored the
+original zero/default quota and guest inventory matched. The guest powered off
+and QEMU exited successfully. Independent host checks found no owned process,
+listener or temporary fixture, and input and disk backing hashes remained intact.
 
 ### Remaining limits
 

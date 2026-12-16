@@ -43,8 +43,10 @@ the isolated supervisor tests passed on their recorded candidates. The first
 real backend timed out during review. The [backend-only rerun](../testing/M2/property-runtime-owner.md#backend-only-rerun-on-december-15)
 passed review, submission and claim, then the five-minute plan expired before
 the quota change. Both backend guests failed internal cleanup. Mac teardown
-passed for all five guests. The [active inspection change](../testing/M2/property-runtime-owner.md#approved-active-runtime-inspection-change)
-preserves the five-minute launch limit and requires fresh backend evidence.
+passed for all five guests. After the [active inspection change](../testing/M2/property-runtime-owner.md#approved-active-runtime-inspection-change),
+the [December 16 backend run](../testing/M2/property-runtime-owner.md#december-16-backend-result)
+passed one actual quota change, durable outcome, restoration and guest/host
+teardown on disposable FreeBSD 15.1/amd64. The five-minute launch limit remains.
 The #305 both-target startup gate, retained-state
 recovery and used-owner retirement remain open. Configured storage-control
 remains empty-only and unregistered. Operator writes remain disabled.
