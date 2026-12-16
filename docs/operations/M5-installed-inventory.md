@@ -13,8 +13,15 @@ during and after the restart. Use a private root session without tracing or
 terminal recording. Stop on any unexpected output, link, existing account, file
 or directory. Discard the snapshot on failure.
 
-Use the [tested revision 2 archive](../testing/M5/revision-2.md). Revision 1
-has a [known supervisor group defect](../testing/M5/installed-inventory.md).
+This procedure covers a fresh disposable guest only. The December package's
+ordinary removal returned success with an unknown PID file present. The separate
+strict deletion check covered an inert installation with pkg 2.8.4. Do not
+remove the package after running services, upgrade it, or use it on a live NAS.
+Discard the guest after the test.
+
+Use the [December archive](../testing/M5/december-package.md). The historical
+[revision 2 archive](../testing/M5/revision-2.md) lacks package guards, and
+revision 1 has a [known supervisor group defect](../testing/M5/installed-inventory.md).
 Discard any previous test guest and start fresh. Copy the private package as
 `horvium.pkg` into a new root-only directory and start `/bin/sh` there as root.
 Stop if the digest, version, service script or package checksums differ.
@@ -25,9 +32,9 @@ umask 077
 freebsd-version -kru
 freebsd-version -r | grep '^15[.]1-RELEASE'
 test "$(uname -m)" = amd64
-test "$(sha256 -q horvium.pkg)" = b18dd8d9e9cfb1bf5bb7b085f84ab2795aced82a9e23eff30fced1e3ccf0a6d8
+test "$(sha256 -q horvium.pkg)" = c28453d418962a1900117380842611187994f91642b232d2e068d4dd50d9ad83
 pkg -o HANDLE_RC_SCRIPTS=false add ./horvium.pkg
-test "$(pkg query '%v' horvium)" = 0.0.0.20261023_2
+test "$(pkg query '%v' horvium)" = 0.0.0.20261213
 pkg check -s horvium
 test "$(sha256 -q /usr/local/libexec/horvium/rc.subr)" = 2fc9ec6aedc360446c490e7167e5277fcd090a2f381a03c47703c43c159541af
 if service horvium enabled || service horvium_helper enabled; then exit 1; fi
@@ -148,5 +155,6 @@ and confirm all package files still match. Dispose of the temporary token and
 private browser profile, close the SSH forward, shut down the guest and verify
 the original QEMU process exited. Confirm the listeners and temporary guest
 files are gone. Keep only sanitized evidence and the original package.
-See the [qualification record](../testing/M5/revision-2.md) for the
-exact coverage and remaining limits.
+See the [December evidence record](../testing/M5/december-package.md) for the
+exact coverage and remaining limits. Upgrade, rollback and removal after service
+use remain unqualified.

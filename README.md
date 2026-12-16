@@ -30,12 +30,14 @@ continuity and automated Firefox qualification are accepted. The consolidated
 qualification record was accepted in PR 18. At PR 18’s acceptance, Safari/manual
 accessibility observations remained pending; consult the linked live gate for current status. See the
 [M1 qualification review](docs/testing/M1/qualification-status.md) for evidence and
-remaining gates. The [private FreeBSD package](docs/milestones/M5/source-profile.md#freebsd-151-package-staging)
-revision 2 passed staging, inert install/removal and [authenticated inventory
-after restart](docs/testing/M5/revision-2.md) on FreeBSD 15.1/amd64. Follow the
-[lab walkthrough](docs/operations/M5-installed-inventory.md) in a disposable guest.
-The package is read-only. Managed shares, peer restore and the appliance image
-remain release work.
+remaining gates. The [December private package](docs/testing/M5/december-package.md) passed
+staging and disposable FreeBSD 15.1/amd64 checks for inert installation,
+strict removal, authenticated inventory and restart. Follow the
+[lab walkthrough](docs/operations/M5-installed-inventory.md) only in a
+disposable guest. Ordinary package removal failed a refusal check. The earlier
+[revision 2 record](docs/testing/M5/revision-2.md) retains separate historical
+results. These packages are read-only lab candidates. Managed shares, peer
+restore and the appliance image remain release work.
 
 The next M2 work follows the accepted
 [property runtime delivery contract](docs/milestones/M2/property-runtime.md):

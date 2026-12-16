@@ -95,6 +95,10 @@ firmware, QEMU and retained archive hashes matched.
 
 ## Limits
 
+Later inspection of the retained `+MANIFEST` found no package scripts.
+The inert removal used a stopped profile. It did not test refusal with
+an existing PID file or socket. Do not rely on revision 2 for this guard.
+
 The private application predates the [cleanup fix](https://github.com/gonz0w/horvium/pull/415)
 and [dependency update](https://github.com/gonz0w/horvium/pull/459).
 These results cover normal read-only operation on 15.1/amd64 only.

@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Private experimental overlay: no public source fetch or upstream claim.
 PORTNAME=	horvium
-PORTREVISION=	2
 CATEGORIES=	sysutils
 MASTER_SITES=
 FETCH_CMD=	${FALSE}
@@ -32,7 +31,7 @@ GO_ENV+=	GOTOOLCHAIN=local GOENV=off GOWORK=off GOTELEMETRY=off
 # Defining it would select the framework's module-proxy fetch/tidy path.
 
 # USE_RC_SUBR would add mode 0755 entries to the generated plist.
-SUB_FILES=	horvium horvium_helper horvium_rc.subr pkg-message pkg-pre-install pkg-pre-deinstall
+SUB_FILES=	horvium horvium_helper horvium_rc.subr pkg-message
 
 .include <bsd.port.pre.mk>
 
