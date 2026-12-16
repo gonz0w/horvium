@@ -492,3 +492,75 @@ func TestPropertyBackendFinalClearanceChecks(t *testing.T) {
 		})
 	}
 }
+
+func TestPropertyBackendReadyRequiresFullInspections(t *testing.T) {
+	for _, cut := range []string{"none", "missing", "first", "last", "expired", "cancelled", "root-lost", "authority-lost", "lost-ack"} {
+		t.Run(cut, func(t *testing.T) {
+			f := backendSetup(t)
+			j, worker := backendAdmission(t, f)
+			original := f.b.source.control
+			f.b.source.control = func(job storage.PropertyJob, live func(context.Context) error) (*propertyControl, error) {
+				control, err := original(job, live)
+				if err != nil {
+					return nil, err
+				}
+				control.run = func(ctx context.Context, _ storage.PropertyIntent) error {
+					ctx, stop := context.WithCancel(ctx)
+					defer stop()
+					start := len(f.calls)
+					f.b.clearance = func(context.Context) error { return f.step("binding") }
+					if cut != "missing" {
+						f.b.readyClearance = func(context.Context) error {
+							side := "first"
+							if len(f.calls) != start {
+								side = "last"
+							}
+							if err := f.step(side); err != nil {
+								return err
+							}
+							if side == cut {
+								return storage.ErrDrift
+							}
+							if side == "last" {
+								switch cut {
+								case "root-lost":
+									f.b.root = func() bool { return false }
+								case "authority-lost":
+									f.b.authority = &storage.PropertyExecutionAuthority{}
+								case "expired":
+									f.b.clock = func() time.Time { return job.Intent().Review().ExpiresAt }
+								case "cancelled":
+									stop()
+								}
+							}
+							return nil
+						}
+					}
+					if cut == "lost-ack" {
+						f.hook = func(step string) {
+							if step == "collect" {
+								f.cuts = "verify"
+							}
+						}
+					}
+					if err := f.b.authorizeReady(ctx); err != nil {
+						return err
+					}
+					if got := f.calls[start:]; !reflect.DeepEqual(got, []string{"first", "verify", "collect", "verify", "last"}) {
+						t.Fatal("ready must bracket the independent claim and acknowledgement with full inspections", got)
+					}
+					return f.step("go")
+				}
+				return control, nil
+			}
+			outcome, err := worker.Run(context.Background(), j.Job().ID)
+			if cut == "none" {
+				if err != nil || backendCalls(f, "go") != 1 || backendState(outcome) != storage.JobSucceeded {
+					t.Fatal(err, f.calls)
+				}
+			} else if err == nil || backendCalls(f, "go") != 0 || backendState(outcome) == storage.JobSucceeded {
+				t.Fatal("failed ready proof allowed launch", err, f.calls)
+			}
+		})
+	}
+}

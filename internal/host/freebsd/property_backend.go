@@ -15,19 +15,20 @@ import (
 // original active dual-lease owner, journaled publishers and its shared launch
 // permit. One backend owns one admission/control; pool holds remain retained.
 type propertyBackend struct {
-	mu         sync.Mutex
-	original   *propertyBackend
-	owner      *commissionedExecutionOwner
-	supervisor [16]byte
-	permit     bool
-	completion *supervisorCompletion
-	guid       string
-	root       func() bool
-	clock      func() time.Time
-	clearance  func(context.Context) error
-	initial    func(context.Context, string) (storage.Policy, storage.Observation, error)
-	admit      func(storage.PropertyJob) (storage.PropertyJob, bool, error)
-	claim      func(string) (*propertyBackendClaim, error)
+	mu             sync.Mutex
+	original       *propertyBackend
+	owner          *commissionedExecutionOwner
+	supervisor     [16]byte
+	permit         bool
+	completion     *supervisorCompletion
+	guid           string
+	root           func() bool
+	clock          func() time.Time
+	clearance      func(context.Context) error
+	readyClearance func(context.Context) error
+	initial        func(context.Context, string) (storage.Policy, storage.Observation, error)
+	admit          func(storage.PropertyJob) (storage.PropertyJob, bool, error)
+	claim          func(string) (*propertyBackendClaim, error)
 
 	last                                   time.Time
 	blocked, clockBlocked                  bool
@@ -80,7 +81,8 @@ func newPropertyBackend(owner *commissionedExecutionOwner, guid string) (*proper
 	}
 	b := &propertyBackend{owner: owner, guid: guid, root: executionRoot, clock: time.Now, initial: initial.Collect}
 	b.original = b
-	b.clearance = func(ctx context.Context) error { return owner.checkLaunch(ctx, b) }
+	b.clearance = func(ctx context.Context) error { return owner.checkLaunch(ctx, b, b.guid) }
+	b.readyClearance = func(ctx context.Context) error { return owner.checkLaunch(ctx, b, "") }
 	b.admit = func(j storage.PropertyJob) (storage.PropertyJob, bool, error) {
 		return owner.publishRuntimeJob(context.Background(), nil, j)
 	}
@@ -105,10 +107,7 @@ func newPropertyBackend(owner *commissionedExecutionOwner, guid string) (*proper
 			control.root = executionRoot
 			control.run = func(ctx context.Context, intent storage.PropertyIntent) error {
 				var e error
-				b.completion, e = propertySetOwnedSupervised(ctx, intent, b.supervisor, func(c context.Context) error {
-					_, _, _, e := b.collect(c, true)
-					return e
-				})
+				b.completion, e = propertySetOwnedSupervised(ctx, intent, b.supervisor, b.authorizeReady)
 				return e
 			}
 			return control, nil
@@ -139,13 +138,17 @@ func (b *propertyBackend) acquire(ctx context.Context) error {
 	return nil
 }
 func (b *propertyBackend) check(ctx context.Context, launch bool) error {
+	return b.checkWith(ctx, launch, b.clearance)
+}
+
+func (b *propertyBackend) checkWith(ctx context.Context, launch bool, clearance func(context.Context) error) error {
 	if ctx == nil {
 		return storage.ErrInvalid
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if b.root == nil || b.clock == nil || b.clearance == nil {
+	if b.root == nil || b.clock == nil || clearance == nil {
 		return ErrUnavailable
 	}
 	if !b.root() {
@@ -166,7 +169,7 @@ func (b *propertyBackend) check(ctx context.Context, launch bool) error {
 				return err
 			}
 		}
-		if err := b.clearance(ctx); err != nil {
+		if err := clearance(ctx); err != nil {
 			return err
 		}
 		// Clearance can take time or observe new uncertainty. It cannot extend
@@ -346,14 +349,27 @@ func (b *propertyBackend) BindPropertyExecutionAuthority(a *storage.PropertyExec
 	return nil
 }
 
+func (b *propertyBackend) authorizeReady(ctx context.Context) error {
+	// Never fall back to ordinary liveness at the supervisor boundary.
+	if !b.controlAttempted || len(b.current.Job().History) != 2 {
+		return storage.ErrDenied
+	}
+	_, _, _, e := b.collectWith(ctx, true, b.readyClearance)
+	return e
+}
+
 func (b *propertyBackend) collect(ctx context.Context, baseline bool) (storage.PropertyJob, storage.Policy, storage.Observation, error) {
+	return b.collectWith(ctx, baseline, b.clearance)
+}
+
+func (b *propertyBackend) collectWith(ctx context.Context, baseline bool, clearance func(context.Context) error) (storage.PropertyJob, storage.Policy, storage.Observation, error) {
 	zero := func(err error) (storage.PropertyJob, storage.Policy, storage.Observation, error) {
 		return storage.PropertyJob{}, storage.Policy{}, storage.Observation{}, err
 	}
 	if !b.source.ready() || b.authority == nil {
 		return zero(storage.ErrDenied)
 	}
-	if err := b.check(ctx, baseline); err != nil {
+	if err := b.checkWith(ctx, baseline, clearance); err != nil {
 		return zero(err)
 	}
 	applying := len(b.current.Job().History) == 2
@@ -385,7 +401,7 @@ func (b *propertyBackend) collect(ctx context.Context, baseline bool) (storage.P
 			return zero(err)
 		}
 	}
-	if err = b.check(ctx, baseline); err != nil {
+	if err = b.checkWith(ctx, baseline, clearance); err != nil {
 		return zero(err)
 	}
 	o.Eligible = baseline

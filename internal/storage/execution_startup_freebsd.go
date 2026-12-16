@@ -77,6 +77,10 @@ func (n *executionStartupNative) observe(ctx context.Context) (ExecutionDomainsO
 // Original pair, then journal and ledger mutexes surround every file, native and
 // boot observation. No descriptor or decoded metadata transfers authority.
 func (n *executionStartupNative) inspect(ctx context.Context) (ExecutionDomainsObservation, executionJournalSnapshot, [16]byte, error) {
+	return n.inspectScope(ctx, nil)
+}
+
+func (n *executionStartupNative) inspectScope(ctx context.Context, scope *runtimeInspection) (ExecutionDomainsObservation, executionJournalSnapshot, [16]byte, error) {
 	zero := ExecutionDomainsObservation{}
 	empty := executionJournalSnapshot{}
 	rawZero := [16]byte{}
@@ -106,13 +110,17 @@ func (n *executionStartupNative) inspect(ctx context.Context) (ExecutionDomainsO
 	defer j.lease.mu.Unlock()
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	got, snapshot, raw, e := n.inspectLocked(ctx)
+	got, snapshot, raw, e := n.inspectScopeLocked(ctx, scope)
 	return got, snapshot, raw, AnnotateDeadlineReturn(ctx, parent, e, DeadlineReview, DeadlineInspect, 90*time.Second)
 }
 
 // Caller holds the original pair, journal and ledger mutexes. Preserve the exact
 // closed-review checks; only its original acknowledged consumer enters active mode.
 func (n *executionStartupNative) inspectLocked(ctx context.Context) (ExecutionDomainsObservation, executionJournalSnapshot, [16]byte, error) {
+	return n.inspectScopeLocked(ctx, nil)
+}
+
+func (n *executionStartupNative) inspectScopeLocked(ctx context.Context, scope *runtimeInspection) (ExecutionDomainsObservation, executionJournalSnapshot, [16]byte, error) {
 	zero := ExecutionDomainsObservation{}
 	empty := executionJournalSnapshot{}
 	rawZero := [16]byte{}
@@ -190,11 +198,15 @@ func (n *executionStartupNative) inspectLocked(ctx context.Context) (ExecutionDo
 				if jb.kind == "zfs" && lb.kind == "zfs" && (strings.HasPrefix(jb.source, lb.source+"/") || strings.HasPrefix(lb.source, jb.source+"/")) {
 					return ErrDenied
 				}
-				got, e = p.observeLocked(ctx, before.record.Binding.Installation, n.read, n.system)
+				if scope == nil {
+					got, e = p.observeLocked(ctx, before.record.Binding.Installation, n.read, n.system)
+				} else {
+					got, e = n.observeRuntimeLocked(ctx, before.record, *scope)
+				}
 				if e != nil {
 					return e
 				}
-				if !got.journalPresent || !got.systemObserved || got.journal != before.record {
+				if !got.journalPresent || got.journal != before.record || !got.systemObserved && (scope == nil || !scope.singlePolicy(n.policyDigests)) {
 					return ErrDrift
 				}
 				if e = n.checkRecord(got.journal, got.binding, got.census); e != nil {
@@ -203,8 +215,8 @@ func (n *executionStartupNative) inspectLocked(ctx context.Context) (ExecutionDo
 				if p.bound && p.binding != got.binding {
 					return ErrDrift
 				}
-				if n.policy != nil {
-					if e = n.inspectPoliciesLocked(ctx, got); e != nil {
+				if scope == nil && n.policy != nil {
+					if e = n.inspectPoliciesLocked(ctx, got.binding, got.census, "", nil); e != nil {
 						return e
 					}
 					if len(n.policyDigests) != 0 {

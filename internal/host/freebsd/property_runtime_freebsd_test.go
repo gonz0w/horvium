@@ -184,6 +184,18 @@ func nativeOriginalPropertyBackendFixture(t *testing.T, fixture context.Context,
 	if err != nil {
 		t.Fatal("actual original review", err)
 	}
+	if review.ExpiresAt.Sub(review.CreatedAt) != 5*time.Minute {
+		t.Fatal("original plan lifetime")
+	}
+	readyChecks := 0
+	ready := backend.readyClearance
+	backend.readyClearance = func(c context.Context) error {
+		started := time.Now()
+		e := ready(c)
+		readyChecks++
+		t.Logf("ORIGINAL_PROPERTY_READY check=%d elapsed_ns=%d remaining_ns=%d ok=%t", readyChecks, time.Since(started).Nanoseconds(), time.Until(review.ExpiresAt).Nanoseconds(), e == nil)
+		return e
+	}
 	next("submit", 5*time.Minute)
 	queued, duplicate, err := coordinator.Submit(ctx, "original-native-backend", review.ID, strings.Repeat("8", 64))
 	if err != nil || duplicate {
@@ -197,7 +209,7 @@ func nativeOriginalPropertyBackendFixture(t *testing.T, fixture context.Context,
 	next("execution", 10*time.Minute)
 	changed = true
 	outcome, err := worker.Run(ctx, queued.Job().ID)
-	if err != nil || backendState(outcome) != storage.JobSucceeded || backend.completion == nil || backend.completion.original != backend.completion {
+	if err != nil || readyChecks != 2 || backendState(outcome) != storage.JobSucceeded || backend.completion == nil || backend.completion.original != backend.completion {
 		t.Fatal("actual owner/journal/backend/supervisor execution", backendState(outcome), err)
 	}
 	next("verification", 135*time.Second)

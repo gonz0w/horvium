@@ -54,7 +54,7 @@ func (o *commissionedExecutionOwner) reserveLaunchLocked(b *propertyBackend) err
 	return nil
 }
 
-func (o *commissionedExecutionOwner) checkLaunch(ctx context.Context, b *propertyBackend) error {
+func (o *commissionedExecutionOwner) checkLaunch(ctx context.Context, b *propertyBackend, selected string) error {
 	if ctx == nil || b == nil || !o.originalOwner() {
 		return storage.ErrDenied
 	}
@@ -66,13 +66,22 @@ func (o *commissionedExecutionOwner) checkLaunch(ctx context.Context, b *propert
 	if e := o.liveLocked(); e != nil {
 		return e
 	}
-	if b.permit && o.launch != b {
+	if b.original != b || b.owner != o || o.source.runtime == nil || b.permit && o.launch != b {
 		return storage.ErrDenied
 	}
-	if o.source.runtime == nil {
-		return storage.ErrDenied
+	var e error
+	if selected == "" {
+		if !b.permit || o.launch != b {
+			return storage.ErrDenied
+		}
+		e = o.source.runtime.CheckPropertyRuntime(ctx)
+	} else {
+		if selected != b.guid {
+			return storage.ErrDenied
+		}
+		e = o.source.runtime.CheckPropertyRuntimeBinding(ctx, selected)
 	}
-	if e := o.source.runtime.CheckPropertyRuntime(ctx); e != nil {
+	if e != nil {
 		o.blocked = true
 		return e
 	}

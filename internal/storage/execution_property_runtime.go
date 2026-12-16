@@ -10,7 +10,7 @@ import (
 // reopened lease, receipt value or caller readiness flag can construct them.
 type executionPropertyRuntime struct {
 	state   *StateDirectory
-	check   func(context.Context) (ExecutionDomainsObservation, error)
+	check   func(context.Context, string) error
 	publish func(context.Context, *PropertyStateClaim, PropertyJob) (PropertyJob, bool, error)
 	native  func(context.Context, PropertyJob, string, bool) error
 }
@@ -43,6 +43,20 @@ func (a *ExecutionRestartActivation) PropertyRuntimeState() (*StateDirectory, er
 }
 
 func (a *ExecutionRestartActivation) CheckPropertyRuntime(ctx context.Context) error {
+	return a.checkPropertyRuntime(ctx, "")
+}
+
+// CheckPropertyRuntimeBinding verifies the original owner around an independent
+// selected-pool collection. It returns no native facts or launch authority.
+// Publication, permit acquisition and supervisor ready always use full checks.
+func (a *ExecutionRestartActivation) CheckPropertyRuntimeBinding(ctx context.Context, selected string) error {
+	if !validGUID(selected) {
+		return ErrDenied
+	}
+	return a.checkPropertyRuntime(ctx, selected)
+}
+
+func (a *ExecutionRestartActivation) checkPropertyRuntime(ctx context.Context, selected string) error {
 	if ctx == nil || a == nil || a.original != a {
 		return ErrDenied
 	}
@@ -57,7 +71,7 @@ func (a *ExecutionRestartActivation) CheckPropertyRuntime(ctx context.Context) e
 	if e := a.runtimeLive(); e != nil {
 		return e
 	}
-	_, e := a.runtime.check(ctx)
+	e := a.runtime.check(ctx, selected)
 	if e != nil {
 		a.blocked = true
 	}
@@ -117,4 +131,23 @@ func (a *ExecutionRestartActivation) BeginRuntimePropertyNative(ctx context.Cont
 }
 func (a *ExecutionRestartActivation) CompleteRuntimePropertyNative(ctx context.Context, job PropertyJob, supervisor string) error {
 	return a.transitionRuntimePropertyNative(ctx, job, supervisor, true)
+}
+
+// Only a single matching pool has all of its native policy facts freshly
+// collected by the independent state/claim source. Any other scope must walk
+// all native policies, including the zero value used at durable boundaries.
+type runtimeInspection struct{ selected string }
+
+func (scope runtimeInspection) singlePolicy(digests map[string][32]byte) bool {
+	_, ok := digests[scope.selected]
+	return validGUID(scope.selected) && ok && len(digests) == 1
+}
+
+// Reject drift before invoking policy sources. The enclosing observation
+// independently rechecks both domains and the original journal on return.
+func checkRuntimeWindow(original executionJournalBinding, ack, current executionJournal, binding executionJournalBinding, census string) error {
+	if current != ack || original != binding || ack.Binding != binding || ack.Census != census {
+		return ErrDrift
+	}
+	return nil
 }

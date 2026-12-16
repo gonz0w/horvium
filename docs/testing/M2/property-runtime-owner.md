@@ -197,6 +197,23 @@ teardown passed. The base image, runtime and disk backing hashes matched.
 No owned processes, listener or temporary fixture remained. The host result
 does not clear the guest failure.
 
+### Approved active-runtime inspection change
+
+The [inspection amendment](../../milestones/M2/property-recovery-mechanism.md#active-runtime-inspection-amendment--2026-12-16)
+keeps full fresh checks for publication, permit and both ready-time boundaries.
+Full inspections enclose native policy reads within joint-domain backing,
+system-use, census and journal observations. For a single matching selected
+policy, repeated liveness checks around independent collections can omit a
+duplicate native policy read while still verifying both original domains,
+system exclusions, boot, journal acknowledgement, policy census, jobs and
+holds. Independent collections still validate the selected pool and its native
+facts. Multiple or mismatched policies use full checks. No observation is cached.
+
+The plan expiry, caller deadlines, full fresh authority checks, durable ordering,
+original wait and #415 drain fence remain binding. The prior expiry and guest
+cleanup failures remain recorded above. One affected backend rerun is authorized
+after review; the amended implementation and native outcome are not yet qualified.
+
 ### Remaining limits
 
 The 15.1 results preserve earlier failed attempts. Supplied mixed-history cases

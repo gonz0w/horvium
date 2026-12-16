@@ -59,7 +59,7 @@ func (n *executionStartupNative) publishPropertyRuntime(ctx context.Context, cla
 	defer j.lease.mu.Unlock()
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if _, _, _, e = n.inspectLocked(ctx); e != nil {
+	if _, _, _, e = n.inspectScopeLocked(ctx, &runtimeInspection{}); e != nil {
 		return zero(e)
 	}
 	expected := uint64(len(owned.job.History) - 1)
@@ -80,7 +80,7 @@ func (n *executionStartupNative) publishPropertyRuntime(ctx context.Context, cla
 		if e != nil {
 			return zero(e)
 		}
-		if _, _, _, e = n.inspectLocked(ctx); e != nil {
+		if _, _, _, e = n.inspectScopeLocked(ctx, &runtimeInspection{}); e != nil {
 			return zero(e)
 		}
 		if duplicate {
@@ -117,7 +117,7 @@ func (n *executionStartupNative) publishPropertyRuntime(ctx context.Context, cla
 	}
 	n.runtimeJob = owned.job.ID
 	n.snapshotRuntimeAcknowledgement()
-	if _, _, _, e = n.inspectLocked(ctx); e != nil {
+	if _, _, _, e = n.inspectScopeLocked(ctx, &runtimeInspection{}); e != nil {
 		return zero(e)
 	}
 	return ack, duplicate, nil
@@ -152,7 +152,7 @@ func (n *executionStartupNative) transitionPropertyNative(ctx context.Context, j
 			l.publicationBlocked = true
 		}
 	}()
-	if _, _, _, e = n.inspectLocked(ctx); e != nil {
+	if _, _, _, e = n.inspectScopeLocked(ctx, &runtimeInspection{}); e != nil {
 		return e
 	}
 	if n.runtimeJob == "" || n.runtimeJob != job.job.ID {
@@ -195,7 +195,7 @@ func (n *executionStartupNative) transitionPropertyNative(ctx context.Context, j
 		return e
 	}
 	n.snapshotRuntimeAcknowledgement()
-	if _, _, _, e = n.inspectLocked(ctx); e != nil {
+	if _, _, _, e = n.inspectScopeLocked(ctx, &runtimeInspection{}); e != nil {
 		return e
 	}
 	success = true
@@ -226,4 +226,42 @@ func (n *executionStartupNative) inspectRuntimeObjectsLocked() error {
 		}
 	}
 	return nil
+}
+
+func (n *executionStartupNative) checkRuntime(ctx context.Context, selected string) error {
+	_, _, _, e := n.inspectScope(ctx, &runtimeInspection{selected: selected})
+	return e
+}
+
+// Caller holds pair, journal and ledger. No observation survives across
+// callbacks. Bracket the policy walk itself with the original paired reads,
+// rather than completing two whole paired observations around that walk.
+func (n *executionStartupNative) observeRuntimeLocked(ctx context.Context, before executionJournal, scope runtimeInspection) (ExecutionDomainsObservation, error) {
+	p := n.pair
+	if !n.reviewed || !n.activated || n.finished || !p.bound || n.system == nil || n.policy == nil || len(n.policyDigests) == 0 {
+		return ExecutionDomainsObservation{}, ErrDenied
+	}
+	system := n.system
+	selected := ""
+	if scope.singlePolicy(n.policyDigests) {
+		// Binding checks still require a fresh, internally double-sampled
+		// system census for both domains. No systemObserved proof escapes.
+		system = nil
+		selected = scope.selected
+	}
+	return p.observeWindowLocked(ctx, before.Binding.Installation, n.read, system, func(current executionJournal, binding executionJournalBinding, census string, check func(PoolSystemUse) error) error {
+		if e := checkRuntimeWindow(p.binding, before, current, binding, census); e != nil {
+			return e
+		}
+		if selected != "" {
+			use, e := n.system(ctx)
+			if e != nil {
+				return e
+			}
+			if e = check(use); e != nil {
+				return e
+			}
+		}
+		return n.inspectPoliciesLocked(ctx, binding, census, selected, check)
+	})
 }

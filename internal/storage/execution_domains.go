@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package storage
 
-import "sync"
+import (
+	"reflect"
+	"sync"
+)
 
 // ExecutionDomainLeases owns pre-existing journal then ledger leases. It has no
 // commissioning, startup, restore or global launch authority. The public opener
@@ -56,4 +59,13 @@ func checkExecutionDomainJournal(binding executionJournalBinding, present bool, 
 		return ErrDrift
 	}
 	return nil
+}
+
+// The first validated system observation must agree with every subsequent one,
+// including each policy's own independent capture inside the paired reads.
+func checkWindowSystem(first, current PoolSystemUse, check func(PoolSystemUse) error) error {
+	if !reflect.DeepEqual(first, current) {
+		return ErrDrift
+	}
+	return check(current)
 }

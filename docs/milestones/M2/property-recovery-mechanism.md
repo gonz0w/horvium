@@ -108,6 +108,41 @@ own finite context. These fixture allowances do not extend the plan or control
 deadlines. Preserve the failed December 15 review and teardown observation in
 the [candidate record](../../testing/M2/property-runtime-owner.md).
 
+### Active-runtime inspection amendment — 2026-12-16
+
+This amendment applies only to the original active runtime owner. It reduces
+repeated native policy reads while keeping every observation fresh. A full
+inspection encloses every native policy read within before-and-after joint-domain
+backing, system-use, census and journal observations. Current policy system use
+must be bound to both original metadata domains. Publication, shared-permit and
+both ready-time check boundaries always require full inspection.
+
+For repeated liveness checks around an independent initial or claim collection,
+the single-selected-policy path may omit a duplicate policy-native read. Each
+check still verifies the original leases and objects, both backing identities on
+both sides, complete current system-use exclusions for metadata, boot identity,
+original journal acknowledgement and canonical policy census, jobs and holds.
+The independent collection must itself validate the selected pool, members,
+providers, system use, reservation and baseline. Multiple policies or a policy
+that does not match the selected policy require full inspection. Do not reuse a
+cached observation or a previous successful check as current authority.
+
+The risk is missing new drift or metadata overlap between collection and effect.
+Fail closed on changed objects, backing, system use, census, boot or journal
+acknowledgement. The original root, clock, cancellation, authority and plan
+expiry checks still apply. Durable ordering, exact acknowledgements, original
+wait and the #415 reaper drain fence are unchanged. This does not expand startup,
+recovery, registration or write authority.
+
+Require regression coverage for the single-policy path, both backing and
+system-use boundaries, journal and census drift, original-owner and policy
+mismatch, multiple-policy fallback, cancellation and lost authority. Verify
+that full checks occur at publication, permit and both ready-time boundaries,
+and that independent collections still enforce pool, member, provider,
+reservation and baseline checks. One affected disposable 15.1 backend rerun is
+authorized after review. Require the actual quota outcome, exact restoration,
+guest inventory and independent host teardown. No result is implied by approval.
+
 ## Independent execution journal
 
 The [private file persistence component](../../testing/M2/execution-journal-persistence.md)

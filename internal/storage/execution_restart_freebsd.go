@@ -105,7 +105,7 @@ func (n *executionStartupNative) activate(ctx context.Context, entropy io.Reader
 	a.original = a
 	// Empty-history activation never transfers ledger or publisher access.
 	if n.policy != nil && len(n.policyDigests) != 0 {
-		a.runtime = &executionPropertyRuntime{state: l, check: n.observe, publish: n.publishPropertyRuntime, native: n.transitionPropertyNative}
+		a.runtime = &executionPropertyRuntime{state: l, check: n.checkRuntime, publish: n.publishPropertyRuntime, native: n.transitionPropertyNative}
 	}
 	success = true
 	return a, nil

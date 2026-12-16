@@ -8,7 +8,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"os"
-	"reflect"
 	"time"
 )
 
@@ -174,6 +173,15 @@ func (p *ExecutionDomainLeases) observeSelected(ctx context.Context, installatio
 
 // Caller holds owner, original journal and ledger mutexes, in that order.
 func (p *ExecutionDomainLeases) observeLocked(ctx context.Context, installation string, read func(context.Context, int) (ExecutionBackingObservation, error), system func(context.Context) (PoolSystemUse, error)) (ExecutionDomainsObservation, error) {
+	return p.observeWindowLocked(ctx, installation, read, system, nil)
+}
+
+// Work runs under both original leases. The supplied system check is tied to
+// the first actual backing pair and catalog; neither may drift across work.
+// Never export partial observations or use these facts after this window.
+type executionDomainWork func(executionJournal, executionJournalBinding, string, func(PoolSystemUse) error) error
+
+func (p *ExecutionDomainLeases) observeWindowLocked(ctx context.Context, installation string, read func(context.Context, int) (ExecutionBackingObservation, error), system func(context.Context) (PoolSystemUse, error), work executionDomainWork) (ExecutionDomainsObservation, error) {
 	zero := ExecutionDomainsObservation{}
 	j, l := p.native.journal, p.native.ledger
 	before, e := j.inspectLocked("", nil)
@@ -217,6 +225,16 @@ func (p *ExecutionDomainLeases) observeLocked(ctx context.Context, installation 
 			return zero, e
 		}
 	}
+	if work != nil {
+		if e = work(before.record, binding, first, func(use PoolSystemUse) error {
+			if system != nil {
+				return checkWindowSystem(firstSystem, use, checkSystem)
+			}
+			return checkSystem(use)
+		}); e != nil {
+			return zero, e
+		}
+	}
 	againJ, e := j.lease.observeExecutionDomainLocked(ctx, read)
 	if e != nil {
 		return zero, e
@@ -233,10 +251,7 @@ func (p *ExecutionDomainLeases) observeLocked(ctx context.Context, installation 
 		if e != nil {
 			return zero, e
 		}
-		if !reflect.DeepEqual(firstSystem, finalSystem) {
-			return zero, ErrDrift
-		}
-		if e = checkSystem(finalSystem); e != nil {
+		if e = checkWindowSystem(firstSystem, finalSystem, checkSystem); e != nil {
 			return zero, e
 		}
 	}
