@@ -54,9 +54,12 @@ automatic unlink, or restart after an uncertain stop. A PID check/signal race
 remains disclosed. Independent original fixture custody is a separate native gate.
 
 Before upgrade/removal, explicitly stop both services and inspect unexpected
-pidfile/socket state. Package guards refuse any such entries without signalling
-or deleting them. These checks cover this fixed profile, not unknown manually
-launched instances; the administrator must establish their quiescence separately.
+PID file or socket state. Check the package manifest for both pre-install and
+pre-deinstall scripts. The earlier 0.0.0.20261023_2 archive omitted both.
+Do not use that archive for upgrades or rely on it to prevent removal.
+The scripts return an error on existing entries without signalling processes
+or deleting files. Verify quiescence independently, including any manually
+started instances. If ownership or shutdown is uncertain, stop here.
 Use the default pkg setting with automatic rc handling disabled; externally enabled
 HANDLE_RC_SCRIPTS is not this profile's promise. No install hook restarts services.
 Active config, verifier/state, identities, retained logs and all operator datasets

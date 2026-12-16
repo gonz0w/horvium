@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -106,16 +107,29 @@ horvium_stop_wait=2
                 self.assertFalse(any(c[0] == 'daemon' for c in calls))
 
     def test_package_guards_preserve_unknown_active_state(self):
-        for hook in ['pkg-pre-install.in', 'pkg-pre-deinstall.in']:
-            script = (FILES / hook).read_text().replace('/var/run/horvium', str(self.run))
-            inactive = subprocess.run(['/bin/sh', '-c', script], capture_output=True, timeout=4)
-            self.assertEqual(inactive.returncode, 0)
-            unknown = self.run / 'inventory.sock'
-            unknown.symlink_to(self.root / 'absent')
-            active = subprocess.run(['/bin/sh', '-c', script], capture_output=True, timeout=4)
-            self.assertNotEqual(active.returncode, 0)
-            self.assertTrue(unknown.is_symlink())
-            unknown.unlink()
+        # The pinned Ports framework discovers these two files in PKGDIR.
+        # SUB_FILES alone does not register a pre-install or pre-deinstall hook.
+        for hook in ('pkg-pre-install', 'pkg-pre-deinstall'):
+            with self.subTest(hook=hook):
+                script = (FILES.parent / hook).read_text().replace('/var/run/horvium', str(self.run))
+                inactive = subprocess.run(['/bin/sh', '-c', script], capture_output=True, timeout=4)
+                self.assertEqual(inactive.returncode, 0)
+                for name in ('helper.pid', 'management.pid', 'inventory.sock'):
+                    for link in (False, True):
+                        with self.subTest(name=name, link=link):
+                            unknown = self.run / name
+                            if link:
+                                unknown.symlink_to(self.root / 'absent')
+                            else:
+                                unknown.write_text('unknown state')
+                            active = subprocess.run(['/bin/sh', '-c', script], capture_output=True, timeout=4)
+                            self.assertEqual(active.returncode, 1)
+                            self.assertIn(b'horvium:', active.stderr)
+                            if link:
+                                self.assertEqual(unknown.readlink(), self.root / 'absent')
+                            else:
+                                self.assertEqual(unknown.read_text(), 'unknown state')
+                            unknown.unlink()
 
     def test_unsafe_command_prefixes_are_rejected(self):
         for operation in ['forcestart', 'faststop', 'reload', 'enable', 'delete']:
@@ -185,6 +199,27 @@ horvium_stop_wait=2
 
 
 class PackageRcManifestTests(unittest.TestCase):
+    def test_archive_requires_both_original_guards(self):
+        scripts = {key: (FILES.parent / ('pkg-' + key)).read_text()
+                   for key in ('pre-install', 'pre-deinstall')}
+        for label, actual, allowed in [
+            ('both', scripts, True),
+            ('pkg omits final LF', {k: v.removesuffix('\n') for k, v in scripts.items()}, True),
+            ('extra LF', {k: v + '\n' for k, v in scripts.items()}, False),
+            ('trailing space', {k: v.rstrip() + ' ' for k, v in scripts.items()}, False),
+            ('missing', {}, False),
+            ('only install', {'pre-install': scripts['pre-install']}, False),
+            ('only removal', {'pre-deinstall': scripts['pre-deinstall']}, False),
+            ('changed', dict(scripts, **{'pre-install': 'exit 0'}), False),
+            ('unexpected', dict(scripts, **{'post-install': 'exit 0'}), False),
+        ]:
+            with self.subTest(label=label):
+                result = subprocess.run(
+                    [sys.executable, str(ROOT / 'tools/check-port-guards.py')],
+                    input=json.dumps({'scripts': actual}), text=True,
+                    capture_output=True, timeout=5)
+                self.assertEqual(result.returncode, 0 if allowed else 1, result.stderr)
+
     def test_rc_entries_have_one_explicit_owner_and_mode(self):
         plist = (FILES.parent / 'pkg-plist').read_text().splitlines()
         for name in ('horvium', 'horvium_helper'):

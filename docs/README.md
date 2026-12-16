@@ -3,9 +3,9 @@
 [M5 read-only package/lifecycle design](milestones/M5/PRD.md),
 [EDD](milestones/M5/EDD.md) and [Test Design](milestones/M5/TDD.md) describe
 the install and restart contracts. Follow the [disposable guest procedure](operations/M5-installed-inventory.md)
-with the [tested revision 2 package](testing/M5/revision-2.md). The
-[revision 1 record](testing/M5/installed-inventory.md) preserves the original
-failure and the trial with a replacement script.
+with the [December package](testing/M5/december-package.md). Ordinary removal
+failed a refusal check. The [revision 2 record](testing/M5/revision-2.md) and
+[revision 1 record](testing/M5/installed-inventory.md) preserve earlier results.
 
 [Advisory suite standards](standards/README.md) pin shared development guidance;
 existing project review and acceptance gates retain authority.
