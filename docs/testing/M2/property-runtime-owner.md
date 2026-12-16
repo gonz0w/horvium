@@ -112,8 +112,8 @@ at backend launch. These observations do not identify its effect on timing.
 
 ### Failure and teardown
 
-The [backend fixture](../../../internal/host/freebsd/property_runtime_freebsd_test.go)
-shares one 135-second allowance across setup, seeding, activation, review and
+At source `3303b7c`, the [backend fixture](../../../internal/host/freebsd/property_runtime_freebsd_test.go)
+shared one 135-second allowance across setup, seeding, activation, review and
 execution. It reported an expired context and uncertain native probe retirement
 during review. The log does not identify which inner check exhausted the time.
 The five-minute plan lifetime had not started. Cleanup could not verify the
@@ -127,14 +127,27 @@ temporary fixtures on the Mac. The base image, firmware, emulator and attached
 disk backings retained their expected hashes before disposal of the temporary
 copies. Host cleanup and `make lab-status` passed.
 
-### Remaining limits
+### Original supervisor timing
 
-A longer fixture allowance alone would leave a second timing question. The
-[supervisor](../../../internal/host/freebsd/supervisor_freebsd.go) starts its
-ten-second exchange before ready. The [backend](../../../internal/host/freebsd/property_backend.go)
-then rechecks the runtime on both sides of a fresh claim collection before
+A longer fixture allowance alone would leave a second timing question. At source
+`3303b7c`, the supervisor started its ten-second exchange before ready. The
+[backend](../../../internal/host/freebsd/property_backend.go)
+then rechecked the runtime on both sides of a fresh claim collection before
 authorizing the effect. This run never reached that exchange with the real
 backend. The isolated supervisor passes cannot establish that timing.
+
+### Approved timing correction
+
+The [timing amendment](../../milestones/M2/property-recovery-mechanism.md#authorization-timing-amendment--2026-12-15)
+separates bounded ready, fresh authorization and native effect phases. The
+caller deadline, cancellation, five-minute plan expiry, original 145-second
+control limit, complete fresh checks, original wait and reaper drain fence
+remain binding. The disposable fixture records elapsed times for finite phases
+and uses a separate cleanup context. This source correction does not alter the
+failed observation above or establish native acceptance. Candidate-specific
+qualification follows separately.
+
+### Remaining limits
 
 The 15.1 results preserve earlier failed attempts. Supplied mixed-history cases
 do not qualify fixed-root mixed history. The existing both-target startup gate,

@@ -390,7 +390,7 @@ func TestNativeSupervisorPropertyControls(t *testing.T) {
 // A completed frame alone must never create a receipt for the shared owner.
 func TestNativeOwnedSupervisorAuthorizationAndWait(t *testing.T) {
 	recoveryOptIn(t)
-	for _, mode := range []string{"normal", "revoked-at-ready", "start-failure", "ready-failure", "completion-without-wait"} {
+	for _, mode := range []string{"normal", "slow-authorization", "cancel-at-ready", "revoked-at-ready", "start-failure", "ready-failure", "completion-without-wait"} {
 		if !t.Run(mode, func(t *testing.T) {
 			dir := t.TempDir()
 			intent := supervisorLiveIntent(t)
@@ -407,14 +407,25 @@ func TestNativeOwnedSupervisorAuthorizationAndWait(t *testing.T) {
 				t.Fatal(err)
 			}
 			calls := 0
-			ctx := context.Background()
+			ctx, cancelParent := context.WithCancel(context.Background())
+			defer cancelParent()
 			if mode == "completion-without-wait" {
 				var cancel context.CancelFunc
 				ctx, cancel = context.WithTimeout(ctx, 2*time.Second)
 				defer cancel()
 			}
-			completion, err := completeOwnedPropertySupervisor(ctx, intent, encoded, owner, token, func(context.Context) error {
+			completion, err := completeOwnedPropertySupervisor(ctx, intent, encoded, owner, token, func(phase context.Context) error {
 				calls++
+				if mode == "slow-authorization" {
+					select {
+					case <-time.After(11 * time.Second):
+					case <-phase.Done():
+						return phase.Err()
+					}
+				}
+				if mode == "cancel-at-ready" {
+					cancelParent()
+				}
 				if mode == "revoked-at-ready" {
 					return storage.ErrDenied
 				}
@@ -437,14 +448,17 @@ func TestNativeOwnedSupervisorAuthorizationAndWait(t *testing.T) {
 					t.Fatal("completion frame boundary not reached", e)
 				}
 			}
-			if mode == "normal" {
+			if mode == "normal" || mode == "slow-authorization" {
 				if err != nil || completion == nil || completion.original != completion || completion.token != token || calls != 1 {
 					t.Fatal("original normal completion receipt", err)
 				}
 			} else if err == nil || completion != nil {
 				t.Fatal("failure fabricated original completion", mode, err)
 			}
-			if mode == "revoked-at-ready" || mode == "start-failure" || mode == "ready-failure" {
+			if (mode == "cancel-at-ready" || mode == "revoked-at-ready") && calls != 1 {
+				t.Fatal("denial missed the original authorization boundary")
+			}
+			if mode == "cancel-at-ready" || mode == "revoked-at-ready" || mode == "start-failure" || mode == "ready-failure" {
 				if _, e := os.Stat(filepath.Join(dir, "launched")); !errors.Is(e, os.ErrNotExist) {
 					t.Fatal("denied launch had an effect", mode)
 				}

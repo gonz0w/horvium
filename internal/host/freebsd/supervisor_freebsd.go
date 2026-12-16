@@ -152,7 +152,7 @@ func PropertySupervisorProcess(args []string) (bool, int) {
 	})
 }
 func runPropertySupervisor(request, response *os.File, run func(context.Context, storage.PropertyIntent) error) int {
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(supervisorReadyLimit)
 	if request.SetReadDeadline(deadline) != nil || response.SetWriteDeadline(deadline.Add(2*time.Second)) != nil {
 		return 1
 	}
@@ -168,7 +168,10 @@ func runPropertySupervisor(request, response *os.File, run func(context.Context,
 	if _, err = response.Write(ready[:]); err != nil {
 		return 1
 	}
-	if readSupervisorFrame(request, 2, token, boot) != nil {
+	// The child is inert while the original parent checks the claim. Only
+	// the exact go frame and EOF can release the effect, never a timeout.
+	if request.SetReadDeadline(supervisorAuthorizationDeadline(time.Now(), intent.Review().ExpiresAt)) != nil ||
+		readSupervisorFrame(request, 2, token, boot) != nil {
 		return 1
 	}
 	var tail [1]byte
@@ -176,6 +179,10 @@ func runPropertySupervisor(request, response *os.File, run func(context.Context,
 		return 1
 	}
 	if owner.check() != nil || time.Now().Before(intent.Review().CreatedAt) || !time.Now().Before(intent.Review().ExpiresAt) || run == nil {
+		return 1
+	}
+	deadline = time.Now().Add(supervisorEffectLimit)
+	if response.SetWriteDeadline(deadline.Add(2*time.Second)) != nil {
 		return 1
 	}
 	ctx, stop := context.WithDeadline(context.Background(), deadline)
@@ -274,7 +281,8 @@ func exchangeOwnedPropertySupervisorWait(ctx context.Context, intent storage.Pro
 	if owner.check() != nil {
 		return ErrUnavailable
 	}
-	ctx, stop := context.WithTimeout(ctx, 10*time.Second)
+	caller := ctx
+	ctx, stop := context.WithTimeout(caller, supervisorReadyLimit)
 	defer stop()
 	deadline, _ := ctx.Deadline()
 	reader, writer, err := os.Pipe()
@@ -335,8 +343,17 @@ func exchangeOwnedPropertySupervisorWait(ctx context.Context, intent storage.Pro
 		return ErrUnavailable
 	}
 	if authorize != nil {
-		if err = authorize(ctx); err != nil {
+		// Do not extend the ready deadline or reuse it for authorization.
+		// The original caller still bounds every phase, including Wait.
+		if err = authorizeSupervisorReady(caller, time.Now(), intent.Review().ExpiresAt, authorize); err != nil {
 			return err
+		}
+		effect, cancel := context.WithTimeout(caller, supervisorEffectLimit)
+		defer cancel()
+		ctx = effect
+		end, _ := ctx.Deadline()
+		if writer.SetWriteDeadline(end) != nil || statusReader.SetReadDeadline(end) != nil {
+			return ErrUnavailable
 		}
 	}
 	if ctx.Err() != nil || owner.check() != nil || !executionRoot() || time.Now().Before(intent.Review().CreatedAt) || !time.Now().Before(intent.Review().ExpiresAt) {
@@ -356,7 +373,7 @@ func exchangeOwnedPropertySupervisorWait(ctx context.Context, intent storage.Pro
 	case <-ctx.Done():
 		return ErrUnavailable
 	}
-	if err != nil || owner.check() != nil {
+	if err != nil || ctx.Err() != nil || owner.check() != nil {
 		return ErrUnavailable
 	}
 	var tail [1]byte

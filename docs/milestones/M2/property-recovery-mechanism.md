@@ -85,6 +85,29 @@ userspace containment evidence; it is not a general fence for asynchronous kerne
 storage work. Actual synchronous property-control completion and independent
 postcondition observation still need the listed native gates.
 
+### Authorization timing amendment — 2026-12-15
+
+For the original owned supervisor, bound ready by ten seconds. After ready,
+allow at most 135 seconds for fresh authorization, capped by the plan expiry
+and the caller's earlier deadline or cancellation. The supervisor remains inert
+until it receives the exact authorization frame and EOF. Check the original
+owner, root identity, plan and full fresh claim before that frame. A late,
+cancelled or revoked check must not launch the effect. No phase renews the
+five-minute plan lifetime or the original 145-second control limit.
+
+Bound the native effect and completion exchange separately to ten seconds,
+subject to the caller's earlier deadline. Preserve the original supervisor wait,
+reaper drain fence and exact completion/EOF requirements. Uncertain completion
+retains pending state and suspends the owner. Timing changes do not permit
+cached authority, reconstructed receipts or replay.
+
+For the disposable original-backend fixture, use finite preparation, startup,
+review, submission, claim, execution and verification phases under one outer
+fixture ceiling. Record elapsed time for each phase and run cleanup under its
+own finite context. These fixture allowances do not extend the plan or control
+deadlines. Preserve the failed December 15 review and teardown observation in
+the [candidate record](../../testing/M2/property-runtime-owner.md).
+
 ## Independent execution journal
 
 The [private file persistence component](../../testing/M2/execution-journal-persistence.md)
@@ -239,6 +262,13 @@ M2-STATE-001, M2-RECOVERY-001, M2-JOB-001 and M2-PRIV-001.
 | Restart | Unclean same-boot always denies, closed marker alone denies, missing boot ID fails; no job replay | Orderly shutdown/restart, changed-boot recovery and exact bytes/holds; active property-command/kernel cut or explicit retained unqualified gap |
 | Restore | Old ledger/omitted pending job/rollback digest mismatch, invalidated barrier, overflow/full store and paired missing state | Ledger-only rollback against preserved journal; disarm-before-restore, interrupted restore, deleted pending state and joint-restore denial; no fabricated anti-rollback proof |
 | Assembled acceptance | Original admission/independent worker lifetime and runtime gate integration | Both releases, retained affected safety cases, independent file-client continuity, measured census/supervisor resources and complete teardown |
+
+For the timing amendment, require failing-first authorization-boundary coverage
+for earlier caller deadlines, plan expiry, cancellation at ready, revocation and
+missing or lost acknowledgement. Require that completion cannot replace the
+original wait. The affected disposable FreeBSD run must observe actual quota,
+the exact durable outcome and quota restoration, then establish guest inventory
+and independent host teardown. A phase timeout or failed cleanup is not a pass.
 
 Use only newly owned fixtures, serial existing QEMU guests and supervised cleanup.
 Nested reapers, fork races and blocked syscalls need actual kernel observations;
