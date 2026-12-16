@@ -5,26 +5,30 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"os"
 	"sync"
 	"time"
 
 	"github.com/gonz0w/horvium/internal/storage"
 )
 
-// Private integration; no runtime consumer. Clearance is a trusted helper-side
-// obligation (kernel peer/session, recovery and global launch), never client data.
-// Only disposable fixtures supply it until those gates are implemented/qualified.
-// One instance owns one admission attempt/control and borrows the original lease.
+// Private integration; no registered runtime consumer. Production borrows the
+// original active dual-lease owner, journaled publishers and its shared launch
+// permit. One backend owns one admission/control; pool holds remain retained.
 type propertyBackend struct {
-	mu        sync.Mutex
-	guid      string
-	root      func() bool
-	clock     func() time.Time
-	clearance func(context.Context) error
-	initial   func(context.Context, string) (storage.Policy, storage.Observation, error)
-	admit     func(storage.PropertyJob) (storage.PropertyJob, bool, error)
-	claim     func(string) (*propertyBackendClaim, error)
+	mu             sync.Mutex
+	original       *propertyBackend
+	owner          *commissionedExecutionOwner
+	supervisor     [16]byte
+	permit         bool
+	completion     *supervisorCompletion
+	guid           string
+	root           func() bool
+	clock          func() time.Time
+	clearance      func(context.Context) error
+	readyClearance func(context.Context) error
+	initial        func(context.Context, string) (storage.Policy, storage.Observation, error)
+	admit          func(storage.PropertyJob) (storage.PropertyJob, bool, error)
+	claim          func(string) (*propertyBackendClaim, error)
 
 	last                                   time.Time
 	blocked, clockBlocked                  bool
@@ -49,24 +53,39 @@ type propertyBackendClaim struct {
 	control   func(storage.PropertyJob, func(context.Context) error) (*propertyControl, error)
 }
 
-func newPropertyBackend(state *storage.StateDirectory, guid string, clearance func(context.Context) error) (*propertyBackend, error) {
+func newPropertyBackend(owner *commissionedExecutionOwner, guid string) (*propertyBackend, error) {
 	if !nativeSupported {
 		return nil, ErrUnsupported
 	}
-	if os.Geteuid() != 0 {
+	if !executionRoot() {
 		return nil, ErrPermission
 	}
-	if state == nil || clearance == nil {
+	if !owner.originalOwner() || owner.source.runtime == nil {
 		return nil, storage.ErrDenied
 	}
-	if err := storage.ValidatePoolSelection(guid, "selection"); err != nil {
+	owner.mu.Lock()
+	defer owner.mu.Unlock()
+	if err := owner.liveLocked(); err != nil {
+		return nil, err
+	}
+	state, err := owner.source.runtime.PropertyRuntimeState()
+	if err != nil {
+		return nil, err
+	}
+	if err = storage.ValidatePoolSelection(guid, "selection"); err != nil {
 		return nil, err
 	}
 	initial, err := NewPropertyStateSource(state)
 	if err != nil {
 		return nil, err
 	}
-	b := &propertyBackend{guid: guid, root: func() bool { return os.Geteuid() == 0 }, clock: time.Now, clearance: clearance, initial: initial.Collect, admit: state.PublishPropertySubmission}
+	b := &propertyBackend{owner: owner, guid: guid, root: executionRoot, clock: time.Now, initial: initial.Collect}
+	b.original = b
+	b.clearance = func(ctx context.Context) error { return owner.checkLaunch(ctx, b, b.guid) }
+	b.readyClearance = func(ctx context.Context) error { return owner.checkLaunch(ctx, b, "") }
+	b.admit = func(j storage.PropertyJob) (storage.PropertyJob, bool, error) {
+		return owner.publishRuntimeJob(context.Background(), nil, j)
+	}
 	b.claim = func(id string) (*propertyBackendClaim, error) {
 		claim, err := state.ClaimPropertyState(id)
 		if err != nil {
@@ -76,8 +95,22 @@ func newPropertyBackend(state *storage.StateDirectory, guid string, clearance fu
 		if err != nil {
 			return nil, err
 		}
-		return &propertyBackendClaim{collect: source.Collect, verify: claim.VerifyPropertyApplyingAcknowledgement, applying: claim.PublishApplyingPropertyJob, successor: claim.PublishPropertyJobSuccessor, control: func(j storage.PropertyJob, live func(context.Context) error) (*propertyControl, error) {
-			return newPropertyClaimControl(claim, j, live)
+		publish := func(j storage.PropertyJob) (storage.PropertyJob, error) {
+			ack, _, e := owner.publishRuntimeJob(context.Background(), claim, j)
+			return ack, e
+		}
+		return &propertyBackendClaim{collect: source.Collect, verify: claim.VerifyPropertyApplyingAcknowledgement, applying: publish, successor: publish, control: func(j storage.PropertyJob, live func(context.Context) error) (*propertyControl, error) {
+			control, e := newPropertyClaimControl(claim, j, live)
+			if e != nil {
+				return nil, e
+			}
+			control.root = executionRoot
+			control.run = func(ctx context.Context, intent storage.PropertyIntent) error {
+				var e error
+				b.completion, e = propertySetOwnedSupervised(ctx, intent, b.supervisor, b.authorizeReady)
+				return e
+			}
+			return control, nil
 		}}, nil
 	}
 	return b, nil
@@ -92,7 +125,7 @@ func (b *propertyBackend) acquire(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if b == nil {
+	if b == nil || b.original != nil && b.original != b {
 		return ErrUnavailable
 	}
 	if !b.mu.TryLock() {
@@ -105,13 +138,17 @@ func (b *propertyBackend) acquire(ctx context.Context) error {
 	return nil
 }
 func (b *propertyBackend) check(ctx context.Context, launch bool) error {
+	return b.checkWith(ctx, launch, b.clearance)
+}
+
+func (b *propertyBackend) checkWith(ctx context.Context, launch bool, clearance func(context.Context) error) error {
 	if ctx == nil {
 		return storage.ErrInvalid
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if b.root == nil || b.clock == nil || b.clearance == nil {
+	if b.root == nil || b.clock == nil || clearance == nil {
 		return ErrUnavailable
 	}
 	if !b.root() {
@@ -132,7 +169,7 @@ func (b *propertyBackend) check(ctx context.Context, launch bool) error {
 				return err
 			}
 		}
-		if err := b.clearance(ctx); err != nil {
+		if err := clearance(ctx); err != nil {
 			return err
 		}
 		// Clearance can take time or observe new uncertainty. It cannot extend
@@ -259,11 +296,17 @@ func (b *propertyBackend) PublishPropertySubmission(candidate storage.PropertyJo
 	ack, duplicate, err := b.admit(candidate)
 	if err != nil || (!duplicate && !sameBackendJob(candidate, ack)) {
 		b.blocked = true
+		if b.owner != nil {
+			b.owner.suspendLaunch(b)
+		}
 		return zero(errors.Join(storage.ErrStateUncertain, err))
 	}
 	ack, err = ownBackendJob(ack)
 	if err != nil {
 		b.blocked = true
+		if b.owner != nil {
+			b.owner.suspendLaunch(b)
+		}
 		return zero(storage.ErrStateUncertain)
 	}
 	if duplicate {
@@ -273,6 +316,9 @@ func (b *propertyBackend) PublishPropertySubmission(candidate storage.PropertyJo
 	b.source, err = b.claim(ack.Job().ID)
 	if err != nil || !b.source.ready() {
 		b.blocked = true
+		if b.owner != nil {
+			b.owner.suspendLaunch(b)
+		}
 		return zero(errors.Join(storage.ErrStateUncertain, err))
 	}
 	return ack, false, nil
@@ -303,14 +349,27 @@ func (b *propertyBackend) BindPropertyExecutionAuthority(a *storage.PropertyExec
 	return nil
 }
 
+func (b *propertyBackend) authorizeReady(ctx context.Context) error {
+	// Never fall back to ordinary liveness at the supervisor boundary.
+	if !b.controlAttempted || len(b.current.Job().History) != 2 {
+		return storage.ErrDenied
+	}
+	_, _, _, e := b.collectWith(ctx, true, b.readyClearance)
+	return e
+}
+
 func (b *propertyBackend) collect(ctx context.Context, baseline bool) (storage.PropertyJob, storage.Policy, storage.Observation, error) {
+	return b.collectWith(ctx, baseline, b.clearance)
+}
+
+func (b *propertyBackend) collectWith(ctx context.Context, baseline bool, clearance func(context.Context) error) (storage.PropertyJob, storage.Policy, storage.Observation, error) {
 	zero := func(err error) (storage.PropertyJob, storage.Policy, storage.Observation, error) {
 		return storage.PropertyJob{}, storage.Policy{}, storage.Observation{}, err
 	}
 	if !b.source.ready() || b.authority == nil {
 		return zero(storage.ErrDenied)
 	}
-	if err := b.check(ctx, baseline); err != nil {
+	if err := b.checkWith(ctx, baseline, clearance); err != nil {
 		return zero(err)
 	}
 	applying := len(b.current.Job().History) == 2
@@ -342,7 +401,7 @@ func (b *propertyBackend) collect(ctx context.Context, baseline bool) (storage.P
 			return zero(err)
 		}
 	}
-	if err = b.check(ctx, baseline); err != nil {
+	if err = b.checkWith(ctx, baseline, clearance); err != nil {
 		return zero(err)
 	}
 	o.Eligible = baseline
@@ -353,8 +412,18 @@ func (b *propertyBackend) PreparePropertyExecution(ctx context.Context, id strin
 		return storage.PropertyJob{}, storage.Policy{}, storage.Observation{}, err
 	}
 	defer b.mu.Unlock()
-	if id != b.current.Job().ID || len(b.current.Job().History) != 1 {
+	if id != b.current.Job().ID || len(b.current.Job().History) != 1 || b.authority == nil || !b.source.ready() {
 		return storage.PropertyJob{}, storage.Policy{}, storage.Observation{}, storage.ErrDenied
+	}
+	if b.owner != nil && !b.permit {
+		if err := b.owner.acquireLaunch(ctx, b); err != nil {
+			return storage.PropertyJob{}, storage.Policy{}, storage.Observation{}, err
+		}
+		b.permit = true
+		if err := allocatePropertySupervisor(&b.supervisor); err != nil {
+			b.owner.suspendLaunch(b)
+			return storage.PropertyJob{}, storage.Policy{}, storage.Observation{}, err
+		}
 	}
 	return b.collect(ctx, true)
 }
@@ -399,6 +468,18 @@ func (b *propertyBackend) PublishPropertyExecution(next storage.PropertyJob, exp
 		if err = b.check(ctx, true); err != nil {
 			return storage.PropertyJob{}, err
 		}
+		if b.owner != nil {
+			if !b.permit {
+				return storage.PropertyJob{}, storage.ErrDenied
+			}
+			if err = b.owner.beginNative(ctx, b); err != nil {
+				return storage.PropertyJob{}, err
+			}
+			if err = b.check(ctx, true); err != nil {
+				b.owner.suspendLaunch(b)
+				return storage.PropertyJob{}, err
+			}
+		}
 		publish = b.source.applying
 	case storage.JobObserving:
 		if !b.quiet || !b.observationAttempted || b.digest == "" || h[len(h)-1].ObservationDigest != b.digest {
@@ -418,17 +499,34 @@ func (b *propertyBackend) PublishPropertyExecution(next storage.PropertyJob, exp
 	ack, err := publish(next)
 	if err != nil || !sameBackendJob(next, ack) {
 		b.blocked = true
+		if b.owner != nil {
+			b.owner.suspendLaunch(b)
+		}
 		return storage.PropertyJob{}, errors.Join(storage.ErrStateUncertain, err)
 	}
 	b.current, err = ownBackendJob(ack)
 	if err != nil {
 		b.blocked = true
+		if b.owner != nil {
+			b.owner.suspendLaunch(b)
+		}
 		return storage.PropertyJob{}, storage.ErrStateUncertain
 	}
 	if state == storage.JobApplying {
 		b.control, b.controlErr = b.source.control(b.current, func(ctx context.Context) error { return b.check(ctx, true) })
 		// Preserve an ACTUAL durable applying acknowledgement even when control
 		// setup fails. Refresh denies launch; the worker can record reconciliation.
+	}
+	if b.owner != nil {
+		if state == storage.JobSucceeded {
+			if err = b.owner.completeNative(ctx, b); err != nil {
+				b.blocked = true
+				return storage.PropertyJob{}, err
+			}
+			b.permit = false
+		} else if state == storage.JobReconcileRequired {
+			b.owner.suspendLaunch(b)
+		}
 	}
 	return ownBackendJob(b.current)
 }

@@ -14,6 +14,11 @@ retained configuration, original read-only inspection and finite/foreground
 lifecycle with cleanup before output. Commands and write enablement remain
 unavailable pending native qualification and the assembled-runtime gates.
 
+The private [property runtime owner composition](docs/testing/M2/property-runtime-owner.md)
+connects the original startup owner, journaled backend metadata, a shared launch
+permit and supervisor completion. It remains unregistered. The #305 native
+startup gate and #139 recovery and integration acceptance remain open.
+
 The existing private commissioning and startup paths now require both real and
 effective UID 0, including retained original-owner checks. The
 [source correction](docs/testing/M2/execution-root-identity.md) has portable model

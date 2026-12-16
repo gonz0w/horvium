@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"unsafe"
@@ -27,7 +28,7 @@ func nativeSupervisorFixtureProcess(args []string) (bool, int) {
 		return true, 1
 	}
 	mode, dir := args[1], args[2]
-	if mode != "normal" && mode != "escaped" && mode != "normal-escaped" && mode != "residual" && mode != "stable-escaped" {
+	if mode != "completion-without-wait" && mode != "completion-before-wait" && mode != "normal" && mode != "escaped" && mode != "normal-escaped" && mode != "residual" && mode != "stable-escaped" {
 		return true, 1
 	}
 	request, response := supervisorPipe(3), supervisorPipe(4)
@@ -40,7 +41,7 @@ func nativeSupervisorFixtureProcess(args []string) (bool, int) {
 		if os.WriteFile(filepath.Join(dir, "launched"), []byte("owned fixture"), 0600) != nil {
 			return ErrUnavailable
 		}
-		if mode == "normal" {
+		if mode == "normal" || mode == "completion-without-wait" || mode == "completion-before-wait" {
 			return nil
 		}
 		if mode == "residual" {
@@ -69,6 +70,14 @@ func nativeSupervisorFixtureProcess(args []string) (bool, int) {
 		_, err := executeNative(ctx, os.Args[0], []string{"-test.run=^TestProbeTreeProcess$", "--", "escaped-child", filepath.Join(dir, "child"), filepath.Join(dir, "probe")}, 128)
 		return err
 	})
+	if mode == "completion-without-wait" || mode == "completion-before-wait" {
+		if code != 0 || os.WriteFile(filepath.Join(dir, "completed"), nil, 0600) != nil {
+			return true, 1
+		}
+		if mode == "completion-without-wait" {
+			time.Sleep(4 * time.Second)
+		}
+	}
 	return true, code
 }
 func supervisorLiveIntent(t testing.TB) storage.PropertyIntent {
@@ -374,5 +383,168 @@ func TestNativeSupervisorPropertyControls(t *testing.T) {
 	})
 	if !t.Failed() {
 		fmt.Println("SUPERVISOR_CONTROLS_RESULT pass")
+	}
+}
+
+// These cases consume the actual original private channel and actual cmd.Wait.
+// A completed frame alone must never create a receipt for the shared owner.
+func TestNativeOwnedSupervisorAuthorizationAndWait(t *testing.T) {
+	recoveryOptIn(t)
+	for _, mode := range []string{"normal", "slow-authorization", "cancel-at-ready", "revoked-at-ready", "start-failure", "ready-failure", "completion-without-wait"} {
+		if !t.Run(mode, func(t *testing.T) {
+			dir := t.TempDir()
+			intent := supervisorLiveIntent(t)
+			encoded, err := storage.EncodePropertyIntent(intent)
+			if err != nil {
+				t.Fatal(err)
+			}
+			owner, err := bindBootOwner(readNativeBoot)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var token [16]byte
+			if err = allocatePropertySupervisor(&token); err != nil {
+				t.Fatal(err)
+			}
+			calls := 0
+			ctx, cancelParent := context.WithCancel(context.Background())
+			defer cancelParent()
+			if mode == "completion-without-wait" {
+				var cancel context.CancelFunc
+				ctx, cancel = context.WithTimeout(ctx, 2*time.Second)
+				defer cancel()
+			}
+			completion, err := completeOwnedPropertySupervisor(ctx, intent, encoded, owner, token, func(phase context.Context) error {
+				calls++
+				if mode == "slow-authorization" {
+					select {
+					case <-time.After(11 * time.Second):
+					case <-phase.Done():
+						return phase.Err()
+					}
+				}
+				if mode == "cancel-at-ready" {
+					cancelParent()
+				}
+				if mode == "revoked-at-ready" {
+					return storage.ErrDenied
+				}
+				return nil
+			}, func(command *exec.Cmd) {
+				childMode := "normal"
+				if mode == "completion-without-wait" {
+					childMode = mode
+				}
+				command.Args = []string{os.Args[0], supervisorFixtureArgument, childMode, dir}
+				if mode == "start-failure" {
+					command.Path = filepath.Join(dir, "absent")
+				}
+				if mode == "ready-failure" {
+					command.Args = []string{os.Args[0], supervisorFixtureArgument, "invalid", dir}
+				}
+			})
+			if mode == "completion-without-wait" {
+				if _, e := os.Stat(filepath.Join(dir, "completed")); e != nil {
+					t.Fatal("completion frame boundary not reached", e)
+				}
+			}
+			if mode == "normal" || mode == "slow-authorization" {
+				if err != nil || completion == nil || completion.original != completion || completion.token != token || calls != 1 {
+					t.Fatal("original normal completion receipt", err)
+				}
+			} else if err == nil || completion != nil {
+				t.Fatal("failure fabricated original completion", mode, err)
+			}
+			if (mode == "cancel-at-ready" || mode == "revoked-at-ready") && calls != 1 {
+				t.Fatal("denial missed the original authorization boundary")
+			}
+			if mode == "cancel-at-ready" || mode == "revoked-at-ready" || mode == "start-failure" || mode == "ready-failure" {
+				if _, e := os.Stat(filepath.Join(dir, "launched")); !errors.Is(e, os.ErrNotExist) {
+					t.Fatal("denied launch had an effect", mode)
+				}
+			}
+		}) {
+			return // A denied cut cannot be followed by more native work.
+		}
+	}
+}
+
+func TestNativeOwnedSupervisorRetainsOriginalWait(t *testing.T) {
+	recoveryOptIn(t)
+	dir := t.TempDir()
+	intent := supervisorLiveIntent(t)
+	encoded, err := storage.EncodePropertyIntent(intent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner, err := bindBootOwner(readNativeBoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var token [16]byte
+	if err = allocatePropertySupervisor(&token); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	releaseWait := make(chan struct{})
+	var releaseOnce sync.Once
+	release := func() { releaseOnce.Do(func() { close(releaseWait) }) }
+	type result struct {
+		completion *supervisorCompletion
+		err        error
+	}
+	done := make(chan result, 1)
+	joined := false
+	defer func() {
+		release()
+		cancel()
+		if !joined {
+			select {
+			case <-done:
+			case <-time.After(12 * time.Second):
+				t.Error("original supervisor join unknown; retain guest cleanup debt")
+			}
+		}
+	}()
+	go func() {
+		completion, e := completeOwnedPropertySupervisorWait(ctx, intent, encoded, owner, token,
+			func(context.Context) error { return nil },
+			func(command *exec.Cmd) {
+				command.Args = []string{os.Args[0], supervisorFixtureArgument, "completion-before-wait", dir}
+			}, func(command *exec.Cmd) error {
+				<-releaseWait
+				return command.Wait()
+			})
+		done <- result{completion, e}
+	}()
+	until := time.Now().Add(3 * time.Second)
+	completed := false
+	for time.Now().Before(until) {
+		if _, e := os.Stat(filepath.Join(dir, "completed")); e == nil {
+			completed = true
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if !completed {
+		t.Error("original completion frame boundary not reached")
+		return
+	}
+	select {
+	case got := <-done:
+		joined = true
+		t.Fatal("completion returned before original wait", got.err)
+	case <-time.After(50 * time.Millisecond):
+	}
+	release()
+	select {
+	case got := <-done:
+		joined = true
+		if got.err != nil || got.completion == nil || got.completion.original != got.completion || got.completion.token != token {
+			t.Fatal("original wait did not yield its completion receipt", got.err)
+		}
+	case <-ctx.Done():
+		t.Fatal("original supervisor wait acknowledgment missing")
 	}
 }

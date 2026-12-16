@@ -49,6 +49,22 @@ func (c *PropertyStateClaim) publishClaimPropertyJobBounded(next PropertyJob, li
 	s := c.state
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return c.publishClaimPropertyJobLocked(next, data, limits, wrap, applying)
+}
+
+// Caller holds the original ledger mutex; no claim mutex or replacement lease
+// is introduced. Pair/journal transactions retain the same original claim receipt.
+func (c *PropertyStateClaim) publishClaimPropertyJobLocked(next PropertyJob, data []byte, limits stateCatalogLimits, wrap func(ownershipPublication) ownershipPublication, applying bool) (PropertyJob, error) {
+	zero := func(err error) (PropertyJob, error) { return PropertyJob{}, err }
+	if c == nil || c.state == nil || c.identity == nil || next.job.ID != c.identity.id || os.Getuid() != 0 || os.Geteuid() != 0 || !limits.valid() {
+		return zero(ErrDenied)
+	}
+	canonical, encodingErr := EncodePropertyJob(next)
+	if encodingErr != nil || !bytes.Equal(canonical, data) {
+		return zero(ErrDenied)
+	}
+	s := c.state
+	var err error
 	if s.propertyOrigin != s || s.propertyAdmissions.active != c.identity {
 		return zero(ErrDenied)
 	}

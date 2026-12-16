@@ -40,6 +40,7 @@ type executionOwnerSource struct {
 	observe func(context.Context) (storage.ExecutionDomainsObservation, error)
 	finish  func(context.Context) error
 	release func() error
+	runtime *storage.ExecutionRestartActivation
 }
 type commissionedExecutionOwner struct {
 	mu              sync.Mutex
@@ -49,6 +50,8 @@ type commissionedExecutionOwner struct {
 	root            func() bool
 	blocked, closed bool
 	closeErr        error
+	used            bool
+	launch          *propertyBackend
 }
 
 // Private synchronous seams only. Production fixes the process registry, actual
@@ -175,6 +178,9 @@ func (o *commissionedExecutionOwner) FinishIdle(ctx context.Context) error {
 	if e := o.liveLocked(); e != nil {
 		return e
 	}
+	if o.used {
+		return storage.ErrDenied
+	}
 	// An entered finish is terminal even if acknowledgement is lost. Never invoke
 	// the producer again, infer quiescence or release leases before explicit Close.
 	o.blocked = true
@@ -191,6 +197,9 @@ func (o *commissionedExecutionOwner) Close() error {
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	if !o.closed && o.launch != nil {
+		return storage.ErrStateUncertain
+	}
 	if !o.closed {
 		o.closed = true
 		o.blocked = true

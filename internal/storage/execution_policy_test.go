@@ -76,3 +76,29 @@ func TestExecutionPolicyStartupUnavailable(t *testing.T) {
 		t.Fatal("unsupported startup did filesystem work or granted review")
 	}
 }
+
+func TestExecutionPolicyOwnerCatalog(t *testing.T) {
+	queued := JobSummary{ID: "original", State: JobQueued}
+	other := JobSummary{ID: "other", State: JobSucceeded}
+	for _, tc := range []struct {
+		name, ownerJob string
+		catalog        StateCatalog
+		allow          bool
+	}{
+		{"startup", "", StateCatalog{}, true},
+		{"retained", "", StateCatalog{Jobs: []JobSummary{queued}, Nonterminal: 1}, false},
+		{"same-owner", "original", StateCatalog{Jobs: []JobSummary{queued}, Nonterminal: 1}, true},
+		{"original-terminal", "original", StateCatalog{Jobs: []JobSummary{{ID: "original", State: JobSucceeded}}, Terminal: 1}, true},
+		{"foreign-terminal", "original", StateCatalog{Jobs: []JobSummary{other}, Terminal: 1}, false},
+		{"extra-job", "original", StateCatalog{Jobs: []JobSummary{queued, other}, Terminal: 1, Nonterminal: 1}, false},
+		{"missing-job", "original", StateCatalog{}, false},
+		{"missing-count", "original", StateCatalog{Jobs: []JobSummary{queued}}, false},
+		{"wrong-count", "original", StateCatalog{Jobs: []JobSummary{queued}, Terminal: 1}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if allowed := checkExecutionOwnerCatalog(tc.catalog, tc.ownerJob) == nil; allowed != tc.allow {
+				t.Fatalf("accepted=%v, want %v", allowed, tc.allow)
+			}
+		})
+	}
+}
