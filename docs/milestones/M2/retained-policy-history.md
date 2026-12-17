@@ -1,7 +1,9 @@
 # Refusing retained jobs at clean startup
 
 Adopted Test Design, December 17, 2026, through [PR 467](https://github.com/gonz0w/horvium/pull/467).
-The test-only fixture is implemented. Native qualification remains pending on both targets.
+The test-only fixture passed on both targets on December 17, 2026.
+The [manifest](../../testing/M2/retained-policy-root-history-manifest.json)
+records the execution and teardown.
 Cam (@gonz0w) owns this decision. [Issue 305](https://github.com/gonz0w/horvium/issues/305)
 blocks [M2-RUNTIME-002](https://github.com/gonz0w/horvium/issues/139).
 
@@ -138,4 +140,7 @@ selects the ten parents with a 100-minute suite limit. The
 [evidence checker](../../../tools/check-policy-root-history-evidence.py) requires
 the complete inventory. Each operation has a 90-second limit, each child 150
 seconds and each parent work context 480 seconds. Cleanup uses its independent
-context outside parent work. These are planned qualification requirements.
+context outside parent work. On FreeBSD/amd64 15.1-RELEASE-p3 and 14.5-RELEASE,
+the same checksum-bound executable passed all ten parents, 370 controls and
+20 normally waited children per release, with no skips or failures. Preservation
+and teardown passed. Job outcomes remain synthetic test metadata.

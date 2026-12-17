@@ -6,7 +6,9 @@ checksum-bound fixture build on 15.1 and 14.5 and seven disposable devices
 per guest. Ten serial parents share a 100-minute test process limit inside
 the 7,200-second remote command and 9,000-second supervisor limits. Require
 the full guest inventory and independent device teardown for each release.
-Both native runs remain pending.
+Both native runs passed on December 17, 2026. The
+[manifest](M2/retained-policy-root-history-manifest.json) records their results
+and verified teardown.
 
 The diagnostic-only `policy-startup-trace` suite runs the adopted
 [original startup sampler](../research/M2/policy-startup-stack.md) in one owned
