@@ -1,5 +1,13 @@
 # Local qualification
 
+The `policy-startup-history` suite checks [fixed-root retained-history
+refusal](../milestones/M2/retained-policy-history.md). It requires the same
+checksum-bound fixture build on 15.1 and 14.5 and seven disposable devices
+per guest. Ten serial parents share a 100-minute test process limit inside
+the 7,200-second remote command and 9,000-second supervisor limits. Require
+the full guest inventory and independent device teardown for each release.
+Both native runs remain pending.
+
 The diagnostic-only `policy-startup-trace` suite runs the adopted
 [original startup sampler](../research/M2/policy-startup-stack.md) in one owned
 15.1 UFS fixture. Its one-CPU/seven-device profile, 150-second child, 480-second

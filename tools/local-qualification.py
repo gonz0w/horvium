@@ -24,6 +24,7 @@ SUITES = {
     'policy-startup-trace': ('', 'env HORVIUM_NATIVE_VM=1 HORVIUM_POLICY_FACTS_VM=1 HORVIUM_POLICY_STARTUP_TRACE_VM=1 HORVIUM_CLOSED_STARTUP_OWNER_VM=1 sh tools/bsd-policy-startup-trace-prebuilt.sh'),
     'policy-startup-diagnostics': ('', 'env HORVIUM_NATIVE_VM=1 HORVIUM_POLICY_FACTS_VM=1 HORVIUM_POLICY_STARTUP_DIAGNOSTICS_VM=1 sh tools/bsd-policy-startup-diagnostics-prebuilt.sh'),
     'policy-startup-lifecycle': ('', 'env HORVIUM_NATIVE_VM=1 HORVIUM_POLICY_FACTS_VM=1 HORVIUM_POLICY_ROOT_REVIEW_VM=1 HORVIUM_POLICY_ROOT_LIFECYCLE_VM=1 HORVIUM_CLOSED_STARTUP_OWNER_VM=1 sh tools/bsd-policy-startup-lifecycle-prebuilt.sh'),
+    'policy-startup-history': ('', 'env HORVIUM_NATIVE_VM=1 HORVIUM_POLICY_FACTS_VM=1 HORVIUM_POLICY_ROOT_HISTORY_VM=1 HORVIUM_CLOSED_STARTUP_OWNER_VM=1 sh tools/bsd-policy-startup-history-prebuilt.sh'),
     'policy-startup-review': ('', 'env HORVIUM_NATIVE_VM=1 HORVIUM_POLICY_FACTS_VM=1 HORVIUM_POLICY_ROOT_REVIEW_VM=1 HORVIUM_CLOSED_STARTUP_OWNER_VM=1 sh tools/bsd-policy-startup-review-prebuilt.sh'),
     'policy-startup-facts': ('', 'env HORVIUM_NATIVE_VM=1 HORVIUM_POLICY_FACTS_VM=1 sh tools/bsd-policy-startup-facts-prebuilt.sh'),
     'policy-startup-publication': ('', 'env HORVIUM_NATIVE_VM=1 HORVIUM_STATE_VM=1 HORVIUM_RESTART_VM=1 sh tools/bsd-policy-startup-publication-prebuilt.sh'),
@@ -55,6 +56,7 @@ PREBUILT = {
     'policy-startup-trace': ('policy-startup-trace-native.test', './internal/host/freebsd', 'POLICY_STARTUP_TRACE_PREBUILT_SHA256', 'HORVIUM_POLICY_FACTS_VM=1 HORVIUM_POLICY_STARTUP_TRACE_VM=1 HORVIUM_CLOSED_STARTUP_OWNER_VM=1', 'bsd-policy-startup-trace-prebuilt.sh'),
     'policy-startup-diagnostics': ('policy-startup-diagnostics-native.test', './internal/host/freebsd', 'POLICY_STARTUP_COST_PREBUILT_SHA256', 'HORVIUM_POLICY_FACTS_VM=1 HORVIUM_POLICY_STARTUP_DIAGNOSTICS_VM=1', 'bsd-policy-startup-diagnostics-prebuilt.sh'),
     'policy-startup-lifecycle': ('policy-startup-lifecycle-native.test', './internal/host/freebsd', 'POLICY_ROOT_LIFECYCLE_PREBUILT_SHA256', 'HORVIUM_POLICY_FACTS_VM=1 HORVIUM_POLICY_ROOT_REVIEW_VM=1 HORVIUM_POLICY_ROOT_LIFECYCLE_VM=1 HORVIUM_CLOSED_STARTUP_OWNER_VM=1', 'bsd-policy-startup-lifecycle-prebuilt.sh'),
+    'policy-startup-history': ('policy-startup-history-native.test', './internal/host/freebsd', 'POLICY_ROOT_HISTORY_PREBUILT_SHA256', 'HORVIUM_POLICY_FACTS_VM=1 HORVIUM_POLICY_ROOT_HISTORY_VM=1 HORVIUM_CLOSED_STARTUP_OWNER_VM=1', 'bsd-policy-startup-history-prebuilt.sh'),
     'policy-startup-review': ('policy-startup-review-native.test', './internal/host/freebsd', 'POLICY_ROOT_REVIEW_PREBUILT_SHA256', 'HORVIUM_POLICY_FACTS_VM=1 HORVIUM_POLICY_ROOT_REVIEW_VM=1 HORVIUM_CLOSED_STARTUP_OWNER_VM=1', 'bsd-policy-startup-review-prebuilt.sh'),
     'policy-startup-facts': ('policy-startup-facts-native.test', './internal/host/freebsd', 'POLICY_FACTS_PREBUILT_SHA256', 'HORVIUM_POLICY_FACTS_VM=1', 'bsd-policy-startup-facts-prebuilt.sh'),
     'policy-startup-publication': ('policy-startup-publication-native.test', './internal/storage', 'POLICY_STARTUP_PUBLICATION_PREBUILT_SHA256', 'HORVIUM_STATE_VM=1 HORVIUM_RESTART_VM=1', 'bsd-policy-startup-publication-prebuilt.sh'),
@@ -108,7 +110,7 @@ def suite_command(suite, source_build=False, artifact_digest=None, candidate=Non
 
 
 def uses_device_fixture(suite):
-    return suite in ('policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-diagnostics', 'policy-startup-lifecycle', 'policy-startup-review', 'policy-startup-facts', 'policy-startup-owner', 'devices', 'pool-properties', 'executor-recovery', 'execution-system', 'execution-startup', 'closed-startup-owner')
+    return suite in ('policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-diagnostics', 'policy-startup-lifecycle', 'policy-startup-history', 'policy-startup-review', 'policy-startup-facts', 'policy-startup-owner', 'devices', 'pool-properties', 'executor-recovery', 'execution-system', 'execution-startup', 'closed-startup-owner')
 
 
 def recovery_boot_identity(text):
@@ -177,7 +179,7 @@ def build_native_binary(directory, source, suite):
         diagnostic = load_tool('policy-provenance-runner')
         compiler_before, _ = diagnostic.candidate.read_verified_file(Path(go), 128 << 20, executable=True)
         isolation = diagnostic.build_isolation(go, env, directory, source)
-    tags = ['-tags=horvium_native_fixture'] if suite in ('policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-owner', 'policy-startup-facts', 'policy-startup-review', 'policy-startup-lifecycle', 'policy-startup-diagnostics') else []
+    tags = ['-tags=horvium_native_fixture'] if suite in ('policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-owner', 'policy-startup-facts', 'policy-startup-history', 'policy-startup-review', 'policy-startup-lifecycle', 'policy-startup-diagnostics') else []
     command = [go, 'test', '-c', '-trimpath', *tags, '-o', str(binary), package]
     source_identity(source)
     subprocess.run(command, cwd=ROOT, env=env, check=True)
@@ -285,6 +287,11 @@ def validate_result(suite, log, complete=False, candidate=None):
         load_tool('check-policy-root-lifecycle-evidence').validate(log)
         if complete and re.findall('DEVICE_FIXTURE_CLEANUP ([^\n]+)', log) != ['pass']:
             raise ValueError('independent lifecycle device teardown required')
+        return
+    if suite == 'policy-startup-history':
+        load_tool('check-policy-root-history-evidence').validate(log)
+        if complete and re.findall(r'(?m)^DEVICE_FIXTURE_CLEANUP ([^\n]+)$', log) != ['pass']:
+            raise ValueError('independent history device teardown required')
         return
     if suite == 'policy-startup-review':
         load_tool('check-policy-root-review-evidence').validate(log)
@@ -448,7 +455,7 @@ def main():
         raise InterruptedError('owned lab interrupted')
     signal.signal(signal.SIGTERM, interrupted)
     signal.signal(signal.SIGINT, interrupted)
-    device_profile = 'policy-facts' if args.suite in ('policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-facts', 'policy-startup-review', 'policy-startup-lifecycle', 'policy-startup-diagnostics') else 'baseline'
+    device_profile = 'policy-facts' if args.suite in ('policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-facts', 'policy-startup-history', 'policy-startup-review', 'policy-startup-lifecycle', 'policy-startup-diagnostics') else 'baseline'
     cpu_count = cpu_count_for_suite(args.suite)
     guest, key = None, directory / 'fixture-key'
     record = {'source_commit': source, 'suite': args.suite, 'release': args.release,
