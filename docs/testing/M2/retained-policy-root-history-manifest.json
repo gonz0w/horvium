@@ -1,0 +1,299 @@
+{
+  "schema": 1,
+  "date": "2026-12-17",
+  "scope": "Fixed-root policy refusal for five retained job histories on UFS and ZFS. Synthetic job outcomes. No activation, worker launch, recovery or release claim.",
+  "issues": [
+    305,
+    139
+  ],
+  "requirements": [
+    "M2-RUNTIME-002",
+    "M2-STATE-001",
+    "M2-OWN-001",
+    "M2-DRIFT-001",
+    "M2-PRIV-001",
+    "M2-RECOVERY-001"
+  ],
+  "base_commit": "5ed1cec8d9c25c2148835f203e681f65403de8f5",
+  "executed_source_commit": "f46890a5aa2045d506db257bf99df58281027283",
+  "source_tree": "f026c8021ecd90dd4cc18ad715488c706ada514c",
+  "suite": "policy-startup-history",
+  "command": "TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py policy-startup-history <release> --run",
+  "non_prose_verification_input_count": 859,
+  "non_prose_verification_inputs_digest": "1d032edcceacfd0edcaafa98881a7b348460728d14c23b00160993279d32e943",
+  "portable_review": {
+    "source_commit": "4a45dcbb9f80ebaec87d5cafadedb63472cd1309",
+    "title": "test(storage): verify fixed-root startup refuses retained jobs",
+    "record_sha256": "dd0fbcd5cfa695aa13e46ddc4819749a3ef782f34f3df559913b67fbd251deac",
+    "plan": "full",
+    "race_packages": 11,
+    "fuzz_targets": 56
+  },
+  "behavioral_delta_sha256": {
+    "Makefile": "29c966bd531fd1cada5ddd52c7fc47e61a9cc7da2061d39b5425d438366522ac",
+    "internal/host/freebsd/execution_policy_facts_fixture_test.go": "97c6a38727e23b6524a2c967616b8cc6d760162c24a3724fba99d2d626175b71",
+    "internal/host/freebsd/execution_policy_history_fixture_test.go": "3eb0d4f5062163b58448f4de9cc1c3c1baf9c67911bc44a64a9cdde43da7cbe7",
+    "internal/host/freebsd/execution_policy_history_support_test.go": "824c2841246b0d4b67e5566dd84cb637a8db3d0e19dc1a85b26658766dc18560",
+    "internal/storage/execution_policy_history_fixture_freebsd.go": "ea01e06a7e240106cba52550696e8c1d49635f661d417b20d71d500fa23a4275",
+    "tools/bsd-policy-startup-history-prebuilt.sh": "9574ce2792bbee53991cbad5f3ddfbe4961f7dd341377143bac60268d496f4b0",
+    "tools/check-policy-root-history-evidence.py": "1d74630437604a5133c03e5ea50025a24592f244f96bc72b323b0e90563c871a",
+    "tools/local-qualification.py": "7ad38f34134ef9b8069d64b9f3408594f8065d52c8c5bfed5037f34572b06616",
+    "tools/tests/test_policy_root_history_evidence.py": "a8f3d732df83cd57454745b6203a045b96ff60162e52d116bcaeeb985cd05f80"
+  },
+  "common_inputs": {
+    "host_os": "Darwin",
+    "host_arch": "arm64",
+    "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+    "qemu_version": "QEMU emulator version 11.1.1",
+    "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+    "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+    "cpu_model": "qemu64",
+    "cpu_count": 2,
+    "memory_mib": 6144,
+    "accelerator": "tcg",
+    "execution_mode": "host-cross-built",
+    "prebuilt": {
+      "source_commit": "f46890a5aa2045d506db257bf99df58281027283",
+      "sha256": "dd94b333b6bfdaf34b8003bc8ea26f27519d4406051f6186a9a27e4e3b29c3f8",
+      "bytes": 15012022,
+      "go_version": "go version go1.27.1 darwin/arm64",
+      "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+      "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+      "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+      "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+      "target": "freebsd/amd64",
+      "goamd64": "v1",
+      "cgo_enabled": false,
+      "build_arguments": [
+        "go",
+        "test",
+        "-c",
+        "-trimpath",
+        "-tags=horvium_native_fixture",
+        "-o",
+        "<owned-artifact>",
+        "./internal/host/freebsd"
+      ]
+    },
+    "device_profile": "policy-facts"
+  },
+  "passed_controls_per_parent": {
+    "POLICY_ROOT_HISTORY_RESULT": [
+      "both_leases",
+      "catalog",
+      "child_inventory",
+      "child_waited",
+      "domain_teardown",
+      "exact_history",
+      "holds",
+      "leases_released",
+      "metadata_review",
+      "mounts_restored",
+      "native_reads",
+      "no_policy_calls",
+      "policy_denied",
+      "registration_consumed",
+      "restart",
+      "seed_closed"
+    ],
+    "POLICY_FACTS_CHILD_RESULT": [
+      "bounded_context",
+      "cancelled_zero",
+      "distinct_members",
+      "distinct_pools",
+      "first_pass",
+      "last_member_denied",
+      "last_scope_denied",
+      "native_baselines",
+      "no_policy_mutation",
+      "records_preserved",
+      "second_pass",
+      "zero_eligibility"
+    ],
+    "POLICY_FACTS_PARENT_RESULT": [
+      "child_inventory",
+      "child_waited",
+      "inputs_removed",
+      "mounts_restored",
+      "policy_bytes",
+      "pools_removed",
+      "sentinel_first",
+      "sentinel_second",
+      "swap_restored"
+    ]
+  },
+  "native_qualification": [
+    {
+      "release": "15.1",
+      "started_at": "2026-12-17T18:52:56.712797+00:00",
+      "completed_at": "2026-12-17T19:02:57.560350+00:00",
+      "image": {
+        "release": "15.1",
+        "builder": "2.2.8",
+        "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+        "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "qualified": true,
+      "guest_assertions": true,
+      "base_preserved": true,
+      "runtime_preserved": true,
+      "host_teardown": true,
+      "device_backings_preserved": true,
+      "device_fixture_teardown": true,
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "freebsd_version": "15.1-RELEASE-p3",
+      "zfs_version": "zfs-2.4.2-1-FreeBSD_g6330a45b0",
+      "record_sha256": "530fffbdbf86141768c331b8440b324c3ad9134df4123c5e780554c58ab1c65e",
+      "log_sha256": "1139126814c95604d4d6babb9a531bc0cbdb980c55d78985125c891c9ab8644f",
+      "supervisor_sha256": "b7892377ab4bbbc269f6d1d1d6155055ea223f2af5521e82e13fa50b2ba18bba",
+      "worker_returncode": 0,
+      "fixture_disk_count": 7,
+      "completed_parents": 10,
+      "completed_controls": 370,
+      "normally_waited_children": 20,
+      "parents": [
+        {
+          "name": "TestNativePolicyHistoryUFSSame",
+          "history": "UFS Same owners=A legacy=A:all property=A:all",
+          "seconds": 56.28
+        },
+        {
+          "name": "TestNativePolicyHistoryUFSOther",
+          "history": "UFS Other owners=B legacy=A:all property=A:all",
+          "seconds": 54.15
+        },
+        {
+          "name": "TestNativePolicyHistoryUFSMixed",
+          "history": "UFS Mixed owners=AB legacy=B:all property=A:all",
+          "seconds": 55.8
+        },
+        {
+          "name": "TestNativePolicyHistoryUFSCompleted",
+          "history": "UFS Completed owners=A legacy=none property=A:succeeded",
+          "seconds": 55.22
+        },
+        {
+          "name": "TestNativePolicyHistoryUFSCancelled",
+          "history": "UFS Cancelled owners=B legacy=A:cancelled property=none",
+          "seconds": 53.32
+        },
+        {
+          "name": "TestNativePolicyHistoryZFSSame",
+          "history": "ZFS Same owners=A legacy=A:all property=A:all",
+          "seconds": 58.54
+        },
+        {
+          "name": "TestNativePolicyHistoryZFSOther",
+          "history": "ZFS Other owners=B legacy=A:all property=A:all",
+          "seconds": 59.9
+        },
+        {
+          "name": "TestNativePolicyHistoryZFSMixed",
+          "history": "ZFS Mixed owners=AB legacy=B:all property=A:all",
+          "seconds": 58.63
+        },
+        {
+          "name": "TestNativePolicyHistoryZFSCompleted",
+          "history": "ZFS Completed owners=A legacy=none property=A:succeeded",
+          "seconds": 54.15
+        },
+        {
+          "name": "TestNativePolicyHistoryZFSCancelled",
+          "history": "ZFS Cancelled owners=B legacy=A:cancelled property=none",
+          "seconds": 52.99
+        }
+      ]
+    },
+    {
+      "release": "14.5",
+      "started_at": "2026-12-17T19:03:19.139744+00:00",
+      "completed_at": "2026-12-17T19:11:23.737222+00:00",
+      "image": {
+        "release": "14.5",
+        "builder": "2.2.8",
+        "compressed_sha256": "cd90489bb7d94585016e177b9e3f0084f3410454dc0af19481f44ddd5aa45257",
+        "qcow2_sha256": "6593466e8d6341eaad95755973ab594222516dd75bcd99b18239b5047e5396f4",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "qualified": true,
+      "guest_assertions": true,
+      "base_preserved": true,
+      "runtime_preserved": true,
+      "host_teardown": true,
+      "device_backings_preserved": true,
+      "device_fixture_teardown": true,
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "freebsd_version": "14.5-RELEASE",
+      "zfs_version": "zfs-2.2.9-FreeBSD_g079ba86d7",
+      "record_sha256": "d89588e43c5d1a26c714976bd3002d2fd77d7f567ad4721611775f6ec6bc0afc",
+      "log_sha256": "81e4cbbf580b5148641129f7fdad6366b9385f2fe7768717ff36c54b5fab5874",
+      "supervisor_sha256": "c456ec72820bd6346d3ce96febfd6a9af42160320aa85c9d94867294956e49cd",
+      "worker_returncode": 0,
+      "fixture_disk_count": 7,
+      "completed_parents": 10,
+      "completed_controls": 370,
+      "normally_waited_children": 20,
+      "parents": [
+        {
+          "name": "TestNativePolicyHistoryUFSSame",
+          "history": "UFS Same owners=A legacy=A:all property=A:all",
+          "seconds": 44.83
+        },
+        {
+          "name": "TestNativePolicyHistoryUFSOther",
+          "history": "UFS Other owners=B legacy=A:all property=A:all",
+          "seconds": 40.19
+        },
+        {
+          "name": "TestNativePolicyHistoryUFSMixed",
+          "history": "UFS Mixed owners=AB legacy=B:all property=A:all",
+          "seconds": 41.51
+        },
+        {
+          "name": "TestNativePolicyHistoryUFSCompleted",
+          "history": "UFS Completed owners=A legacy=none property=A:succeeded",
+          "seconds": 42.15
+        },
+        {
+          "name": "TestNativePolicyHistoryUFSCancelled",
+          "history": "UFS Cancelled owners=B legacy=A:cancelled property=none",
+          "seconds": 41.42
+        },
+        {
+          "name": "TestNativePolicyHistoryZFSSame",
+          "history": "ZFS Same owners=A legacy=A:all property=A:all",
+          "seconds": 49.29
+        },
+        {
+          "name": "TestNativePolicyHistoryZFSOther",
+          "history": "ZFS Other owners=B legacy=A:all property=A:all",
+          "seconds": 49.81
+        },
+        {
+          "name": "TestNativePolicyHistoryZFSMixed",
+          "history": "ZFS Mixed owners=AB legacy=B:all property=A:all",
+          "seconds": 49.74
+        },
+        {
+          "name": "TestNativePolicyHistoryZFSCompleted",
+          "history": "ZFS Completed owners=A legacy=none property=A:succeeded",
+          "seconds": 46.67
+        },
+        {
+          "name": "TestNativePolicyHistoryZFSCancelled",
+          "history": "ZFS Cancelled owners=B legacy=A:cancelled property=none",
+          "seconds": 46.37
+        }
+      ]
+    }
+  ]
+}

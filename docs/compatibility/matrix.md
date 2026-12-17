@@ -49,9 +49,10 @@ passed one actual quota change, durable outcome, restoration and guest/host
 teardown on disposable FreeBSD 15.1/amd64. The five-minute launch limit remains.
 The [retained-history storage gate](../testing/M2/retained-policy-native-history.md)
 passed on FreeBSD/amd64 15.1 and 14.5 using native storage facilities and
-supplied policy, physical-use and boot facts. Fixed-root mixed-history refusal
-on both releases remains open under #305. Its [test design](../milestones/M2/retained-policy-history.md)
-was adopted in PR 467 and its test-only implementation awaits native execution.
+supplied policy, physical-use and boot facts. The fixed-root history refusal
+fixture passed on both releases with synthetic job histories, as recorded in
+its [manifest](../testing/M2/retained-policy-root-history-manifest.json).
+The broader #305 startup gate remains open.
 The first M7 image target does not change the
 startup gate's two-release acceptance. Retained-state recovery and used-owner
 retirement remain open. Configured storage-control
