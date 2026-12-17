@@ -47,8 +47,13 @@ passed for all five guests. After the [active inspection change](../testing/M2/p
 the [December 16 backend run](../testing/M2/property-runtime-owner.md#december-16-backend-result)
 passed one actual quota change, durable outcome, restoration and guest/host
 teardown on disposable FreeBSD 15.1/amd64. The five-minute launch limit remains.
-The #305 both-target startup gate, retained-state
-recovery and used-owner retirement remain open. Configured storage-control
+The [retained-history storage gate](../testing/M2/retained-policy-native-history.md)
+passed on FreeBSD/amd64 15.1 and 14.5 using native storage facilities and
+supplied policy, physical-use and boot facts. Fixed-root mixed-history refusal
+on both releases remains open under #305. Its [test design](../milestones/M2/retained-policy-history.md)
+is proposed and unexecuted. The first M7 image target does not change the
+startup gate's two-release acceptance. Retained-state recovery and used-owner
+retirement remain open. Configured storage-control
 remains empty-only and unregistered. Operator writes remain disabled.
 
 The [original-owner root-identity correction](../testing/M2/execution-root-identity.md)
