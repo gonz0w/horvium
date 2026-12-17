@@ -1595,9 +1595,9 @@ declares complete ownership/job refusal cases before execution; its linked
 candidate receipt records both native releases and preserves superseded passes.
 These bounded storage cases do not qualify the remaining families.
 
-The [proposed fixed-root history tests](retained-policy-history.md) describe
-how to distinguish refusal of a valid retained job from a failed fixture.
-They require review of a separate test seed before implementation.
+The [fixed-root history refusal design](retained-policy-history.md) was adopted
+in [PR 467](https://github.com/gonz0w/horvium/pull/467). Its test-only fixture
+and evidence inventory await qualification on both pinned releases.
 
 ## Adopted cumulative two-policy fixture budget amendment
 

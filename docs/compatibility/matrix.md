@@ -51,7 +51,8 @@ The [retained-history storage gate](../testing/M2/retained-policy-native-history
 passed on FreeBSD/amd64 15.1 and 14.5 using native storage facilities and
 supplied policy, physical-use and boot facts. Fixed-root mixed-history refusal
 on both releases remains open under #305. Its [test design](../milestones/M2/retained-policy-history.md)
-is proposed and unexecuted. The first M7 image target does not change the
+was adopted in PR 467 and its test-only implementation awaits native execution.
+The first M7 image target does not change the
 startup gate's two-release acceptance. Retained-state recovery and used-owner
 retirement remain open. Configured storage-control
 remains empty-only and unregistered. Operator writes remain disabled.

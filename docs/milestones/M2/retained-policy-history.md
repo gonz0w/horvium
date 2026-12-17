@@ -1,6 +1,7 @@
 # Refusing retained jobs at clean startup
 
-Proposed Test Design, December 16, 2026. No fixture or native run is included.
+Adopted Test Design, December 17, 2026, through [PR 467](https://github.com/gonz0w/horvium/pull/467).
+The test-only fixture is implemented. Native qualification remains pending on both targets.
 Cam (@gonz0w) owns this decision. [Issue 305](https://github.com/gonz0w/horvium/issues/305)
 blocks [M2-RUNTIME-002](https://github.com/gonz0w/horvium/issues/139).
 
@@ -10,9 +11,9 @@ by a broken journal, missing pool or expired caller would hide a regression.
 Require a successful read of the same metadata before testing refusal. After the
 attempt, every job, submission and pool hold must still be present.
 
-## Decision requested
+## Adopted fixture
 
-Approve a fixture for refusal tests only. Publish both formats of job history
+Use a fixture for refusal tests only. Publish both formats of job history
 **before** initializing a test journal, with the original leases held throughout.
 Keep the [adopted commissioning sequence](retained-policy-startup.md#native-fixture-contract)
 for every positive lifecycle test.
@@ -29,7 +30,7 @@ already use this order with real filesystem operations and supplied boot,
 policy and physical-use facts. The [two-pool root tests](../../testing/M2/retained-policy-native-review.md)
 exercise native producers with no jobs. The [December startup results](../../testing/M2/property-runtime-owner.md#december-15-native-results)
 and the later successful backend run do not establish refusal in this combination.
-The proposed fixture would exercise the startup reader. It could never qualify
+The fixture exercises the startup reader. It cannot qualify
 commissioning over existing data, shutdown after work or recovery of an executor.
 
 ## Cases and expected records
@@ -107,15 +108,15 @@ Missing, additional or replaced entries fail the case.
 
 ## Evidence and stopping rules
 
-Before implementation, review this seed against [ADR 0009](../../adr/0009-property-executor-recovery-mechanism.md)
+The seed was reviewed against [ADR 0009](../../adr/0009-property-executor-recovery-mechanism.md)
 and the [adopted Test Design](TDD.md#adopted-retained-policy-startup-test-design).
 First show that the evidence checks reject a missing row, wrong pool or state,
 duplicate result, early denial, lost holder, skipped child and failed teardown.
 Then require the complete positive evidence set. These checks test the evidence
 reader. The product already rejects retained jobs.
 
-Before native execution, pin the exact selectors, named assertions, artifact
-hash and cumulative time and storage budgets in the implementation review.
+Before native execution, pin the artifact hash and cumulative time and storage
+budgets in the implementation review.
 Keep the existing review limits of 90 seconds per operation, 150 seconds per
 child and eight minutes per parent. Account for the retained facts child,
 setup, readback and independent cleanup. Do not put five serial refusal
@@ -126,5 +127,15 @@ Use the same checksum-bound test binary on both releases. Retain the existing
 positive and drift controls separately. Require independent guest inventories,
 pool and mount cleanup, original process exit, host teardown and unchanged
 backings. Stop on failure or uncertain cleanup and retain the failed evidence.
-No retry or native execution is authorized by this proposal. The remaining
+Native execution requires its existing authority. The remaining
 lineage, concurrency, fault, capacity and recovery gates stay separate.
+
+The test-only suite selects ten UFS and ZFS parents per release, one for each
+case and filesystem. Each parent requires 16 history controls, 21 retained facts
+controls and two normally waited children. It uses seven disposable devices.
+The [prebuilt runner](../../../tools/bsd-policy-startup-history-prebuilt.sh)
+selects the ten parents with a 100-minute suite limit. The
+[evidence checker](../../../tools/check-policy-root-history-evidence.py) requires
+the complete inventory. Each operation has a 90-second limit, each child 150
+seconds and each parent work context 480 seconds. Cleanup uses its independent
+context outside parent work. These are planned qualification requirements.

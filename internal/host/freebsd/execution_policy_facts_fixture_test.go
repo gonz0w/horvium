@@ -371,7 +371,11 @@ func nativeMultiplePolicyFactsFixtureWithProfile(t *testing.T, profile policyFix
 	}
 	if run != nil {
 		var baselines []storage.Policy
-		for _, data := range records {
+		for i, data := range records {
+			sentinel, err := os.ReadFile(filepath.Join(mounts[i], "sentinel"))
+			if err != nil || !bytes.Equal(sentinel, []byte(fmt.Sprintf("independent pool sentinel %d", i))) {
+				t.Fatal("missing initial data sentinel", i, err)
+			}
 			p, err := storage.DecodeOwnershipRecord(data)
 			if err != nil {
 				t.Fatal("canonical callback baseline", err)
