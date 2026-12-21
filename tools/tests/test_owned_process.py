@@ -113,30 +113,51 @@ class OwnedProcessTests(unittest.TestCase):
             self.tool.request_stop(link)
 
     def test_interrupted_native_cleanup_is_scoped_and_unqualified(self):
+        spec = importlib.util.spec_from_file_location('qualification', ROOT / 'tools/local-qualification.py')
+        runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runner)
+        binaries = {entry[0] for entry in runner.PREBUILT.values()} | {'policy-startup-provenance-normal.test'}
+        self.assertIn('policy-startup-history-native.test', binaries)
+        self.assertCountEqual(self.tool.NATIVE_PREBUILTS, binaries)
         self.tool.ROOT = self.root
         lab = self.root / '.tools/lab-runs/fixture'
         lab.mkdir(parents=True, mode=0o700)
         (lab / 'fixture-key').write_text('synthetic fixture credential')
         (lab / 'vars.fd').write_text('synthetic variables')
-        (lab / 'state-native.test').write_text('synthetic executable')
-        (lab / 'pool-properties-native.test').write_text('synthetic executable')
-        (lab / 'storage-job-status-native.test').write_text('synthetic executable')
-        (lab / 'action-peer-native.test').write_text('synthetic executable')
-        (lab / 'policy-startup-lifecycle-native.test').write_text('synthetic executable')
+        for name in binaries:
+            self.assertEqual(Path(name).name, name)
+            (lab / name).write_text('synthetic executable')
         (lab / 'image').mkdir()
         (lab / 'image/base').write_text('disposable image')
-        (lab / 'result.json').write_text(json.dumps({'qualified': True}))
+        unrelated = lab / 'unregistered-native.test'
+        unrelated.write_text('preserve')
+        log = lab / 'qualification.log'
+        log.write_text('retained diagnostic')
+        (lab / 'result.json').write_text(json.dumps({'qualified': True, 'prebuilt': {'path': str(unrelated)}}))
         sentinel = self.root / 'unrelated'
         sentinel.write_text('preserve')
         self.tool.native_cleanup(lab, interrupted=True)
         result = json.loads((lab / 'result.json').read_text())
         self.assertFalse(result['qualified'])
         self.assertTrue(result['supervisor_fixture_cleanup'])
-        for name in ('fixture-key', 'vars.fd', 'image', 'state-native.test', 'pool-properties-native.test', 'storage-job-status-native.test', 'action-peer-native.test', 'policy-startup-lifecycle-native.test'):
-            self.assertFalse((lab / name).exists())
+        self.assertEqual({p.name for p in lab.iterdir()}, {'result.json', unrelated.name, log.name})
+        self.assertEqual(unrelated.read_text(), 'preserve')
+        self.assertEqual(log.read_text(), 'retained diagnostic')
         self.assertEqual(sentinel.read_text(), 'preserve')
         with self.assertRaises(ValueError):
             self.tool.native_cleanup(self.root, interrupted=True)
+
+    def test_interrupted_history_cleanup_unlinks_only_the_fixture_link(self):
+        self.tool.ROOT = self.root
+        lab = self.root / '.tools/lab-runs/history'
+        lab.mkdir(parents=True, mode=0o700)
+        target = self.root / 'unrelated'
+        target.write_text('preserve')
+        binary = lab / 'policy-startup-history-native.test'
+        binary.symlink_to(target)
+        self.tool.native_cleanup(lab, interrupted=True)
+        self.assertFalse(binary.is_symlink())
+        self.assertEqual(target.read_text(), 'preserve')
 
     def test_failing_worker_never_has_success_status(self):
         process = self.tool.OwnedProcess([sys.executable, '-c', 'import sys; sys.exit(7)'], runs=self.root / 'runs', grace=0.5)
