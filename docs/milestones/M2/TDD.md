@@ -1597,7 +1597,8 @@ These bounded storage cases do not qualify the remaining families.
 
 The [fixed-root history refusal design](retained-policy-history.md) was adopted
 in [PR 467](https://github.com/gonz0w/horvium/pull/467). Its test-only fixture
-and evidence inventory await qualification on both pinned releases.
+passed on both pinned releases. The [manifest](../../testing/M2/retained-policy-root-history-manifest.json)
+records the results and their limits.
 
 ## Adopted cumulative two-policy fixture budget amendment
 
