@@ -53,6 +53,8 @@ supplied policy, physical-use and boot facts. The fixed-root history refusal
 fixture passed on both releases with synthetic job histories, as recorded in
 its [manifest](../testing/M2/retained-policy-root-history-manifest.json).
 The broader #305 startup gate remains open.
+The [portable cancellation tests](../testing/M2/retained-policy-cancellation.md)
+cover six cancellation boundaries without adding native qualification.
 The first M7 image target does not change the
 startup gate's two-release acceptance. Retained-state recovery and used-owner
 retirement remain open. Configured storage-control
