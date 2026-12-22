@@ -204,10 +204,17 @@ lease pipe to its controller. Normal exit, failure, timeout, Ctrl-C, SIGTERM and
 controller SIGKILL all close that lease or trigger explicit cleanup. It sends
 TERM, waits a bounded grace period, escalates to KILL if needed, verifies no live
 group member remains, then reaps its child. Holding the leader unreaped reserves
-its PID while signalling, avoiding accidental kills after PID reuse. On guest
-interruption it also deletes the fixed fixture key/image/variable-store/executable paths
-inside the private lab directory and marks the run unqualified. Successful
-qualification requires guest/base/runtime checks and the supervisor's verified
+its PID while signalling, avoiding accidental kills after PID reuse.
+
+After an interrupted guest's process group stops, the supervisor marks the run
+unqualified and removes the fixture key, image, variable store and test binaries
+from the private lab directory. It uses a fixed list of executable names,
+including `policy-startup-history-native.test`. A portable fixture checks that
+the list matches the runner's registered binaries plus the provenance control
+`policy-startup-provenance-normal.test`. Logs and unrelated files in the lab
+directory remain available for inspection.
+
+Successful qualification requires guest/base/runtime checks and the supervisor's verified
 teardown. Status records and socket directories are private and ignored.
 
 The supervisor installs no service and exits after cleanup. A running Mac preview

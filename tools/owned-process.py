@@ -18,6 +18,33 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / '.tools/process-runs'
 
+# Fallback must work without importing the worker or trusting its result file.
+# The interruption test checks this list against the runner's registered outputs.
+NATIVE_PREBUILTS = (
+    'action-peer-native.test',
+    'closed-startup-owner-native.test',
+    'closed-startup-publication-native.test',
+    'execution-startup-native.test',
+    'execution-system-native.test',
+    'joint-leases-native.test',
+    'original-backing-native.test',
+    'persistent-backing-native.test',
+    'policy-startup-diagnostics-native.test',
+    'policy-startup-envelope-native.test',
+    'policy-startup-facts-native.test',
+    'policy-startup-history-native.test',
+    'policy-startup-lifecycle-native.test',
+    'policy-startup-owner-native.test',
+    'policy-startup-provenance-native.test',
+    'policy-startup-provenance-normal.test',
+    'policy-startup-publication-native.test',
+    'policy-startup-review-native.test',
+    'policy-startup-trace-native.test',
+    'pool-properties-native.test',
+    'state-native.test',
+    'storage-job-status-native.test',
+)
+
 
 def private_directory(path):
     path = Path(path)
@@ -112,7 +139,7 @@ def native_cleanup(directory, interrupted):
                 module.remove(devices)
     except Exception as error:
         device_error = str(error)
-    for name in ('fixture-key', 'vars.fd', 'state-native.test', 'pool-properties-native.test', 'storage-job-status-native.test', 'action-peer-native.test', 'policy-startup-envelope-native.test', 'policy-startup-lifecycle-native.test', 'policy-startup-provenance-native.test', 'policy-startup-provenance-normal.test'):
+    for name in ('fixture-key', 'vars.fd', *NATIVE_PREBUILTS):
         (directory / name).unlink(missing_ok=True)
     image = directory / 'image'
     if image.is_symlink():
