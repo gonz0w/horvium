@@ -289,10 +289,7 @@ def validate_result(suite, log, complete=False, candidate=None):
             raise ValueError('independent lifecycle device teardown required')
         return
     if suite == 'policy-startup-history':
-        load_tool('check-policy-root-history-evidence').validate(log)
-        if complete and re.findall(r'(?m)^DEVICE_FIXTURE_CLEANUP ([^\n]+)$', log) != ['pass']:
-            raise ValueError('independent history device teardown required')
-        return
+        return load_tool('check-policy-root-history-evidence').validate(log, complete=complete)
     if suite == 'policy-startup-review':
         load_tool('check-policy-root-review-evidence').validate(log)
         if complete and log.count('DEVICE_FIXTURE_CLEANUP pass\n') != 1:

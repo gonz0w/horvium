@@ -6,6 +6,11 @@ checksum-bound fixture build on 15.1 and 14.5 and seven disposable devices
 per guest. Ten serial parents share a 100-minute test process limit inside
 the 7,200-second remote command and 9,000-second supervisor limits. Require
 the full guest inventory and independent device teardown for each release.
+The evidence reader requires each parent to report child facts, parent facts,
+its exact history result and a normal PASS in that order. Guest output ends at
+successful phase completion without a host marker. After independent host
+device teardown, the completed log must end with exactly one
+`DEVICE_FIXTURE_CLEANUP pass` line.
 Both native runs passed on December 17, 2026. The
 [manifest](M2/retained-policy-root-history-manifest.json) records their results
 and verified teardown.

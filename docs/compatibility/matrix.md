@@ -53,9 +53,11 @@ supplied policy, physical-use and boot facts. The fixed-root history refusal
 fixture passed on both releases with synthetic job histories, as recorded in
 its [manifest](../testing/M2/retained-policy-root-history-manifest.json).
 The broader #305 startup gate remains open.
-A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)
-removes registered test binaries after interruption. This host check adds no
-native qualification and leaves prior receipts unchanged.
+The [history evidence reader](../testing/local-qualification.md) checks each
+parent's results in order and requires the host cleanup marker after guest
+success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)
+removes registered test binaries after interruption. These host checks add no
+native qualification and leave prior receipts unchanged.
 The [portable cancellation tests](../testing/M2/retained-policy-cancellation.md)
 cover six cancellation boundaries without adding native qualification.
 The first M7 image target does not change the

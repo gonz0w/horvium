@@ -55,6 +55,54 @@ class RootHistoryEvidence(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.validate(text.replace(blocks[0] + blocks[1], blocks[1] + blocks[0]))
 
+    def test_parent_results_must_follow_the_fixture_sequence(self):
+        reader = module('check-policy-root-history-evidence')
+        text = fixture()
+        child, parent, history = text.splitlines(keepends=True)[2:5]
+        for label, changed in {
+            'reversed facts': parent + child + history,
+            'premature history': child + history + parent,
+            'joined facts': child.rstrip() + ' ' + parent + history,
+            'diagnostic quoting a result': 'ignored: ' + child + parent + history,
+            'partial extra result': child + parent + history + 'POLICY_ROOT_HISTORY_RESULT\n',
+            'unfinished test': child + parent + history + '=== RUN   TestExtra  \n',
+        }.items():
+            with self.subTest(label), self.assertRaises(ValueError):
+                reader.validate(text.replace(child + parent + history, changed, 1))
+        with self.assertRaises(ValueError):
+            reader.validate(text.replace('(1.0s)', '(1..0s)', 1))
+
+    def test_guest_and_host_have_distinct_endings(self):
+        runner = module('local-qualification')
+        suite = 'policy-startup-history'
+        # Go prefixes t.Log lines with a source location. Line numbers can move.
+        guest = re.sub(r'(?m)^POLICY_FACTS_', '    execution_policy_history_fixture_test.go:54: POLICY_FACTS_', fixture())
+        guest = 'POLICY_ROOT_HISTORY_PREBUILT_SHA256 ' + 'a' * 64 + '\n15.1-RELEASE\n' + guest
+        cleanup = 'DEVICE_FIXTURE_CLEANUP pass\n'
+        runner.validate_result(suite, guest)
+        runner.validate_result(suite, guest + cleanup, complete=True)
+        module('check-policy-root-history-evidence').validate(guest + cleanup)
+        for label, log in {
+            'cleanup before guest': cleanup + guest,
+            'cleanup within guest': guest.replace('\nPASS\n', '\n' + cleanup + 'PASS\n'),
+            'partial extra phase': 'POLICY_ROOT_HISTORY_PHASE\n' + guest + cleanup,
+            'truncated cleanup': guest + cleanup.rstrip(),
+            'output after host cleanup': guest + cleanup + 'more output\n',
+        }.items():
+            with self.subTest(label), self.assertRaises(ValueError):
+                runner.validate_result(suite, log, complete=True)
+        for tail in (cleanup, 'DEVICE_FIXTURE_CLEANUP fail\n', 'unexpected output\n'):
+            with self.subTest(tail=tail), self.assertRaises(ValueError):
+                runner.validate_result(suite, guest + tail)
+
+    def test_preamble_cannot_supply_test_evidence(self):
+        reader = module('check-policy-root-history-evidence')
+        for prefix in ('FAIL', '    --- SKIP: TestExtra (0.1s)', '=== RUN   TestExtra', 'PASS',
+                       'POLICY_ROOT_HISTORY_PHASE history begin timeout=100m', 'POLICY_FACTS_CHILD_RESULT',
+                       'POLICY_ROOT_HISTORY_RESULT', 'DEVICE_FIXTURE_CLEANUP pass', 'x' * (2 << 20)):
+            with self.subTest(prefix=prefix[:60]), self.assertRaises(ValueError):
+                reader.validate(prefix + '\n' + fixture())
+
     def test_registered_prebuilt_and_independent_device_cleanup(self):
         m = module('local-qualification')
         self.assertTrue(m.uses_device_fixture('policy-startup-history'))
