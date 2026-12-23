@@ -38,12 +38,15 @@ the two-release controls, retained-job recovery, restore, global ownership and
 used-owner retirement requirements. Configured storage-control remains
 unregistered and operator writes remain disabled.
 
-## Proposed single-policy fixture decision
+<a id="proposed-single-policy-fixture-decision"></a>
 
-Cam (@gonz0w) owns this proposed amendment to the
+## Adopted single-policy fixture decision
+
+Cam (@gonz0w) adopted this amendment in [PR 477](https://github.com/gonz0w/horvium/pull/477)
+at `c0b2aebaeb667800b50b157729859736eaab6eb8`. It amends the
 [fixed-root Test Design](../../milestones/M2/retained-policy-startup.md#native-fixture-contract)
-under M2-RUNTIME-002 and M2-RECOVERY-001. Require adoption before coding and
-separate authority before new VM runs. No test or product limit changes here.
+under M2-RUNTIME-002 and M2-RECOVERY-001. Implementation and new native
+qualification remain separate from the December 23 observations above.
 
 Startup and observation left at most 28.13 seconds for all other child work.
 The stack reached the [final inspection](../../../internal/storage/execution_restart_retirement_freebsd.go#L105)
@@ -54,9 +57,9 @@ The [October failure](retained-policy-child-budget.md#regression-qualification-a
 also interrupted finish. The [two-policy amendment](../../milestones/M2/retained-policy-fixture-budgets.md)
 excludes this single-policy fixture.
 
-### Proposed limits
+### Fixture limits
 
-| Fixture boundary | Existing | Proposed | Accounting |
+| Fixture boundary | Earlier | Adopted | Accounting |
 | --- | ---: | ---: | --- |
 | Single-policy clean and clean-again child | 150 s | 330 s | Startup caller 120 s, observe 90 s, finish 90 s and 30 s shared by setup, immediate denials and assertions |
 | Single-policy lifecycle parent on each filesystem | 480 s | 900 s | Two original children share one parent deadline with 240 s left for fixture work |

@@ -64,7 +64,7 @@ class PolicyStartupEvidence(unittest.TestCase):
                 text += 'POLICY_STARTUP_DOMAIN_TEARDOWN ' + group.lower() + ' ' + kind.lower() + ' filesystems=pass directories=pass\nPOLICY_STARTUP_DATA_TEARDOWN ' + group.lower() + ' ' + kind.lower() + ' restored=pass\n'
             text += '--- PASS: ' + name + ' (1.0s)\n'
         if scope == 'owner':
-            text = 'POLICY_STARTUP_OWNER_PHASE policy begin timeout=34m\n' + text + 'POLICY_STARTUP_OWNER_PHASE policy done\nPOLICY_STARTUP_OWNER_PHASE retained begin timeout=34m\n' + old + 'POLICY_STARTUP_OWNER_PHASE retained done\n'
+            text = 'POLICY_STARTUP_OWNER_PHASE policy begin timeout=76m\n' + text + 'PASS\nPOLICY_STARTUP_OWNER_PHASE policy done\nPOLICY_STARTUP_OWNER_PHASE retained begin timeout=34m\n' + old + 'PASS\nPOLICY_STARTUP_OWNER_PHASE retained done\n'
         return text
 
     def test_independent_groups_preserve_all_cases_and_cleanup(self):
@@ -96,7 +96,8 @@ class PolicyStartupEvidence(unittest.TestCase):
         checker.validate(text, 'owner')
         markers = re.findall(r'(?m)^POLICY_STARTUP_OWNER_PHASE [^\n]+\n', text)
         for marker in markers:
-            for bad in (text.replace(marker, ''), text.replace(marker, marker * 2), text.replace(marker, marker.replace('34m', '68m').replace('done', 'failed'))):
+            changed = marker.replace('34m', '68m').replace('76m', '34m').replace('done', 'failed')
+            for bad in (text.replace(marker, ''), text.replace(marker, marker * 2), text.replace(marker, changed)):
                 with self.assertRaises(ValueError):
                     checker.validate(bad, 'owner')
         with self.assertRaises(ValueError):
@@ -108,12 +109,32 @@ class PolicyStartupEvidence(unittest.TestCase):
         script = Path(checker.__file__).with_name('bsd-policy-startup-owner-prebuilt.sh').read_text()
         selectors = re.findall(r"-test.run='([^']+)'", script)
         self.assertEqual(len(selectors), 2)
-        self.assertEqual(script.count('-test.timeout=34m'), 2)
+        self.assertEqual(re.findall(r'-test.timeout=(\d+m)', script), ['76m', '34m'])
+        for marker in markers:
+            self.assertEqual(script.count(marker.strip() + r'\n'), 1)
         parents = {'TestNativePolicyStartup' + group + 'Owner' + kind for group in ('Lifecycle', 'Revocation', 'Denial') for kind in ('UFS', 'ZFS')} | {'TestNative' + family + kind for family in ('ExecutionStartup', 'ClosedStartupOwner') for kind in ('UFS', 'ZFS')}
         selected = [{name for name in parents if re.fullmatch(selector, name)} for selector in selectors]
         self.assertEqual([len(group) for group in selected], [6, 4])
         self.assertFalse(selected[0] & selected[1])
         self.assertEqual(selected[0] | selected[1], parents)
+
+    def test_owner_requires_normal_phase_exit_and_final_host_cleanup(self):
+        runner = module('local-qualification')
+        suite = 'policy-startup-owner'
+        text = self.fixture('owner')
+        cleanup = 'DEVICE_FIXTURE_CLEANUP pass\n'
+        for bad in (text.replace('PASS\n', '', 1), text.replace('PASS\n', 'panic: timed out\n'),
+                    text.replace('clean_child_waited=pass', 'clean_child_waited=fail'),
+                    text.replace('PASS\n', 'PASS\nPASS\n'), text + 'POLICY_STARTUP_OWNER_PHASE\n',
+                    text.replace('PASS\n', '=== RUN   TestUnexpected\nPASS\n')):
+            with self.assertRaises(ValueError):
+                runner.validate_result(suite, bad)
+        for bad in (cleanup + text, text + cleanup * 2, text + cleanup + 'trailing\n',
+                    text + 'DEVICE_FIXTURE_CLEANUP fail\n' + cleanup):
+            with self.assertRaises(ValueError):
+                runner.validate_result(suite, bad, complete=True)
+        with self.assertRaises(ValueError):
+            runner.validate_result(suite, text + cleanup)
 
     def test_each_new_and_retained_control_is_required(self):
         checker = module('check-policy-startup-evidence')
