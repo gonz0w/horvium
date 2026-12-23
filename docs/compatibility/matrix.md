@@ -60,6 +60,8 @@ removes registered test binaries after interruption. These host checks add no
 native qualification and leave prior receipts unchanged.
 The [portable cancellation tests](../testing/M2/retained-policy-cancellation.md)
 cover six cancellation boundaries without adding native qualification.
+The [startup action-sequence test](../testing/M2/retained-policy-cancellation.md#action-sequences)
+checks transfer and retirement with synthetic callbacks. It covers sequential calls only.
 The first M7 image target does not change the
 startup gate's two-release acceptance. Retained-state recovery and used-owner
 retirement remain open. Configured storage-control
