@@ -28,6 +28,10 @@ guest passed login, matching browser and CLI inventory, restart and session
 invalidation. Neither test covered removal after service use. Installation
 on live systems, upgrade, rollback and failure recovery remain unqualified.
 
+The [offline package audit](../../packaging/ports/README.md#audit-the-staged-package)
+checks the pinned archive and its staged guest records on a development host.
+This check does not add native package or lifecycle qualification.
+
 The [storage-control contract](../milestones/M2/storage-control-contract.md) has a
 [complete unregistered source consumer](../testing/M2/storage-control.md) for
 retained selection, original inspection and finite/foreground cleanup/output.
