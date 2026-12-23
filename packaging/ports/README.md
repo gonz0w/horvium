@@ -51,6 +51,37 @@ evidence only. A matching manifest does not establish that pkg enforces a
 refusal. Use disposable guests to check actual behavior and compare the
 payload and operator state before and after a refused operation.
 
+## Audit the staged package
+
+Use Python 3.14 with `compression.zstd` on a permitted development host.
+From the repository root, set `package` to the private package archive,
+`sha256` to its independently recorded SHA-256, `manifest` to the guest's
+full `+MANIFEST` bytes and `staged` to the guest's
+`staged-modes-and-hashes.txt`. Supply all four options together.
+
+```sh
+.tools/venv/bin/python3 tools/check-port-guards.py \
+  --package "$package" --sha256 "$sha256" --release 15.1 \
+  --staged "$staged" < "$manifest"
+```
+
+Use `--release 14.5` for a 14.5 package. The release selects the expected
+ABI major. The staged file contains pairs of lines sorted by pathname. For
+example, `0:0:555 ./usr/local/sbin/horvium` is followed by
+`SHA256 (./usr/local/sbin/horvium) = <64 lowercase hex digits>`.
+Data files use mode `644`. Each line ends with a newline.
+
+The audit checks the current port's pinned version and source revision, both
+archive manifests, package guards and absence of runtime dependencies. It
+compares all 15 regular files, their names, root/wheel ownership and modes,
+and their SHA-256 values with the guest's staged observations. It reads the
+archive without extracting files to disk or executing package content. A
+successful audit depends on the separately trusted digest and guest records.
+The checker limits input to 32 MiB compressed, 64 MiB decompressed and
+1 MiB each for the guest manifest and staging record. Stop on any mismatch
+and retain the inputs for review. Native package checksums, build provenance
+and lifecycle acceptance still require the original FreeBSD checks.
+
 ## Explicit operator lifecycle
 
 Payload includes the binary, both disabled rc.d front ends, shared service logic,
