@@ -1,0 +1,186 @@
+{
+  "date": "2026-12-23",
+  "issues": [
+    305,
+    139
+  ],
+  "requirements": [
+    "M2-RUNTIME-002",
+    "M2-STATE-001",
+    "M2-RECOVERY-001",
+    "M2-OWN-001",
+    "M2-DRIFT-001",
+    "M2-PRIV-001"
+  ],
+  "executed_source_commit": "27565dc997adacfe6e6f5700690b644b85b18882",
+  "source_tree": "5a802b3693e194b8dacc3337a00a5bb3694e7a75",
+  "qualified": false,
+  "stop_reason": "First failure in the 15.1 owner suite. No retry.",
+  "unrun": [
+    "15.1 lifecycle",
+    "14.5 publication",
+    "14.5 owner",
+    "14.5 lifecycle"
+  ],
+  "runs": [
+    {
+      "suite": "policy-startup-publication",
+      "release": "15.1",
+      "source_commit": "27565dc997adacfe6e6f5700690b644b85b18882",
+      "host_os": "Darwin",
+      "host_arch": "arm64",
+      "started_at": "2026-12-23T18:53:50.912594+00:00",
+      "completed_at": "2026-12-23T18:58:53.301148+00:00",
+      "qemu_version": "QEMU emulator version 11.1.1",
+      "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+      "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+      "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+      "cpu_count": 2,
+      "memory_mib": 6144,
+      "accelerator": "tcg",
+      "prebuilt": {
+        "source_commit": "27565dc997adacfe6e6f5700690b644b85b18882",
+        "sha256": "fd85d6854b4cb9f0e6a31612b716a1d2fc21d17c05370497de33c080a3d7ff93",
+        "bytes": 13931139,
+        "go_version": "go version go1.27.1 darwin/arm64",
+        "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+        "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+        "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+        "target": "freebsd/amd64",
+        "goamd64": "v1",
+        "cgo_enabled": false,
+        "build_arguments": [
+          "go",
+          "test",
+          "-c",
+          "-trimpath",
+          "-o",
+          "<owned-artifact>",
+          "./internal/storage"
+        ]
+      },
+      "image": {
+        "release": "15.1",
+        "builder": "2.2.8",
+        "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+        "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "qualified": true,
+      "guest_assertions": true,
+      "host_teardown": true,
+      "base_preserved": true,
+      "runtime_preserved": true,
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "command": ".tools/venv/bin/python3 tools/local-qualification.py policy-startup-publication 15.1 --run",
+      "supervisor": {
+        "completed": true,
+        "group_cleaned": true,
+        "escalated": false,
+        "worker_returncode": 0,
+        "reason": "exit"
+      },
+      "sha256": {
+        "qualification.log": "debe0f93e90640ba5bb2e0c3f87785c7748db556aac7e27ea7f3301b66fd1aa7",
+        "result.json": "661463ac8facc58579a8e69e64e215431746350efa461f09af8efe5a6548b952",
+        "serial.log": "2bbd373668f58a10f0258d10181125225fb714404e3fafcbaf3abbce229041d0",
+        "state.json": "bc9ca472e50a218e137b530f43eaabf052617fa7060bf5ff1898294d586b2372"
+      },
+      "passed": [
+        "TestNativePolicyStartupUFS",
+        "TestNativePolicyStartupZFS",
+        "TestNativeClosedStartupPublicationUFS",
+        "TestNativeClosedStartupPublicationZFS",
+        "TestNativeClosedStartupPublicationCuts",
+        "TestNativeClosedStartupRetirementUFS",
+        "TestNativeClosedStartupRetirementZFS",
+        "TestNativeClosedStartupRetirementCuts"
+      ],
+      "controls": 990
+    },
+    {
+      "suite": "policy-startup-owner",
+      "release": "15.1",
+      "source_commit": "27565dc997adacfe6e6f5700690b644b85b18882",
+      "host_os": "Darwin",
+      "host_arch": "arm64",
+      "started_at": "2026-12-23T18:59:21.161896+00:00",
+      "completed_at": "2026-12-23T19:03:29.218486+00:00",
+      "qemu_version": "QEMU emulator version 11.1.1",
+      "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+      "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+      "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+      "cpu_count": 2,
+      "memory_mib": 6144,
+      "accelerator": "tcg",
+      "prebuilt": {
+        "source_commit": "27565dc997adacfe6e6f5700690b644b85b18882",
+        "sha256": "57716e362664b82b96bea098daf7b1932c515fd2fb7b979a4ffa52c7adf6b1f7",
+        "bytes": 15035819,
+        "go_version": "go version go1.27.1 darwin/arm64",
+        "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+        "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+        "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+        "target": "freebsd/amd64",
+        "goamd64": "v1",
+        "cgo_enabled": false,
+        "build_arguments": [
+          "go",
+          "test",
+          "-c",
+          "-trimpath",
+          "-tags=horvium_native_fixture",
+          "-o",
+          "<owned-artifact>",
+          "./internal/host/freebsd"
+        ]
+      },
+      "image": {
+        "release": "15.1",
+        "builder": "2.2.8",
+        "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+        "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "qualified": false,
+      "host_teardown": true,
+      "base_preserved": true,
+      "runtime_preserved": true,
+      "device_backings_preserved": true,
+      "device_fixture_teardown": true,
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "command": ".tools/venv/bin/python3 tools/local-qualification.py policy-startup-owner 15.1 --run",
+      "supervisor": {
+        "completed": true,
+        "group_cleaned": true,
+        "escalated": false,
+        "worker_returncode": 1,
+        "reason": "exit"
+      },
+      "sha256": {
+        "qualification.log": "8f7287aa8d01e57c2c5fa498631b65cae23241969ae4469b929d11e10e146705",
+        "result.json": "6fefd48556264a47e1628898ef1f983382a2cea77a081f9151b4ab82f4eeac38",
+        "serial.log": "25acfba4c15b241dd642955f7c38ed7e6381d1bdd9f1424f4dcbfe21844c4f1c",
+        "state.json": "ea5903fa6762f3a070e8d9463cf6744dae11952055143f8fd965871409add73c"
+      },
+      "failed_parent": "TestNativePolicyStartupLifecycleOwnerUFS",
+      "parent_seconds": 194.45,
+      "mode": "clean",
+      "startup_seconds": 99.65,
+      "observe_seconds": 22.22,
+      "child_timeout_seconds": 150,
+      "finish": "Timed out in post-publication inspection. Final journal state unverified.",
+      "guest_teardown": "unverified"
+    }
+  ]
+}
