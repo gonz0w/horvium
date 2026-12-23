@@ -57,6 +57,10 @@ supplied policy, physical-use and boot facts. The fixed-root history refusal
 fixture passed on both releases with synthetic job histories, as recorded in
 its [manifest](../testing/M2/retained-policy-root-history-manifest.json).
 The broader #305 startup gate remains open.
+The [December 23 campaign](../testing/M2/retained-policy-december.md) passed
+the 15.1 storage publication suite on source `27565dc`, then stopped when the
+15.1 fixed-root owner lifecycle child timed out. The failed guest's internal
+cleanup is unverified. The remaining lifecycle suite and 14.5 were not run.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)
