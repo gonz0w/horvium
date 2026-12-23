@@ -11,9 +11,11 @@ effect. The evidence reader requires both phases in order and rejects skipped
 or incomplete controls and cleanup.
 
 The December 23 owner suite failed on FreeBSD 15.1 under the earlier limits.
-The changed fixture still needs complete candidate-specific runs on both pinned
-releases and verified teardown. The [failure receipt](M2/retained-policy-december.md)
-retains its original limits and result.
+A [later corrected-candidate run](M2/retained-policy-december.md#corrected-owner-fixture-result)
+passed all six policy parents, then failed in the retained ZFS case. Its guest
+cleanup is unverified, and 14.5 was not run. Complete candidate-specific runs
+on both pinned releases with verified teardown remain required. The earlier
+failure receipt retains its original limits and result.
 
 The `policy-startup-history` suite checks [fixed-root retained-history
 refusal](../milestones/M2/retained-policy-history.md). It requires the same

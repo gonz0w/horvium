@@ -1,0 +1,130 @@
+{
+  "issues": [
+    305,
+    139
+  ],
+  "requirements": [
+    "M2-OWNER-TIME-001",
+    "M2-OWNER-TIME-002",
+    "M2-OWNER-TIME-003",
+    "M2-RUNTIME-002",
+    "M2-RECOVERY-001"
+  ],
+  "base_commit": "c0b2aebaeb667800b50b157729859736eaab6eb8",
+  "source_tree": "4fb55d55d82bc90fd13014ccc91ef465e12073e9",
+  "command": "TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py policy-startup-owner 15.1 --run",
+  "portable_review_sha256": "f6827adcf02a8308e9bf70bc85ac427eb57d24ca4c8aed0666bc0f9e64638002",
+  "source_commit": "229916c4fa241fa35efa2e1f1282dc09b355ff82",
+  "suite": "policy-startup-owner",
+  "release": "15.1",
+  "started_at": "2026-12-23T19:26:33.732738+00:00",
+  "completed_at": "2026-12-23T20:03:21.412419+00:00",
+  "host_os": "Darwin",
+  "host_arch": "arm64",
+  "qemu_version": "QEMU emulator version 11.1.1",
+  "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+  "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+  "cpu_count": 2,
+  "memory_mib": 6144,
+  "accelerator": "tcg",
+  "prebuilt": {
+    "source_commit": "229916c4fa241fa35efa2e1f1282dc09b355ff82",
+    "sha256": "58f8fc82cfa1aedabd1d905dcfddfc1dab8ae30ca42e51519c9afe53897974ad",
+    "bytes": 15062699,
+    "go_version": "go version go1.27.1 darwin/arm64",
+    "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+    "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+    "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+    "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+    "target": "freebsd/amd64",
+    "goamd64": "v1",
+    "cgo_enabled": false,
+    "build_arguments": [
+      "go",
+      "test",
+      "-c",
+      "-trimpath",
+      "-tags=horvium_native_fixture",
+      "-o",
+      "<owned-artifact>",
+      "./internal/host/freebsd"
+    ]
+  },
+  "image": {
+    "release": "15.1",
+    "builder": "2.2.8",
+    "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+    "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+    "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+    "cpu_model": "qemu64",
+    "cpu_count": 2,
+    "memory_mib": 6144
+  },
+  "qualified": false,
+  "host_teardown": true,
+  "base_preserved": true,
+  "runtime_preserved": true,
+  "device_backings_preserved": true,
+  "device_fixture_teardown": true,
+  "supervisor_fixture_cleanup": true,
+  "supervisor_group_cleaned": true,
+  "profile": {
+    "clean_child_seconds": 330,
+    "lifecycle_parent_seconds": 900,
+    "policy_minutes": 76,
+    "retained_minutes": 34
+  },
+  "passed_policy_parents": [
+    {
+      "test": "TestNativePolicyStartupLifecycleOwnerUFS",
+      "seconds": 264.65,
+      "controls": 31
+    },
+    {
+      "test": "TestNativePolicyStartupLifecycleOwnerZFS",
+      "seconds": 424.83,
+      "controls": 31
+    },
+    {
+      "test": "TestNativePolicyStartupRevocationOwnerUFS",
+      "seconds": 267.14,
+      "controls": 23
+    },
+    {
+      "test": "TestNativePolicyStartupRevocationOwnerZFS",
+      "seconds": 247.46,
+      "controls": 23
+    },
+    {
+      "test": "TestNativePolicyStartupDenialOwnerUFS",
+      "seconds": 191.59,
+      "controls": 39
+    },
+    {
+      "test": "TestNativePolicyStartupDenialOwnerZFS",
+      "seconds": 207.77,
+      "controls": 39
+    }
+  ],
+  "failed_parent": "TestNativeClosedStartupOwnerZFS",
+  "parent_seconds": 398.42,
+  "child": "close-post",
+  "child_seconds": 69.76,
+  "failed_assertion": "uncertain_closed_preserved",
+  "guest_final_teardown": "unverified",
+  "remaining": "Stopped without retry. No other retained parents or FreeBSD 14.5 run.",
+  "supervisor": {
+    "completed": true,
+    "group_cleaned": true,
+    "worker_returncode": 1,
+    "escalated": false,
+    "reason": "exit"
+  },
+  "sha256": {
+    "qualification.log": "600eb99308c554cb9008b07544cc3c0e34d1d67dfef9ed099132b9c812c6eb96",
+    "result.json": "d6182039b4d8bf8a8f9deb7bb053e1dc0737f4bd88d8656f064e40354c7a5d99",
+    "serial.log": "04dca30c5a8f437fce2383077c5871415eb772c47083afaf1d4bb406f68ad1ee",
+    "state.json": "5196a9e29c26938ae6f74dd5076b7841292d1a4de906f8c13b0ac5f18e0d0a11"
+  }
+}
