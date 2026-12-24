@@ -252,6 +252,7 @@ func ownedCommand(ctx context.Context, slot *commandSlot, reserve time.Duration,
 	if err != nil {
 		return err
 	}
+	timing := beginVersionCommand(ctx)
 	owner.start = start
 	beginRetirement := func() time.Time {
 		owner.retire.Do(func() {
@@ -283,6 +284,7 @@ func ownedCommand(ctx context.Context, slot *commandSlot, reserve time.Duration,
 			slot.finish(owner, result)
 			return
 		}
+		timing.started()
 		watchCtx, stopWatch := context.WithCancel(context.Background())
 		observed := make(chan error, 1)
 		var reservation atomic.Int32
@@ -313,12 +315,14 @@ func ownedCommand(ctx context.Context, slot *commandSlot, reserve time.Duration,
 				primary = ctx.Err()
 			}
 		}
+		timing.decided()
 		deadline := beginRetirement()
 		stopWatch()
 		slot.finish(owner, retireCommand(calls, observed, observedJoined, &reservation, primary, deadline))
 	}()
 	select {
 	case result := <-owner.done:
+		timing.joined()
 		return result.err
 	case <-ctx.Done():
 	case <-owner.retiring:
@@ -329,6 +333,7 @@ func ownedCommand(ctx context.Context, slot *commandSlot, reserve time.Duration,
 	defer timer.Stop()
 	select {
 	case result := <-owner.done:
+		timing.joined()
 		return result.err
 	case <-timer.C:
 		slot.uncertain(owner)

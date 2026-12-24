@@ -100,6 +100,11 @@ retains the facts and both review parents and observes the ZFS lifecycle.
 The [isolated 15.1 run](../testing/M2/retained-policy-december.md#december-24-isolated-zfs-result)
 exhausted activation during the first ZFS startup's final ledger version
 check. Restart was unattempted. Full lifecycle qualification remains open.
+The [adopted version-command timing diagnostic](../testing/M2/retained-policy-december.md#adopted-version-command-timing-diagnostic)
+measures guarded version calls in the tagged fixture. The
+[15.1 result](../testing/M2/retained-policy-december.md#december-24-version-command-result)
+attributes 44.721 seconds of activation to waiting on 99 version commands.
+First ZFS startup timed out again. Restart and native recovery remain unverified.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)

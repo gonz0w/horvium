@@ -1,0 +1,459 @@
+{
+  "date": "2026-12-24",
+  "issues": [305, 139],
+  "requirements": [
+    "M2-POLICY-LIFECYCLE-CALLER-005",
+    "M2-RECOVERY-001",
+    "M2-RUNTIME-002"
+  ],
+  "source_commit": "9bcf775bd1f546394f9585b2aed838fa4d17e55c",
+  "source_tree": "93fc1a9c96be4578ceec9cb043151e657efed8cb",
+  "base_commit": "0be087fecea622df2d6a3f773031733be381e9e4",
+  "portable_review_sha256": "5f6f92dad517bd101cc764dc50e6c6bd113669dc95b29c02cc06168cd3505a0e",
+  "qualified": false,
+  "native_acceptance": false,
+  "diagnostic_complete": false,
+  "runs": [
+    {
+      "suite": "policy-startup-zfs",
+      "release": "15.1",
+      "started_at": "2026-12-24T17:46:39.095993+00:00",
+      "completed_at": "2026-12-24T17:58:22.453283+00:00",
+      "host_os": "Darwin",
+      "host_arch": "arm64",
+      "qemu_version": "QEMU emulator version 11.1.1",
+      "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+      "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+      "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+      "cpu_count": 1,
+      "memory_mib": 6144,
+      "accelerator": "tcg",
+      "prebuilt": {
+        "source_commit": "9bcf775bd1f546394f9585b2aed838fa4d17e55c",
+        "sha256": "73b793a68312c1cf413e54ce90ece5e20228c4a134aa8ad88da0afef1656de52",
+        "bytes": 15194028,
+        "go_version": "go version go1.27.1 darwin/arm64",
+        "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+        "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+        "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+        "target": "freebsd/amd64",
+        "goamd64": "v1",
+        "cgo_enabled": false,
+        "build_arguments": [
+          "go",
+          "test",
+          "-c",
+          "-trimpath",
+          "-tags=horvium_native_fixture",
+          "-o",
+          "<owned-artifact>",
+          "./internal/host/freebsd"
+        ]
+      },
+      "image": {
+        "release": "15.1",
+        "builder": "2.2.8",
+        "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+        "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "lifecycle_fixture_budget": {
+        "caller_seconds": 180,
+        "child_seconds": 390,
+        "parent_work_seconds": 1200,
+        "phase_minutes": 44
+      },
+      "device_profile": "policy-facts",
+      "qualified": false,
+      "host_teardown": true,
+      "base_preserved": true,
+      "runtime_preserved": true,
+      "device_backings_preserved": true,
+      "device_fixture_teardown": true,
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "command": "TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py policy-startup-zfs 15.1 --run",
+      "guest_versions": [
+        "15.1-RELEASE-p3",
+        "15.1-RELEASE-p3",
+        "15.1-RELEASE-p3",
+        "zfs-2.4.2-1-FreeBSD_g6330a45b0",
+        "zfs-kmod-2.4.2-1-FreeBSD_g6330a45b0"
+      ],
+      "supervisor": {
+        "completed": true,
+        "group_cleaned": true,
+        "worker_returncode": 1,
+        "escalated": false,
+        "reason": "exit"
+      },
+      "sha256": {
+        "qualification.log": "0cf4080def6b24b50ecb313ca44154e45a2441d8afb5484bd214b3e97c354867",
+        "result.json": "b589471bfa657dcfff1e2279655aaf303921deb165d320ba126b1ef4b7235e36",
+        "serial.log": "77f70540bd851027598d8b766bada670326f9ec833dc057e203890057400a191",
+        "state.json": "1cf95014c16485d88711515f072dedb7a79235dbb65f22a1427d18ec92c07537"
+      },
+      "passed_parents": [
+        {
+          "test": "TestNativeMultiplePolicyFacts",
+          "seconds": 13.49
+        },
+        {
+          "test": "TestNativeMultiplePolicyReviewUFS",
+          "seconds": 193.74
+        },
+        {
+          "test": "TestNativeMultiplePolicyReviewZFS",
+          "seconds": 269.72
+        }
+      ],
+      "completed_controls": 135,
+      "zfs_observations": [
+        {
+          "mode": "first",
+          "stage": "startup",
+          "elapsed_ns": 122469059233,
+          "budget_ns": 180000000000,
+          "deadline_ns": 180000000000,
+          "deadline_unchanged": true,
+          "operation_error": "deadline",
+          "caller_error": "none",
+          "owner_present": false
+        }
+      ],
+      "zfs_deadlines": [
+        {
+          "filesystem": "zfs",
+          "mode": "first",
+          "caller_error": "none",
+          "trace": {
+            "status": "complete",
+            "frames": [
+              {
+                "site": "backing-command",
+                "operation": "deadline",
+                "phase": "capture",
+                "branch": "0",
+                "allowance_ns": 10000000000,
+                "child_present": true,
+                "child_deadline": true,
+                "child_deadline_ns": 122451930750,
+                "parent_deadline": true,
+                "parent_deadline_ns": 122451930750,
+                "child_before": "deadline",
+                "child_after": "deadline",
+                "parent_before": "deadline",
+                "parent_after": "deadline",
+                "begin_ns": 122463294242,
+                "end_ns": 122463411242,
+                "constraint": "both-expired"
+              },
+              {
+                "site": "backing-collector",
+                "operation": "deadline",
+                "phase": "collection",
+                "branch": "0",
+                "allowance_ns": 45000000000,
+                "child_present": true,
+                "child_deadline": true,
+                "child_deadline_ns": 122451930750,
+                "parent_deadline": true,
+                "parent_deadline_ns": 122451930750,
+                "child_before": "deadline",
+                "child_after": "deadline",
+                "parent_before": "deadline",
+                "parent_after": "deadline",
+                "begin_ns": 122466665237,
+                "end_ns": 122466675237,
+                "constraint": "both-expired"
+              },
+              {
+                "site": "activation",
+                "operation": "deadline",
+                "phase": "final-inspection",
+                "branch": "0",
+                "allowance_ns": 90000000000,
+                "child_present": true,
+                "child_deadline": true,
+                "child_deadline_ns": 122451930750,
+                "parent_deadline": true,
+                "parent_deadline_ns": 180000000000,
+                "child_before": "deadline",
+                "child_after": "deadline",
+                "parent_before": "none",
+                "parent_after": "none",
+                "begin_ns": 122467664235,
+                "end_ns": 122467682235,
+                "constraint": "local-expiry"
+              }
+            ]
+          }
+        }
+      ],
+      "ufs_lifecycle": "excluded by diagnostic scope",
+      "full_reader_rejection": "ZFS-only diagnostic cannot qualify the full lifecycle",
+      "native_acceptance": false,
+      "diagnostic_complete": false,
+      "zfs_guest_cleanup": "unverified",
+      "final_journal": "unverified",
+      "startup_timings": [
+        {
+          "filesystem": "zfs",
+          "mode": "first",
+          "version_us": [
+            [
+              24,
+              143320,
+              10923099,
+              18000,
+              11272,
+              426821,
+              524
+            ],
+            [
+              12,
+              75068,
+              5526396,
+              8013,
+              6110,
+              449432,
+              573
+            ],
+            [
+              67,
+              406584,
+              30069958,
+              51737,
+              5936,
+              321354,
+              5223
+            ],
+            [
+              32,
+              207820,
+              14650741,
+              22732,
+              5024,
+              438225,
+              503
+            ]
+          ],
+          "backing_us": [
+            [437826, 34554, 46437, 473838, 41909, 59049],
+            [514850, 44637, 57451, 531120, 44815, 59480],
+            [425431, 41364, 54874, 436665, 34528, 42249],
+            [420513, 37255, 48264, 458776, 43713, 60464],
+            [424220, 32832, 41248, 408102, 33633, 41737],
+            [410172, 32521, 41543, 403816, 33079, 40849],
+            [462719, 41809, 48260, 456822, 37164, 47576],
+            [481788, 38318, 76458, 479127, 48292, 49781],
+            [490290, 39648, 52668, 514092, 43158, 51374],
+            [471378, 45391, 53655, 483567, 39699, 57560],
+            [480104, 42595, 52844, 496043, 43343, 73525],
+            [489070, 36828, 45621, 438790, 35217, 42794],
+            [512347, 45163, 54491, 508586, 42077, 53607],
+            [531578, 40866, 52249, 509558, 43339, 54029],
+            [470512, 41780, 50359, 469269, 38572, 48321],
+            [455197, 39978, 50971, 490692, 41024, 54509],
+            [480382, 37179, 47667, 440482, 36936, 44623],
+            [419055, 36956, 45040, 427858, 43371, 48085],
+            [450065, 36040, 47722, 436671, 34516, 47926],
+            [461664, 38338, 46122, 446733, 34596, 45930],
+            [458029, 38996, 47176, 463276, 37070, 46520],
+            [445380, 37769, 47017, 465166, 35539, 46520],
+            [456753, 40222, 47749, 494075, 41792, 51817],
+            [500707, 39374, 49482, 474938, 38176, 48722],
+            [439318, 35817, 45051, 439441, 36863, 46118],
+            [425941, 37268, 47740, 453645, 38810, 45110],
+            [476681, 42932, 50322, 454865, 40632, 51587],
+            [490204, 41842, 49436, 473886, 43317, 50975],
+            [427486, 37001, 43507, 426173, 40680, 48331],
+            [433752, 44629, 47418, 431215, 36679, 49563],
+            [475562, 37392, 46035, 465503, 33906, 44409],
+            [469421, 37635, 47435, 440614, 38788, 44812],
+            [461142, 37925, 45446, 445705, 37936, 46393],
+            [448384, 35157, 44835, 467457, 35845, 46234],
+            [505971, 38173, 47020, 454050, 40743, 64159],
+            [466509, 40556, 46772, 463228, 37867, 47384],
+            [435386, 36160, 45534, 441317, 36933, 45784],
+            [439973, 39323, 50908, 481746, 41737, 53091],
+            [438806, 40082, 46560, 442906, 36771, 45744],
+            [440556, 37235, 48407, 491820, 37534, 48392],
+            [430577, 35301, 67484, 437920, 37670, 46535],
+            [432642, 38169, 49072, 435235, 36141, 44170],
+            [428356, 38012, 45852, 455932, 37519, 43691],
+            [445607, 37642, 45676, 435171, 34988, 44225],
+            [441587, 36141, 44597, 446671, 34551, 44716],
+            [332910]
+          ],
+          "collections": [
+            [2431595, 2183747, 1166412, 1017334],
+            [6725796, 2350293, 1291946, 1058346],
+            [12113452, 2014394, 1014289, 1000104],
+            [18741165, 2154724, 1032735, 1121988],
+            [25532640, 2385104, 1173204, 1211899],
+            [30200661, 2215060, 1077989, 1137070],
+            [34942692, 2275949, 1195446, 1080502],
+            [39475399, 2348701, 1171678, 1177022],
+            [44910742, 2277015, 1155011, 1122003],
+            [52304853, 2206940, 1151769, 1055170],
+            [58828728, 2336181, 1156129, 1180051],
+            [63454030, 2202859, 1135839, 1067019],
+            [67815335, 2055792, 1011379, 1044412],
+            [72144619, 2443140, 1284747, 1158392],
+            [77627375, 2343451, 1243642, 1099808],
+            [85122516, 2160882, 1080221, 1080660],
+            [91642372, 2263978, 1137089, 1126888],
+            [96165015, 2089653, 1047494, 1042159],
+            [100485243, 2195474, 1118430, 1077044],
+            [104841216, 2171872, 1105066, 1066806],
+            [109973097, 2072039, 1068772, 1003267],
+            [116878311, 2095915, 1058081, 1037834]
+          ],
+          "probes": {
+            "geom": {
+              "count": 44,
+              "total_us": 1081991,
+              "max_us": 36172,
+              "position": [11, 1, 2]
+            },
+            "mounts": {
+              "count": 44,
+              "total_us": 992538,
+              "max_us": 26541,
+              "position": [2, 1, 3]
+            },
+            "pool-guid": {
+              "count": 176,
+              "total_us": 8726545,
+              "max_us": 79614,
+              "position": [2, 1, 6]
+            },
+            "pools": {
+              "count": 44,
+              "total_us": 2215204,
+              "max_us": 61581,
+              "position": [2, 1, 5]
+            },
+            "swap": {
+              "count": 44,
+              "total_us": 848284,
+              "max_us": 29108,
+              "position": [11, 1, 4]
+            },
+            "topology-guid": {
+              "count": 176,
+              "total_us": 6607423,
+              "max_us": 65515,
+              "position": [5, 2, 10]
+            },
+            "topology-path": {
+              "count": 176,
+              "total_us": 6605236,
+              "max_us": 72668,
+              "position": [2, 1, 8]
+            },
+            "versions": {
+              "count": 44,
+              "total_us": 20499348,
+              "max_us": 560621,
+              "position": [1, 1, 1]
+            }
+          },
+          "last": {
+            "probe": "topology-path",
+            "position": [22, 2, 17],
+            "us": 34613
+          },
+          "status": "recorded"
+        }
+      ],
+      "derived_reader_summaries": [
+        {
+          "filesystem": "zfs",
+          "mode": "first",
+          "startup": {
+            "backing_reads": 271,
+            "backing_us": 49544581,
+            "system_collection_us": 48843163,
+            "backing_by_probe": {
+              "versions": {
+                "count": 91,
+                "total_us": 41629363,
+                "max_us": 531578,
+                "max_collection": 14,
+                "max_pass": 1
+              },
+              "zfs-id": {
+                "count": 90,
+                "total_us": 3486273,
+                "max_us": 48292,
+                "max_collection": 8,
+                "max_pass": 2
+              },
+              "pool-id": {
+                "count": 90,
+                "total_us": 4428945,
+                "max_us": 76458,
+                "max_collection": 8,
+                "max_pass": 1
+              }
+            }
+          },
+          "activation": {
+            "backing_reads": 199,
+            "backing_us": 36263399,
+            "system_collection_us": 35539841,
+            "backing_by_probe": {
+              "versions": {
+                "count": 67,
+                "total_us": 30540244,
+                "max_us": 531578,
+                "max_collection": 14,
+                "max_pass": 1
+              },
+              "zfs-id": {
+                "count": 66,
+                "total_us": 2539971,
+                "max_us": 45163,
+                "max_collection": 13,
+                "max_pass": 1
+              },
+              "pool-id": {
+                "count": 66,
+                "total_us": 3183184,
+                "max_us": 67484,
+                "max_collection": 41,
+                "max_pass": 1
+              }
+            }
+          }
+        }
+      ],
+      "version_phase_summaries": [
+        {
+          "mode": "first",
+          "startup": {
+            "count": 135,
+            "launch_us": 832792,
+            "wait_us": 61170194,
+            "cleanup_us": 100482,
+            "total_us": 62103468
+          },
+          "activation": {
+            "count": 99,
+            "launch_us": 614404,
+            "wait_us": 44720699,
+            "cleanup_us": 74469,
+            "total_us": 45409572
+          },
+          "reader_residual_us": 25243
+        }
+      ]
+    }
+  ]
+}

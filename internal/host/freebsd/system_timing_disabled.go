@@ -18,3 +18,15 @@ type backingTimingSlot struct{}
 func (*backingTimingSlot) beginPass(context.Context, string, int) {}
 func (*backingTimingSlot) beginRead()                             {}
 func (*backingTimingSlot) endRead(string)                         {}
+
+func (*backingTimingSlot) versionContext(ctx context.Context, _ string) context.Context { return ctx }
+func (*systemTimingSlot) versionContext(ctx context.Context, _ systemProbe) context.Context {
+	return ctx
+}
+
+type versionCommandTiming struct{}
+
+func beginVersionCommand(context.Context) versionCommandTiming { return versionCommandTiming{} }
+func (*versionCommandTiming) started()                         {}
+func (*versionCommandTiming) decided()                         {}
+func (*versionCommandTiming) joined()                          {}

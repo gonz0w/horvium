@@ -1,0 +1,84 @@
+//go:build horvium_native_fixture
+
+// SPDX-License-Identifier: BSD-3-Clause
+package freebsd
+
+import (
+	"context"
+	"time"
+)
+
+// Only the two instrumented readers bind this key. Other consumers of
+// freebsd-version (including provider captures) remain outside the sums.
+type versionTimingKey struct{}
+
+func (s *backingTimingSlot) versionContext(ctx context.Context, probe string) context.Context {
+	if s.t == nil || probe != "versions" {
+		return ctx
+	}
+	group := 0
+	if len(s.t.Backing) > 12 {
+		group = 2
+	}
+	return context.WithValue(ctx, versionTimingKey{}, &s.t.VersionUS[group])
+}
+func (s *systemTimingSlot) versionContext(ctx context.Context, probe systemProbe) context.Context {
+	if s.timing == nil || probe != systemVersions {
+		return ctx
+	}
+	group := 1
+	if len(s.timing.Collections) > 6 {
+		group = 3
+	}
+	return context.WithValue(ctx, versionTimingKey{}, &s.timing.VersionUS[group])
+}
+
+type versionCommandTiming struct {
+	row                       *[7]int64
+	start, launched, retiring time.Time
+}
+
+func beginVersionCommand(ctx context.Context) versionCommandTiming {
+	row, _ := ctx.Value(versionTimingKey{}).(*[7]int64)
+	if row == nil {
+		return versionCommandTiming{}
+	}
+	return versionCommandTiming{row: row, start: time.Now()}
+}
+func (v *versionCommandTiming) started() {
+	if v.row != nil {
+		v.launched = time.Now()
+	}
+}
+func (v *versionCommandTiming) decided() {
+	if v.row != nil {
+		v.retiring = time.Now()
+	}
+}
+
+// Only the caller publishes totals, after owner.done synchronizes the
+// timestamps. A late owner cannot write into a returned startup record.
+func (v *versionCommandTiming) joined() {
+	if v.row == nil || v.retiring.IsZero() {
+		return
+	}
+	phases := [3]time.Duration{v.launched.Sub(v.start), v.retiring.Sub(v.launched), time.Since(v.retiring)}
+	v.row[0]++
+	for i, d := range phases {
+		v.row[i+1] += d.Microseconds()
+		v.row[i+4] = d.Microseconds()
+	}
+}
+
+func completeVersionTiming(ctx context.Context) bool {
+	t, _ := ctx.Value(startupTimingKey{}).(*startupTiming)
+	if t == nil {
+		return false
+	}
+	for i, want := range [...]int64{24, 12, 72, 36} {
+		if t.VersionUS[i][0] != want {
+			return false
+		}
+	}
+	return true
+}

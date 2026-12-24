@@ -19,6 +19,7 @@ def timing(mode):
                  'topology-path': 8}
     return dict(filesystem='zfs', mode=mode, status='recorded',
                 backing_us=[[0] * 6 for _ in range(48)],
+                version_us=[[count, 0, 0, 0, 0, 0, 0] for count in (24, 12, 72, 36)],
                 collections=[[i * 10, 2, 1, 1] for i in range(24)],
                 probes={name: dict(count=192 if name in ('pool-guid', 'topology-guid', 'topology-path') else 48,
                                    total_us=0, max_us=0, position=[1, 1, pos])
@@ -173,3 +174,68 @@ class ZFSLifecycleEvidence(unittest.TestCase):
         for bad in bad_rows:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 self.reader.validate_zfs(fixture().replace(encode(source), encode(bad), 1))
+
+
+class ZFSVersionTimingEvidence(unittest.TestCase):
+    def setUp(self):
+        self.reader = module('check-policy-root-lifecycle-evidence')
+        self.row = timing('first')
+        self.row['backing_us'] = [[10, 0, 0, 10, 0, 0] for _ in range(48)]
+        self.row['collections'] = [[i * 100, 50, 25, 25] for i in range(24)]
+        self.row['probes']['versions'].update(total_us=96, max_us=2)
+        self.row['version_us'] = [[24, 60, 120, 60, 2, 5, 3],
+                                  [12, 6, 12, 6, 0, 1, 1],
+                                  [72, 180, 360, 180, 2, 5, 3],
+                                  [36, 18, 36, 18, 0, 1, 1]]
+        self.scalar = dict(stages('first')[0], elapsed_ns=3000000)
+
+    def validate(self, row):
+        text = fixture().replace(encode(timing('first')), encode(row), 1)
+        text = text.replace(encode(stages('first')[0]), encode(self.scalar), 1)
+        return self.reader.validate_zfs(text)
+
+    def test_version_phase_totals_accept_exact_reader_bounds(self):
+        self.assertEqual(len(self.validate(self.row)), 20)
+        missing = dict(self.row); del missing['version_us']
+        with self.assertRaises(ValueError):
+            self.validate(missing)
+
+    def test_version_shape_counts_and_integer_types_are_required(self):
+        for value in (None, {}, [], self.row['version_us'][:3], self.row['version_us'] + [[0] * 7]):
+            row = copy.deepcopy(self.row); row['version_us'] = value
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.validate(row)
+        for index in range(4):
+            for value in ([], [0] * 6, [0] * 8, {}):
+                row = copy.deepcopy(self.row); row['version_us'][index] = value
+                with self.subTest(index=index, value=value), self.assertRaises(ValueError):
+                    self.validate(row)
+            for column in range(7):
+                for value in (-1, True, '1', 1.5):
+                    row = copy.deepcopy(self.row); row['version_us'][index][column] = value
+                    with self.subTest(index=index, column=column, value=value), self.assertRaises(ValueError):
+                        self.validate(row)
+            row = copy.deepcopy(self.row); row['version_us'][index][0] += 1
+            with self.assertRaises(ValueError):
+                self.validate(row)
+        row = copy.deepcopy(self.row); row['version_us'][0], row['version_us'][1] = row['version_us'][1], row['version_us'][0]
+        with self.assertRaises(ValueError):
+            self.validate(row)
+
+    def test_phase_totals_cannot_exceed_backing_or_combined_system_readers(self):
+        for index in range(4):
+            row = copy.deepcopy(self.row); row['version_us'][index][2] += 1
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                self.validate(row)
+
+    def test_last_phase_components_fit_totals_and_original_reader_time(self):
+        for index in range(4):
+            for phase in range(3):
+                row = copy.deepcopy(self.row)
+                row['version_us'][index][phase + 4] = row['version_us'][index][phase + 1] + 1
+                with self.subTest(index=index, phase=phase), self.assertRaises(ValueError):
+                    self.validate(row)
+            row = copy.deepcopy(self.row)
+            row['version_us'][index][4] += 1
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                self.validate(row)

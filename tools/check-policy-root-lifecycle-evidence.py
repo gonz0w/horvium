@@ -78,7 +78,7 @@ def timing_observation(data, mode, startup):
         row = json.loads(data, object_pairs_hook=unique_fields)
     except (json.JSONDecodeError, TypeError, RecursionError) as error:
         raise ValueError('invalid timing JSON') from error
-    fields = {'filesystem', 'mode', 'status', 'backing_us', 'collections', 'probes', 'last'}
+    fields = {'filesystem', 'mode', 'status', 'backing_us', 'collections', 'probes', 'last', 'version_us'}
     if type(row) is not dict or set(row) != fields or row['filesystem'] != 'zfs' or row['mode'] != mode or row['status'] != 'recorded':
         raise ValueError('complete original ZFS timing shape required')
     elapsed = startup['elapsed_ns'] // 1000
@@ -132,7 +132,30 @@ def timing_observation(data, mode, startup):
     last = row['last']
     if type(last) is not dict or set(last) != {'probe', 'position', 'us'} or last['probe'] != 'topology-path' or type(last['position']) is not list or any(type(value) is not int for value in last['position']) or last['position'] != [24, 2, 5 + 3 * pool_count] or not nonnegative_integer(last['us']) or last['us'] > min(probes['topology-path']['max_us'], collections[-1][3]):
         raise ValueError('last original successful read required')
+    version_observations(row['version_us'], backing, probes['versions'])
     return row
+
+
+def version_observations(rows, backing, system_versions):
+    # Review backing, review system, activation backing, activation system.
+    # Each phase is floored per call before summation, so the phase sums
+    # cannot exceed the enclosing rounded reader times.
+    counts = (24, 12, 72, 36)
+    if type(rows) is not list or len(rows) != len(counts):
+        raise ValueError('all four version timing partitions required')
+    for index, (values, count) in enumerate(zip(rows, counts)):
+        if type(values) is not list or len(values) != 7 or any(not nonnegative_integer(value) for value in values) or values[0] != count:
+            raise ValueError('complete version counts and phase times required')
+        if any(last > total for last, total in zip(values[4:], values[1:4])):
+            raise ValueError('last version phases exceed their cumulative totals')
+        last_reader = backing[11 if index == 0 else 47][3] if index in (0, 2) else system_versions['max_us']
+        if sum(values[4:]) > last_reader:
+            raise ValueError('last version phases exceed the original reader')
+    for index, values in ((0, backing[:12]), (2, backing[12:])):
+        if sum(rows[index][1:4]) > sum(sum(value[::3]) for value in values):
+            raise ValueError('version phases exceed their backing partition')
+    if sum(rows[1][1:4]) + sum(rows[3][1:4]) > system_versions['total_us']:
+        raise ValueError('version phases exceed combined system version reads')
 
 
 def zfs_timing_observations(text, scalars):
