@@ -124,7 +124,9 @@ func TestMultiplePolicyRootLifecycleChild(t *testing.T) {
 			if e == nil || row.OperationError == "deadline" {
 				line := lifecycleTimingLine(c, kind, mode)
 				fmt.Println(line)
-				if e == nil && (!completeStartupTiming(c, line) || !completeBackingTiming(c, kind) || !completeVersionTiming(c) || !completeStdoutTiming(c)) {
+				cpu := lifecycleCPULine(c, kind, mode)
+				fmt.Println(cpu)
+				if e == nil && (cpu == "" || !completeWaitCPU(c, kind) || !completeStartupTiming(c, line) || !completeBackingTiming(c, kind) || !completeVersionTiming(c) || !completeStdoutTiming(c)) {
 					t.Fatal("incomplete startup timing")
 				}
 			}
@@ -266,8 +268,11 @@ func nativeMultiplePolicyLifecycleParent(t *testing.T, kind string) {
 				}
 				check(mode+"_child_waited", err == nil && cmd.ProcessState != nil && cmd.ProcessState.Success() && len(data) <= 16<<10)
 				prefix := "POLICY_ROOT_LIFECYCLE_CHILD_RESULT " + mode + " "
-				var rows, timings []string
+				var rows, timings, cpus []string
 				for _, line := range strings.Split(string(data), "\n") {
+					if strings.HasPrefix(line, cpuPrefix) {
+						cpus = append(cpus, line)
+					}
 					if strings.HasPrefix(line, timingPrefix) {
 						timings = append(timings, line)
 					}
@@ -275,7 +280,7 @@ func nativeMultiplePolicyLifecycleParent(t *testing.T, kind string) {
 						rows = append(rows, strings.TrimPrefix(line, prefix))
 					}
 				}
-				good := len(rows) == 1 && len(timings) == 1
+				good := len(rows) == 1 && len(timings) == 1 && len(cpus) == 1 && len(cpus[0]) <= 2048
 				if good {
 					names := strings.Fields(rows[0])
 					sort.Strings(names)
@@ -286,6 +291,7 @@ func nativeMultiplePolicyLifecycleParent(t *testing.T, kind string) {
 				stageRows, scalarErr := policyLifecycleStageRows(data, mode)
 				check(mode+"_child_inventory", good && scalarErr == nil)
 				fmt.Println(timings[0])
+				fmt.Println(cpus[0])
 				for _, row := range stageRows {
 					fmt.Println(row)
 				}

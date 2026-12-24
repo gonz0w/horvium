@@ -569,16 +569,43 @@ three backing probe classes.
 
 First-cycle version means stayed between 355 and 361 ms across inspections.
 The slowdown on restart spans several commands. Its cause remains open.
-A proposed next diagnostic would compare elapsed time with user and system
-CPU time from the original guarded processes' existing wait results by
-inspection. It would need to identify which process and descendant costs
-the guest accounts for before attributing the difference to scheduling.
+The adopted diagnostic below compares elapsed time with user and system CPU
+time from the original guarded processes' existing wait results by inspection.
 
 Facts and both reviews passed (135 of 214 diagnostic controls). Both
 readers rejected the incomplete lifecycle. The run stopped without retry.
 Host, supervisor and device teardown passed with base, runtime and backing
 preservation. Final journal contents, lease release and guest cleanup
 remain unverified. Full qualification stays open.
+
+#### Adopted guarded-command CPU diagnostic
+
+Cam (@gonz0w) approved this diagnostic in
+[#305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8043793120)
+after [PR 492](https://github.com/gonz0w/horvium/pull/492) merged at
+`cd7df368128e3a1918ebd562347ead9aef6c0f65`. The tagged fixture adds a
+`POLICY_ROOT_LIFECYCLE_CPU` line after the existing timing line. It includes
+the filesystem and mode, with `cpu_us` for the four inspections in order.
+Each inspection has five arrays, ordered as backing versions, filesystem
+identity, pool identity, system-use versions and other system-use commands.
+Each array is `[paired_count, elapsed_us, user_us, system_us]`. The separate
+line is limited to 2,048 bytes within the existing 16 KiB child output cap.
+
+Elapsed time uses a monotonic clock from after slot acquisition until the
+caller receives the owner's result. CPU time comes from `ProcessState` after
+the original sole `cmd.Wait` and owner join. Go 1.27.1 obtains that state
+through `wait4` in `os/exec_unix.go`. FreeBSD 15.1
+[accumulates reaped child usage](https://github.com/freebsd/freebsd-src/blob/releng/15.1/sys/kern/kern_exit.c#L974)
+and [includes it in exit usage](https://github.com/freebsd/freebsd-src/blob/releng/15.1/sys/kern/kern_exit.c#L677-L681)
+[returned by wait4](https://github.com/freebsd/freebsd-src/blob/releng/15.1/sys/kern/kern_exit.c#L1211-L1213).
+The [timeout guard reaps its children](https://github.com/freebsd/freebsd-src/blob/releng/15.1/bin/timeout/timeout.c#L399-L425).
+The result therefore covers the guard and accounted reaped children. It does
+not isolate utility CPU or establish scheduler time or host load.
+
+Missing samples are excluded and incomplete paired records fail diagnostic
+completion. The diagnostic adds no command and keeps the existing guards,
+cancellation, cleanup proof and deadlines. It does not qualify the lifecycle
+or establish native recovery.
 
 <a id="proposed-retained-close-diagnostic"></a>
 

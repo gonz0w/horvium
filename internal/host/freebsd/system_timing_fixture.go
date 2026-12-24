@@ -15,6 +15,7 @@ type startupTimingKey struct{}
 const maxSystemCollections = 24
 
 type startupTiming struct {
+	cpu inspectionCPU
 	// Review backing/system, then activation backing/system.
 	// Paired count, first/EOF offsets, positive EOF count and last pair.
 	StdoutUS [4][6]int64 `json:"stdout_us"`

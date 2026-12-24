@@ -110,6 +110,9 @@ records bounded stdout timing relative to observed exit in the tagged fixture.
 In the [15.1 stdout run](../testing/M2/retained-policy-december.md#december-24-version-stdout-result)
 the first ZFS cycle completed. Restart exhausted activation during a pool
 GUID read. Full lifecycle and recovery qualification remain open.
+The [adopted guarded-command CPU diagnostic](../testing/M2/retained-policy-december.md#adopted-guarded-command-cpu-diagnostic)
+compares elapsed and accounted CPU times in the tagged fixture. It does not
+qualify the failed lifecycle or establish native recovery.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)

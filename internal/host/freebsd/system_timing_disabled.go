@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package freebsd
 
-import "context"
+import (
+	"context"
+	"os/exec"
+)
 
 // Normal builds have no timing state, clock reads or context lookups.
 type systemTimingSlot struct{}
@@ -19,20 +22,24 @@ func (*backingTimingSlot) beginPass(context.Context, string, int) {}
 func (*backingTimingSlot) beginRead()                             {}
 func (*backingTimingSlot) endRead(string)                         {}
 
-func (*backingTimingSlot) versionContext(ctx context.Context, _ string) context.Context { return ctx }
-func (*systemTimingSlot) versionContext(ctx context.Context, _ systemProbe) context.Context {
+func (*backingTimingSlot) probeContext(ctx context.Context, _ string) context.Context { return ctx }
+func (*systemTimingSlot) probeContext(ctx context.Context, _ systemProbe) context.Context {
 	return ctx
 }
 
-type versionCommandTiming struct{}
+type probeCommandTiming struct{}
 
-func beginVersionCommand(context.Context) versionCommandTiming { return versionCommandTiming{} }
-func (*versionCommandTiming) started()                         {}
-func (*versionCommandTiming) decided(versionStdout, bool)      {}
-func (*versionCommandTiming) joined()                          {}
+func beginProbeCommand(context.Context) probeCommandTiming         { return probeCommandTiming{} }
+func (*probeCommandTiming) started()                               {}
+func (*probeCommandTiming) decided(versionStdout, waitUsage, bool) {}
+func (*probeCommandTiming) joined()                                {}
 
 type versionStdout struct{}
 
 func newVersionStdout(context.Context) versionStdout { return versionStdout{} }
 func (s sink) firstData(int)                         {}
 func (s sink) finished(error)                        {}
+
+type waitUsage struct{}
+
+func commandUsage(context.Context, *exec.Cmd) waitUsage { return waitUsage{} }

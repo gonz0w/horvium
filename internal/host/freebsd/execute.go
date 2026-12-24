@@ -82,7 +82,7 @@ func executePrepared(ctx context.Context, path string, args []string, limit int,
 		classify = prepare(cmd, &control)
 	}
 	err := ownedCommand(child, &probeCommands, commandCleanupReserve, func() (commandCalls, error) {
-		calls := commandCalls{stdout: newVersionStdout(child)}
+		calls := commandCalls{stdout: newVersionStdout(child), usage: commandUsage(child, cmd)}
 		stdout, err := cmd.StdoutPipe()
 		if err != nil {
 			return calls, err
