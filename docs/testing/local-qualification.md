@@ -660,6 +660,32 @@ observation, plus last-member denial. Activation/retirement, other failure
 families and broader native acceptance remain separate.
 
 
+### ZFS lifecycle timing diagnostic
+
+Use `policy-startup-zfs` to measure the original ZFS startup and restart
+without waiting for the UFS lifecycle. This diagnostic keeps the facts
+parent, both filesystem reviews, the seven disposable devices, one CPU and
+the [current lifecycle budgets](M2/retained-policy-lifecycle-caller.md).
+It uses the same tagged executable as `policy-startup-lifecycle`.
+
+From the repository root, on the authorized development host with a clean
+signed candidate, preview the 15.1/amd64 profile without starting a VM.
+
+```sh
+.tools/venv/bin/python3 tools/local-qualification.py policy-startup-zfs 15.1
+```
+
+For an authorized attempt, append `--run`. Stop at the first failure. Check
+the owned run's `qualification.log`, `result.json` and supervisor teardown.
+Preserve any failed prefix and report missing reads as unobserved. The
+[backing timing format](M2/retained-policy-december.md#adopted-backing-probe-timing-diagnostic)
+identifies the reader, pass and duration. Only a complete run with verified
+teardown sets `diagnostic_complete` to true. Both `qualified` and
+`native_acceptance` stay false. The [full gate](M2/retained-policy-december.md#adopted-zfs-lifecycle-diagnostic)
+still requires the UFS lifecycle.
+
+### Historical lifecycle profiles
+
 The focused `policy-startup-lifecycle` suite uses one tagged host binary for three
 serial facts/review/lifecycle phases, bounded at 18/18/40 minutes under the
 [adopted cumulative fixture amendment](../milestones/M2/retained-policy-fixture-budgets.md).

@@ -330,16 +330,86 @@ remains unknown. A complete ZFS inspection calls the backing reader 72
 times versus 48 for UFS. Both make 24 version reads, while ZFS checks
 dataset and pool identities on each pass. These counts follow from the
 [fixed probe order](../../../internal/host/freebsd/persistent_backing.go#L75).
-The UFS timings cannot establish ZFS costs. A separately reviewed ZFS-only
-diagnostic could retain the original facts and reviews, both ZFS cycles,
-guards and deadlines without depending on UFS lifecycle completion. It
-could not qualify the full suite. These results do not justify skipping or
-caching version checks.
+The UFS timings cannot establish ZFS costs. The adopted ZFS-only diagnostic
+below retains the original facts and reviews, both ZFS cycles, guards and
+deadlines without depending on UFS lifecycle completion. These results do not
+justify skipping or caching version checks.
 
 Three parents completed 135 of 293 controls. The full reader rejected the
 transcript. No retry was made. Final journal contents, lease release and
 guest cleanup remain unverified. Host, device and supervisor teardown
 passed with base, runtime and backing preservation.
+
+#### Adopted ZFS lifecycle diagnostic
+
+Cam (@gonz0w) approved the separate diagnostic in
+[#305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8040128407)
+after [PR 489](https://github.com/gonz0w/horvium/pull/489) merged at
+`ee4faac735215d5e2bcca02f54457dd096de3c3c`. The `policy-startup-zfs`
+diagnostic uses the same tagged, checksummed artifact and seven-device,
+one-CPU profile. It runs the facts parent and both review parents, followed
+by the original ZFS first and restart lifecycle children. The UFS lifecycle
+is excluded from this diagnostic. Existing clocks, guards and teardown apply,
+and the run stops at the first failure.
+
+Diagnostic completion requires four parents, 214 controls, ten normally
+waited children, twenty ordered stages, two complete ZFS timing records and
+independent teardown. Even a complete diagnostic cannot qualify the full
+lifecycle gate, which still requires both filesystems, five parents, 293
+controls, thirteen normally waited children and forty ordered stages.
+
+#### December 24 isolated ZFS result
+
+The [sanitized receipt](retained-policy-zfs-diagnostic-manifest.json) binds
+one disposable FreeBSD 15.1-RELEASE-p3 amd64 run to signed source
+`c3a0535b7a3a89eb35db9d20eac2b4e58a11d556`. The executable digest matches
+the [previous run](retained-policy-backing-timing-manifest.json). Facts
+and both reviews passed (135 controls). With no UFS lifecycle ahead of it,
+first ZFS startup still failed after 115.486 seconds during the final
+activation inspection after publication acknowledgement. The 180-second
+caller remained live. No owner returned and restart was unattempted.
+
+| First ZFS startup | Reads | Total | Longest read |
+| --- | ---: | ---: | ---: |
+| Backing version | 95 | 39.841 s | 0.534 s |
+| Dataset identity | 94 | 3.265 s | 0.047 s |
+| Pool identity | 94 | 4.133 s | 0.061 s |
+| System-use version | 46 | 19.242 s | 0.574 s |
+
+The 283 backing reads took 47.239 seconds. The 23 system-use collections
+took 46.276 seconds including all 782 system-use reads. Across both paths
+141 guarded `freebsd-version -kru` calls consumed 59.083 seconds (51.2% of
+startup). The timing includes process handling. No individual measured
+reader exceeded 0.575 seconds.
+
+**Activation alone.** Backing rows 13–48 took 36.718 seconds and system-use
+collections 7–23 took 36.012 seconds. That leaves 17.270 seconds of the
+90-second budget outside those totals. Backing version checks alone took
+30.911 seconds during activation. The system-use version total covers the
+whole startup, so adding all of it to activation would overstate the cost.
+
+**Where time ran out.** Collection 23 ended at 114.004 seconds, about
+1.464 seconds before activation's 115.468-second deadline. The
+[journal recheck](../../../internal/storage/execution_domains_freebsd.go#L239)
+took 1.078 seconds in six reads. That left at most 0.387 seconds for the
+ledger and subsequent work. The only read recorded in ledger row 48 was
+the first version check (393,381 microseconds). Both the command and
+collector inherited the activation deadline. A [reader error and the
+following context check](../../../internal/host/freebsd/persistent_backing.go#L65)
+share the capture marker. The trace cannot distinguish them. The five
+remaining ledger reads and final system-use collection were unobserved.
+
+The evidence supports cumulative cost on this emulated profile. It cannot
+identify the missing probe in the earlier ZFS run or establish hardware
+performance. A proposed next diagnostic would split the original guarded
+version reads into launch, wait and cleanup timings in the tagged fixture,
+keeping all checks and deadlines intact. No caching, probe removal or budget
+change is approved here.
+
+The diagnostic and full readers both rejected the transcript. The run
+stopped without retry. Final journal contents, lease release and guest
+cleanup remain unverified. Host, device and supervisor teardown passed,
+with base, runtime and backing preservation. Full qualification remains open.
 
 <a id="proposed-retained-close-diagnostic"></a>
 
