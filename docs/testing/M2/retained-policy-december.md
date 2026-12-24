@@ -436,6 +436,58 @@ record retains its 4,096-byte cap and the original guards, cancellation,
 deadlines and checks. Timing does not establish earlier attempts or native
 recovery acceptance.
 
+#### December 24 version-command result
+
+The [sanitized receipt](retained-policy-version-command-manifest.json)
+covers one disposable FreeBSD 15.1-RELEASE-p3 amd64 TCG VM on signed
+`9bcf775bd1f546394f9585b2aed838fa4d17e55c`. Facts and both reviews
+passed (135 of 214 diagnostic controls). First ZFS startup failed after
+122.469 seconds in the final activation inspection. The 90-second activation
+deadline expired while the 180-second caller remained live. No owner returned.
+
+| Guarded version commands | Count | Launch | Wait for exit or cancellation | Cleanup |
+| --- | ---: | ---: | ---: | ---: |
+| Review backing | 24 | 0.143 s | 10.923 s | 0.018 s |
+| Review system-use | 12 | 0.075 s | 5.526 s | 0.008 s |
+| Activation backing | 67 | 0.407 s | 30.070 s | 0.052 s |
+| Activation system-use | 32 | 0.208 s | 14.651 s | 0.023 s |
+| Whole startup | 135 | 0.833 s | 61.170 s | 0.100 s |
+
+Waiting accounted for 98.5% of the 62.103 seconds measured inside command
+ownership. The enclosing version reads took 62.129 seconds (50.7% of startup).
+The 25,243 microsecond difference includes work outside the measured phases
+and rounding. Version times are already included in the 49.545 seconds of
+backing reads and 48.843 seconds of system-use collections.
+
+**Activation.** The 99 version commands spent 44.721 seconds waiting, almost
+half the budget. Their combined launch and cleanup took 0.689 seconds.
+System-use collection 22 ended at 118.974 seconds with 3.478 seconds left.
+The [final domain window](../../../internal/storage/execution_startup_freebsd.go#L223)
+reached its [initial ledger read](../../../internal/storage/execution_domains_freebsd.go#L195)
+in backing row 46. The first version read took 332.910 milliseconds, including
+5.936 ms launch, 321.354 ms waiting and 5.223 ms cleanup. The capture
+marker cannot distinguish a reader error from the following context check.
+
+Neither system-use collection 23 nor 24 ran. The corresponding intervals
+from the start of collection 5 through the end of 6, 11 through 12 and
+17 through 18 took 6.883, 6.828 and 6.612 seconds. Even the shortest
+observed interval exceeded the remaining budget by over three seconds.
+These are comparisons within this VM, not predictions of hardware latency.
+
+**What remains unknown.** The [exit observer](../../../internal/host/freebsd/process_observe_bsd.go#L18)
+watches the [guard](../../../internal/host/freebsd/guard_freebsd.go#L16).
+The wait interval includes scheduling, guarded execution and observation.
+It cannot isolate time inside `freebsd-version`. A proposed follow-up would
+timestamp the existing stdout reader's first data and EOF relative to the
+exit decision in the tagged fixture. This would distinguish time before
+output from time between output and observed exit without adding commands,
+retaining output or changing deadlines.
+
+Both evidence readers rejected the failed transcript. No restart or retry
+ran. Host, device and supervisor teardown passed with base, runtime and
+backing preservation. Final journal contents, lease release and guest
+cleanup remain unverified. Native qualification remains open.
+
 <a id="proposed-retained-close-diagnostic"></a>
 
 ### Adopted retained close diagnostic
