@@ -258,7 +258,7 @@ requires ZFS or UFS without soft updates. Actual softupdates UFS ctime drift and
 pinned deferred-removal source prevent qualifying its strict metadata windows;
 refuse publication and submission retry acknowledgement on that backing. Keep
 read/inspection drift checks, and never change mount/tunefs settings automatically.
-Qualify supported backing and actual softupdates denials on both releases using
+Qualify supported backing and actual softupdates denials on FreeBSD 15.1/amd64 using
 owned disposable fixtures; root filesystem alone is not evidence of the backing.
 See [the contract and finding](../../testing/M2/property-submission.md). This gate
 must reach runtime write eligibility before executable admission.
@@ -807,8 +807,8 @@ remain snapshots; no application-session, enrolled policy, original plan, recove
 durability or launch authority is granted. Native synthetic replies qualify only
 kernel/transport behavior. Single-operation/overlap/cancellation/partial-stream and
 role/identity/correlation cases join the unchanged eighteen old native peer cases
-in a separate opted-in parent; strict complete evidence is mandatory on both pinned
-releases. Shared checker/selector maintenance requires fresh full portable review.
+in a separate opted-in parent; strict complete evidence is mandatory on the pinned
+FreeBSD 15.1/amd64 target. Shared checker/selector maintenance requires fresh full portable review.
 Test-first native and full portable qualification are pending. Actual backend
 admission, authenticated session assembly, recovery/global launch and M2 acceptance
 remain open.
@@ -840,7 +840,7 @@ pre-negotiation delay may renew it. Terminal replies/errors release both owners
 and capacity after closing the descriptor. Overlap/shutdown interrupt negotiation
 and request reads without conferring worker/native quiescence. No runtime listener,
 worker, application-session adapter or policy/store dispatcher is registered.
-Qualify the composed transport with real credentials/Unix I/O on both releases;
+Qualify the composed transport with real credentials/Unix I/O on FreeBSD 15.1/amd64;
 retain separate original peer/exchange evidence and synthetic metadata limits.
 Independent session/backend/recovery/global launch gates remain mandatory.
 

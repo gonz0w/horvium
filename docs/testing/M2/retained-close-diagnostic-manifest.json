@@ -1,0 +1,145 @@
+{
+  "issues": [
+    305,
+    139
+  ],
+  "requirements": [
+    "M2-OWNER-TIME-003",
+    "M2-RUNTIME-002",
+    "M2-RECOVERY-001"
+  ],
+  "base_commit": "0d407f643d3e6b4d58e9da7e3040b6ef43f08aab",
+  "source_tree": "b5f8b58334c4534a86caf6cda2efd29e78ae814b",
+  "command": "TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py policy-startup-owner 15.1 --run",
+  "portable_review_sha256": "472d6b94af4178734a429e52ae0521d734e5862359d38f98e6868d088a66e2d5",
+  "source_commit": "e1042e7631a7ca515a393de1946390b62e1c05f2",
+  "suite": "policy-startup-owner",
+  "release": "15.1",
+  "started_at": "2026-12-24T12:49:00.964838+00:00",
+  "completed_at": "2026-12-24T13:28:57.165865+00:00",
+  "host_os": "Darwin",
+  "host_arch": "arm64",
+  "qemu_version": "QEMU emulator version 11.1.1",
+  "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+  "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+  "cpu_count": 2,
+  "memory_mib": 6144,
+  "accelerator": "tcg",
+  "prebuilt": {
+    "source_commit": "e1042e7631a7ca515a393de1946390b62e1c05f2",
+    "sha256": "84c44f516b58eff78be9a0221514c57528a623baad9637a6a5848d74fcab609f",
+    "bytes": 15088580,
+    "go_version": "go version go1.27.1 darwin/arm64",
+    "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+    "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+    "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+    "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+    "target": "freebsd/amd64",
+    "goamd64": "v1",
+    "cgo_enabled": false,
+    "build_arguments": [
+      "go",
+      "test",
+      "-c",
+      "-trimpath",
+      "-tags=horvium_native_fixture",
+      "-o",
+      "<owned-artifact>",
+      "./internal/host/freebsd"
+    ]
+  },
+  "image": {
+    "release": "15.1",
+    "builder": "2.2.8",
+    "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+    "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+    "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+    "cpu_model": "qemu64",
+    "cpu_count": 2,
+    "memory_mib": 6144
+  },
+  "qualified": true,
+  "guest_assertions": true,
+  "host_teardown": true,
+  "base_preserved": true,
+  "runtime_preserved": true,
+  "device_backings_preserved": true,
+  "device_fixture_teardown": true,
+  "supervisor_fixture_cleanup": true,
+  "supervisor_group_cleaned": true,
+  "scope": "Single-policy and retained owner suite only. Earlier ZFS failure cause undetermined.",
+  "guest_versions": [
+    "15.1-RELEASE-p3",
+    "15.1-RELEASE-p3",
+    "15.1-RELEASE-p3",
+    "zfs-2.4.2-1-FreeBSD_g6330a45b0",
+    "zfs-kmod-2.4.2-1-FreeBSD_g6330a45b0"
+  ],
+  "passed_parents": [
+    {
+      "test": "TestNativePolicyStartupLifecycleOwnerUFS",
+      "seconds": 302.92,
+      "controls": 31
+    },
+    {
+      "test": "TestNativePolicyStartupLifecycleOwnerZFS",
+      "seconds": 335.91,
+      "controls": 31
+    },
+    {
+      "test": "TestNativePolicyStartupRevocationOwnerUFS",
+      "seconds": 203.66,
+      "controls": 23
+    },
+    {
+      "test": "TestNativePolicyStartupRevocationOwnerZFS",
+      "seconds": 239.33,
+      "controls": 23
+    },
+    {
+      "test": "TestNativePolicyStartupDenialOwnerUFS",
+      "seconds": 171.92,
+      "controls": 39
+    },
+    {
+      "test": "TestNativePolicyStartupDenialOwnerZFS",
+      "seconds": 197.26,
+      "controls": 39
+    },
+    {
+      "test": "TestNativeClosedStartupOwnerZFS",
+      "seconds": 358.29,
+      "controls": 104
+    },
+    {
+      "test": "TestNativeClosedStartupOwnerUFS",
+      "seconds": 323.91,
+      "controls": 104
+    },
+    {
+      "test": "TestNativeExecutionStartupZFS",
+      "seconds": 121.02,
+      "controls": 93
+    },
+    {
+      "test": "TestNativeExecutionStartupUFS",
+      "seconds": 103.56,
+      "controls": 93
+    }
+  ],
+  "controls": 580,
+  "supervisor": {
+    "completed": true,
+    "group_cleaned": true,
+    "worker_returncode": 0,
+    "escalated": false,
+    "reason": "exit"
+  },
+  "sha256": {
+    "qualification.log": "3c4d1977c280008c9907cb97d58ffdc790263f000ef18bf5eb045258253123c7",
+    "result.json": "9c8581f3214d952da711e16a41385d1fb4682aa4c71065ac1767acd8372493c4",
+    "serial.log": "5ef5d6df2a8249c675d7fd1e345cf833d1b9af3b9ba1901d92c59976f3c8f06e",
+    "state.json": "7bdd70e9c5dc69fafd7dce3324b40a1ad4ac7c5de8d4bfca21e7526f567883d0"
+  }
+}

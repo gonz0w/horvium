@@ -54,9 +54,29 @@ campaign stopped after this failure. FreeBSD 14.5 was not run on this candidate.
 The failed assertion alone does not identify its cause or establish the final
 journal state.
 
-### Proposed retained close diagnostic
+## December 24 owner suite result
 
-The [retained test](../../../internal/host/freebsd/execution_restart_freebsd_test.go#L127)
+The corrected diagnostic candidate
+`e1042e7631a7ca515a393de1946390b62e1c05f2` passed the complete
+`policy-startup-owner` suite on disposable FreeBSD 15.1-RELEASE-p3/amd64.
+All ten parents and 580 controls passed, including the retained UFS and ZFS
+`close-post` cases. The [manifest](retained-close-diagnostic-manifest.json)
+records the source, observations and verified guest and host teardown.
+This later result does not explain the earlier ZFS failure or establish its
+final journal state. Other #305 suites and the broader recovery and operator
+workflow gates remain open.
+
+<a id="proposed-retained-close-diagnostic"></a>
+
+### Adopted retained close diagnostic
+
+Cam (@gonz0w) adopted this diagnostic in
+[PR 478](https://github.com/gonz0w/horvium/pull/478), merged at
+`0d407f643d3e6b4d58e9da7e3040b6ef43f08aab`. It addresses #305 and
+M2-RECOVERY-001. The earlier failure and its unverified guest state remain
+recorded above.
+
+The [retained test](../../../internal/host/freebsd/execution_restart_freebsd_test.go#L137)
 requires a non-nil finish error, rejected observation and successful release
 before checking the journal. Its intended fault returns an unavailable error
 only after the system collector succeeds and sees a closed owner during finish.
@@ -64,21 +84,24 @@ An earlier failure can also return a non-nil error. The 69.76-second child
 and 398.42-second parent reported an assertion failure. Neither reported
 expiry of its outer test limit. The log cannot distinguish the paths.
 
-For review under #305 and M2-RECOVERY-001, change only the retained
-`close-post` fixture after adoption. Record whether the existing callback
-actually injected the fault. Require that observation for a pass. On failure
-report a bounded error category and separate boolean comparisons from the
-existing readback for closed state, generation, owner change, binding, census,
-metadata and native pending flags, disarm state and changed bytes. Keep raw
-records and identifiers private. Preserve the original assertion, ordering,
-wait, deadlines, output cap, lock, sentinel and independent cleanup checks.
-Do not add a collector call, journal write, retry or reconstructed receipt.
+The test-only `close-post` fixture records whether its existing callback
+injected the intended fault. A pass requires that witness and the unavailable
+error category. Deadline and cancellation take precedence over unavailable.
+On failure the child reports the witness, error category and, if reached,
+nine boolean comparisons from the existing readback. The comparisons cover closed state, generation, owner
+change, binding, census, metadata pending, native pending, disarm state and
+changed bytes. Raw records and identifiers remain private. The original
+assertion, ordering, wait, deadlines, output cap, lock, sentinel and
+independent cleanup checks remain required. The diagnostic adds no collector
+call, journal write, retry or reconstructed receipt.
 
-First test that an earlier error with otherwise matching history cannot pass.
-Exercise each mismatch independently and check that only the intended fault
-with all predicates satisfied can pass. Keep the existing retained controls
-and require separate approval for any new disposable execution. A diagnostic
-alone cannot qualify recovery or justify a product change.
+The [portable regression](../../../internal/host/freebsd/execution_close_post_test.go)
+first reproduced acceptance of an earlier unavailable error with matching
+history but no injection. It now rejects that case, a joined deadline and
+each individual mismatch. The intended fault with matching history passes. The existing retained controls remain
+required. The December 24 result covers the owner suite on the current pinned
+target. Other candidate-specific suites and broader recovery acceptance remain
+pending. A diagnostic alone cannot qualify recovery or justify a product change.
 
 <a id="proposed-single-policy-fixture-decision"></a>
 
@@ -131,8 +154,9 @@ and multiple-policy cases keep their child and parent limits.
    or reordered markers, skips, abnormal child exits and incomplete teardown.
    Keep earlier receipts bound to their original profile. Run the affected
    tooling regressions and full applicable portable review.
-3. **M2-OWNER-TIME-003** — With approval, run the complete owner suite on
-   disposable 15.1 then 14.5 using the same checksum-bound binary. Require
+3. **M2-OWNER-TIME-003** — Under the [FreeBSD 15-only decision](../../project/charter.md#freebsd-15-only),
+   run the complete owner suite on disposable 15.1/amd64. The previous 14.5
+   target and its receipts remain historical. Require
    ten passing parents and all 580 controls including 394 retained controls,
    two clean cycles per filesystem, independently verified journal generations,
    ledger bytes, sentinels, lease release, guest restoration and host teardown.

@@ -200,7 +200,7 @@ this property and operator data/configuration.
 
 Before product work: approve PRD/EDD/Test Design and proposed ADRs. Then build
 test-first slices: models/parser errors, helper auth/framing, collector/cache,
-HTTP/session/CSRF, CLI and accessible console. Use native Go tests on both releases,
+HTTP/session/CSRF, CLI and accessible console. Use native Go tests on FreeBSD 15.1/amd64,
 plus real browsers and memory/latency tests. The QEMU spike reduces risk but does
 not satisfy product test IDs. Port constraints guide file layout and dependencies;
 no installable port or rc.d enablement is claimed by M1. Install/upgrade/deinstall

@@ -1,9 +1,10 @@
 # Compatibility matrix
 
-The [first appliance image target](../project/charter.md#first-appliance-image-target)
-applies to M7. Image compatibility requires evidence from the exact pinned image
-and target hardware. The package and source compatibility evidence below retains
-its own scope.
+The [FreeBSD 15-only decision](../project/charter.md#freebsd-15-only) selects
+FreeBSD 15 for current runtime, package and image work, with 15.1/amd64 as the
+current pinned qualification target. Earlier 14.x receipts below are historical.
+Image compatibility requires evidence from the exact pinned image and target
+hardware. Each package and source result retains its recorded scope.
 
 The private FreeBSD 15.1/amd64 package revision 1 passed build, staging,
 inert install and removal on disposable guests. Both rc.d scripts installed
@@ -63,11 +64,16 @@ the 15.1 storage publication suite on source `27565dc`, then stopped when the
 cleanup is unverified. The remaining lifecycle suite and 14.5 were not run.
 The [adopted fixture limits](../testing/M2/retained-policy-december.md#adopted-single-policy-fixture-decision)
 allow the single-policy clean lifecycle a longer overall test envelope while
-retaining the existing operation limits and controls. Both pinned releases
-still need complete qualification on the corrected candidate. Its [15.1 run](../testing/M2/retained-policy-december.md#corrected-owner-fixture-result)
+retaining the existing operation limits and controls. Its earlier [15.1 run](../testing/M2/retained-policy-december.md#corrected-owner-fixture-result)
 passed all six policy parents, then failed the retained ZFS case. Guest cleanup
 is unverified and 14.5 was not run. These results do not change the historical
 failure or enable storage writes.
+The [retained close diagnostic](../testing/M2/retained-policy-december.md#adopted-retained-close-diagnostic)
+records whether the intended fault occurred and reports bounded comparisons
+if the journal check fails. It is test-only. Portable checks do not establish
+native recovery. The [December 24 owner suite](../testing/M2/retained-policy-december.md#december-24-owner-suite-result)
+passed all ten parents and 580 controls on the current 15.1/amd64 target.
+Other startup suites and broader recovery acceptance remain open.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)
@@ -77,8 +83,7 @@ The [portable cancellation tests](../testing/M2/retained-policy-cancellation.md)
 cover six cancellation boundaries without adding native qualification.
 The [startup action-sequence test](../testing/M2/retained-policy-cancellation.md#action-sequences)
 checks transfer and retirement with synthetic callbacks. It covers sequential calls only.
-The first M7 image target does not change the
-startup gate's two-release acceptance. Retained-state recovery and used-owner
+Retained-state recovery and used-owner
 retirement remain open. Configured storage-control
 remains empty-only and unregistered. Operator writes remain disabled.
 
@@ -694,7 +699,7 @@ consumes it; prior native manifests remain bound to their actual sources.
 
 | Area | Target | Evidence/status |
 |---|---|---|
-| Runtime | Approved M1 FreeBSD 15.1 primary / 14.5 compatibility | Native reader/helper/cache/admin fixture tests passed; foreground runtime/console/CLI owned-fixture tests passed on both releases; full NAS runtime pending |
+| Runtime | FreeBSD 15 only; current pinned target 15.1/amd64 | Native reader/helper/cache/admin fixture tests passed; foreground runtime/console/CLI owned-fixture tests passed on both releases under the earlier target policy; full NAS runtime pending |
 | Architecture | amd64 first candidate; other FreeBSD architectures as validated | Hardware-neutral design, no universal support claim |
 | Storage | ZFS pools/datasets on supported direct-access devices | Observed by M1; M2 ownership/creation/property/maintenance contracts approved in PR 20; no M2 product mutation evidence |
 | File clients | macOS and Linux/BSD first; SMB/NFS/SFTP as designed in M3 | Priorities confirmed; version/permission matrix and actual tests pending |

@@ -1,5 +1,11 @@
 # Local qualification
 
+The [FreeBSD 15-only decision](../project/charter.md#freebsd-15-only) selects
+15.1/amd64 as the current pinned native target. Earlier instructions below
+that require both 15.1 and 14.5 describe the former qualification target.
+Their test, safety, preservation and teardown requirements remain applicable
+on 15.1. Historical 14.5 runs and results retain their original scope.
+
 The `policy-startup-owner` suite uses the [adopted single-policy fixture
 limits](M2/retained-policy-december.md#adopted-single-policy-fixture-decision)
 for its clean lifecycle. Each `clean` and `clean-again` child has 330 seconds,
@@ -13,14 +19,14 @@ or incomplete controls and cleanup.
 The December 23 owner suite failed on FreeBSD 15.1 under the earlier limits.
 A [later corrected-candidate run](M2/retained-policy-december.md#corrected-owner-fixture-result)
 passed all six policy parents, then failed in the retained ZFS case. Its guest
-cleanup is unverified, and 14.5 was not run. Complete candidate-specific runs
-on both pinned releases with verified teardown remain required. The earlier
-failure receipt retains its original limits and result.
+cleanup is unverified, and 14.5 was not run. The [December 24 owner suite](M2/retained-policy-december.md#december-24-owner-suite-result)
+passed all ten parents and 580 controls with verified guest and host teardown on
+15.1. Other suites and recovery gates remain open. The earlier failure receipt
+retains its original limits and result.
 
 The `policy-startup-history` suite checks [fixed-root retained-history
-refusal](../milestones/M2/retained-policy-history.md). It requires the same
-checksum-bound fixture build on 15.1 and 14.5 and seven disposable devices
-per guest. Ten serial parents share a 100-minute test process limit inside
+refusal](../milestones/M2/retained-policy-history.md). It uses a checksum-bound
+fixture build and seven disposable devices per guest. Ten serial parents share a 100-minute test process limit inside
 the 7,200-second remote command and 9,000-second supervisor limits. Require
 the full guest inventory and independent device teardown for each release.
 The evidence reader requires each parent to report child facts, parent facts,
@@ -101,14 +107,12 @@ python3.14 tools/local-qualification.py properties 15.1
 
 # Explicitly start one disposable guest and run only the selected suite.
 python3.14 tools/local-qualification.py properties 15.1 --run
-python3.14 tools/local-qualification.py properties 14.5 --run
 # Focused native property collector, host cross-build; no guest packages required.
 python3.14 tools/local-qualification.py pool-properties 15.1 --run
-python3.14 tools/local-qualification.py pool-properties 14.5 --run
 ```
 
 Supported suites: `foundation`, `research`, `discovery`, `state`, `properties`, `pool-properties`,
-`continuity`, `performance`, `devices`, `job-status`, `action-peer`, `persistent-backing`. Run the two release candidates **sequentially** on
+`continuity`, `performance`, `devices`, `job-status`, `action-peer`, `persistent-backing`. Run disposable guests **sequentially** on
 the Mac. Each guest has two CPUs, 6,144 MiB RAM, qemu64 and snapshot storage.
 Reserve additional RAM for macOS; stop other large workloads while testing.
 These are lab allocations, not Horvium runtime hardware requirements.
@@ -332,7 +336,6 @@ and codec subtest to execute successfully in the guest.
 
 ```sh
 python3.14 tools/local-qualification.py state 15.1 --run
-python3.14 tools/local-qualification.py state 14.5 --run
 # Explicit SDK/package/native compilation qualification when needed:
 python3.14 tools/local-qualification.py state 15.1 --source-build --run
 ```
@@ -497,7 +500,6 @@ are waited/reaped and owned metadata/executable directories removed. See the
 
 ```sh
 .tools/venv/bin/python3 tools/local-qualification.py job-status 15.1 --run
-.tools/venv/bin/python3 tools/local-qualification.py job-status 14.5 --run
 ```
 
 This suite covers retained metadata presentation. Native recovery, actual storage
@@ -511,7 +513,7 @@ qualification, not native mutation/recovery or full application acceptance.
 
 ## Focused action-peer boundary
 
-`python3.14 tools/local-qualification.py action-peer 15.1 --run` (then `14.5`)
+`python3.14 tools/local-qualification.py action-peer 15.1 --run`
 uses one host-cross-built FreeBSD helper test executable with an exact checksum.
 It installs no guest packages and attaches no storage fixture disks. The selected
 native parent has a 90-second outer/80-second Go deadline; every kernel UID,
@@ -645,11 +647,10 @@ The focused `policy-startup-review` suite builds one tagged host binary and runs
 serial standalone facts and original UFS/ZFS review phases. Require three completed
 parents, 135 controls and seven normally waited children per release, exact binary
 checksum and independent metadata/data/device/guest/host/supervisor teardown.
-Run releases serially:
+Run the pinned guest in isolation:
 
 ```sh
 .tools/venv/bin/python3 tools/local-qualification.py policy-startup-review 15.1 --run
-.tools/venv/bin/python3 tools/local-qualification.py policy-startup-review 14.5 --run
 ```
 
 The [pre-execution contract](M2/retained-policy-native-review.md) declares the scoped
@@ -664,11 +665,10 @@ serial facts/review/lifecycle phases, bounded at 18/18/40 minutes under the
 [adopted cumulative fixture amendment](../milestones/M2/retained-policy-fixture-budgets.md).
 Require five completed parents, 289 controls and thirteen normally waited children per
 release, exact checksum and independent metadata/data/device/guest/host/supervisor
-teardown. Run releases serially:
+teardown. Run the pinned guest in isolation:
 
 ```sh
 .tools/venv/bin/python3 tools/local-qualification.py policy-startup-lifecycle 15.1 --run
-.tools/venv/bin/python3 tools/local-qualification.py policy-startup-lifecycle 14.5 --run
 ```
 
 The [pre-execution contract](M2/retained-policy-native-lifecycle.md) declares the

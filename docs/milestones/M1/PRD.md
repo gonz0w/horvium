@@ -1,5 +1,9 @@
 # PRD: native discovery and read-only console
 
+The [FreeBSD 15-only decision](../../project/charter.md#freebsd-15-only)
+selects 15.1/amd64 for all current gates below. Earlier dual-release
+receipts retain their original scope.
+
 Status: Approved. Milestone: Validating; manual acceptance pending.
 Owner: Cam (`@gonz0w`). Date: 2026-10-03.
 Approval: maintainer merged [design PR 3](https://github.com/gonz0w/horvium/pull/3)
@@ -41,8 +45,8 @@ remain required later milestones. The console must state this boundary plainly.
 
 ## Compatibility and budgets
 
-Approved runtime targets: supported FreeBSD 15.1 primary and 14.5 compatibility,
-amd64 first. These are dated targets; refresh at approval and implementation.
+The current runtime target is FreeBSD 15.1/amd64. Refresh the target at
+approval and implementation under the FreeBSD 15-only decision.
 Go 1.27.1, HTMX 2.0.11 and the proposed syscall library are pinned in the
 [research manifest](../../research/M1/source-manifest.json). Other architectures
 require native qualification. Hardware compatibility follows FreeBSD and evidence.

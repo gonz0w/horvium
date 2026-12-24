@@ -47,10 +47,26 @@ VM/container hosting, application stores, and generic workload orchestration are
 outside the dedicated-NAS mission. Optional Time Machine and additional file
 protocols require their own client compatibility evidence.
 
+## FreeBSD 15 only
+
+On 2026-12-24 the [owner selected FreeBSD 15 only](https://github.com/gonz0w/horvium/issues/305#issuecomment-8033430102)
+for Horvium. This replaces the previous 15.1 primary and 14.5 compatibility
+pair for source, packages, native tests and release acceptance across milestones.
+Use the pinned FreeBSD 15.1/amd64 guest for current qualification. Record the
+exact installed and running versions. A different 15.x candidate needs its
+own evidence before support is claimed.
+
+Earlier instructions to run both FreeBSD releases now apply to the 15 target
+alone. Retain historical pins, reports and failed attempts for audit. Do not
+run 14.x or count it toward acceptance. Keep UFS and ZFS coverage, independent
+recovery, upgrade and rollback, client, resource, hardware and teardown gates.
+This decision grants no execution or deployment authority.
+
 ## First appliance image target
 
 On 2026-11-29 the maintainer selected one FreeBSD target for the first M7
-appliance image. Use the latest production FreeBSD RELEASE at image qualification.
+appliance image. Under the December decision, select a production FreeBSD 15
+RELEASE at image qualification.
 At this decision, the [FreeBSD Project](https://www.freebsd.org/where/) lists 15.1
 as the production release. Record the exact release, patch level, architecture
 and image/package build inputs for each candidate. If a newer production release

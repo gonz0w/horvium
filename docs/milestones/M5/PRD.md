@@ -1,5 +1,9 @@
 # PRD: read-only package install and lifecycle
 
+The [FreeBSD 15-only decision](../../project/charter.md#freebsd-15-only)
+selects 15.1/amd64 for all current gates below. Earlier dual-release
+receipts retain their original scope.
+
 Status: Independently reviewed stock design; source implementation in review,
 native package/lifecycle acceptance open. Owner: Cam (`@gonz0w`).
 Date: 2026-10-23. Owning story: [#159](https://github.com/gonz0w/horvium/issues/159).
@@ -29,11 +33,11 @@ runtime enables neither the unregistered storage-control consumer nor a writer.
 | M5-PKG-005 Stop/restart | Explicit orderly stop/restart preserves config/verifier, invalidates old sessions, removes only an originally owned socket and leaves file daemons/data alone; uncertain ownership blocks destructive cleanup/restart | M5-LIFE-002 |
 | M5-PKG-006 Operations | Bounded existing operational records reach the selected local log sink without credentials/raw inventory; no durable-audit or automatic crash-restart claim | M5-LOG-001 |
 | M5-PKG-007 Upgrade/removal | Quiesced compatible upgrade and supported rollback retain operator state; deinstall removes package-owned payload but preserves active config, verifier, service identity and operator datasets | M5-UPGRADE-001 |
-| M5-PKG-008 Actual qualification | Poudriere/staging and installed-lifecycle evidence cover both declared FreeBSD targets, independent original fixture retirement, failures and unchanged acceptance gates | M5-ACCEPT-001 |
+| M5-PKG-008 Actual qualification | Poudriere/staging and installed-lifecycle evidence cover the pinned FreeBSD target, independent original fixture retirement, failures and unchanged acceptance gates | M5-ACCEPT-001 |
 
 ## Compatibility and limits
 
-Design targets remain FreeBSD/amd64 15.1 and 14.5; exact installed kernel, running
+The current design target is FreeBSD 15.1/amd64; exact installed kernel, running
 kernel, userland, package ABI and patch levels are bound in each future receipt.
 Other architectures/hardware are unqualified. Preserve existing inventory,
 collection, HTTP, session and logging budgets; packaging introduces no higher

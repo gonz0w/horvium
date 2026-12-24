@@ -1,5 +1,9 @@
 # Test Design: read-only package install and lifecycle
 
+The [FreeBSD 15-only decision](../../project/charter.md#freebsd-15-only)
+selects 15.1/amd64 for all current gates below. Earlier dual-release
+receipts retain their original scope.
+
 Status: Draft; scenarios unexecuted. Owner: Cam (`@gonz0w`). Date: 2026-10-23.
 [PRD](PRD.md), [EDD](EDD.md), [#159](https://github.com/gonz0w/horvium/issues/159).
 TDD means Test Design Document. No execution grant follows from this packet.
@@ -8,14 +12,14 @@ TDD means Test Design Document. No execution grant follows from this packet.
 
 | Requirement | Stable test | Scope and actual acceptance needed |
 | --- | --- | --- |
-| M5-PKG-001 | M5-BUILD-001 | #160: clean pinned poudriere builds on FreeBSD15.1/14.5 amd64; exact source/private distfile/module/Go/Ports-tree/jail/ABI hashes and license closure; missing/mismatched input fails before installation |
+| M5-PKG-001 | M5-BUILD-001 | #160: clean pinned poudriere build on FreeBSD 15.1/amd64; exact source/private distfile/module/Go/Ports-tree/jail/ABI hashes and license closure; missing/mismatched input fails before installation |
 | M5-PKG-002 | M5-STAGE-001 | #160: expected/extra/missing payload, ownership/modes, sample validity after explicit identity substitution, no runtime toolchain/source/token, clean staging; no install-time service/account/credential or unrelated config changes |
 | M5-PKG-003 | M5-SETUP-001 | #161: actual dedicated identity and protected ancestors; root config0640/service group; token setup persists digest only, refuses replacement, invalid UID/GID/symlink/hardlink/mode/unknown entry cases |
 | M5-PKG-004 | M5-LIFE-001 | #161: original helper/root and management/non-root identities, startup order, safe socket, real login/CLI same-generation inventory, root management denied, missing digest/helper/listener failure, initial unavailable inventory distinct |
 | M5-PKG-005 | M5-LIFE-002 | #161: normal and interrupted start/stop/restart, duplicate/concurrent start, changed/stale pidfile and replacement socket, trusted administrator control plus independent original fixture waits/descendant retirement, session invalidation, no unrelated signal/removal or file-service interruption |
 | M5-PKG-006 | M5-LOG-001 | #161: local sink delivery/redaction, slow/blocked sink, finite shutdown, no raw data or setup token in exported records; no durable-audit claim |
 | M5-PKG-007 | M5-UPGRADE-001 | #161: compatible package pair and explicit quiescence; config/digest/identity/dataset preservation; unknown format/unknown live owner refuses; deinstall removes only declared payload; rollback does not restore an old verifier |
-| M5-PKG-008 | M5-ACCEPT-001 | #161: same reviewed candidate on both targets, complete original evidence and independent fixture retirement, failed/skipped limitations, required source/security review and explicit scoped acceptance; parentM5/M6 remain separate |
+| M5-PKG-008 | M5-ACCEPT-001 | #161: reviewed candidate on the pinned target, complete original evidence and independent fixture retirement, failed/skipped limitations, required source/security review and explicit scoped acceptance; parentM5/M6 remain separate |
 
 For #159 itself, run the existing static content/configuration/license/local-link
 check and redacted secret scan, verify source-to-command/permission consistency,
@@ -84,7 +88,7 @@ Future receipts identify exact source/base, tag or lab version, original archive
 and package SHA256, module/SDK/Ports/jail/OS identity, installed plist/modes, ordered
 phase exits, original owned process outcomes, independent terminal observations,
 raw private evidence and sanitized acceptance summary. Native acceptance needs
-all named cases on both targets and applicable browsers/clients; M1 manual/browser
+all named cases on the pinned target and applicable browsers/clients; M1 manual/browser
 and broader NAS gates are not closed by package testing. Keep the existing runtime
 resource/security budgets unchanged; native envelope approval is separate.
 

@@ -56,9 +56,8 @@ rows isolate terminal records that an implementation checking only nonterminal
 jobs could miss. They do not cover every possible single-record history.
 
 Run each row on UFS without soft updates and on ZFS with separate journal and
-ledger datasets, on both FreeBSD/amd64 15.1 and 14.5. That gives ten refusal
-cases per release. The [M7 image choice](../../project/charter.md#first-appliance-image-target)
-leaves these source targets unchanged.
+ledger datasets. That gives ten refusal cases on the
+[current FreeBSD 15.1/amd64 target](../../project/charter.md#freebsd-15-only).
 
 ## Prepare a controlled history
 
@@ -125,7 +124,7 @@ setup, readback and independent cleanup. Do not put five serial refusal
 children in a single eight-minute parent or borrow the
 [longer lifecycle allowances](retained-policy-fixture-budgets.md).
 
-Use the same checksum-bound test binary on both releases. Retain the existing
+Use a checksum-bound test binary on the pinned release. Retain the existing
 positive and drift controls separately. Require independent guest inventories,
 pool and mount cleanup, original process exit, host teardown and unchanged
 backings. Stop on failure or uncertain cleanup and retain the failed evidence.

@@ -1,5 +1,9 @@
 # Adopted slice: clean restart with retained ownership policies
 
+The [FreeBSD 15-only decision](../../project/charter.md#freebsd-15-only)
+selects 15.1/amd64 for all current gates below. Earlier dual-release
+receipts retain their original scope.
+
 Status: adopted in [PR 306](https://github.com/gonz0w/horvium/pull/306); implementation and qualification tracked in [issue 305](https://github.com/gonz0w/horvium/issues/305).
 Date: 2026-10-10. Owner: Cam (`@gonz0w`).
 Design pickup: [issue 288](https://github.com/gonz0w/horvium/issues/288).
@@ -153,8 +157,8 @@ No convenience reset of the production process registry is permitted in tests.
 
 ### Native fixture contract
 
-Use the existing serial disposable QEMU lab on both pinned FreeBSD/amd64 15.1 and
-14.5 targets. Qualify actual UFS without softupdates and ZFS metadata domains,
+Use the existing disposable QEMU lab on the pinned FreeBSD 15.1/amd64 target.
+Qualify actual UFS without softupdates and ZFS metadata domains,
 independent journal/ledger restore scopes and independently owned enrolled data
 pools. Pool/filesystem GUIDs, member/provider facts and system exclusions must
 come from real fixed producers in the root composition gate. Synthetic transfers
@@ -176,12 +180,14 @@ Such a seed tests the consumer of closed metadata, **not** a qualified producer
 for shutdown after real work. A second process must independently inspect the
 published policy-only cycle using its original factory and normally waited child.
 
-Retain the affected PR 126–128 controls on both targets: the current fixed-root
+Retain the affected PR 126–128 controls on the pinned target: the current fixed-root
 gate has four parents/394 controls; the storage gate has six parents/544 controls.
 The implementation must inventory every new named assertion and exact selector
-before execution. Use the same checksum-bound artifact per suite across releases;
-record each actually executed source. Preserve the existing eight-minute root
-parent, 34-minute root process and eighteen-minute storage process bounds.
+before execution. Use a checksum-bound artifact per suite and record each
+actually executed source. Keep the eight-minute retained parent, 34-minute
+retained phase and eighteen-minute storage bounds. The [single-policy fixture
+limits](../../testing/M2/retained-policy-december.md#adopted-single-policy-fixture-decision)
+apply separately to the policy phase.
 Optimize duplicate fixture setup only with preserved cases and independent cleanup
 assertions; a timeout remains an unqualified result rather than a larger deadline.
 
