@@ -84,6 +84,10 @@ captures bounded return attribution in the original test child when startup
 returns a deadline error. On [FreeBSD 15.1](../testing/M2/retained-policy-december.md#december-24-zfs-deadline-result),
 activation reached its own 90-second limit during final inspection after
 publication. The two-policy ZFS lifecycle remains unqualified.
+The [adopted system-use timing diagnostic](../testing/M2/retained-policy-december.md#adopted-system-use-timing-diagnostic)
+records bounded timings from existing collection, pass and read boundaries in
+the test fixture. It does not establish native recovery or qualify earlier
+failed attempts.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)

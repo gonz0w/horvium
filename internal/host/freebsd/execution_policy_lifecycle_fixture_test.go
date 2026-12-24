@@ -121,6 +121,13 @@ func TestMultiplePolicyRootLifecycleChild(t *testing.T) {
 		}
 		fmt.Println(lifecycleOutput(t, kind, row, e))
 		if stage == "startup" {
+			if e == nil || row.OperationError == "deadline" {
+				line := lifecycleTimingLine(c, kind, mode)
+				fmt.Println(line)
+				if e == nil && !completeStartupTiming(c, line) {
+					t.Fatal("incomplete startup timing")
+				}
+			}
 			check("startup_caller_budget", row.BudgetNS == int64(180*time.Second) && row.DeadlineNS == row.BudgetNS && row.DeadlineUnchanged)
 		}
 		return e
@@ -259,13 +266,16 @@ func nativeMultiplePolicyLifecycleParent(t *testing.T, kind string) {
 				}
 				check(mode+"_child_waited", err == nil && cmd.ProcessState != nil && cmd.ProcessState.Success() && len(data) <= 16<<10)
 				prefix := "POLICY_ROOT_LIFECYCLE_CHILD_RESULT " + mode + " "
-				var rows []string
+				var rows, timings []string
 				for _, line := range strings.Split(string(data), "\n") {
+					if strings.HasPrefix(line, timingPrefix) {
+						timings = append(timings, line)
+					}
 					if strings.HasPrefix(line, prefix) {
 						rows = append(rows, strings.TrimPrefix(line, prefix))
 					}
 				}
-				good := len(rows) == 1
+				good := len(rows) == 1 && len(timings) == 1
 				if good {
 					names := strings.Fields(rows[0])
 					sort.Strings(names)
@@ -275,6 +285,7 @@ func nativeMultiplePolicyLifecycleParent(t *testing.T, kind string) {
 				}
 				stageRows, scalarErr := policyLifecycleStageRows(data, mode)
 				check(mode+"_child_inventory", good && scalarErr == nil)
+				fmt.Println(timings[0])
 				for _, row := range stageRows {
 					fmt.Println(row)
 				}

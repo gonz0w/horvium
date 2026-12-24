@@ -45,6 +45,7 @@ func NewSystemUseSource() (*SystemUseSource, error) {
 }
 
 type systemCycle struct {
+	systemTimingSlot
 	source       *SystemUseSource
 	bytes, lines int
 }
@@ -58,7 +59,9 @@ func (c *systemCycle) capture(ctx context.Context, p systemProbe, name string) (
 	}
 	child, cancel := context.WithTimeout(ctx, c.source.commandTimeout)
 	defer cancel()
+	c.beginRead()
 	out, err := c.source.read(child, p, name, c.bytes)
+	c.endRead(p)
 	if out.consumed < len(out.data) || out.consumed > c.bytes {
 		return nil, ErrLimit
 	}
@@ -90,11 +93,14 @@ func (s *SystemUseSource) Collect(ctx context.Context) (storage.PoolSystemUse, e
 	ctx, cancel := context.WithTimeout(ctx, s.totalTimeout)
 	defer cancel()
 	c := systemCycle{source: s, bytes: s.bytes, lines: s.records}
+	c.beginCollection(ctx)
 	before, release, err := c.pass(ctx)
+	c.endPass()
 	if err != nil {
 		return storage.PoolSystemUse{}, storage.AnnotateDeadlineReturn(ctx, parent, err, storage.DeadlineSystemCollector, storage.DeadlineCollection, s.totalTimeout)
 	}
 	after, nextRelease, err := c.pass(ctx)
+	c.endPass()
 	if err != nil {
 		return storage.PoolSystemUse{}, storage.AnnotateDeadlineReturn(ctx, parent, err, storage.DeadlineSystemCollector, storage.DeadlineCollection, s.totalTimeout)
 	}

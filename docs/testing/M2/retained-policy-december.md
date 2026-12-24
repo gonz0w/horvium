@@ -169,14 +169,46 @@ collects twice, and each [policy](../../../internal/host/freebsd/execution_polic
 collects once. Each [collection](../../../internal/host/freebsd/system_use.go#L93)
 requires two matching passes. These are source counts for a complete path.
 The failed capture does not identify the collection, pass, probe or largest
-cost. To distinguish cumulative work from a slow probe, a future diagnostic
-could record fixed phase identifiers and elapsed times at existing boundaries.
-Keep the drift checks, fresh reads and absolute deadlines intact.
+cost. The adopted timing diagnostic below addresses that uncertainty for a
+new attempt. Keep the drift checks, fresh reads and absolute deadlines intact.
 
 Facts, both reviews and both UFS cycles passed. Four parents completed 214
 of 293 controls with 20 ordered UFS observations. The full reader rejected
 the transcript. ZFS restart did not run. Host, device and supervisor cleanup
 and base and runtime preservation passed. No retry was made.
+
+#### Adopted system-use timing diagnostic
+
+Cam (@gonz0w) approved a bounded timing investigation in
+[#305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8038303720)
+after [PR 487](https://github.com/gonz0w/horvium/pull/487) merged at
+`a4111ce1bbb64190b3798c8f391a5d5ced1d2088`. The diagnostic measures the
+existing system-use collection, pass and read boundaries during the original
+first and restart startup calls. It also records successful comparison cycles.
+
+The tagged fixture emits a separate `POLICY_ROOT_LIFECYCLE_TIMING` line on
+successful startup and on deadline returns. Existing lifecycle scalars and
+deadline traces retain their original output. The line uses monotonic
+microseconds from the startup caller and records up to 24 ordered collections,
+with six each for review and the three activation inspections. It records each
+collection's start and elapsed time, both pass durations, and count, total and
+maximum duration for fixed probe classes. Collection, pass and read positions
+are one-based, and the last read is identified. The timing output is limited
+to 4 KiB within the existing 16 KiB child output ceiling. It contains no
+provider captures, device or argument names, or raw errors.
+
+Each collection row lists the offset from startup, elapsed time through the
+last pass return, first pass duration and second pass duration. A missing
+second pass is marked `-1`. Read durations cover the original reader call,
+including its return on error. The totals exclude parsing between reads.
+A successful child must retain all 24 rows with both passes. An overflow
+or unknown probe makes the timing unusable.
+
+These observations can help distinguish repeated collection cost from a slow
+read in the recorded attempt. They cannot recover timing from the earlier
+failed runs or establish the journal state, teardown, native recovery or
+successful startup on their own. The diagnostic adds no new probes and keeps
+the original fresh reads, drift checks, deadlines and acceptance controls.
 
 <a id="proposed-retained-close-diagnostic"></a>
 
