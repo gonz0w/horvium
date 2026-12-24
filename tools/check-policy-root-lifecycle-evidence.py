@@ -78,7 +78,7 @@ def timing_observation(data, mode, startup):
         row = json.loads(data, object_pairs_hook=unique_fields)
     except (json.JSONDecodeError, TypeError, RecursionError) as error:
         raise ValueError('invalid timing JSON') from error
-    fields = {'filesystem', 'mode', 'status', 'backing_us', 'collections', 'probes', 'last', 'version_us'}
+    fields = {'filesystem', 'mode', 'status', 'backing_us', 'collections', 'probes', 'last', 'version_us', 'stdout_us'}
     if type(row) is not dict or set(row) != fields or row['filesystem'] != 'zfs' or row['mode'] != mode or row['status'] != 'recorded':
         raise ValueError('complete original ZFS timing shape required')
     elapsed = startup['elapsed_ns'] // 1000
@@ -110,10 +110,10 @@ def timing_observation(data, mode, startup):
     pool_count = pool_reads['count'] // 48
     reader_total = 0
     for name, values in probes.items():
-        if type(values) is not dict or set(values) != {'count', 'total_us', 'max_us', 'position'} or any(not nonnegative_integer(values[key]) for key in ('count', 'total_us', 'max_us')):
+        if type(values) is not dict or set(values) != {'count', 'sum', 'max', 'pos'} or any(not nonnegative_integer(values[key]) for key in ('count', 'sum', 'max')):
             raise ValueError('bounded probe count, total and maximum required')
         count = 48 if name in base else 48 * pool_count
-        position = values['position']
+        position = values['pos']
         if values['count'] != count or type(position) is not list or len(position) != 3 or any(type(value) is not int for value in position):
             raise ValueError('complete probe counts and original read positions required')
         collection, pass_number, read = position
@@ -123,16 +123,17 @@ def timing_observation(data, mode, startup):
             valid_read = read == base.index(name) + 1
         else:
             valid_read = 6 <= read <= 5 + 3 * pool_count and (read - 6) % 3 == per_pool.index(name)
-        maximum = values['max_us']
-        if not valid_read or maximum > collections[collection - 1][pass_number + 1] or not maximum <= values['total_us'] <= count * maximum:
+        maximum = values['max']
+        if not valid_read or maximum > collections[collection - 1][pass_number + 1] or not maximum <= values['sum'] <= count * maximum:
             raise ValueError('probe maximum and cumulative times must agree')
-        reader_total += values['total_us']
+        reader_total += values['sum']
     if reader_total > collection_total:
         raise ValueError('reader times exceed system-use collection time')
     last = row['last']
-    if type(last) is not dict or set(last) != {'probe', 'position', 'us'} or last['probe'] != 'topology-path' or type(last['position']) is not list or any(type(value) is not int for value in last['position']) or last['position'] != [24, 2, 5 + 3 * pool_count] or not nonnegative_integer(last['us']) or last['us'] > min(probes['topology-path']['max_us'], collections[-1][3]):
+    if type(last) is not dict or set(last) != {'probe', 'position', 'us'} or last['probe'] != 'topology-path' or type(last['position']) is not list or any(type(value) is not int for value in last['position']) or last['position'] != [24, 2, 5 + 3 * pool_count] or not nonnegative_integer(last['us']) or last['us'] > min(probes['topology-path']['max'], collections[-1][3]):
         raise ValueError('last original successful read required')
     version_observations(row['version_us'], backing, probes['versions'])
+    stdout_observations(row['stdout_us'], row['version_us'])
     return row
 
 
@@ -148,14 +149,41 @@ def version_observations(rows, backing, system_versions):
             raise ValueError('complete version counts and phase times required')
         if any(last > total for last, total in zip(values[4:], values[1:4])):
             raise ValueError('last version phases exceed their cumulative totals')
-        last_reader = backing[11 if index == 0 else 47][3] if index in (0, 2) else system_versions['max_us']
+        last_reader = backing[11 if index == 0 else 47][3] if index in (0, 2) else system_versions['max']
         if sum(values[4:]) > last_reader:
             raise ValueError('last version phases exceed the original reader')
     for index, values in ((0, backing[:12]), (2, backing[12:])):
         if sum(rows[index][1:4]) > sum(sum(value[::3]) for value in values):
             raise ValueError('version phases exceed their backing partition')
-    if sum(rows[1][1:4]) + sum(rows[3][1:4]) > system_versions['total_us']:
+    if sum(rows[1][1:4]) + sum(rows[3][1:4]) > system_versions['sum']:
         raise ValueError('version phases exceed combined system version reads')
+
+
+def stdout_observations(rows, phases):
+    if type(rows) is not list or len(rows) != len(phases):
+        raise ValueError('all four stdout timing partitions required')
+    for values, phase in zip(rows, phases):
+        if type(values) is not list or len(values) != 6 or any(type(value) is not int for value in values):
+            raise ValueError('signed integer stdout offsets and paired counts required')
+        count, first, eof, positive, last_first, last_eof = values
+        if count != phase[0] or not 0 <= positive <= count:
+            raise ValueError('every successful version call needs paired stdout events')
+        if first > eof or last_first > last_eof:
+            raise ValueError('first stdout data must precede clean EOF')
+        # Event offsets truncate toward zero independently. Allow one
+        # microsecond at each earlier phase boundary and at cleanup.
+        lower = -(phase[1] + phase[2] + 2 * count)
+        upper = phase[3] + count
+        last_lower = -(phase[4] + phase[5] + 2)
+        last_upper = phase[6] + 1
+        if any(not lower <= offset <= upper for offset in (first, eof)) or any(not last_lower <= offset <= last_upper for offset in (last_first, last_eof)):
+            raise ValueError('stdout offsets exceed their original command phases')
+        # A positive EOF contributes at least one microsecond. Remaining
+        # nonpositive events can contribute only to the negative side.
+        if eof < positive - phase[1] - phase[2] - 2 * (count - positive) or eof > phase[3] + positive:
+            raise ValueError('positive EOF count disagrees with cumulative offsets')
+        if positive == 0 and eof > 0 or positive == count and eof < count or last_eof > 0 and positive == 0 or last_eof <= 0 and positive == count:
+            raise ValueError('positive EOF count disagrees with observed events')
 
 
 def zfs_timing_observations(text, scalars):

@@ -28,5 +28,11 @@ type versionCommandTiming struct{}
 
 func beginVersionCommand(context.Context) versionCommandTiming { return versionCommandTiming{} }
 func (*versionCommandTiming) started()                         {}
-func (*versionCommandTiming) decided()                         {}
+func (*versionCommandTiming) decided(versionStdout, bool)      {}
 func (*versionCommandTiming) joined()                          {}
+
+type versionStdout struct{}
+
+func newVersionStdout(context.Context) versionStdout { return versionStdout{} }
+func (s sink) firstData(int)                         {}
+func (s sink) finished(error)                        {}

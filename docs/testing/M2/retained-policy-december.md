@@ -477,16 +477,44 @@ These are comparisons within this VM, not predictions of hardware latency.
 **What remains unknown.** The [exit observer](../../../internal/host/freebsd/process_observe_bsd.go#L18)
 watches the [guard](../../../internal/host/freebsd/guard_freebsd.go#L16).
 The wait interval includes scheduling, guarded execution and observation.
-It cannot isolate time inside `freebsd-version`. A proposed follow-up would
-timestamp the existing stdout reader's first data and EOF relative to the
-exit decision in the tagged fixture. This would distinguish time before
-output from time between output and observed exit without adding commands,
-retaining output or changing deadlines.
+It cannot isolate time inside `freebsd-version`. The adopted follow-up below
+timestamps the existing stdout reader's first data and EOF relative to the
+exit decision in the tagged fixture. These timestamps help distinguish time
+before output from time between output and observed exit without adding
+commands, retaining output or changing deadlines.
 
 Both evidence readers rejected the failed transcript. No restart or retry
 ran. Host, device and supervisor teardown passed with base, runtime and
 backing preservation. Final journal contents, lease release and guest
 cleanup remain unverified. Native qualification remains open.
+
+#### Adopted version stdout timing diagnostic
+
+Cam (@gonz0w) approved this diagnostic in
+[#305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8042864918)
+after [PR 491](https://github.com/gonz0w/horvium/pull/491) merged at
+`d3dc1730469d95fbb5bf93214200f338a9055137`. The tagged fixture observes the
+first nonempty stdout sink `Write` and clean `io.Copy` completion for the
+existing guarded version commands. It does not observe stderr.
+
+The `stdout_us` timing field has four arrays in the same order as `version_us`.
+Each array is `[paired_count, sum_first_us, sum_eof_us, positive_eof_count,
+last_paired_first_us, last_paired_eof_us]`. Each offset is the signed
+monotonic event time minus the owner's decision on successful exit observation,
+truncated toward zero to microseconds before aggregation. A positive EOF count
+includes offsets greater than zero microseconds. Only joined commands with
+all three events contribute paired observations. Cancellation or a missing
+event provides no inferred timestamp. Diagnostic completion requires paired
+counts to match the corresponding version-command counts.
+
+To keep the full timing line within 4,096 bytes, each system-use probe
+class uses `count`, `sum` and `max` (times in microseconds) and `pos`
+(the maximum's collection, pass and read). Earlier receipts retain their
+original field names.
+
+The original output caps, guard, sole `Wait`, cleanup proof, cancellation and
+deadlines remain in force. This timing does not qualify the full lifecycle or
+establish native recovery.
 
 <a id="proposed-retained-close-diagnostic"></a>
 
