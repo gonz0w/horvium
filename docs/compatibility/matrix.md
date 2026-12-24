@@ -68,6 +68,11 @@ still need complete qualification on the corrected candidate. Its [15.1 run](../
 passed all six policy parents, then failed the retained ZFS case. Guest cleanup
 is unverified and 14.5 was not run. These results do not change the historical
 failure or enable storage writes.
+The [retained close diagnostic](../testing/M2/retained-policy-december.md#adopted-retained-close-diagnostic)
+records whether the intended fault occurred and reports bounded comparisons
+if the journal check fails. It is test-only. Portable checks do not establish
+native recovery, and the corrected candidate still needs qualification on both
+pinned releases.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)

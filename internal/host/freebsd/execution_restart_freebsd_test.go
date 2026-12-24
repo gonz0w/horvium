@@ -83,7 +83,16 @@ func TestClosedStartupOwnerChild(t *testing.T) {
 				t.Fatal(e)
 			}
 			bootCount := 0
-			finishing := false
+			finishing, injected := false, false
+			var finishErr error
+			var readback *closePostChecks
+			if mode == "close-post" {
+				defer func() {
+					if t.Failed() {
+						t.Logf("close-post injected=%t finish=%s readback=%+v", injected, closePostCategory(finishErr), readback)
+					}
+				}()
+			}
 			boot := func(c context.Context) ([16]byte, error) {
 				v, e := readNativeActivationBoot(c)
 				bootCount++
@@ -97,6 +106,7 @@ func TestClosedStartupOwnerChild(t *testing.T) {
 				_, r := readActivationFixture(t, j)
 				if e == nil {
 					if mode == "close-post" && finishing && r.Owner.State == "closed" {
+						injected = true
 						return storage.PoolSystemUse{}, storage.ErrUnavailable
 					}
 					if mode == "system" && bootCount >= 3 {
@@ -128,7 +138,9 @@ func TestClosedStartupOwnerChild(t *testing.T) {
 				check("original_registered", q != nil && e == nil)
 				defer q.Close()
 				finishing = true
-				check("finish_uncertain", q.FinishIdle(ctx) != nil)
+				finishErr = q.FinishIdle(ctx)
+				finishing = false
+				check("finish_uncertain", finishErr != nil)
 				_, oe := q.Observe(ctx)
 				check("observation_retired", oe != nil)
 				check("release_once", q.Close() == nil && q.Close() == nil)
@@ -137,7 +149,9 @@ func TestClosedStartupOwnerChild(t *testing.T) {
 			}
 			after, r := readActivationFixture(t, j)
 			if mode == "close-post" {
-				check("uncertain_closed_preserved", r.Owner.State == "closed" && r.Generation == old.Generation+2 && r.Owner.ID != old.Owner.ID && r.Binding == old.Binding && r.Census == old.Census && !r.Metadata.Pending && !r.Native.Pending && !r.Disarmed && !bytes.Equal(before, after))
+				checks := compareClosePost(old, r, before, after)
+				readback = &checks
+				check("uncertain_closed_preserved", checks.accepted(injected, finishErr))
 			} else if strings.HasPrefix(mode, "post-") {
 				check("fresh_active_preserved", r.Owner.State == "active" && r.Generation == old.Generation+1 && r.Owner.ID != old.Owner.ID && r.Binding == old.Binding && r.Census == old.Census && !bytes.Equal(before, after))
 			} else {

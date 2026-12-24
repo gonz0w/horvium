@@ -20,21 +20,6 @@ import (
 )
 
 // Fixture readback only, not an alternative runtime journal decoder or authority.
-type nativeActivationRecord struct {
-	Version, Generation uint64
-	Kind                string
-	Binding             struct {
-		Installation, Directory, Lock string
-		LedgerBacking                 string `json:"ledger_backing"`
-		JournalBacking                string `json:"journal_backing"`
-	}
-	Owner    struct{ ID, Boot, State string }
-	Census   string
-	Metadata struct{ Pending bool }
-	Native   struct{ Pending bool }
-	Disarmed bool
-}
-
 func readActivationFixture(t *testing.T, path string) ([]byte, nativeActivationRecord) {
 	t.Helper()
 	data, e := os.ReadFile(filepath.Join(path, "execution.json"))
