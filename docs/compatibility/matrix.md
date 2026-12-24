@@ -97,7 +97,9 @@ check. The suite stopped before the ZFS lifecycle. Neither lifecycle is
 qualified on this candidate.
 The [adopted ZFS lifecycle diagnostic](../testing/M2/retained-policy-december.md#adopted-zfs-lifecycle-diagnostic)
 retains the facts and both review parents and observes the ZFS lifecycle.
-It cannot qualify the full lifecycle gate.
+The [isolated 15.1 run](../testing/M2/retained-policy-december.md#december-24-isolated-zfs-result)
+exhausted activation during the first ZFS startup's final ledger version
+check. Restart was unattempted. Full lifecycle qualification remains open.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)
