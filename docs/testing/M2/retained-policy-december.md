@@ -516,6 +516,70 @@ The original output caps, guard, sole `Wait`, cleanup proof, cancellation and
 deadlines remain in force. This timing does not qualify the full lifecycle or
 establish native recovery.
 
+#### December 24 version stdout result
+
+The [sanitized receipt](retained-policy-version-stdout-manifest.json)
+covers one disposable FreeBSD 15.1-RELEASE-p3 amd64 TCG VM on signed
+`83e8609c9d80bdbb09933423a97fe2720b286b09`. First ZFS startup returned
+an owner after 96.551 seconds and completed all ten first-cycle stages.
+Restart failed after 113.851 seconds in the final activation inspection.
+The 90-second activation deadline expired with the 180-second caller still
+live. No restart owner returned.
+
+**Where the version commands spent time.** All 281 measured commands had
+paired observations. Negative offsets mean the reader saw the event before
+the owner decided that the guard had exited. EOF can arrive later because
+the reader and observer run independently.
+
+| Startup | Pairs | Mean wait | Mean first data offset | Mean EOF offset | Positive EOF offsets |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First | 144 | 353.746 ms | −6.514 ms | −0.120 ms | 17 |
+| Restart | 137 | 421.581 ms | −8.552 ms | −0.159 ms | 22 |
+
+Adding the signed first-data offset sum to the wait total estimates the
+interval from the end of launch to first stdout data across the commands.
+That accounts for 50.001 of 50.939 seconds on first startup (98.2%) and
+56.585 of 57.757 seconds on restart (98.0%). During restart activation
+alone it accounts for 44.025 of 44.973 seconds across 101 commands. These
+are aggregate intervals with microsecond truncation. They include execution
+and scheduling up to the first sink write. They cannot isolate utility CPU
+time or the instant the guest wrote the bytes.
+
+**Where the deadline expired.** Restart activation spent 36.822 seconds on
+backing reads and 35.204 seconds in system-use collections. The version
+commands are included in those totals. System-use collection 23 began at
+112.757 seconds with 1.078 seconds left. The last recorded read was
+[pool GUID](../../../internal/host/freebsd/system_use.go#L155), pass 1,
+read 12, lasting 27.242 ms. The [capture marker](../../../internal/host/freebsd/system_use.go#L69)
+covers either a reader error or the subsequent context check. This read
+was shorter than the restart mean of 43.84 ms for its class. Pass 2 and
+collection 24 were unobserved.
+
+**Other reads slowed too.** Group the restart backing rows by inspection,
+twelve rows each except for ten in the incomplete final inspection. Each
+observed row has two passes. Mean milliseconds per read rose across all
+three backing probe classes.
+
+| Restart inspection | Version | Dataset identity | Pool identity |
+| --- | ---: | ---: | ---: |
+| Review | 358.75 | 26.36 | 33.03 |
+| Activation 1 | 370.02 | 28.87 | 36.26 |
+| Activation 2 | 474.85 | 39.78 | 50.18 |
+| Final activation prefix | 530.47 | 48.28 | 62.39 |
+
+First-cycle version means stayed between 355 and 361 ms across inspections.
+The slowdown on restart spans several commands. Its cause remains open.
+A proposed next diagnostic would compare elapsed time with user and system
+CPU time from the original guarded processes' existing wait results by
+inspection. It would need to identify which process and descendant costs
+the guest accounts for before attributing the difference to scheduling.
+
+Facts and both reviews passed (135 of 214 diagnostic controls). Both
+readers rejected the incomplete lifecycle. The run stopped without retry.
+Host, supervisor and device teardown passed with base, runtime and backing
+preservation. Final journal contents, lease release and guest cleanup
+remain unverified. Full qualification stays open.
+
 <a id="proposed-retained-close-diagnostic"></a>
 
 ### Adopted retained close diagnostic
