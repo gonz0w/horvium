@@ -29,11 +29,13 @@ type capture struct {
 	cancel      context.CancelFunc
 }
 type sink struct {
+	stdout  versionStdout
 	capture *capture
 	keep    bool
 }
 
 func (s sink) Write(p []byte) (int, error) {
+	s.firstData(len(p))
 	c := s.capture
 	c.Lock()
 	defer c.Unlock()
@@ -80,7 +82,7 @@ func executePrepared(ctx context.Context, path string, args []string, limit int,
 		classify = prepare(cmd, &control)
 	}
 	err := ownedCommand(child, &probeCommands, commandCleanupReserve, func() (commandCalls, error) {
-		calls := commandCalls{}
+		calls := commandCalls{stdout: newVersionStdout(child)}
 		stdout, err := cmd.StdoutPipe()
 		if err != nil {
 			return calls, err
@@ -107,10 +109,11 @@ func executePrepared(ctx context.Context, path string, args []string, limit int,
 		}{{stdout, true}, {stderr, false}} {
 			done := make(chan error, 1)
 			calls.readers = append(calls.readers, done)
-			go func(stream io.ReadCloser, keep bool) {
-				_, err := io.Copy(sink{capture: output, keep: keep}, stream)
+			go func(stream io.ReadCloser, dst sink) {
+				_, err := io.Copy(dst, stream)
+				dst.finished(err)
 				done <- err
-			}(stream.read, stream.keep)
+			}(stream.read, sink{capture: output, keep: stream.keep, stdout: calls.stdout})
 		}
 		if control.started != nil {
 			control.started()

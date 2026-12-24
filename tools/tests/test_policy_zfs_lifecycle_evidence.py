@@ -20,9 +20,10 @@ def timing(mode):
     return dict(filesystem='zfs', mode=mode, status='recorded',
                 backing_us=[[0] * 6 for _ in range(48)],
                 version_us=[[count, 0, 0, 0, 0, 0, 0] for count in (24, 12, 72, 36)],
+                stdout_us=[[count, 0, 0, 0, 0, 0] for count in (24, 12, 72, 36)],
                 collections=[[i * 10, 2, 1, 1] for i in range(24)],
                 probes={name: dict(count=192 if name in ('pool-guid', 'topology-guid', 'topology-path') else 48,
-                                   total_us=0, max_us=0, position=[1, 1, pos])
+                                   sum=0, max=0, pos=[1, 1, pos])
                         for name, pos in positions.items()},
                 last=dict(probe='topology-path', position=[24, 2, 17], us=0))
 
@@ -62,8 +63,8 @@ class ZFSLifecycleEvidence(unittest.TestCase):
         row['backing_us'] = [[1] * 6 for _ in range(48)]
         row['collections'] = [[i * 36, 34, 17, 17] for i in range(24)]
         for value in row['probes'].values():
-            value['max_us'] = 1
-            value['total_us'] = value['count']
+            value['max'] = 1
+            value['sum'] = value['count']
         row['last']['us'] = 1
         scalar = stages('first')[0]
         longer = dict(scalar, elapsed_ns=2000000)
@@ -160,15 +161,21 @@ class ZFSLifecycleEvidence(unittest.TestCase):
     def test_probe_counts_totals_maxima_and_positions_are_consistent(self):
         source = timing('first')
         bad_rows = []
-        for key, value in (('count', 47), ('count', True), ('total_us', -1),
-                           ('max_us', 2), ('position', [25, 1, 1]),
-                           ('position', [1, 3, 1]), ('position', [1, 1, 2]),
-                           ('position', [1, 1, True])):
+        for key, value in (('count', 47), ('count', True), ('sum', -1),
+                           ('max', 2), ('pos', [25, 1, 1]),
+                           ('pos', [1, 3, 1]), ('pos', [1, 1, 2]),
+                           ('pos', [1, 1, True])):
             bad = copy.deepcopy(source); bad['probes']['versions'][key] = value; bad_rows.append(bad)
-        for key, value in (('count', 191), ('total_us', 1001), ('position', [1, 1, 7])):
+        for key, value in (('count', 191), ('sum', 1001), ('pos', [1, 1, 7])):
             bad = copy.deepcopy(source); bad['probes']['pool-guid'][key] = value; bad_rows.append(bad)
         bad = copy.deepcopy(source); del bad['probes']['versions']; bad_rows.append(bad)
         bad = copy.deepcopy(source); bad['probes']['private'] = bad['probes']['versions']; bad_rows.append(bad)
+        bad = copy.deepcopy(source)
+        for values in bad['probes'].values():
+            values['total_us'] = values.pop('sum')
+            values['max_us'] = values.pop('max')
+            values['position'] = values.pop('pos')
+        bad_rows.append(bad)
         for key, value in (('probe', 'versions'), ('position', [24, 2, 16]), ('us', 2), ('us', True)):
             bad = copy.deepcopy(source); bad['last'][key] = value; bad_rows.append(bad)
         for bad in bad_rows:
@@ -182,7 +189,7 @@ class ZFSVersionTimingEvidence(unittest.TestCase):
         self.row = timing('first')
         self.row['backing_us'] = [[10, 0, 0, 10, 0, 0] for _ in range(48)]
         self.row['collections'] = [[i * 100, 50, 25, 25] for i in range(24)]
-        self.row['probes']['versions'].update(total_us=96, max_us=2)
+        self.row['probes']['versions'].update(sum=96, max=2)
         self.row['version_us'] = [[24, 60, 120, 60, 2, 5, 3],
                                   [12, 6, 12, 6, 0, 1, 1],
                                   [72, 180, 360, 180, 2, 5, 3],
@@ -239,3 +246,89 @@ class ZFSVersionTimingEvidence(unittest.TestCase):
             row['version_us'][index][4] += 1
             with self.subTest(index=index), self.assertRaises(ValueError):
                 self.validate(row)
+
+
+class ZFSStdoutTimingEvidence(unittest.TestCase):
+    validate = ZFSVersionTimingEvidence.validate
+
+    def setUp(self):
+        ZFSVersionTimingEvidence.setUp(self)
+        self.row['stdout_us'] = [[24, -120, -24, 0, -4, -1],
+                                 [12, -12, 12, 12, 0, 1],
+                                 [72, -360, 72, 72, -2, 1],
+                                 [36, -36, 0, 0, -1, 0]]
+
+    def test_signed_stdout_offsets_and_complete_pairs_are_required(self):
+        self.assertEqual(len(self.validate(self.row)), 20)
+        missing = dict(self.row); del missing['stdout_us']
+        with self.assertRaises(ValueError):
+            self.validate(missing)
+
+    def test_stdout_shape_counts_and_integer_types_are_exact(self):
+        for value in (None, {}, [], self.row['stdout_us'][:3], self.row['stdout_us'] + [[0] * 6]):
+            row = copy.deepcopy(self.row); row['stdout_us'] = value
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.validate(row)
+        for index in range(4):
+            for value in ([], [0] * 5, [0] * 7, {}):
+                row = copy.deepcopy(self.row); row['stdout_us'][index] = value
+                with self.subTest(index=index, value=value), self.assertRaises(ValueError):
+                    self.validate(row)
+            for column in range(6):
+                for value in (True, '1', 1.5, None):
+                    row = copy.deepcopy(self.row); row['stdout_us'][index][column] = value
+                    with self.subTest(index=index, column=column, value=value), self.assertRaises(ValueError):
+                        self.validate(row)
+            for delta in (-1, 1):
+                row = copy.deepcopy(self.row); row['stdout_us'][index][0] += delta
+                with self.assertRaises(ValueError):
+                    self.validate(row)
+        row = copy.deepcopy(self.row); row['stdout_us'][0], row['stdout_us'][1] = row['stdout_us'][1], row['stdout_us'][0]
+        with self.assertRaises(ValueError):
+            self.validate(row)
+
+    def test_first_data_precedes_eof_for_sums_and_last_call(self):
+        for index in range(4):
+            for first, eof in ((1, 2), (4, 5)):
+                row = copy.deepcopy(self.row)
+                row['stdout_us'][index][first] = row['stdout_us'][index][eof] + 1
+                with self.subTest(index=index, first=first), self.assertRaises(ValueError):
+                    self.validate(row)
+
+    def test_signed_offsets_accept_exact_phase_bounds(self):
+        for positive in (False, True):
+            row = copy.deepcopy(self.row)
+            for index, phases in enumerate(row['version_us']):
+                count, launch, wait, cleanup, last_launch, last_wait, last_cleanup = phases
+                total = cleanup + count if positive else -(launch + wait + 2 * count)
+                last = last_cleanup + 1 if positive else -(last_launch + last_wait + 2)
+                row['stdout_us'][index] = [count, total, total, count if positive else 0, last, last]
+            with self.subTest(positive=positive):
+                self.assertEqual(len(self.validate(row)), 20)
+
+    def test_offsets_outside_phase_bounds_are_rejected(self):
+        for index, phases in enumerate(self.row['version_us']):
+            count, launch, wait, cleanup, last_launch, last_wait, last_cleanup = phases
+            for total in (-(launch + wait + 2 * count) - 1, cleanup + count + 1):
+                row = copy.deepcopy(self.row)
+                row['stdout_us'][index] = [count, total, total, count if total > 0 else 0, 0, 1 if total > 0 else 0]
+                with self.subTest(index=index, total=total), self.assertRaises(ValueError):
+                    self.validate(row)
+            for last in (-(last_launch + last_wait + 2) - 1, last_cleanup + 2):
+                row = copy.deepcopy(self.row)
+                row['stdout_us'][index][4:] = [last, last]
+                with self.subTest(index=index, last=last), self.assertRaises(ValueError):
+                    self.validate(row)
+
+    def test_positive_eof_counts_agree_with_sums_and_last_call(self):
+        for index, phases in enumerate(self.row['version_us']):
+            count = phases[0]
+            for value in (-1, count + 1):
+                row = copy.deepcopy(self.row); row['stdout_us'][index][3] = value
+                with self.assertRaises(ValueError):
+                    self.validate(row)
+            for values in ([count, 0, 1, 0, 0, 0], [count, 0, 0, count, 0, 1],
+                           [count, 0, 0, 0, 0, 1], [count, 0, count, count, 0, 0]):
+                row = copy.deepcopy(self.row); row['stdout_us'][index] = values
+                with self.subTest(index=index, values=values), self.assertRaises(ValueError):
+                    self.validate(row)

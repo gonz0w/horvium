@@ -75,7 +75,9 @@ func TestBackingTimingBounds(t *testing.T) {
 		for _, p := range []systemProbe{systemVersions, systemGEOM, systemMounts, systemSwap, systemPools, systemPoolGUID, systemPoolTopologyGUID, systemPoolTopologyPath} {
 			tlog.Probes[p] = probeTiming{Count: 48, Total: 5000000, Max: 500000, Position: [3]int{24, 2, 12}}
 		}
+		tlog.Last = probeRead{Probe: systemPoolTopologyPath, Position: [3]int{24, 2, 17}, US: 123456}
 		for i, count := range []int64{24, 12, 72, 36} {
+			tlog.StdoutUS[i] = [6]int64{count, -12345678, -12345, 0, -123456, -123}
 			tlog.VersionUS[i] = [7]int64{count, 1234567, 12345678, 123456, 12345, 123456, 1234}
 		}
 		line := lifecycleTimingLine(ctx, kind, "restart")

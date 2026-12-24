@@ -124,7 +124,7 @@ func TestMultiplePolicyRootLifecycleChild(t *testing.T) {
 			if e == nil || row.OperationError == "deadline" {
 				line := lifecycleTimingLine(c, kind, mode)
 				fmt.Println(line)
-				if e == nil && (!completeStartupTiming(c, line) || !completeBackingTiming(c, kind) || !completeVersionTiming(c)) {
+				if e == nil && (!completeStartupTiming(c, line) || !completeBackingTiming(c, kind) || !completeVersionTiming(c) || !completeStdoutTiming(c)) {
 					t.Fatal("incomplete startup timing")
 				}
 			}

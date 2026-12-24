@@ -11,6 +11,12 @@ import (
 // Only the two instrumented readers bind this key. Other consumers of
 // freebsd-version (including provider captures) remain outside the sums.
 type versionTimingKey struct{}
+type versionGroup struct {
+	timing *startupTiming
+	index  int
+}
+
+var versionCounts = [...]int64{24, 12, 72, 36}
 
 func (s *backingTimingSlot) versionContext(ctx context.Context, probe string) context.Context {
 	if s.t == nil || probe != "versions" {
@@ -20,7 +26,7 @@ func (s *backingTimingSlot) versionContext(ctx context.Context, probe string) co
 	if len(s.t.Backing) > 12 {
 		group = 2
 	}
-	return context.WithValue(ctx, versionTimingKey{}, &s.t.VersionUS[group])
+	return context.WithValue(ctx, versionTimingKey{}, versionGroup{s.t, group})
 }
 func (s *systemTimingSlot) versionContext(ctx context.Context, probe systemProbe) context.Context {
 	if s.timing == nil || probe != systemVersions {
@@ -30,29 +36,33 @@ func (s *systemTimingSlot) versionContext(ctx context.Context, probe systemProbe
 	if len(s.timing.Collections) > 6 {
 		group = 3
 	}
-	return context.WithValue(ctx, versionTimingKey{}, &s.timing.VersionUS[group])
+	return context.WithValue(ctx, versionTimingKey{}, versionGroup{s.timing, group})
 }
 
 type versionCommandTiming struct {
+	stdout                    versionStdout
 	row                       *[7]int64
 	start, launched, retiring time.Time
 }
 
 func beginVersionCommand(ctx context.Context) versionCommandTiming {
-	row, _ := ctx.Value(versionTimingKey{}).(*[7]int64)
-	if row == nil {
+	group, ok := ctx.Value(versionTimingKey{}).(versionGroup)
+	if !ok {
 		return versionCommandTiming{}
 	}
-	return versionCommandTiming{row: row, start: time.Now()}
+	return versionCommandTiming{row: &group.timing.VersionUS[group.index], start: time.Now()}
 }
 func (v *versionCommandTiming) started() {
 	if v.row != nil {
 		v.launched = time.Now()
 	}
 }
-func (v *versionCommandTiming) decided() {
+func (v *versionCommandTiming) decided(stdout versionStdout, observedExit bool) {
 	if v.row != nil {
 		v.retiring = time.Now()
+		if observedExit {
+			v.stdout = stdout
+		}
 	}
 }
 
@@ -63,6 +73,7 @@ func (v *versionCommandTiming) joined() {
 		return
 	}
 	phases := [3]time.Duration{v.launched.Sub(v.start), v.retiring.Sub(v.launched), time.Since(v.retiring)}
+	v.stdout.publish(v.retiring)
 	v.row[0]++
 	for i, d := range phases {
 		v.row[i+1] += d.Microseconds()
@@ -75,7 +86,7 @@ func completeVersionTiming(ctx context.Context) bool {
 	if t == nil {
 		return false
 	}
-	for i, want := range [...]int64{24, 12, 72, 36} {
+	for i, want := range versionCounts {
 		if t.VersionUS[i][0] != want {
 			return false
 		}

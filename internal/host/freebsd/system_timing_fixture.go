@@ -16,6 +16,8 @@ const maxSystemCollections = 24
 
 type startupTiming struct {
 	// Review backing/system, then activation backing/system.
+	// Paired count, first/EOF offsets, positive EOF count and last pair.
+	StdoutUS [4][6]int64 `json:"stdout_us"`
 	// Count, three cumulative phase times and the last three phase times.
 	VersionUS   [4][7]int64 `json:"version_us"`
 	backingKind string
@@ -34,9 +36,9 @@ type probeRead struct {
 }
 type probeTiming struct {
 	Count    int    `json:"count"`
-	Total    int64  `json:"total_us"`
-	Max      int64  `json:"max_us"`
-	Position [3]int `json:"position"`
+	Total    int64  `json:"sum"`
+	Max      int64  `json:"max"`
+	Position [3]int `json:"pos"`
 }
 
 // Only SystemUseSource.Collect binds this slot. Provider captures using
