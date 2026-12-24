@@ -60,7 +60,7 @@ func (c *poolCycle) capture(ctx context.Context, p poolProbe, name string) ([]by
 	}
 	child, cancel := context.WithTimeout(ctx, c.source.commandTimeout)
 	defer cancel()
-	out, err := c.source.read(child, p, name, c.bytes)
+	out, err := c.source.read(propertyCPUContext(child, p), p, name, c.bytes)
 	if out.consumed < len(out.data) || out.consumed > c.bytes {
 		return nil, ErrLimit
 	}

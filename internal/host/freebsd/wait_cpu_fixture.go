@@ -11,9 +11,10 @@ import (
 )
 
 // Four inspections, each with backing version, filesystem, pool,
-// system-use version and all other system-use commands. Entries hold
-// paired count, elapsed, user and system microseconds.
-type inspectionCPU [4][5][4]int64
+// then version and other commands for system-use, properties and providers
+// respectively. Entries hold paired count, elapsed, user and system
+// microseconds.
+type inspectionCPU [4][9][4]int64
 type cpuKey struct{}
 
 func (s *backingTimingSlot) probeContext(ctx context.Context, probe string) context.Context {
@@ -44,6 +45,33 @@ func (s *systemTimingSlot) probeContext(ctx context.Context, probe systemProbe) 
 		group = 3
 	}
 	return context.WithValue(ctx, cpuKey{}, &s.timing.cpu[(len(s.timing.Collections)-1)/6][group])
+}
+
+func propertyCPUContext(ctx context.Context, p poolProbe) context.Context {
+	return policyCPUContext(ctx, 5, p == poolVersions)
+}
+
+func providerCPUContext(ctx context.Context, p systemProbe) context.Context {
+	return policyCPUContext(ctx, 7, p == systemVersions)
+}
+
+// Each policy collects properties and providers just before the third
+// or fourth system-use collection. Bind only CPU, leaving version phase
+// and stdout samples scoped to the original two readers.
+func policyCPUContext(ctx context.Context, group int, version bool) context.Context {
+	t, _ := ctx.Value(startupTimingKey{}).(*startupTiming)
+	if t == nil {
+		return ctx
+	}
+	n := len(t.Collections)
+	if n >= maxSystemCollections || (n%6 != 2 && n%6 != 3) || len(t.Backing) != 2*n {
+		t.Status = "invalid"
+		return ctx
+	}
+	if !version {
+		group++
+	}
+	return context.WithValue(ctx, cpuKey{}, &t.cpu[n/6][group])
 }
 
 type waitUsage func() (time.Duration, time.Duration, bool)
@@ -89,7 +117,8 @@ func completeWaitCPU(ctx context.Context, kind string) bool {
 	if pools%48 != 0 {
 		return false
 	}
-	want := [5]int64{24, 24, 24, 12, 12 * (4 + 3*int64(pools/48))}
+	// Two policies, two passes each, two leaves per mirror.
+	want := [...]int64{24, 24, 24, 12, 12 * (4 + 3*int64(pools/48)), 4, 28, 4, 28}
 	if kind == "ufs" {
 		want[2] = 0
 	}

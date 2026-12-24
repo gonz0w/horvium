@@ -87,7 +87,30 @@ func TestWaitCPUInspections(t *testing.T) {
 			run(c)
 			return testOutput(rows[p]), nil
 		})
-		for range 24 {
+		properties := propertyCaptures()
+		pool := propertySource(func(c context.Context, p poolProbe, _ string, _ int) (readOutput, error) {
+			run(c)
+			return testOutput(properties[p]), nil
+		})
+		read := providerTestReader(providerCaptures())
+		providers := providersForTest(func(c context.Context, p systemProbe, name string, n int) (readOutput, error) {
+			run(c)
+			return read(c, p, name, n)
+		})
+		for i := range 24 {
+			if i%6 == 2 || i%6 == 3 {
+				before := timing.VersionUS
+				o, err := pool.Collect(ctx, "100", "tank")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := providers.Collect(ctx, o); err != nil {
+					t.Fatal(err)
+				}
+				if timing.VersionUS != before || len(timing.Collections) != i {
+					t.Fatal("policy commands leaked into backing or system-use timing")
+				}
+			}
 			for range 2 {
 				if _, err := b.collect(ctx); err != nil {
 					t.Fatal(err)
@@ -101,13 +124,24 @@ func TestWaitCPUInspections(t *testing.T) {
 			t.Fatal(timing.cpu)
 		}
 		for _, inspection := range timing.cpu {
-			counts := [5]int64{24, 24, 24, 12, 48}
+			counts := [9]int64{24, 24, 24, 12, 48, 4, 28, 4, 28}
 			if kind == "ufs" {
 				counts[2] = 0
+			}
+			if len(inspection) != len(counts) {
+				t.Fatal("missing property and provider groups", inspection)
 			}
 			for i, row := range inspection {
 				if row[0] != counts[i] || row[2] != counts[i] || row[3] != 2*counts[i] {
 					t.Fatal(row)
+				}
+			}
+		}
+		// Even totals at the startup caller budget fit the bounded line.
+		for i := range timing.cpu {
+			for j := range timing.cpu[i] {
+				for k := 1; k < 4; k++ {
+					timing.cpu[i][j][k] = (180 * time.Second).Microseconds()
 				}
 			}
 		}
@@ -118,9 +152,12 @@ func TestWaitCPUInspections(t *testing.T) {
 		if lifecycleCPULine(ctx, kind, strings.Repeat("x", 2048)) != "" || lifecycleCPULine(context.Background(), kind, "first") != "" {
 			t.Fatal("unbounded or unscoped CPU record")
 		}
-		timing.cpu[3][4][0]--
-		if completeWaitCPU(ctx, kind) {
-			t.Fatal("incomplete sample accepted")
+		for i := range timing.cpu[3] {
+			timing.cpu[3][i][0]--
+			if completeWaitCPU(ctx, kind) {
+				t.Fatal("incomplete sample accepted", i)
+			}
+			timing.cpu[3][i][0]++
 		}
 	}
 }
@@ -141,4 +178,20 @@ func lifecycleCPULine(ctx context.Context, kind, mode string) string {
 		return ""
 	}
 	return cpuPrefix + string(data)
+}
+
+func TestWaitCPUPolicyScope(t *testing.T) {
+	ctx := context.Background()
+	if propertyCPUContext(ctx, poolVersions) != ctx || providerCPUContext(ctx, systemVersions) != ctx {
+		t.Fatal("unscoped reader changed")
+	}
+	for _, n := range []int{0, 1, 4, 24, 26} {
+		c := lifecycleContext(ctx, "startup", time.Now())
+		timing := c.Value(startupTimingKey{}).(*startupTiming)
+		timing.Collections = make([][4]int64, n)
+		timing.Backing = make([][]int64, 2*n)
+		if providerCPUContext(c, systemVersions) != c || timing.Status != "invalid" {
+			t.Fatal("unexpected policy position accepted", n)
+		}
+	}
 }

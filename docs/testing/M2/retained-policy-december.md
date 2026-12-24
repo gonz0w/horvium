@@ -664,6 +664,24 @@ The full reader rejected this scoped transcript as required. The UFS
 lifecycle was excluded. Full qualification still requires both lifecycles
 and all 293 controls. No retry was made.
 
+#### Adopted property and provider timing extension
+
+Cam (@gonz0w) approved this diagnostic in
+[#305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8045180918)
+after [PR 494](https://github.com/gonz0w/horvium/pull/494) merged at
+`2c2e076100b8c744ec8d9b8a12860210e1848c1c`. For each of the four inspections,
+the tagged CPU record appends four arrays to the five described above. They
+cover property versions, other property commands, provider versions and
+other provider commands, in that order. Each uses the same paired count,
+elapsed, user and system CPU tuple. A complete inspection expects 4, 28, 4
+and 28 paired commands in those groups respectively.
+
+The sum of their elapsed times for each inspection is bounded by its policy
+gaps in the [freshness source review](../../research/M2/policy-version-freshness.md).
+This diagnostic uses the existing waits and preserves earlier timing,
+observations, guards and deadlines. It grants no optimization or full lifecycle
+qualification. Historical receipts keep their original record format.
+
 <a id="proposed-retained-close-diagnostic"></a>
 
 ### Adopted retained close diagnostic

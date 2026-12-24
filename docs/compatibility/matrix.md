@@ -118,6 +118,8 @@ timeout remains unexplained. The UFS lifecycle was excluded and full
 qualification remains open.
 The [version freshness source review](../research/M2/policy-version-freshness.md)
 approves no optimization or acceptance change.
+The [adopted property and provider timing extension](../testing/M2/retained-policy-december.md#adopted-property-and-provider-timing-extension)
+adds bounded test-fixture observations. Full lifecycle qualification remains open.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)

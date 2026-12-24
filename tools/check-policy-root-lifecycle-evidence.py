@@ -200,10 +200,10 @@ def cpu_observation(data, mode, timing):
     if type(inspections) is not list or len(inspections) != 4:
         raise ValueError('CPU samples for all four inspections required')
     pool_count = timing['probes']['pool-guid']['count'] // 48
-    counts = (24, 24, 24, 12, 12 * (4 + 3 * pool_count))
+    counts = (24, 24, 24, 12, 12 * (4 + 3 * pool_count), 4, 28, 4, 28)
     for index, samples in enumerate(inspections):
         if type(samples) is not list or len(samples) != len(counts):
-            raise ValueError('all five command CPU categories required')
+            raise ValueError('all nine command CPU categories required')
         for values, count in zip(samples, counts):
             if type(values) is not list or len(values) != 4 or any(not nonnegative_integer(value) for value in values) or values[0] != count or any(value > (1 << 63) - 1 for value in values[2:]):
                 raise ValueError('complete paired CPU counts and int64 usage required')
@@ -214,6 +214,15 @@ def cpu_observation(data, mode, timing):
         collections = timing['collections'][index * 6:(index + 1) * 6]
         if samples[3][1] + samples[4][1] > sum(values[1] for values in collections):
             raise ValueError('CPU elapsed exceeds its system-use collections')
+        # The first policy collects between system-use rows 2 and 3.
+        # The next gap also contains that policy's two backing reads.
+        policy_gap = (collections[2][0] - sum(collections[1][:2])
+                      + collections[3][0] - sum(collections[2][:2])
+                      - sum(map(sum, backing[4:6])))
+        # Each gap can round down by less than one microsecond. The
+        # subtracted backing durations are already floored individually.
+        if sum(values[1] for values in samples[5:]) > policy_gap + 2:
+            raise ValueError('CPU elapsed exceeds its property and provider gaps')
     if sum(samples[3][1] for samples in inspections) > timing['probes']['versions']['sum']:
         raise ValueError('CPU elapsed exceeds system version reader time')
     other = sum(values['sum'] for name, values in timing['probes'].items() if name != 'versions')

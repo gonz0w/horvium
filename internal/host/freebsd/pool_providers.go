@@ -104,7 +104,7 @@ type providerDisk struct {
 func providerPass(ctx context.Context, c *systemCycle, o storage.Observation, names []string) ([]providerDisk, string, error) {
 	rows := map[systemProbe][]byte{}
 	for _, p := range []systemProbe{systemVersions, systemPoolTopologyGUID, systemPoolTopologyPath, systemGEOM} {
-		data, err := c.capture(ctx, p, o.PoolName)
+		data, err := c.capture(providerCPUContext(ctx, p), p, o.PoolName)
 		if err != nil {
 			return nil, "", err
 		}
@@ -157,11 +157,11 @@ func providerPass(ctx context.Context, c *systemCycle, o storage.Observation, na
 			return nil, "", inventory.ErrDiskCorrelation
 		}
 		seen[p.ID] = true
-		info, e := c.capture(ctx, systemDiskInfo, name)
+		info, e := c.capture(providerCPUContext(ctx, systemDiskInfo), systemDiskInfo, name)
 		if e != nil {
 			return nil, "", e
 		}
-		serial, e := c.capture(ctx, systemDiskSerial, name)
+		serial, e := c.capture(providerCPUContext(ctx, systemDiskSerial), systemDiskSerial, name)
 		if e != nil {
 			return nil, "", e
 		}
