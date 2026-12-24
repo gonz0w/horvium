@@ -607,6 +607,61 @@ completion. The diagnostic adds no command and keeps the existing guards,
 cancellation, cleanup proof and deadlines. It does not qualify the lifecycle
 or establish native recovery.
 
+#### December 24 guarded-command CPU result
+
+The [sanitized wait receipt](retained-policy-wait-cpu-manifest.json)
+covers one disposable FreeBSD 15.1-RELEASE-p3 amd64 TCG guest on signed
+`d42e0fe78d9214ccbd3e86915a4c964931e1595f`. **Both ZFS cycles completed.**
+First startup took 112.716 seconds and restart took 100.691 seconds.
+Both returned owners within the original caller and activation deadlines.
+The intermittent timeout did not reproduce on this attempt.
+
+All 2,208 measured commands had paired wait results. The elapsed column
+sums command intervals within startup. Version checks are included in
+the all-command rows. Accounted CPU is the sum of user and system times.
+
+| Startup and scope | Commands | Elapsed | User CPU | System CPU | Accounted CPU / elapsed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First, all | 1,104 | 90.317 s | 56.346 s | 26.581 s | 91.8% |
+| First, versions | 144 | 57.611 s | 45.885 s | 9.252 s | 95.7% |
+| Restart, all | 1,104 | 80.901 s | 51.972 s | 23.574 s | 93.4% |
+| Restart, versions | 144 | 52.788 s | 43.145 s | 7.932 s | 96.8% |
+
+**Activation alone.** Across the last three inspections, the 828 guarded
+commands used 67.589 seconds elapsed and 62.051 seconds of accounted CPU
+on first startup. On restart they used 60.603 and 56.574 seconds. The
+108 version commands alone accounted for 41.285 and 38.234 CPU seconds
+respectively. This is a substantial recurring CPU cost on the emulated
+guest. The command totals exclude the rest of activation. Subtracting
+them from the 90-second deadline would overstate available time.
+
+**Comparison with the [failed restart](#december-24-version-stdout-result).**
+Compare only work completed in both attempts before system-use collection
+23. During activation, backing rows 13–46 took 36.822 seconds in the failed
+run and 29.379 seconds here. System-use collections 7–22 took 34.114 and
+26.927 seconds. Together those same reads and collections took 14.630
+seconds longer on the failed restart. Of that difference, 6.011 seconds
+came from backing version reads alone.
+
+The failed restart had 1.078 seconds left at collection 23. Here, the
+interval from the beginning of collection 23 through the end of 24 took
+5.151 seconds. This supports cumulative cost as a contributor to expiry.
+The runs used separate guests and differently instrumented builds. The
+failed attempt has no CPU record, so these data cannot attribute its
+slowdown to CPU consumption or scheduling. A useful next step is to review
+which version observations must remain independent at each freshness
+boundary before considering any optimization. No caching, skipped checks
+or budget changes are approved by this evidence.
+
+**Scope and teardown.** Facts, both reviews and the ZFS lifecycle passed
+all 214 diagnostic controls with ten waited children and twenty stages.
+Both cycles verified closed successors, ledger preservation and lease
+release. Guest filesystem and directory teardown, host and device cleanup,
+supervisor group cleanup and base, runtime and backing preservation passed.
+The full reader rejected this scoped transcript as required. The UFS
+lifecycle was excluded. Full qualification still requires both lifecycles
+and all 293 controls. No retry was made.
+
 <a id="proposed-retained-close-diagnostic"></a>
 
 ### Adopted retained close diagnostic

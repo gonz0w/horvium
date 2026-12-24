@@ -111,8 +111,11 @@ In the [15.1 stdout run](../testing/M2/retained-policy-december.md#december-24-v
 the first ZFS cycle completed. Restart exhausted activation during a pool
 GUID read. Full lifecycle and recovery qualification remain open.
 The [adopted guarded-command CPU diagnostic](../testing/M2/retained-policy-december.md#adopted-guarded-command-cpu-diagnostic)
-compares elapsed and accounted CPU times in the tagged fixture. It does not
-qualify the failed lifecycle or establish native recovery.
+compares elapsed and accounted CPU times in the tagged fixture.
+The [15.1 CPU run](../testing/M2/retained-policy-december.md#december-24-guarded-command-cpu-result)
+completed both ZFS cycles and all 214 diagnostic controls. The intermittent
+timeout remains unexplained. The UFS lifecycle was excluded and full
+qualification remains open.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)
