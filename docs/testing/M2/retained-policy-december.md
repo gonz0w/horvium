@@ -66,6 +66,63 @@ This later result does not explain the earlier ZFS failure or establish its
 final journal state. Other #305 suites and the broader recovery and operator
 workflow gates remain open.
 
+## December 24 startup qualification after merge
+
+Three disposable FreeBSD 15.1-RELEASE-p3/amd64 suites ran against merged
+source `bd3883aaea93e372be5b7ebb79a0dc76d5101021`. The
+[manifest](retained-policy-qualification-15-1-manifest.json) binds the runs
+and teardown results to that source.
+
+The two-policy lifecycle suite passed its native facts, UFS/ZFS reviews and
+UFS lifecycle, including 20 UFS stage observations. The first ZFS startup
+returned a deadline error after 120.211508144 seconds while its 180-second
+caller context remained live. No owner was returned. The ZFS lifecycle failed
+and its final journal state and in-guest cleanup remain unverified. Host
+cleanup, device teardown and base/runtime preservation passed. The lifecycle
+was not retried. Four parents completed 214 of the 293 required controls.
+The first ZFS child failed the registration check before the second cycle
+could run. The failed transcript was rejected by the full evidence reader.
+
+After replanning, the independent fixed-root history suite passed ten parents
+and 370 controls, and the storage publication suite passed eight parents and
+990 controls, including the 544 retained controls. History used synthetic
+job outcomes on real filesystems. Publication used supplied policy facts.
+Both completed their guest and host teardown. The earlier
+580-control owner suite passed with the same tagged binary, on its separately
+recorded source `e1042e7631a7ca515a393de1946390b62e1c05f2`. These results do
+not qualify the failed lifecycle or close #305 and #139.
+
+### Proposed diagnostic for the two-policy startup deadline
+
+The [original factory](../../../internal/host/freebsd/execution_restart_freebsd.go)
+performs review and then activation. The [review inspection](../../../internal/storage/execution_startup_freebsd.go#L94)
+and [activation](../../../internal/storage/execution_restart_freebsd.go#L24)
+each have a 90-second bound. The elapsed time spans both possible operations
+and setup. It cannot identify which inner deadline expired or establish
+whether the active successor was published. Do not infer that the closed seed
+is reusable. The earlier [standalone UFS diagnostic](../../research/M2/policy-startup-return-path.md)
+returned successfully and did not capture this ZFS failure.
+
+For review under #305 and M2-RECOVERY-001, use the existing
+[tagged deadline annotations](../../../internal/storage/deadline_return_fixture.go)
+in the [actual two-policy lifecycle child](../../../internal/host/freebsd/execution_policy_lifecycle_fixture_test.go#L98).
+Enable them only on the original startup caller for first and restart.
+Preserve its monotonic origin, absolute deadline and cancellation. When
+startup returns a deadline error, capture the existing bounded return frames
+before cancellation, alongside the original scalar. Record the filesystem,
+cycle, phase and context status. Explicitly distinguish absent, ambiguous
+or incomplete attribution. Never emit raw errors or journal contents.
+
+First test the successful path with unchanged scalar output and the failure
+path with a live caller, expired caller, missing annotation, ambiguous join
+and oversized trace. Keep the twelve-frame, 8 KiB trace and 16 KiB child
+output ceilings. Require the existing reader to reject every failed run
+even when the trace is complete. Keep all five parents, 293 controls,
+thirteen normally waited children and forty ordered observations for a pass.
+No new collector, sample, timer, retry, CPU change or production behavior.
+This proposal needs adoption before implementation and separate authority
+for a new disposable run.
+
 <a id="proposed-retained-close-diagnostic"></a>
 
 ### Adopted retained close diagnostic
