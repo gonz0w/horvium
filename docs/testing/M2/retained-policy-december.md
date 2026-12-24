@@ -737,6 +737,10 @@ and device teardown passed with base, runtime and device backings
 preserved. No retry was made. The UFS lifecycle was excluded. Full
 qualification and native acceptance remain open.
 
+The [FreeBSD version component source review](../../research/M2/freebsd-version-components.md)
+identifies installed-kernel work for measurement. It provides no per-component
+times, optimization approval or qualification change.
+
 <a id="proposed-retained-close-diagnostic"></a>
 
 ### Adopted retained close diagnostic
