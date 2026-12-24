@@ -1,0 +1,666 @@
+{
+  "date": "2026-12-24",
+  "issues": [
+    305,
+    139
+  ],
+  "requirements": [
+    "M2-POLICY-LIFECYCLE-CALLER-005",
+    "M2-RECOVERY-001",
+    "M2-RUNTIME-002"
+  ],
+  "source_commit": "8be17ce66661ca64463e29444229adb26cddd493",
+  "source_tree": "cba14c24dbdc38209ef1c2c856276525b40013cb",
+  "base_commit": "a4111ce1bbb64190b3798c8f391a5d5ced1d2088",
+  "portable_review_sha256": "d8bd0a40119072299ee4d9aca1063811a6beef7adcc00ec17984bdcd89b39196",
+  "qualified": false,
+  "runs": [
+    {
+      "suite": "policy-startup-lifecycle",
+      "release": "15.1",
+      "started_at": "2026-12-24T15:50:49.675775+00:00",
+      "completed_at": "2026-12-24T16:08:05.873320+00:00",
+      "host_os": "Darwin",
+      "host_arch": "arm64",
+      "qemu_version": "QEMU emulator version 11.1.1",
+      "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+      "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+      "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+      "cpu_count": 1,
+      "memory_mib": 6144,
+      "accelerator": "tcg",
+      "prebuilt": {
+        "source_commit": "8be17ce66661ca64463e29444229adb26cddd493",
+        "sha256": "7f306b26f274603302aa8575297cf542e1c593e276a9cb05ad054010a53e2ffc",
+        "bytes": 15128818,
+        "go_version": "go version go1.27.1 darwin/arm64",
+        "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+        "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+        "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+        "target": "freebsd/amd64",
+        "goamd64": "v1",
+        "cgo_enabled": false,
+        "build_arguments": [
+          "go",
+          "test",
+          "-c",
+          "-trimpath",
+          "-tags=horvium_native_fixture",
+          "-o",
+          "<owned-artifact>",
+          "./internal/host/freebsd"
+        ]
+      },
+      "image": {
+        "release": "15.1",
+        "builder": "2.2.8",
+        "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+        "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "lifecycle_fixture_budget": {
+        "caller_seconds": 180,
+        "child_seconds": 390,
+        "parent_work_seconds": 1200,
+        "phase_minutes": 44
+      },
+      "device_profile": "policy-facts",
+      "qualified": false,
+      "host_teardown": true,
+      "base_preserved": true,
+      "runtime_preserved": true,
+      "device_backings_preserved": true,
+      "device_fixture_teardown": true,
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "command": "TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py policy-startup-lifecycle 15.1 --run",
+      "guest_versions": [
+        "15.1-RELEASE-p3",
+        "15.1-RELEASE-p3",
+        "15.1-RELEASE-p3",
+        "zfs-2.4.2-1-FreeBSD_g6330a45b0",
+        "zfs-kmod-2.4.2-1-FreeBSD_g6330a45b0"
+      ],
+      "supervisor": {
+        "completed": true,
+        "group_cleaned": true,
+        "worker_returncode": 1,
+        "escalated": false,
+        "reason": "exit"
+      },
+      "sha256": {
+        "qualification.log": "9a21ca0401c9813b67942940858ae994d41606bc1f09228e5d18a9ac89cac07d",
+        "result.json": "3adb3e92ca684532ce9756bcb83707f3ed79251dd459207c58e6e36e19484c08",
+        "serial.log": "c7f95540035f0f3ea4b2146a1450f48e095c460c1c8421d4f1052b604b035635",
+        "state.json": "1734ea6a4390ed3f26542c895b13f780b38342b6da5bf284c38edf026dc34de8"
+      },
+      "passed_parents": [
+        {
+          "test": "TestNativeMultiplePolicyFacts",
+          "seconds": 14.57
+        },
+        {
+          "test": "TestNativeMultiplePolicyReviewUFS",
+          "seconds": 180.03
+        },
+        {
+          "test": "TestNativeMultiplePolicyReviewZFS",
+          "seconds": 200.69
+        },
+        {
+          "test": "TestNativeMultiplePolicyLifecycleUFS",
+          "seconds": 420.79
+        }
+      ],
+      "completed_controls": 214,
+      "ufs_observations": [
+        {
+          "mode": "first",
+          "stage": "startup",
+          "elapsed_ns": 95944670334,
+          "budget_ns": 180000000000,
+          "deadline_ns": 180000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none",
+          "owner_present": true
+        },
+        {
+          "mode": "first",
+          "stage": "observe",
+          "elapsed_ns": 28135903230,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "copied",
+          "elapsed_ns": 195001,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "copied-finish",
+          "elapsed_ns": 52000,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "decoded",
+          "elapsed_ns": 145000,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "decoded-finish",
+          "elapsed_ns": 17001,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "finish",
+          "elapsed_ns": 53525755025,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "retired-observe",
+          "elapsed_ns": 382002,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "retired-finish",
+          "elapsed_ns": 53000,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "registration-consumed",
+          "elapsed_ns": 74000,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "startup",
+          "elapsed_ns": 105209269440,
+          "budget_ns": 180000000000,
+          "deadline_ns": 180000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none",
+          "owner_present": true
+        },
+        {
+          "mode": "restart",
+          "stage": "observe",
+          "elapsed_ns": 27609954285,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "copied",
+          "elapsed_ns": 370002,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "copied-finish",
+          "elapsed_ns": 25000,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "decoded",
+          "elapsed_ns": 20000,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "decoded-finish",
+          "elapsed_ns": 14000,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "finish",
+          "elapsed_ns": 52813558400,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "retired-observe",
+          "elapsed_ns": 61000,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "retired-finish",
+          "elapsed_ns": 28000,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "registration-consumed",
+          "elapsed_ns": 41000,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        }
+      ],
+      "zfs_startup": {
+        "mode": "first",
+        "stage": "startup",
+        "elapsed_ns": 121567035715,
+        "budget_ns": 180000000000,
+        "deadline_ns": 180000000000,
+        "deadline_unchanged": true,
+        "operation_error": "deadline",
+        "caller_error": "none",
+        "owner_present": false
+      },
+      "zfs_deadline": {
+        "filesystem": "zfs",
+        "mode": "first",
+        "caller_error": "none",
+        "trace": {
+          "status": "complete",
+          "frames": [
+            {
+              "site": "backing-command",
+              "operation": "deadline",
+              "phase": "capture",
+              "branch": "0",
+              "allowance_ns": 10000000000,
+              "child_present": true,
+              "child_deadline": true,
+              "child_deadline_ns": 121555433448,
+              "parent_deadline": true,
+              "parent_deadline_ns": 121555433448,
+              "child_before": "deadline",
+              "child_after": "deadline",
+              "parent_before": "deadline",
+              "parent_after": "deadline",
+              "begin_ns": 121562460699,
+              "end_ns": 121562570699,
+              "constraint": "both-expired"
+            },
+            {
+              "site": "backing-collector",
+              "operation": "deadline",
+              "phase": "collection",
+              "branch": "0",
+              "allowance_ns": 45000000000,
+              "child_present": true,
+              "child_deadline": true,
+              "child_deadline_ns": 121555433448,
+              "parent_deadline": true,
+              "parent_deadline_ns": 121555433448,
+              "child_before": "deadline",
+              "child_after": "deadline",
+              "parent_before": "deadline",
+              "parent_after": "deadline",
+              "begin_ns": 121565546709,
+              "end_ns": 121565556709,
+              "constraint": "both-expired"
+            },
+            {
+              "site": "activation",
+              "operation": "deadline",
+              "phase": "final-inspection",
+              "branch": "0",
+              "allowance_ns": 90000000000,
+              "child_present": true,
+              "child_deadline": true,
+              "child_deadline_ns": 121555433448,
+              "parent_deadline": true,
+              "parent_deadline_ns": 180000000000,
+              "child_before": "deadline",
+              "child_after": "deadline",
+              "parent_before": "none",
+              "parent_after": "none",
+              "begin_ns": 121566320712,
+              "end_ns": 121566337712,
+              "constraint": "local-expiry"
+            }
+          ]
+        }
+      },
+      "zfs_guest_cleanup": "unverified",
+      "final_journal": "unverified",
+      "full_reader_rejection": "startup deadline diagnostics cannot qualify a lifecycle",
+      "system_use_timings": [
+        {
+          "filesystem": "ufs",
+          "mode": "first",
+          "collections": [
+            [1557178, 1468990, 753503, 715486],
+            [4541727, 1504660, 714945, 789714],
+            [8338721, 1530008, 761892, 768115],
+            [13621579, 1434850, 731112, 703738],
+            [18041127, 1428575, 706075, 722499],
+            [20981529, 1460846, 726377, 734468],
+            [23930887, 1513599, 782875, 730723],
+            [26987208, 1442291, 712823, 729467],
+            [30623461, 1412763, 709672, 703090],
+            [35963585, 1564418, 791428, 772990],
+            [40752645, 1515095, 749976, 765118],
+            [43817976, 1530306, 782153, 748153],
+            [46898431, 1559687, 801050, 758637],
+            [50038510, 1561544, 770733, 790811],
+            [53933836, 1562269, 799951, 762318],
+            [59464240, 1504269, 733097, 771172],
+            [64075469, 1637884, 834496, 803387],
+            [67303640, 1914194, 947680, 966514],
+            [70871399, 1709378, 824508, 884870],
+            [74440783, 1777911, 875886, 902024],
+            [78874697, 1818474, 908579, 909895],
+            [85116851, 1739782, 879262, 860519],
+            [90433439, 1850960, 927064, 923896],
+            [94088110, 1849628, 919245, 930383]
+          ],
+          "probes": {
+            "geom": {
+              "count": 48,
+              "total_us": 918528,
+              "max_us": 31389,
+              "position": [18, 2, 2]
+            },
+            "mounts": {
+              "count": 48,
+              "total_us": 834248,
+              "max_us": 27720,
+              "position": [18, 2, 3]
+            },
+            "pool-guid": {
+              "count": 144,
+              "total_us": 5477363,
+              "max_us": 64146,
+              "position": [18, 1, 12]
+            },
+            "pools": {
+              "count": 48,
+              "total_us": 1829885,
+              "max_us": 55400,
+              "position": [18, 2, 5]
+            },
+            "swap": {
+              "count": 48,
+              "total_us": 716688,
+              "max_us": 24123,
+              "position": [18, 2, 4]
+            },
+            "topology-guid": {
+              "count": 144,
+              "total_us": 4407702,
+              "max_us": 61698,
+              "position": [18, 1, 7]
+            },
+            "topology-path": {
+              "count": 144,
+              "total_us": 4386790,
+              "max_us": 49982,
+              "position": [18, 1, 14]
+            },
+            "versions": {
+              "count": 48,
+              "total_us": 18630109,
+              "max_us": 469186,
+              "position": [18, 2, 1]
+            }
+          },
+          "last": {
+            "probe": "topology-path",
+            "position": [24, 2, 14],
+            "us": 35260
+          },
+          "status": "recorded"
+        },
+        {
+          "filesystem": "ufs",
+          "mode": "restart",
+          "collections": [
+            [1799530, 1741151, 872991, 868159],
+            [5330164, 1823227, 913479, 909748],
+            [9813715, 1795618, 885947, 909670],
+            [16002314, 1485835, 781744, 704090],
+            [20591989, 1634871, 803317, 831553],
+            [23882847, 1669638, 841952, 827685],
+            [27250728, 1692072, 838980, 853091],
+            [30614208, 1724792, 863201, 861590],
+            [34754845, 1509702, 766685, 743017],
+            [40233837, 1788304, 870583, 917720],
+            [45528699, 1767821, 900778, 867043],
+            [49002664, 1725390, 865254, 860135],
+            [52505621, 1755452, 888151, 867300],
+            [55987103, 1702008, 849821, 852186],
+            [60321168, 1815257, 896985, 918272],
+            [66660147, 1809111, 905324, 903787],
+            [72099490, 1810619, 908464, 902155],
+            [75728512, 1872076, 966828, 905248],
+            [79412892, 1825414, 903712, 921702],
+            [83070899, 1827348, 913643, 913705],
+            [87689333, 1850001, 938576, 911425],
+            [94115909, 1889573, 942729, 946844],
+            [99648195, 1887982, 921453, 966529],
+            [103337642, 1863560, 921897, 941663]
+          ],
+          "probes": {
+            "geom": {
+              "count": 48,
+              "total_us": 1041697,
+              "max_us": 28491,
+              "position": [3, 2, 2]
+            },
+            "mounts": {
+              "count": 48,
+              "total_us": 951985,
+              "max_us": 23070,
+              "position": [8, 1, 3]
+            },
+            "pool-guid": {
+              "count": 144,
+              "total_us": 6226497,
+              "max_us": 66757,
+              "position": [3, 2, 9]
+            },
+            "pools": {
+              "count": 48,
+              "total_us": 2057988,
+              "max_us": 50969,
+              "position": [19, 1, 5]
+            },
+            "swap": {
+              "count": 48,
+              "total_us": 829968,
+              "max_us": 24190,
+              "position": [15, 1, 4]
+            },
+            "topology-guid": {
+              "count": 144,
+              "total_us": 4950412,
+              "max_us": 60947,
+              "position": [18, 1, 7]
+            },
+            "topology-path": {
+              "count": 144,
+              "total_us": 4952191,
+              "max_us": 59114,
+              "position": [11, 1, 14]
+            },
+            "versions": {
+              "count": 48,
+              "total_us": 20028722,
+              "max_us": 454682,
+              "position": [18, 1, 1]
+            }
+          },
+          "last": {
+            "probe": "topology-path",
+            "position": [24, 2, 14],
+            "us": 33753
+          },
+          "status": "recorded"
+        },
+        {
+          "filesystem": "zfs",
+          "mode": "first",
+          "collections": [
+            [2163633, 2262981, 1084929, 1178051],
+            [6547604, 2229741, 1120972, 1108768],
+            [11728368, 2048410, 1034515, 1013895],
+            [18603748, 2069950, 1042371, 1027579],
+            [24732618, 2171763, 1087626, 1084136],
+            [29345936, 2177507, 1146372, 1031134],
+            [33695571, 2101607, 1047608, 1053999],
+            [37824946, 2124821, 1049066, 1075755],
+            [42763927, 2323499, 1155117, 1168381],
+            [50090511, 2112216, 1044662, 1067554],
+            [56607455, 2133421, 1102704, 1030716],
+            [60870431, 2008168, 1012889, 995279],
+            [64885194, 2011700, 1000675, 1011025],
+            [68978758, 2083340, 1069113, 1014227],
+            [73764527, 2092552, 1046866, 1045685],
+            [80660817, 2128406, 1095803, 1032602],
+            [86877970, 1971324, 984455, 986869],
+            [90819488, 2120081, 999262, 1120818],
+            [95224820, 2063109, 1027816, 1035292],
+            [99279554, 2120940, 1073364, 1047575],
+            [104180169, 2111344, 1054167, 1057176],
+            [111735960, 2041648, 1026029, 1015619],
+            [117931662, 2103581, 1039736, 1063844]
+          ],
+          "probes": {
+            "geom": {
+              "count": 46,
+              "total_us": 1058459,
+              "max_us": 29448,
+              "position": [23, 1, 2]
+            },
+            "mounts": {
+              "count": 46,
+              "total_us": 1011025,
+              "max_us": 44155,
+              "position": [20, 1, 3]
+            },
+            "pool-guid": {
+              "count": 184,
+              "total_us": 8687642,
+              "max_us": 68034,
+              "position": [21, 1, 6]
+            },
+            "pools": {
+              "count": 46,
+              "total_us": 2217284,
+              "max_us": 54763,
+              "position": [11, 2, 5]
+            },
+            "swap": {
+              "count": 46,
+              "total_us": 858358,
+              "max_us": 23651,
+              "position": [15, 2, 4]
+            },
+            "topology-guid": {
+              "count": 184,
+              "total_us": 6640156,
+              "max_us": 58188,
+              "position": [8, 2, 13]
+            },
+            "topology-path": {
+              "count": 184,
+              "total_us": 6722327,
+              "max_us": 63838,
+              "position": [15, 1, 17]
+            },
+            "versions": {
+              "count": 46,
+              "total_us": 20148193,
+              "max_us": 502885,
+              "position": [6, 1, 1]
+            }
+          },
+          "last": {
+            "probe": "topology-path",
+            "position": [23, 2, 17],
+            "us": 33170
+          },
+          "status": "recorded"
+        }
+      ]
+    }
+  ]
+}

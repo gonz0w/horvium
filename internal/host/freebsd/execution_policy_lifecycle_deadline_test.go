@@ -17,7 +17,8 @@ import (
 
 func lifecycleContext(c context.Context, stage string, start time.Time) context.Context {
 	if stage == "startup" {
-		return storage.EnableDeadlineProvenance(c, start)
+		timing := &startupTiming{origin: start, Collections: make([][4]int64, 0, maxSystemCollections), Probes: make(map[systemProbe]probeTiming, 8), Status: "recorded"}
+		return context.WithValue(storage.EnableDeadlineProvenance(c, start), startupTimingKey{}, timing)
 	}
 	return c
 }

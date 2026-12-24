@@ -169,14 +169,97 @@ collects twice, and each [policy](../../../internal/host/freebsd/execution_polic
 collects once. Each [collection](../../../internal/host/freebsd/system_use.go#L93)
 requires two matching passes. These are source counts for a complete path.
 The failed capture does not identify the collection, pass, probe or largest
-cost. To distinguish cumulative work from a slow probe, a future diagnostic
-could record fixed phase identifiers and elapsed times at existing boundaries.
-Keep the drift checks, fresh reads and absolute deadlines intact.
+cost. The adopted timing diagnostic below addresses that uncertainty for a
+new attempt. Keep the drift checks, fresh reads and absolute deadlines intact.
 
 Facts, both reviews and both UFS cycles passed. Four parents completed 214
 of 293 controls with 20 ordered UFS observations. The full reader rejected
 the transcript. ZFS restart did not run. Host, device and supervisor cleanup
 and base and runtime preservation passed. No retry was made.
+
+#### Adopted system-use timing diagnostic
+
+Cam (@gonz0w) approved a bounded timing investigation in
+[#305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8038303720)
+after [PR 487](https://github.com/gonz0w/horvium/pull/487) merged at
+`a4111ce1bbb64190b3798c8f391a5d5ced1d2088`. The diagnostic measures the
+existing system-use collection, pass and read boundaries during the original
+first and restart startup calls. It also records successful comparison cycles.
+
+The tagged fixture emits a separate `POLICY_ROOT_LIFECYCLE_TIMING` line on
+successful startup and on deadline returns. Existing lifecycle scalars and
+deadline traces retain their original output. The line uses monotonic
+microseconds from the startup caller and records up to 24 ordered collections,
+with six each for review and the three activation inspections. It records each
+collection's start and elapsed time, both pass durations, and count, total and
+maximum duration for fixed probe classes. Collection, pass and read positions
+are one-based, and the last read is identified. The timing output is limited
+to 4 KiB within the existing 16 KiB child output ceiling. It contains no
+provider captures, device or argument names, or raw errors.
+
+Each collection row lists the offset from startup, elapsed time through the
+last pass return, first pass duration and second pass duration. A missing
+second pass is marked `-1`. Read durations cover the original reader call,
+including its return on error. The totals exclude parsing between reads.
+A successful child must retain all 24 rows with both passes. An overflow
+or unknown probe makes the timing unusable.
+
+These observations can help distinguish repeated collection cost from a slow
+read in the recorded attempt. They cannot recover timing from the earlier
+failed runs or establish the journal state, teardown, native recovery or
+successful startup on their own. The diagnostic adds no new probes and keeps
+the original fresh reads, drift checks, deadlines and acceptance controls.
+
+#### December 24 system-use timing result
+
+**Repeated system-use reads accounted for substantial startup time.** In the
+[disposable FreeBSD 15.1/amd64 run](retained-policy-system-timing-manifest.json)
+on `8be17ce`, no single measured system-use read exceeded 0.503 seconds.
+The first ZFS startup failed in a **backing command** during activation's
+post-publication final inspection. The previous run reached its deadline in
+a system-use command in the same inspection. Neither trace measures the cost
+of the other attempt.
+
+| Startup | Elapsed | System-use collections | Reader calls | Sum of reader times | Longest read |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| UFS first | 95.945 s | 24 in 38.292 s | 672 | 37.201 s | 0.469 s |
+| UFS restart | 105.209 s | 24 in 42.267 s | 672 | 41.039 s | 0.455 s |
+| ZFS first, failed | 121.567 s | 23 in 48.612 s | 782 | 47.343 s | 0.503 s |
+
+The table covers each whole startup, including review. The reader times
+are part of the collection times. On ZFS, 46 version reads took 20.148 seconds
+in total. The longest was in review, at collection 6, pass 1, read 1.
+The [per-pool loop](../../../internal/host/freebsd/system_use.go#L147) made
+four sets of three reads per ZFS pass and three sets per UFS pass. That
+accounts for 17 versus 14 calls per pass. The fixtures differ in work as
+well as filesystem, so the comparison cannot isolate filesystem speed.
+
+**Activation budget.** The 90-second clock began about 31.555 seconds into
+ZFS startup. Collections 7–23 used 35.652 seconds of that budget. About
+54.348 seconds fell outside these intervals, including backing, provider,
+policy and publication work. The diagnostic does not apportion that time.
+
+Collection 23 ended at 120.035 seconds, leaving 1.520 seconds before the
+121.555-second deadline. In the seven preceding pairs of domain collections
+(1–2, 5–6, 7–8, 11–12, 13–14, 17–18 and 19–20), the intervening work took
+1.970–2.442 seconds per pair. Even the shortest observed interval exceeded
+the remaining time, before allowing for collection 24. These observations
+are specific to this guest.
+
+The [domain observation](../../../internal/storage/execution_domains_freebsd.go#L239)
+rechecks journal and ledger backing between the paired collections. The
+trace shows the backing command and collector shared activation's deadline.
+The 180-second caller remained live. The [backing reader](../../../internal/host/freebsd/persistent_backing.go#L74)
+has separate version, dataset and pool probes. Their individual times and
+the failing probe remain unknown. Measuring those calls separately would
+test how much of the remaining time repeated backing checks consume.
+Keep both passes and the original drift checks intact.
+
+Facts, both reviews and both UFS cycles passed. Four parents completed 214
+of 293 controls. The full reader rejected the failure. No owner returned,
+ZFS restart did not run and there was no retry. Final journal contents,
+lease release and guest cleanup remain unverified. Host, device and supervisor
+teardown passed with base, runtime and backing preservation.
 
 <a id="proposed-retained-close-diagnostic"></a>
 
