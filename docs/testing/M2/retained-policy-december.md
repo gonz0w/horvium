@@ -286,6 +286,61 @@ The measurements can compare backing reader costs with system-use collection
 times in the same cycle. They cannot establish the costs of earlier attempts,
 the final journal state or native recovery acceptance.
 
+#### December 24 backing-probe timing result
+
+**The same activation deadline can expire on UFS.** In the
+[disposable FreeBSD 15.1/amd64 run](retained-policy-backing-timing-manifest.json)
+on `9ddffbd`, the first UFS cycle completed. Restart failed during final
+inspection after publication acknowledgement. The original 180-second
+caller remained live and no owner returned. The suite stopped before the
+ZFS lifecycle. The ZFS review parent had passed.
+
+| UFS startup | Elapsed | Backing reads | Version reads | UFS identity reads | System-use collections |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First | 103.592 s | 192 in 40.885 s | 96 in 39.173 s | 96 in 1.712 s | 24 in 41.613 s |
+| Restart | 119.638 s | 189 in 46.712 s | 95 in 44.650 s | 94 in 2.062 s | 23 in 47.739 s |
+
+Version and UFS identity reads make up the backing total. The longest restart
+backing read was a 0.574-second version check. The system-use collector
+separately spent 22.061 seconds on 46 version checks. Together the
+[backing](../../../internal/host/freebsd/persistent_backing_freebsd.go#L73)
+and [system-use](../../../internal/host/freebsd/system_use_freebsd.go#L8)
+paths spent 66.711 seconds, or 55.8% of the restart call, running
+`freebsd-version -kru`. This includes [process handling](../../../internal/host/freebsd/guard_freebsd.go#L16). It does not isolate
+time inside the utility.
+
+**Where the deadline expired.** For activation alone, sum backing rows
+13 onward and system-use collections 7 onward. The first 12 backing rows
+and six collections belong to review. On restart the two activation sums
+were 34.980 and 35.755 seconds, leaving about 19.265 of the 90 seconds
+outside those measurements.
+
+System-use collection 23 finished at 118.705 seconds. Only 0.922 seconds
+remained before the 119.627-second activation deadline. The
+[journal recheck](../../../internal/storage/execution_domains_freebsd.go#L239)
+used 0.910 seconds in four backing reads. Row 48, the ledger recheck,
+recorded just the first pass's version read at 16,218 microseconds.
+The backing command and collector shared activation's deadline. The trace
+cannot distinguish a reader error from expiry at the [subsequent context
+check](../../../internal/host/freebsd/persistent_backing.go#L69).
+
+**Implications for ZFS.** The [earlier ZFS run](#december-24-system-use-timing-result)
+had 1.520 seconds left after collection 23. Its individual backing probe
+remains unknown. A complete ZFS inspection calls the backing reader 72
+times versus 48 for UFS. Both make 24 version reads, while ZFS checks
+dataset and pool identities on each pass. These counts follow from the
+[fixed probe order](../../../internal/host/freebsd/persistent_backing.go#L75).
+The UFS timings cannot establish ZFS costs. A separately reviewed ZFS-only
+diagnostic could retain the original facts and reviews, both ZFS cycles,
+guards and deadlines without depending on UFS lifecycle completion. It
+could not qualify the full suite. These results do not justify skipping or
+caching version checks.
+
+Three parents completed 135 of 293 controls. The full reader rejected the
+transcript. No retry was made. Final journal contents, lease release and
+guest cleanup remain unverified. Host, device and supervisor teardown
+passed with base, runtime and backing preservation.
+
 <a id="proposed-retained-close-diagnostic"></a>
 
 ### Adopted retained close diagnostic
