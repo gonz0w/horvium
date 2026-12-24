@@ -569,16 +569,98 @@ three backing probe classes.
 
 First-cycle version means stayed between 355 and 361 ms across inspections.
 The slowdown on restart spans several commands. Its cause remains open.
-A proposed next diagnostic would compare elapsed time with user and system
-CPU time from the original guarded processes' existing wait results by
-inspection. It would need to identify which process and descendant costs
-the guest accounts for before attributing the difference to scheduling.
+The adopted diagnostic below compares elapsed time with user and system CPU
+time from the original guarded processes' existing wait results by inspection.
 
 Facts and both reviews passed (135 of 214 diagnostic controls). Both
 readers rejected the incomplete lifecycle. The run stopped without retry.
 Host, supervisor and device teardown passed with base, runtime and backing
 preservation. Final journal contents, lease release and guest cleanup
 remain unverified. Full qualification stays open.
+
+#### Adopted guarded-command CPU diagnostic
+
+Cam (@gonz0w) approved this diagnostic in
+[#305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8043793120)
+after [PR 492](https://github.com/gonz0w/horvium/pull/492) merged at
+`cd7df368128e3a1918ebd562347ead9aef6c0f65`. The tagged fixture adds a
+`POLICY_ROOT_LIFECYCLE_CPU` line after the existing timing line. It includes
+the filesystem and mode, with `cpu_us` for the four inspections in order.
+Each inspection has five arrays, ordered as backing versions, filesystem
+identity, pool identity, system-use versions and other system-use commands.
+Each array is `[paired_count, elapsed_us, user_us, system_us]`. The separate
+line is limited to 2,048 bytes within the existing 16 KiB child output cap.
+
+Elapsed time uses a monotonic clock from after slot acquisition until the
+caller receives the owner's result. CPU time comes from `ProcessState` after
+the original sole `cmd.Wait` and owner join. Go 1.27.1 obtains that state
+through `wait4` in `os/exec_unix.go`. FreeBSD 15.1
+[accumulates reaped child usage](https://github.com/freebsd/freebsd-src/blob/releng/15.1/sys/kern/kern_exit.c#L974)
+and [includes it in exit usage](https://github.com/freebsd/freebsd-src/blob/releng/15.1/sys/kern/kern_exit.c#L677-L681)
+[returned by wait4](https://github.com/freebsd/freebsd-src/blob/releng/15.1/sys/kern/kern_exit.c#L1211-L1213).
+The [timeout guard reaps its children](https://github.com/freebsd/freebsd-src/blob/releng/15.1/bin/timeout/timeout.c#L399-L425).
+The result therefore covers the guard and accounted reaped children. It does
+not isolate utility CPU or establish scheduler time or host load.
+
+Missing samples are excluded and incomplete paired records fail diagnostic
+completion. The diagnostic adds no command and keeps the existing guards,
+cancellation, cleanup proof and deadlines. It does not qualify the lifecycle
+or establish native recovery.
+
+#### December 24 guarded-command CPU result
+
+The [sanitized wait receipt](retained-policy-wait-cpu-manifest.json)
+covers one disposable FreeBSD 15.1-RELEASE-p3 amd64 TCG guest on signed
+`d42e0fe78d9214ccbd3e86915a4c964931e1595f`. **Both ZFS cycles completed.**
+First startup took 112.716 seconds and restart took 100.691 seconds.
+Both returned owners within the original caller and activation deadlines.
+The intermittent timeout did not reproduce on this attempt.
+
+All 2,208 measured commands had paired wait results. The elapsed column
+sums command intervals within startup. Version checks are included in
+the all-command rows. Accounted CPU is the sum of user and system times.
+
+| Startup and scope | Commands | Elapsed | User CPU | System CPU | Accounted CPU / elapsed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First, all | 1,104 | 90.317 s | 56.346 s | 26.581 s | 91.8% |
+| First, versions | 144 | 57.611 s | 45.885 s | 9.252 s | 95.7% |
+| Restart, all | 1,104 | 80.901 s | 51.972 s | 23.574 s | 93.4% |
+| Restart, versions | 144 | 52.788 s | 43.145 s | 7.932 s | 96.8% |
+
+**Activation alone.** Across the last three inspections, the 828 guarded
+commands used 67.589 seconds elapsed and 62.051 seconds of accounted CPU
+on first startup. On restart they used 60.603 and 56.574 seconds. The
+108 version commands alone accounted for 41.285 and 38.234 CPU seconds
+respectively. This is a substantial recurring CPU cost on the emulated
+guest. The command totals exclude the rest of activation. Subtracting
+them from the 90-second deadline would overstate available time.
+
+**Comparison with the [failed restart](#december-24-version-stdout-result).**
+Compare only work completed in both attempts before system-use collection
+23. During activation, backing rows 13–46 took 36.822 seconds in the failed
+run and 29.379 seconds here. System-use collections 7–22 took 34.114 and
+26.927 seconds. Together those same reads and collections took 14.630
+seconds longer on the failed restart. Of that difference, 6.011 seconds
+came from backing version reads alone.
+
+The failed restart had 1.078 seconds left at collection 23. Here, the
+interval from the beginning of collection 23 through the end of 24 took
+5.151 seconds. This supports cumulative cost as a contributor to expiry.
+The runs used separate guests and differently instrumented builds. The
+failed attempt has no CPU record, so these data cannot attribute its
+slowdown to CPU consumption or scheduling. A useful next step is to review
+which version observations must remain independent at each freshness
+boundary before considering any optimization. No caching, skipped checks
+or budget changes are approved by this evidence.
+
+**Scope and teardown.** Facts, both reviews and the ZFS lifecycle passed
+all 214 diagnostic controls with ten waited children and twenty stages.
+Both cycles verified closed successors, ledger preservation and lease
+release. Guest filesystem and directory teardown, host and device cleanup,
+supervisor group cleanup and base, runtime and backing preservation passed.
+The full reader rejected this scoped transcript as required. The UFS
+lifecycle was excluded. Full qualification still requires both lifecycles
+and all 293 controls. No retry was made.
 
 <a id="proposed-retained-close-diagnostic"></a>
 

@@ -60,7 +60,7 @@ func (c *systemCycle) capture(ctx context.Context, p systemProbe, name string) (
 	child, cancel := context.WithTimeout(ctx, c.source.commandTimeout)
 	defer cancel()
 	c.beginRead()
-	out, err := c.source.read(c.versionContext(child, p), p, name, c.bytes)
+	out, err := c.source.read(c.probeContext(child, p), p, name, c.bytes)
 	c.endRead(p)
 	if out.consumed < len(out.data) || out.consumed > c.bytes {
 		return nil, ErrLimit

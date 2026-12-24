@@ -57,7 +57,7 @@ func (s *persistentBackingCollector) collect(ctx context.Context) (persistentBac
 		child, stop := context.WithTimeout(ctx, s.commandTimeout)
 		defer stop()
 		timing.beginRead()
-		out, e := s.read(timing.versionContext(child, probe), probe, name, remaining)
+		out, e := s.read(timing.probeContext(child, probe), probe, name, remaining)
 		timing.endRead(probe)
 		if out.consumed < len(out.data) || out.consumed > remaining {
 			return nil, ErrLimit

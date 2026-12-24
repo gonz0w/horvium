@@ -51,6 +51,7 @@ type commandResult struct {
 }
 
 type commandCalls struct {
+	usage   waitUsage
 	stdout  versionStdout
 	observe func(context.Context) error // non-consuming exit observation only
 	stop    func() error                // final positive operation, before Wait
@@ -253,7 +254,7 @@ func ownedCommand(ctx context.Context, slot *commandSlot, reserve time.Duration,
 	if err != nil {
 		return err
 	}
-	timing := beginVersionCommand(ctx)
+	timing := beginProbeCommand(ctx)
 	owner.start = start
 	beginRetirement := func() time.Time {
 		owner.retire.Do(func() {
@@ -316,7 +317,7 @@ func ownedCommand(ctx context.Context, slot *commandSlot, reserve time.Duration,
 				primary = ctx.Err()
 			}
 		}
-		timing.decided(calls.stdout, observedJoined && primary == nil)
+		timing.decided(calls.stdout, calls.usage, observedJoined && primary == nil)
 		deadline := beginRetirement()
 		stopWatch()
 		slot.finish(owner, retireCommand(calls, observed, observedJoined, &reservation, primary, deadline))

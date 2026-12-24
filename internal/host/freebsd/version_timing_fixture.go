@@ -39,25 +39,33 @@ func (s *systemTimingSlot) versionContext(ctx context.Context, probe systemProbe
 	return context.WithValue(ctx, versionTimingKey{}, versionGroup{s.timing, group})
 }
 
-type versionCommandTiming struct {
+type probeCommandTiming struct {
+	cpu                       *[4]int64
+	usage                     waitUsage
 	stdout                    versionStdout
 	row                       *[7]int64
 	start, launched, retiring time.Time
 }
 
-func beginVersionCommand(ctx context.Context) versionCommandTiming {
+func beginProbeCommand(ctx context.Context) probeCommandTiming {
 	group, ok := ctx.Value(versionTimingKey{}).(versionGroup)
-	if !ok {
-		return versionCommandTiming{}
+	cpu, _ := ctx.Value(cpuKey{}).(*[4]int64)
+	if !ok && cpu == nil {
+		return probeCommandTiming{}
 	}
-	return versionCommandTiming{row: &group.timing.VersionUS[group.index], start: time.Now()}
+	v := probeCommandTiming{cpu: cpu, start: time.Now()}
+	if ok {
+		v.row = &group.timing.VersionUS[group.index]
+	}
+	return v
 }
-func (v *versionCommandTiming) started() {
+func (v *probeCommandTiming) started() {
 	if v.row != nil {
 		v.launched = time.Now()
 	}
 }
-func (v *versionCommandTiming) decided(stdout versionStdout, observedExit bool) {
+func (v *probeCommandTiming) decided(stdout versionStdout, usage waitUsage, observedExit bool) {
+	v.usage = usage
 	if v.row != nil {
 		v.retiring = time.Now()
 		if observedExit {
@@ -68,11 +76,16 @@ func (v *versionCommandTiming) decided(stdout versionStdout, observedExit bool) 
 
 // Only the caller publishes totals, after owner.done synchronizes the
 // timestamps. A late owner cannot write into a returned startup record.
-func (v *versionCommandTiming) joined() {
+func (v *probeCommandTiming) joined() {
+	if v.start.IsZero() {
+		return
+	}
+	end := time.Now()
+	v.recordCPU(end.Sub(v.start))
 	if v.row == nil || v.retiring.IsZero() {
 		return
 	}
-	phases := [3]time.Duration{v.launched.Sub(v.start), v.retiring.Sub(v.launched), time.Since(v.retiring)}
+	phases := [3]time.Duration{v.launched.Sub(v.start), v.retiring.Sub(v.launched), end.Sub(v.retiring)}
 	v.stdout.publish(v.retiring)
 	v.row[0]++
 	for i, d := range phases {

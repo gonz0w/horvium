@@ -11,6 +11,7 @@ from test_policy_root_lifecycle_evidence import fixture as full_fixture, stages
 MARKER = 'POLICY_ROOT_LIFECYCLE_ZFS_DIAGNOSTIC native_acceptance=false\n'
 CPU = 'POLICY_ROOT_LIFECYCLE_CPU_PROFILE cpu_count=1\n'
 TIMING = 'POLICY_ROOT_LIFECYCLE_TIMING '
+CPU_USAGE = 'POLICY_ROOT_LIFECYCLE_CPU '
 
 
 def timing(mode):
@@ -28,6 +29,12 @@ def timing(mode):
                 last=dict(probe='topology-path', position=[24, 2, 17], us=0))
 
 
+def cpu(mode, pool_count=4):
+    counts = (24, 24, 24, 12, 12 * (4 + 3 * pool_count))
+    return dict(filesystem='zfs', mode=mode,
+                cpu_us=[[[count, 0, 0, 0] for count in counts] for _ in range(4)])
+
+
 def encode(row):
     return json.dumps(row, separators=(',', ':'))
 
@@ -38,7 +45,7 @@ def fixture():
     text = text.replace(ufs, '').replace(CPU, CPU + MARKER, 1)
     for mode in ('first', 'restart'):
         stage = 'POLICY_ROOT_LIFECYCLE_STAGE ' + encode(stages(mode)[0])
-        text = text.replace(stage, TIMING + encode(timing(mode)) + '\n' + stage, 1)
+        text = text.replace(stage, TIMING + encode(timing(mode)) + '\n' + CPU_USAGE + encode(cpu(mode)) + '\n' + stage, 1)
     return text
 
 
@@ -131,7 +138,7 @@ class ZFSLifecycleEvidence(unittest.TestCase):
         second = TIMING + encode(timing('restart')) + '\n'
         first_stage = 'POLICY_ROOT_LIFECYCLE_STAGE ' + encode(stages('first')[0]) + '\n'
         for bad in (text.replace(first, ''), text + first, text.replace(first, second),
-                    text.replace(first + first_stage, first_stage + first),
+                    text.replace(first + CPU_USAGE + encode(cpu('first')) + '\n' + first_stage, first_stage + first + CPU_USAGE + encode(cpu('first')) + '\n'),
                     text.replace(first, '').replace(CPU, CPU + first),
                     text.replace(first, first.rstrip() + ' ' * 4096 + '\n'),
                     text.replace(first, first.replace('{', '{"filesystem":"zfs",', 1)),
@@ -332,3 +339,105 @@ class ZFSStdoutTimingEvidence(unittest.TestCase):
                 row = copy.deepcopy(self.row); row['stdout_us'][index] = values
                 with self.subTest(index=index, values=values), self.assertRaises(ValueError):
                     self.validate(row)
+
+
+class ZFSCPUTimingEvidence(unittest.TestCase):
+    def setUp(self):
+        ZFSVersionTimingEvidence.setUp(self)
+        self.row['backing_us'] = [[10, 4, 6, 10, 4, 6] for _ in range(48)]
+        for name, values in self.row['probes'].items():
+            if name != 'versions':
+                values.update(sum=values['count'], max=1)
+        self.scalar['elapsed_ns'] = 5000000
+        self.cpu = cpu('first')
+        for samples in self.cpu['cpu_us']:
+            for sample, elapsed in zip(samples, (240, 96, 144, 24, 192)):
+                sample[1:] = [elapsed, 7, 11]
+
+    def text(self, row):
+        text = fixture().replace(encode(timing('first')), encode(self.row), 1)
+        text = text.replace(encode(stages('first')[0]), encode(self.scalar), 1)
+        return text.replace(CPU_USAGE + encode(cpu('first')), CPU_USAGE + encode(row), 1)
+
+    def validate(self, row):
+        return self.reader.validate_zfs(self.text(row))
+
+    def test_complete_cpu_samples_and_large_cpu_values_are_retained(self):
+        self.assertEqual(len(self.validate(self.cpu)), 20)
+        row = copy.deepcopy(self.cpu)
+        row['cpu_us'][0][0][2:] = [(1 << 63) - 1, (1 << 63) - 1]
+        self.assertEqual(len(self.validate(row)), 20)
+
+    def test_cpu_other_system_count_tracks_the_observed_pool_count(self):
+        row = timing('first')
+        for name in ('pool-guid', 'topology-guid', 'topology-path'):
+            row['probes'][name]['count'] = 96
+        row['last']['position'] = [24, 2, 11]
+        text = fixture().replace(encode(timing('first')), encode(row), 1)
+        text = text.replace(CPU_USAGE + encode(cpu('first')), CPU_USAGE + encode(cpu('first', pool_count=2)), 1)
+        self.assertEqual(len(self.reader.validate_zfs(text)), 20)
+        with self.assertRaises(ValueError):
+            self.reader.validate_zfs(text.replace(CPU_USAGE + encode(cpu('first', pool_count=2)), CPU_USAGE + encode(cpu('first')), 1))
+
+    def test_cpu_lines_are_required_unique_ordered_and_bounded(self):
+        text = self.text(self.cpu)
+        line = CPU_USAGE + encode(self.cpu) + '\n'
+        timing_line = TIMING + encode(self.row) + '\n'
+        stage = 'POLICY_ROOT_LIFECYCLE_STAGE ' + encode(self.scalar) + '\n'
+        for bad in (text.replace(line, ''), text + line,
+                    text.replace(timing_line + line, line + timing_line),
+                    text.replace(line + stage, stage + line),
+                    text.replace(line, '').replace(CPU, CPU + line),
+                    text.replace(line, line.rstrip() + ' ' * 2048 + '\n'),
+                    text.replace(line, line.replace('{', '{"filesystem":"zfs",', 1)),
+                    text.replace(CPU_USAGE + encode(cpu('restart')), line.rstrip())):
+            with self.subTest(bad=bad[-80:]), self.assertRaises(ValueError):
+                self.reader.validate_zfs(bad)
+
+    def test_cpu_shape_and_original_cycle_are_exact(self):
+        for key, value in (('filesystem', 'ufs'), ('mode', 'restart'), ('cpu_us', None),
+                           ('cpu_us', []), ('cpu_us', self.cpu['cpu_us'][:3]),
+                           ('cpu_us', self.cpu['cpu_us'] + [self.cpu['cpu_us'][0]])):
+            row = copy.deepcopy(self.cpu); row[key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                self.validate(row)
+        row = copy.deepcopy(self.cpu); row['private'] = 'path'
+        with self.assertRaises(ValueError):
+            self.validate(row)
+        for inspection in range(4):
+            for value in (None, [], self.cpu['cpu_us'][inspection][:4], self.cpu['cpu_us'][inspection] + [[0] * 4]):
+                row = copy.deepcopy(self.cpu); row['cpu_us'][inspection] = value
+                with self.subTest(inspection=inspection, value=value), self.assertRaises(ValueError):
+                    self.validate(row)
+
+    def test_cpu_samples_require_counts_and_nonnegative_integer_fields(self):
+        for inspection in range(4):
+            for category in range(5):
+                for value in (None, [], [0] * 3, [0] * 5, {}):
+                    row = copy.deepcopy(self.cpu); row['cpu_us'][inspection][category] = value
+                    with self.subTest(inspection=inspection, category=category), self.assertRaises(ValueError):
+                        self.validate(row)
+                for column in range(4):
+                    for value in (-1, True, '1', 1.5, None):
+                        row = copy.deepcopy(self.cpu); row['cpu_us'][inspection][category][column] = value
+                        with self.subTest(inspection=inspection, category=category, column=column, value=value), self.assertRaises(ValueError):
+                            self.validate(row)
+                row = copy.deepcopy(self.cpu); row['cpu_us'][inspection][category][0] -= 1
+                with self.assertRaises(ValueError):
+                    self.validate(row)
+                for column in (2, 3):
+                    row = copy.deepcopy(self.cpu); row['cpu_us'][inspection][category][column] = 1 << 63
+                    with self.assertRaises(ValueError):
+                        self.validate(row)
+
+    def test_cpu_elapsed_cannot_exceed_reader_or_collection_bounds(self):
+        for inspection in range(4):
+            for category in range(5):
+                row = copy.deepcopy(self.cpu); row['cpu_us'][inspection][category][1] += 1
+                with self.subTest(inspection=inspection, category=category), self.assertRaises(ValueError):
+                    self.validate(row)
+        row = copy.deepcopy(self.cpu)
+        row['cpu_us'][0][4][1] = 277
+        row['cpu_us'][1][4][1] = 107
+        with self.assertRaises(ValueError):
+            self.validate(row)

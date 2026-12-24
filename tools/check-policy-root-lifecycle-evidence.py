@@ -56,6 +56,7 @@ def stage_observations(text):
 
 ZFS_DIAGNOSTIC = 'POLICY_ROOT_LIFECYCLE_ZFS_DIAGNOSTIC'
 TIMING = 'POLICY_ROOT_LIFECYCLE_TIMING '
+CPU_USAGE = 'POLICY_ROOT_LIFECYCLE_CPU '
 
 
 def unique_fields(items):
@@ -186,13 +187,52 @@ def stdout_observations(rows, phases):
             raise ValueError('positive EOF count disagrees with observed events')
 
 
+def cpu_observation(data, mode, timing):
+    if len((CPU_USAGE + data).encode('utf-8')) > 2048:
+        raise ValueError('bounded CPU record required')
+    try:
+        row = json.loads(data, object_pairs_hook=unique_fields)
+    except (json.JSONDecodeError, TypeError, RecursionError) as error:
+        raise ValueError('invalid CPU JSON') from error
+    if type(row) is not dict or set(row) != {'filesystem', 'mode', 'cpu_us'} or row['filesystem'] != 'zfs' or row['mode'] != mode:
+        raise ValueError('original ZFS cycle CPU shape required')
+    inspections = row['cpu_us']
+    if type(inspections) is not list or len(inspections) != 4:
+        raise ValueError('CPU samples for all four inspections required')
+    pool_count = timing['probes']['pool-guid']['count'] // 48
+    counts = (24, 24, 24, 12, 12 * (4 + 3 * pool_count))
+    for index, samples in enumerate(inspections):
+        if type(samples) is not list or len(samples) != len(counts):
+            raise ValueError('all five command CPU categories required')
+        for values, count in zip(samples, counts):
+            if type(values) is not list or len(values) != 4 or any(not nonnegative_integer(value) for value in values) or values[0] != count or any(value > (1 << 63) - 1 for value in values[2:]):
+                raise ValueError('complete paired CPU counts and int64 usage required')
+        backing = timing['backing_us'][index * 12:(index + 1) * 12]
+        for category in range(3):
+            if samples[category][1] > sum(values[category] + values[category + 3] for values in backing):
+                raise ValueError('CPU elapsed exceeds its backing reader category')
+        collections = timing['collections'][index * 6:(index + 1) * 6]
+        if samples[3][1] + samples[4][1] > sum(values[1] for values in collections):
+            raise ValueError('CPU elapsed exceeds its system-use collections')
+    if sum(samples[3][1] for samples in inspections) > timing['probes']['versions']['sum']:
+        raise ValueError('CPU elapsed exceeds system version reader time')
+    other = sum(values['sum'] for name, values in timing['probes'].items() if name != 'versions')
+    if sum(samples[4][1] for samples in inspections) > other:
+        raise ValueError('CPU elapsed exceeds other system-use reader time')
+    return row
+
+
 def zfs_timing_observations(text, scalars):
-    records = re.findall(r'(?m)^POLICY_ROOT_LIFECYCLE_(TIMING|STAGE) ([^\n]+)$', text)
-    expected = ['TIMING'] + ['STAGE'] * 10
-    if [kind for kind, _ in records] != expected * 2 or text.count(TIMING) != 2:
-        raise ValueError('one timing record before each complete cycle required')
-    return [timing_observation(records[index][1], mode, scalars[cycle * 10])
-            for cycle, (index, mode) in enumerate(((0, 'first'), (11, 'restart')))]
+    records = re.findall(r'(?m)^POLICY_ROOT_LIFECYCLE_(TIMING|CPU|STAGE) ([^\n]+)$', text)
+    expected = ['TIMING', 'CPU'] + ['STAGE'] * 10
+    if [kind for kind, _ in records] != expected * 2 or text.count(TIMING) != 2 or text.count(CPU_USAGE) != 2:
+        raise ValueError('one timing and CPU record before each complete cycle required')
+    timings = []
+    for cycle, mode in enumerate(('first', 'restart')):
+        timing = timing_observation(records[cycle * 12][1], mode, scalars[cycle * 10])
+        cpu_observation(records[cycle * 12 + 1][1], mode, timing)
+        timings.append(timing)
+    return timings
 
 
 def validate(text):
@@ -249,8 +289,8 @@ def validate_lifecycles(text, zfs_diagnostic):
             raise ValueError('independent lifecycle metadata teardown required')
     if text.count('POLICY_ROOT_LIFECYCLE_STAGE ') != 20 * len(wanted):
         raise ValueError('extra/missing scalar records outside parents')
-    if zfs_diagnostic and text.count(TIMING) != 2:
-        raise ValueError('extra or missing timing records outside ZFS lifecycle')
+    if zfs_diagnostic and (text.count(TIMING) != 2 or text.count(CPU_USAGE) != 2):
+        raise ValueError('extra or missing timing or CPU records outside ZFS lifecycle')
     for marker, count in [('POLICY_FACTS_CHILD_RESULT ', 3 + len(wanted)), ('POLICY_FACTS_PARENT_RESULT ', 3 + len(wanted)), ('POLICY_ROOT_REVIEW_UFS_RESULT ', 1), ('POLICY_ROOT_REVIEW_ZFS_RESULT ', 1), ('POLICY_ROOT_REVIEW_DOMAIN_TEARDOWN ', 2), ('POLICY_ROOT_LIFECYCLE_UFS_RESULT ', 0 if zfs_diagnostic else 1), ('POLICY_ROOT_LIFECYCLE_ZFS_RESULT ', 1), ('POLICY_ROOT_LIFECYCLE_DOMAIN_TEARDOWN ', len(wanted))]:
         if text.count(marker) != count:
             raise ValueError('extra/missing controls or cleanup outside parents')
