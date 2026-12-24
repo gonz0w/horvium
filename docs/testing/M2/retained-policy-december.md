@@ -706,7 +706,7 @@ The final two rows partition all measured commands, including those above.
 | Provider versions | 12 | 5.229 | 4.147 | 0.856 |
 | Other provider | 84 | 1.986 | 0.422 | 1.120 |
 | All version reads | 132 | 56.591 | 45.256 | 8.987 |
-| All other commands | 886 | 31.350 | 9.668 | 17.172 |
+| All other commands | 886 | 31.350 | 9.668 | 17.196 |
 
 Using the [common interval](../../research/M2/policy-version-freshness.md#what-changed-before-the-restart-timeout)
 on **first startup** in both runs, the time from the end of collection 6
