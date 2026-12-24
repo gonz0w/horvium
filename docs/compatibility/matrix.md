@@ -61,6 +61,13 @@ The [December 23 campaign](../testing/M2/retained-policy-december.md) passed
 the 15.1 storage publication suite on source `27565dc`, then stopped when the
 15.1 fixed-root owner lifecycle child timed out. The failed guest's internal
 cleanup is unverified. The remaining lifecycle suite and 14.5 were not run.
+The [adopted fixture limits](../testing/M2/retained-policy-december.md#adopted-single-policy-fixture-decision)
+allow the single-policy clean lifecycle a longer overall test envelope while
+retaining the existing operation limits and controls. Both pinned releases
+still need complete qualification on the corrected candidate. Its [15.1 run](../testing/M2/retained-policy-december.md#corrected-owner-fixture-result)
+passed all six policy parents, then failed the retained ZFS case. Guest cleanup
+is unverified and 14.5 was not run. These results do not change the historical
+failure or enable storage writes.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)

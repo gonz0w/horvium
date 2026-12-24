@@ -46,21 +46,38 @@ OWNER_GROUPS = {
 }
 
 
+def owner_phases(text):
+    markers = ['POLICY_STARTUP_OWNER_PHASE policy begin timeout=76m',
+               'POLICY_STARTUP_OWNER_PHASE policy done',
+               'POLICY_STARTUP_OWNER_PHASE retained begin timeout=34m',
+               'POLICY_STARTUP_OWNER_PHASE retained done']
+    lines = text.split('\n')
+    if [line for line in lines if 'POLICY_STARTUP_OWNER_PHASE' in line] != markers:
+        raise ValueError('two ordered bounded owner phases required')
+    start, end, retained, done = map(lines.index, markers)
+    if retained != end + 1 or lines[done + 1:] not in ([''], ['DEVICE_FIXTURE_CLEANUP pass', '']):
+        raise ValueError('unexpected output between or after owner phases')
+    for begin, finish in ((start, end), (retained, done)):
+        body = lines[begin + 1:finish]
+        if not body or body[-1] != 'PASS' or body.count('PASS') != 1:
+            raise ValueError('normal owner phase exit required')
+        yield '\n'.join(body) + '\n'
+
+
 def validate(text, scope):
     original = load('check-closed-startup-evidence')
     found = original.chunks(text)
     if scope not in ('publication', 'owner'):
         raise ValueError('unknown policy scope')
-    if scope == 'owner' and re.findall(r'(?m)^POLICY_STARTUP_OWNER_PHASE ([^\n]+)$', text) != ['policy begin timeout=34m', 'policy done', 'retained begin timeout=34m', 'retained done']:
-        raise ValueError('two normally completed bounded owner phases required')
     wanted = ({'TestNativePolicyStartup' + group + 'Owner' + kind for group in OWNER_GROUPS for kind in ('UFS', 'ZFS')}
               if scope == 'owner' else {'TestNativePolicyStartup' + kind for kind in ('UFS', 'ZFS')})
     if scope == 'owner':
-        policy_body = text.split('POLICY_STARTUP_OWNER_PHASE policy begin timeout=34m\n', 1)[1].split('POLICY_STARTUP_OWNER_PHASE policy done\n', 1)[0]
+        policy_body, retained_body = owner_phases(text)
+        if re.findall(r'(?m)^=== RUN   (.*)$', text) != [n for n, _, _, _ in found]:
+            raise ValueError('unmatched owner test start')
         phase_parents = original.chunks(policy_body)
         if len(phase_parents) != len(wanted) or {name for name, _, _, _ in phase_parents} != wanted:
             raise ValueError('policy parents must complete within their own bounded phase')
-        retained_body = text.split('POLICY_STARTUP_OWNER_PHASE retained begin timeout=34m\n', 1)[1].split('POLICY_STARTUP_OWNER_PHASE retained done\n', 1)[0]
         original.validate(retained_body, 'owner')
     new = [(n, b, e, sec) for n, b, e, sec in found if n in wanted]
     if len(new) != len(wanted) or {n for n, _, _, _ in new} != wanted:

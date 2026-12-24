@@ -38,12 +38,57 @@ the two-release controls, retained-job recovery, restore, global ownership and
 used-owner retirement requirements. Configured storage-control remains
 unregistered and operator writes remain disabled.
 
-## Proposed single-policy fixture decision
+## Corrected owner fixture result
 
-Cam (@gonz0w) owns this proposed amendment to the
+A later authorized FreeBSD 15.1-RELEASE-p3/amd64 run used the corrected
+candidate `229916c4fa241fa35efa2e1f1282dc09b355ff82`. All six policy-phase
+parents passed on UFS and ZFS, covering 186 controls. In the retained phase, the ZFS `close-post`
+child failed `uncertain_closed_preserved`, and its parent failed the child
+wait assertion. The suite is unqualified. The [sanitized receipt](retained-policy-owner-correction-manifest.json)
+records the candidate and run.
+
+The guest's final internal inventory and fixture cleanup are unverified. The
+runner recorded preservation of the base image, runtime and disposable device
+backings, removal of the device fixtures and supervisor group cleanup. The
+campaign stopped after this failure. FreeBSD 14.5 was not run on this candidate.
+The failed assertion alone does not identify its cause or establish the final
+journal state.
+
+### Proposed retained close diagnostic
+
+The [retained test](../../../internal/host/freebsd/execution_restart_freebsd_test.go#L127)
+requires a non-nil finish error, rejected observation and successful release
+before checking the journal. Its intended fault returns an unavailable error
+only after the system collector succeeds and sees a closed owner during finish.
+An earlier failure can also return a non-nil error. The 69.76-second child
+and 398.42-second parent reported an assertion failure. Neither reported
+expiry of its outer test limit. The log cannot distinguish the paths.
+
+For review under #305 and M2-RECOVERY-001, change only the retained
+`close-post` fixture after adoption. Record whether the existing callback
+actually injected the fault. Require that observation for a pass. On failure
+report a bounded error category and separate boolean comparisons from the
+existing readback for closed state, generation, owner change, binding, census,
+metadata and native pending flags, disarm state and changed bytes. Keep raw
+records and identifiers private. Preserve the original assertion, ordering,
+wait, deadlines, output cap, lock, sentinel and independent cleanup checks.
+Do not add a collector call, journal write, retry or reconstructed receipt.
+
+First test that an earlier error with otherwise matching history cannot pass.
+Exercise each mismatch independently and check that only the intended fault
+with all predicates satisfied can pass. Keep the existing retained controls
+and require separate approval for any new disposable execution. A diagnostic
+alone cannot qualify recovery or justify a product change.
+
+<a id="proposed-single-policy-fixture-decision"></a>
+
+## Adopted single-policy fixture decision
+
+Cam (@gonz0w) adopted this amendment in [PR 477](https://github.com/gonz0w/horvium/pull/477)
+at `c0b2aebaeb667800b50b157729859736eaab6eb8`. It amends the
 [fixed-root Test Design](../../milestones/M2/retained-policy-startup.md#native-fixture-contract)
-under M2-RUNTIME-002 and M2-RECOVERY-001. Require adoption before coding and
-separate authority before new VM runs. No test or product limit changes here.
+under M2-RUNTIME-002 and M2-RECOVERY-001. Implementation and new native
+qualification remain separate from the December 23 observations above.
 
 Startup and observation left at most 28.13 seconds for all other child work.
 The stack reached the [final inspection](../../../internal/storage/execution_restart_retirement_freebsd.go#L105)
@@ -54,9 +99,9 @@ The [October failure](retained-policy-child-budget.md#regression-qualification-a
 also interrupted finish. The [two-policy amendment](../../milestones/M2/retained-policy-fixture-budgets.md)
 excludes this single-policy fixture.
 
-### Proposed limits
+### Fixture limits
 
-| Fixture boundary | Existing | Proposed | Accounting |
+| Fixture boundary | Earlier | Adopted | Accounting |
 | --- | ---: | ---: | --- |
 | Single-policy clean and clean-again child | 150 s | 330 s | Startup caller 120 s, observe 90 s, finish 90 s and 30 s shared by setup, immediate denials and assertions |
 | Single-policy lifecycle parent on each filesystem | 480 s | 900 s | Two original children share one parent deadline with 240 s left for fixture work |

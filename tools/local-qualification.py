@@ -313,8 +313,10 @@ def validate_result(suite, log, complete=False, candidate=None):
         return
     if suite in ('policy-startup-publication', 'policy-startup-owner'):
         load_tool('check-policy-startup-evidence').validate(log, 'publication' if suite.endswith('publication') else 'owner')
-        if complete and suite == 'policy-startup-owner' and log.count('DEVICE_FIXTURE_CLEANUP pass\n') != 1:
-            raise ValueError('policy startup owner device teardown required')
+        if suite == 'policy-startup-owner':
+            cleanup = 'DEVICE_FIXTURE_CLEANUP pass\n'
+            if log.count('DEVICE_FIXTURE_CLEANUP') != int(complete) or log.endswith(cleanup) != complete:
+                raise ValueError('policy startup owner requires host cleanup only after guest completion')
         return
     if suite in ('closed-startup-publication', 'closed-startup-owner'):
         load_tool('check-closed-startup-evidence').validate(log, 'publication' if suite == 'closed-startup-publication' else 'owner')

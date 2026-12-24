@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"github.com/gonz0w/horvium/internal/inventory"
 	"github.com/gonz0w/horvium/internal/storage"
@@ -58,10 +59,16 @@ func TestExecutionPolicyOwnerChild(t *testing.T) {
 	if runtime.GOMAXPROCS(0) != 1 {
 		t.Fatal("owned policy child requires one Go execution thread")
 	}
+	deadline, bounded := t.Deadline()
+	timeoutFlag := flag.Lookup("test.timeout")
+	if !bounded || timeoutFlag == nil || !policyOwnerChildBudgetValid(mode, timeoutFlag.Value.String(), deadline, time.Now()) {
+		t.Fatal("wrong owner fixture child budget")
+	}
 	// Independent owner calls use independent caller contexts. Each call retains
-	// one deadline across its complete policy set; the child process still has
-	// its original 150-second test timeout. Do not let setup consume close's
-	// context budget or renew a deadline inside a product operation.
+	// one deadline across its complete policy set. The clean child's aggregate
+	// fixture bound contains all three positive caller budgets and fixture work.
+	// Other modes retain the original 150-second child bound. Do not let setup
+	// consume close's context budget or renew a product operation deadline.
 	call := func(stage string, budget time.Duration, run func(context.Context) error) error {
 		c, stop := context.WithTimeout(context.Background(), budget)
 		defer stop()
@@ -211,7 +218,10 @@ func nativePolicyStartupParent(t *testing.T, kind, group string, modes []string)
 	if os.Getenv("HORVIUM_NATIVE_VM") != "1" || os.Getenv("HORVIUM_PROPERTY_VM") != "1" || os.Getenv("HORVIUM_CLOSED_STARTUP_OWNER_VM") != "1" {
 		t.Skip("owned policy fixture required")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
+	ctx, cancel, err := policyOwnerWorkContext(context.Background(), kind, group, modes)
+	if err != nil {
+		t.Fatal("owner fixture work profile", err)
+	}
 	defer cancel()
 	cleaned := false
 	nativePropertySystemFixtureWithClaim(t, ctx, func(name string, ok bool) {
@@ -229,6 +239,10 @@ func nativePolicyStartupParent(t *testing.T, kind, group string, modes []string)
 }
 func nativePolicyStartupFixture(t *testing.T, ctx context.Context, kind, group string, modes []string, policy storage.Policy, ordinary string, disk inventory.Provider) {
 	t.Helper()
+	originalDeadline, bounded := ctx.Deadline()
+	if !bounded {
+		t.Fatal("owner fixture requires original work deadline")
+	}
 	command := func(c context.Context, path string, args ...string) (string, error) {
 		out, e := execute(c, path, args, 1<<20)
 		return string(out.data), e
@@ -383,7 +397,12 @@ func nativePolicyStartupFixture(t *testing.T, ctx context.Context, kind, group s
 		if e != nil {
 			t.Fatal(e)
 		}
-		cmd := exec.CommandContext(ctx, os.Args[0], "-test.v", "-test.run=^TestExecutionPolicyOwnerChild$", "-test.timeout=150s")
+		childContext, err := policyOwnerChildContext(ctx, originalDeadline)
+		childBudget, budgetErr := policyOwnerChildBudget(mode)
+		if err != nil || budgetErr != nil {
+			t.Fatal("owner fixture child profile", err, budgetErr)
+		}
+		cmd := exec.CommandContext(childContext, os.Args[0], "-test.v", "-test.run=^TestExecutionPolicyOwnerChild$", "-test.timeout="+childBudget.String())
 		cmd.Env = append(os.Environ(), "GOMAXPROCS=1", "HORVIUM_POLICY_OWNER_CHILD="+mode, "HORVIUM_RESTART_JOURNAL="+cj, "HORVIUM_RESTART_LEDGER="+cl)
 		data, e := cmd.CombinedOutput()
 		if e != nil {
