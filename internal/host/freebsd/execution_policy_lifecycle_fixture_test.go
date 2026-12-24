@@ -57,6 +57,10 @@ func TestMultiplePolicyRootLifecycleChild(t *testing.T) {
 		t.Skip("owned lifecycle child only")
 	}
 	requirePolicyFactsVM(t)
+	kind := os.Getenv("HORVIUM_POLICY_ROOT_LIFECYCLE_FS")
+	if kind != "ufs" && kind != "zfs" {
+		t.Fatal("unknown lifecycle filesystem")
+	}
 	if os.Getenv("HORVIUM_POLICY_ROOT_LIFECYCLE_VM") != "1" || os.Getenv("HORVIUM_CLOSED_STARTUP_OWNER_VM") != "1" || (mode != "first" && mode != "restart") || runtime.GOMAXPROCS(0) != 1 {
 		t.Fatal("bounded original root lifecycle child required")
 	}
@@ -104,6 +108,7 @@ func TestMultiplePolicyRootLifecycleChild(t *testing.T) {
 		if !bounded || c.Err() != nil {
 			t.Fatal("missing/expired original caller")
 		}
+		c = lifecycleContext(c, stage, start)
 		e := run(c)
 		var returned *bool
 		if stage == "startup" {
@@ -114,11 +119,7 @@ func TestMultiplePolicyRootLifecycleChild(t *testing.T) {
 		if scalarErr != nil {
 			t.Fatal("original lifecycle scalar", scalarErr)
 		}
-		data, scalarErr := json.Marshal(row)
-		if scalarErr != nil {
-			t.Fatal(scalarErr)
-		}
-		fmt.Println("POLICY_ROOT_LIFECYCLE_STAGE " + string(data))
+		fmt.Println(lifecycleOutput(t, kind, row, e))
 		if stage == "startup" {
 			check("startup_caller_budget", row.BudgetNS == int64(180*time.Second) && row.DeadlineNS == row.BudgetNS && row.DeadlineUnchanged)
 		}
@@ -251,7 +252,7 @@ func nativeMultiplePolicyLifecycleParent(t *testing.T, kind string) {
 			for _, mode := range []string{"first", "restart"} {
 				_, before := readActivationFixture(t, j)
 				cmd := exec.CommandContext(ctx, os.Args[0], "-test.v", "-test.run=^TestMultiplePolicyRootLifecycleChild$", "-test.timeout=390s", "-test.count=1")
-				cmd.Env = append(os.Environ(), "GOMAXPROCS=1", "HORVIUM_POLICY_ROOT_LIFECYCLE_CHILD="+mode, "HORVIUM_RESTART_JOURNAL="+j, "HORVIUM_RESTART_LEDGER="+l)
+				cmd.Env = append(os.Environ(), "GOMAXPROCS=1", "HORVIUM_POLICY_ROOT_LIFECYCLE_CHILD="+mode, "HORVIUM_POLICY_ROOT_LIFECYCLE_FS="+kind, "HORVIUM_RESTART_JOURNAL="+j, "HORVIUM_RESTART_LEDGER="+l)
 				data, err := cmd.CombinedOutput()
 				if err != nil {
 					t.Logf("bounded root lifecycle child: %.16384s", data)

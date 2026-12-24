@@ -55,6 +55,8 @@ def stage_observations(text):
     return observations
 
 def validate(text):
+    if 'POLICY_ROOT_LIFECYCLE_DEADLINE' in text:
+        raise ValueError('startup deadline diagnostics cannot qualify a lifecycle')
     closed, facts, review = load('check-closed-startup-evidence'), load('check-policy-facts-evidence'), load('check-policy-root-review-evidence')
     found = closed.chunks(text)
     if re.findall(r'(?m)^POLICY_ROOT_LIFECYCLE_CPU_PROFILE ([^\n]+)$', text) != ['cpu_count=1'] or text.index('POLICY_ROOT_LIFECYCLE_CPU_PROFILE ') > text.index('POLICY_ROOT_REVIEW_PHASE facts begin'):

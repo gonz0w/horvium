@@ -79,6 +79,11 @@ passed the fixed-root history and storage publication suites on merged source
 `bd3883a`. The two-policy UFS lifecycle passed, but ZFS startup returned a
 deadline error before producing an owner. Its guest's final state and cleanup
 remain unverified. The failed lifecycle and broader recovery gate remain open.
+The [adopted two-policy deadline diagnostic](../testing/M2/retained-policy-december.md#proposed-diagnostic-for-the-two-policy-startup-deadline)
+captures bounded return attribution in the original test child when startup
+returns a deadline error. On [FreeBSD 15.1](../testing/M2/retained-policy-december.md#december-24-zfs-deadline-result),
+activation reached its own 90-second limit during final inspection after
+publication. The two-policy ZFS lifecycle remains unqualified.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)

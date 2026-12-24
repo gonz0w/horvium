@@ -42,6 +42,17 @@ def fixture():
 
 
 class RootLifecycleEvidence(unittest.TestCase):
+    def test_deadline_diagnostic_never_qualifies(self):
+        reader = module('check-policy-root-lifecycle-evidence')
+        for status in ('complete', 'ambiguous', 'unattributed', 'invalid', 'overflow'):
+            trace = dict(filesystem='zfs', mode='first', caller_error='none',
+                         trace=dict(status=status, frames=[]))
+            marker = 'POLICY_ROOT_LIFECYCLE_DEADLINE ' + json.dumps(trace) + '\n'
+            text = fixture().replace('=== RUN   TestNativeMultiplePolicyLifecycleZFS\n',
+                                     '=== RUN   TestNativeMultiplePolicyLifecycleZFS\n' + marker)
+            with self.subTest(status=status), self.assertRaises(ValueError):
+                reader.validate(text)
+
     def test_all_controls_and_independent_cleanup_are_required(self):
         m = module('check-policy-root-lifecycle-evidence')
         self.assertEqual(m.ROOT, ROOT)

@@ -1,0 +1,408 @@
+{
+  "date": "2026-12-24",
+  "issues": [
+    305,
+    139
+  ],
+  "requirements": [
+    "M2-POLICY-LIFECYCLE-CALLER-005",
+    "M2-RECOVERY-001",
+    "M2-RUNTIME-002"
+  ],
+  "source_commit": "4ce434fed208c7568fc74166a4d2ff22f95b5f23",
+  "source_tree": "f86321ad4c6658acf690570871100c26c8ef782c",
+  "base_commit": "13cbb7e6ce3dfc391523c55e21037d4aee1b20a2",
+  "portable_review_sha256": "4fad9ac686551d2651aeca7acc1a495b77e326d3167bdfd997a67b9c35ba2d4e",
+  "failed_portable_socket_review_sha256": "7089bff6ade4c2bc6962f5aa07fb71732b999cf531bb6d131e83f1db77aa6647",
+  "qualified": false,
+  "runs": [
+    {
+      "suite": "policy-startup-lifecycle",
+      "release": "15.1",
+      "started_at": "2026-12-24T14:55:54.047245+00:00",
+      "completed_at": "2026-12-24T15:15:21.161317+00:00",
+      "host_os": "Darwin",
+      "host_arch": "arm64",
+      "qemu_version": "QEMU emulator version 11.1.1",
+      "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+      "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+      "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+      "cpu_count": 1,
+      "memory_mib": 6144,
+      "accelerator": "tcg",
+      "prebuilt": {
+        "source_commit": "4ce434fed208c7568fc74166a4d2ff22f95b5f23",
+        "sha256": "0bbcce9475fd53ebc03f0db05b6f444ff1ed4e72a44ee998b76141c1f6051cb8",
+        "bytes": 15099466,
+        "go_version": "go version go1.27.1 darwin/arm64",
+        "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+        "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+        "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+        "target": "freebsd/amd64",
+        "goamd64": "v1",
+        "cgo_enabled": false,
+        "build_arguments": [
+          "go",
+          "test",
+          "-c",
+          "-trimpath",
+          "-tags=horvium_native_fixture",
+          "-o",
+          "<owned-artifact>",
+          "./internal/host/freebsd"
+        ]
+      },
+      "image": {
+        "release": "15.1",
+        "builder": "2.2.8",
+        "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+        "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "lifecycle_fixture_budget": {
+        "caller_seconds": 180,
+        "child_seconds": 390,
+        "parent_work_seconds": 1200,
+        "phase_minutes": 44
+      },
+      "device_profile": "policy-facts",
+      "qualified": false,
+      "host_teardown": true,
+      "base_preserved": true,
+      "runtime_preserved": true,
+      "device_backings_preserved": true,
+      "device_fixture_teardown": true,
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "command": "TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py policy-startup-lifecycle 15.1 --run",
+      "guest_versions": [
+        "15.1-RELEASE-p3",
+        "15.1-RELEASE-p3",
+        "15.1-RELEASE-p3",
+        "zfs-2.4.2-1-FreeBSD_g6330a45b0",
+        "zfs-kmod-2.4.2-1-FreeBSD_g6330a45b0"
+      ],
+      "supervisor": {
+        "completed": true,
+        "group_cleaned": true,
+        "worker_returncode": 1,
+        "escalated": false,
+        "reason": "exit"
+      },
+      "sha256": {
+        "qualification.log": "a3a96a7ddbf818f8b9ff3e758d93f61bfcc874648816e358dba5944ccb7ae96c",
+        "result.json": "9230d0cef71824d8849049afa11caa5f15c7dbe358a9fd75b7768784ac4a8cff",
+        "serial.log": "d1c80af042e81c07058b46a5835354d20217ed4e20a084c20931066a0c400d10",
+        "state.json": "734ae20d7a136df267cbac3f75d76e11fa7a27f472ecc2effb624baaa12a408a"
+      },
+      "passed_parents": [
+        {
+          "test": "TestNativeMultiplePolicyFacts",
+          "seconds": 17.01
+        },
+        {
+          "test": "TestNativeMultiplePolicyReviewUFS",
+          "seconds": 231.7
+        },
+        {
+          "test": "TestNativeMultiplePolicyReviewZFS",
+          "seconds": 217.51
+        },
+        {
+          "test": "TestNativeMultiplePolicyLifecycleUFS",
+          "seconds": 477.06
+        }
+      ],
+      "completed_controls": 214,
+      "ufs_observations": [
+        {
+          "mode": "first",
+          "stage": "startup",
+          "elapsed_ns": 115432173511,
+          "budget_ns": 180000000000,
+          "deadline_ns": 180000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none",
+          "owner_present": true
+        },
+        {
+          "mode": "first",
+          "stage": "observe",
+          "elapsed_ns": 30941427015,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "copied",
+          "elapsed_ns": 215991,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "copied-finish",
+          "elapsed_ns": 47999,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "decoded",
+          "elapsed_ns": 133995,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "decoded-finish",
+          "elapsed_ns": 14999,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "finish",
+          "elapsed_ns": 58602185912,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "retired-observe",
+          "elapsed_ns": 181993,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "retired-finish",
+          "elapsed_ns": 53998,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "registration-consumed",
+          "elapsed_ns": 69998,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "startup",
+          "elapsed_ns": 116097531895,
+          "budget_ns": 180000000000,
+          "deadline_ns": 180000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none",
+          "owner_present": true
+        },
+        {
+          "mode": "restart",
+          "stage": "observe",
+          "elapsed_ns": 28051183812,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "copied",
+          "elapsed_ns": 48999,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "copied-finish",
+          "elapsed_ns": 24999,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "decoded",
+          "elapsed_ns": 18999,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "decoded-finish",
+          "elapsed_ns": 13999,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "finish",
+          "elapsed_ns": 57720504363,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "retired-observe",
+          "elapsed_ns": 116996,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "retired-finish",
+          "elapsed_ns": 32999,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "registration-consumed",
+          "elapsed_ns": 46999,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        }
+      ],
+      "zfs_startup": {
+        "mode": "first",
+        "stage": "startup",
+        "elapsed_ns": 118949899963,
+        "budget_ns": 180000000000,
+        "deadline_ns": 180000000000,
+        "deadline_unchanged": true,
+        "operation_error": "deadline",
+        "caller_error": "none",
+        "owner_present": false
+      },
+      "zfs_deadline": {
+        "filesystem": "zfs",
+        "mode": "first",
+        "caller_error": "none",
+        "trace": {
+          "status": "complete",
+          "frames": [
+            {
+              "site": "system-command",
+              "operation": "deadline",
+              "phase": "capture",
+              "branch": "0",
+              "allowance_ns": 10000000000,
+              "child_present": true,
+              "child_deadline": true,
+              "child_deadline_ns": 118933329337,
+              "parent_deadline": true,
+              "parent_deadline_ns": 118933329337,
+              "child_before": "deadline",
+              "child_after": "deadline",
+              "parent_before": "deadline",
+              "parent_after": "deadline",
+              "begin_ns": 118944736146,
+              "end_ns": 118944846142,
+              "constraint": "both-expired"
+            },
+            {
+              "site": "system-collector",
+              "operation": "deadline",
+              "phase": "collection",
+              "branch": "0",
+              "allowance_ns": 45000000000,
+              "child_present": true,
+              "child_deadline": true,
+              "child_deadline_ns": 118933329337,
+              "parent_deadline": true,
+              "parent_deadline_ns": 118933329337,
+              "child_before": "deadline",
+              "child_after": "deadline",
+              "parent_before": "deadline",
+              "parent_after": "deadline",
+              "begin_ns": 118948442015,
+              "end_ns": 118948456014,
+              "constraint": "both-expired"
+            },
+            {
+              "site": "activation",
+              "operation": "deadline",
+              "phase": "final-inspection",
+              "branch": "0",
+              "allowance_ns": 90000000000,
+              "child_present": true,
+              "child_deadline": true,
+              "child_deadline_ns": 118933329337,
+              "parent_deadline": true,
+              "parent_deadline_ns": 180000000000,
+              "child_before": "deadline",
+              "child_after": "deadline",
+              "parent_before": "none",
+              "parent_after": "none",
+              "begin_ns": 118949208987,
+              "end_ns": 118949225987,
+              "constraint": "local-expiry"
+            }
+          ]
+        }
+      },
+      "zfs_guest_cleanup": "unverified",
+      "final_journal": "unverified",
+      "full_reader_rejection": "startup deadline diagnostics cannot qualify a lifecycle"
+    }
+  ]
+}
