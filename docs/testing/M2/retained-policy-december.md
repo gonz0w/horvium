@@ -92,7 +92,15 @@ Both completed their guest and host teardown. The earlier
 recorded source `e1042e7631a7ca515a393de1946390b62e1c05f2`. These results do
 not qualify the failed lifecycle or close #305 and #139.
 
-### Proposed diagnostic for the two-policy startup deadline
+<a id="proposed-diagnostic-for-the-two-policy-startup-deadline"></a>
+
+### Adopted diagnostic for the two-policy startup deadline
+
+Cam (@gonz0w) approved the diagnostic and continued investigation under
+[#305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8036738539)
+after [PR 485](https://github.com/gonz0w/horvium/pull/485) merged at
+`13cbb7e6ce3dfc391523c55e21037d4aee1b20a2`. The failed lifecycle and
+its unverified guest state remain recorded above.
 
 The [original factory](../../../internal/host/freebsd/execution_restart_freebsd.go)
 performs review and then activation. The [review inspection](../../../internal/storage/execution_startup_freebsd.go#L94)
@@ -103,15 +111,17 @@ whether the active successor was published. Do not infer that the closed seed
 is reusable. The earlier [standalone UFS diagnostic](../../research/M2/policy-startup-return-path.md)
 returned successfully and did not capture this ZFS failure.
 
-For review under #305 and M2-RECOVERY-001, use the existing
+For #305 and M2-RECOVERY-001, the diagnostic uses the existing
 [tagged deadline annotations](../../../internal/storage/deadline_return_fixture.go)
 in the [actual two-policy lifecycle child](../../../internal/host/freebsd/execution_policy_lifecycle_fixture_test.go#L98).
-Enable them only on the original startup caller for first and restart.
-Preserve its monotonic origin, absolute deadline and cancellation. When
-startup returns a deadline error, capture the existing bounded return frames
-before cancellation, alongside the original scalar. Record the filesystem,
-cycle, phase and context status. Explicitly distinguish absent, ambiguous
-or incomplete attribution. Never emit raw errors or journal contents.
+It enables them only on the original startup caller for the first and restart
+cycles, preserving the monotonic origin, absolute deadline and cancellation.
+On a deadline return, the `POLICY_ROOT_LIFECYCLE_DEADLINE` failure line records
+the filesystem, cycle, caller error and bounded trace before cancellation,
+alongside the original scalar. Trace frames identify the return phase and
+context status. The trace distinguishes complete, unattributed, ambiguous,
+invalid and overflow results. It contains no raw errors or journal contents.
+Successful startup retains the existing scalar output without a deadline line.
 
 First test the successful path with unchanged scalar output and the failure
 path with a live caller, expired caller, missing annotation, ambiguous join
@@ -119,9 +129,9 @@ and oversized trace. Keep the twelve-frame, 8 KiB trace and 16 KiB child
 output ceilings. Require the existing reader to reject every failed run
 even when the trace is complete. Keep all five parents, 293 controls,
 thirteen normally waited children and forty ordered observations for a pass.
-No new collector, sample, timer, retry, CPU change or production behavior.
-This proposal needs adoption before implementation and separate authority
-for a new disposable run.
+No new collector, sample, timer, retry, CPU change or production behavior is
+part of this diagnostic. A complete trace does not establish successful
+startup, journal state, teardown or broader recovery acceptance.
 
 <a id="proposed-retained-close-diagnostic"></a>
 
