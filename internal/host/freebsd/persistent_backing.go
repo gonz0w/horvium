@@ -45,6 +45,7 @@ func (s *persistentBackingCollector) collect(ctx context.Context) (persistentBac
 	parent := ctx
 	ctx, cancel := context.WithTimeout(ctx, s.totalTimeout)
 	defer cancel()
+	var timing backingTimingSlot
 	remaining := s.bytes
 	capture := func(probe, name string) ([]byte, error) {
 		if e := ctx.Err(); e != nil {
@@ -55,7 +56,9 @@ func (s *persistentBackingCollector) collect(ctx context.Context) (persistentBac
 		}
 		child, stop := context.WithTimeout(ctx, s.commandTimeout)
 		defer stop()
+		timing.beginRead()
 		out, e := s.read(child, probe, name, remaining)
+		timing.endRead(probe)
 		if out.consumed < len(out.data) || out.consumed > remaining {
 			return nil, ErrLimit
 		}
@@ -79,6 +82,7 @@ func (s *persistentBackingCollector) collect(ctx context.Context) (persistentBac
 		if !validPersistentMount(m) {
 			return persistentBackingIdentity{}, ErrUnavailable
 		}
+		timing.beginPass(ctx, m.kind, pass)
 		v, e := capture("versions", "")
 		if e != nil {
 			return persistentBackingIdentity{}, storage.AnnotateDeadlineReturn(ctx, parent, e, storage.DeadlineBackingCollector, storage.DeadlineCollection, s.totalTimeout)

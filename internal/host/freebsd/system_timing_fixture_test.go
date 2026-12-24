@@ -19,6 +19,9 @@ func lifecycleTimingLine(c context.Context, kind, mode string) string {
 	if timing == nil {
 		return ""
 	}
+	if timing.backingKind != "" && timing.backingKind != kind {
+		timing.Status = "invalid"
+	}
 	data, err := json.Marshal(struct {
 		Filesystem string `json:"filesystem"`
 		Mode       string `json:"mode"`

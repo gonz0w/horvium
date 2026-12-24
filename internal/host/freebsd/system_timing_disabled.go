@@ -12,3 +12,9 @@ func (*systemTimingSlot) beginCollection(context.Context) {}
 func (*systemTimingSlot) endPass()                        {}
 func (*systemTimingSlot) beginRead()                      {}
 func (*systemTimingSlot) endRead(systemProbe)             {}
+
+type backingTimingSlot struct{}
+
+func (*backingTimingSlot) beginPass(context.Context, string, int) {}
+func (*backingTimingSlot) beginRead()                             {}
+func (*backingTimingSlot) endRead(string)                         {}
