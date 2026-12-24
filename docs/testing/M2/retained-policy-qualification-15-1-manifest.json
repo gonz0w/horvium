@@ -1,0 +1,585 @@
+{
+  "date": "2026-12-24",
+  "issues": [
+    305,
+    139
+  ],
+  "requirements": [
+    "M2-POLICY-LIFECYCLE-CALLER-005",
+    "M2-RUNTIME-002",
+    "M2-RECOVERY-001",
+    "M2-STATE-001",
+    "M2-OWN-001",
+    "M2-DRIFT-001",
+    "M2-PRIV-001"
+  ],
+  "source_commit": "bd3883aaea93e372be5b7ebb79a0dc76d5101021",
+  "source_tree": "eaa29a42e90b26cf6932240b8ffb9eb6df13741b",
+  "reviewed_head": "9fd0a4d65ee5cf81b188526f4ab6c95d35674099",
+  "portable_review_sha256": "1701e7ac28c3a826be31823393cd08f02683e8c73596fc0d00ea238b7435c32e",
+  "qualified": false,
+  "prior_owner_source": "e1042e7631a7ca515a393de1946390b62e1c05f2",
+  "prior_owner_binary_sha256": "84c44f516b58eff78be9a0221514c57528a623baad9637a6a5848d74fcab609f",
+  "runs": [
+    {
+      "suite": "policy-startup-lifecycle",
+      "release": "15.1",
+      "started_at": "2026-12-24T13:42:09.298072+00:00",
+      "completed_at": "2026-12-24T14:00:23.535205+00:00",
+      "host_os": "Darwin",
+      "host_arch": "arm64",
+      "qemu_version": "QEMU emulator version 11.1.1",
+      "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+      "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+      "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+      "cpu_count": 1,
+      "memory_mib": 6144,
+      "accelerator": "tcg",
+      "prebuilt": {
+        "source_commit": "bd3883aaea93e372be5b7ebb79a0dc76d5101021",
+        "sha256": "84c44f516b58eff78be9a0221514c57528a623baad9637a6a5848d74fcab609f",
+        "bytes": 15088580,
+        "go_version": "go version go1.27.1 darwin/arm64",
+        "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+        "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+        "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+        "target": "freebsd/amd64",
+        "goamd64": "v1",
+        "cgo_enabled": false,
+        "build_arguments": [
+          "go",
+          "test",
+          "-c",
+          "-trimpath",
+          "-tags=horvium_native_fixture",
+          "-o",
+          "<owned-artifact>",
+          "./internal/host/freebsd"
+        ]
+      },
+      "image": {
+        "release": "15.1",
+        "builder": "2.2.8",
+        "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+        "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "lifecycle_fixture_budget": {
+        "caller_seconds": 180,
+        "child_seconds": 390,
+        "parent_work_seconds": 1200,
+        "phase_minutes": 44
+      },
+      "device_profile": "policy-facts",
+      "qualified": false,
+      "host_teardown": true,
+      "base_preserved": true,
+      "runtime_preserved": true,
+      "device_backings_preserved": true,
+      "device_fixture_teardown": true,
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "command": "TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py policy-startup-lifecycle 15.1 --run",
+      "guest_versions": [
+        "15.1-RELEASE-p3",
+        "15.1-RELEASE-p3",
+        "15.1-RELEASE-p3",
+        "zfs-2.4.2-1-FreeBSD_g6330a45b0",
+        "zfs-kmod-2.4.2-1-FreeBSD_g6330a45b0"
+      ],
+      "supervisor": {
+        "completed": true,
+        "group_cleaned": true,
+        "worker_returncode": 1,
+        "escalated": false,
+        "reason": "exit"
+      },
+      "sha256": {
+        "qualification.log": "9948e8fa1b96c14888437e5872edf2790b0a33bda1d69c4fc279b87a0315f805",
+        "result.json": "15b33cca7897bd9eaa0c99cd5d47fff151668e749ed5ddb613fe56e7b1371522",
+        "serial.log": "c6c405d72c89cdf6831817ac916ea26644e46c538b0ee1bc1b96d38580fa5f8e",
+        "state.json": "2fdc13599ddf7c8d759d03cd9a05fc91087c0a08a28c76044d93a5bc51045b29"
+      },
+      "passed_parents": [
+        {
+          "test": "TestNativeMultiplePolicyFacts",
+          "seconds": 17.18
+        },
+        {
+          "test": "TestNativeMultiplePolicyReviewUFS",
+          "seconds": 197.88
+        },
+        {
+          "test": "TestNativeMultiplePolicyReviewZFS",
+          "seconds": 199.77
+        },
+        {
+          "test": "TestNativeMultiplePolicyLifecycleUFS",
+          "seconds": 447.73
+        }
+      ],
+      "completed_controls": 214,
+      "ufs_observations": [
+        {
+          "mode": "first",
+          "stage": "startup",
+          "elapsed_ns": 104783419113,
+          "budget_ns": 180000000000,
+          "deadline_ns": 180000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none",
+          "owner_present": true
+        },
+        {
+          "mode": "first",
+          "stage": "observe",
+          "elapsed_ns": 26144462004,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "copied",
+          "elapsed_ns": 181009,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "copied-finish",
+          "elapsed_ns": 31002,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "decoded",
+          "elapsed_ns": 133006,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "decoded-finish",
+          "elapsed_ns": 15001,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "finish",
+          "elapsed_ns": 55912548839,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "retired-observe",
+          "elapsed_ns": 186003,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "retired-finish",
+          "elapsed_ns": 60001,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "first",
+          "stage": "registration-consumed",
+          "elapsed_ns": 84002,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "startup",
+          "elapsed_ns": 111398080894,
+          "budget_ns": 180000000000,
+          "deadline_ns": 180000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none",
+          "owner_present": true
+        },
+        {
+          "mode": "restart",
+          "stage": "observe",
+          "elapsed_ns": 26966541736,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "copied",
+          "elapsed_ns": 39001,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "copied-finish",
+          "elapsed_ns": 120002,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "decoded",
+          "elapsed_ns": 18000,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "decoded-finish",
+          "elapsed_ns": 13001,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "finish",
+          "elapsed_ns": 57755301351,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "none",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "retired-observe",
+          "elapsed_ns": 55001,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "retired-finish",
+          "elapsed_ns": 30000,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        },
+        {
+          "mode": "restart",
+          "stage": "registration-consumed",
+          "elapsed_ns": 55001,
+          "budget_ns": 90000000000,
+          "deadline_ns": 90000000000,
+          "deadline_unchanged": true,
+          "operation_error": "denied",
+          "caller_error": "none"
+        }
+      ],
+      "zfs_observations": [
+        {
+          "mode": "first",
+          "stage": "startup",
+          "elapsed_ns": 120211508144,
+          "budget_ns": 180000000000,
+          "deadline_ns": 180000000000,
+          "deadline_unchanged": true,
+          "operation_error": "deadline",
+          "caller_error": "none",
+          "owner_present": false
+        }
+      ],
+      "failed_parent": "TestNativeMultiplePolicyLifecycleZFS",
+      "failed_parent_seconds": 191.57,
+      "zfs_restart": "not reached",
+      "zfs_final_history": "unknown",
+      "zfs_guest_cleanup": "unverified",
+      "expected_controls": 293
+    },
+    {
+      "suite": "policy-startup-history",
+      "release": "15.1",
+      "started_at": "2026-12-24T14:01:46.844511+00:00",
+      "completed_at": "2026-12-24T14:10:36.239701+00:00",
+      "host_os": "Darwin",
+      "host_arch": "arm64",
+      "qemu_version": "QEMU emulator version 11.1.1",
+      "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+      "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+      "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+      "cpu_count": 2,
+      "memory_mib": 6144,
+      "accelerator": "tcg",
+      "prebuilt": {
+        "source_commit": "bd3883aaea93e372be5b7ebb79a0dc76d5101021",
+        "sha256": "84c44f516b58eff78be9a0221514c57528a623baad9637a6a5848d74fcab609f",
+        "bytes": 15088580,
+        "go_version": "go version go1.27.1 darwin/arm64",
+        "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+        "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+        "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+        "target": "freebsd/amd64",
+        "goamd64": "v1",
+        "cgo_enabled": false,
+        "build_arguments": [
+          "go",
+          "test",
+          "-c",
+          "-trimpath",
+          "-tags=horvium_native_fixture",
+          "-o",
+          "<owned-artifact>",
+          "./internal/host/freebsd"
+        ]
+      },
+      "image": {
+        "release": "15.1",
+        "builder": "2.2.8",
+        "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+        "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "device_profile": "policy-facts",
+      "qualified": true,
+      "guest_assertions": true,
+      "host_teardown": true,
+      "base_preserved": true,
+      "runtime_preserved": true,
+      "device_backings_preserved": true,
+      "device_fixture_teardown": true,
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "command": "TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py policy-startup-history 15.1 --run",
+      "guest_versions": [
+        "15.1-RELEASE-p3",
+        "15.1-RELEASE-p3",
+        "15.1-RELEASE-p3",
+        "zfs-2.4.2-1-FreeBSD_g6330a45b0",
+        "zfs-kmod-2.4.2-1-FreeBSD_g6330a45b0"
+      ],
+      "supervisor": {
+        "completed": true,
+        "group_cleaned": true,
+        "worker_returncode": 0,
+        "escalated": false,
+        "reason": "exit"
+      },
+      "sha256": {
+        "qualification.log": "85124ebcb4720973a89bc92053ea8f7e21d336c2f054055a5075e5ce21bbeac1",
+        "result.json": "cfedb0ee0d3f46cd76d4090c500bc3a2a48067d5067c04f1f88d5704cc90046a",
+        "serial.log": "8abfd113b9cc164f6f33a887d4ad3eaa6209055fd8c0f31692cd7eea08a485a1",
+        "state.json": "766e21617db98289a9be231b8a308eacd5d40bd1a139fd194fa675d626803bf8"
+      },
+      "passed_parents": [
+        {
+          "test": "TestNativePolicyHistoryUFSSame",
+          "seconds": 54.48
+        },
+        {
+          "test": "TestNativePolicyHistoryUFSOther",
+          "seconds": 51.2
+        },
+        {
+          "test": "TestNativePolicyHistoryUFSMixed",
+          "seconds": 45.31
+        },
+        {
+          "test": "TestNativePolicyHistoryUFSCompleted",
+          "seconds": 42.16
+        },
+        {
+          "test": "TestNativePolicyHistoryUFSCancelled",
+          "seconds": 42.18
+        },
+        {
+          "test": "TestNativePolicyHistoryZFSSame",
+          "seconds": 52.3
+        },
+        {
+          "test": "TestNativePolicyHistoryZFSOther",
+          "seconds": 51.7
+        },
+        {
+          "test": "TestNativePolicyHistoryZFSMixed",
+          "seconds": 54.05
+        },
+        {
+          "test": "TestNativePolicyHistoryZFSCompleted",
+          "seconds": 51.08
+        },
+        {
+          "test": "TestNativePolicyHistoryZFSCancelled",
+          "seconds": 48.58
+        }
+      ],
+      "completed_controls": 370,
+      "scope": "Synthetic job histories on actual UFS and ZFS fixtures"
+    },
+    {
+      "suite": "policy-startup-publication",
+      "release": "15.1",
+      "started_at": "2026-12-24T14:10:48.677942+00:00",
+      "completed_at": "2026-12-24T14:16:07.701058+00:00",
+      "host_os": "Darwin",
+      "host_arch": "arm64",
+      "qemu_version": "QEMU emulator version 11.1.1",
+      "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+      "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+      "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+      "cpu_count": 2,
+      "memory_mib": 6144,
+      "accelerator": "tcg",
+      "prebuilt": {
+        "source_commit": "bd3883aaea93e372be5b7ebb79a0dc76d5101021",
+        "sha256": "fd85d6854b4cb9f0e6a31612b716a1d2fc21d17c05370497de33c080a3d7ff93",
+        "bytes": 13931139,
+        "go_version": "go version go1.27.1 darwin/arm64",
+        "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+        "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+        "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+        "target": "freebsd/amd64",
+        "goamd64": "v1",
+        "cgo_enabled": false,
+        "build_arguments": [
+          "go",
+          "test",
+          "-c",
+          "-trimpath",
+          "-o",
+          "<owned-artifact>",
+          "./internal/storage"
+        ]
+      },
+      "image": {
+        "release": "15.1",
+        "builder": "2.2.8",
+        "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+        "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "qualified": true,
+      "guest_assertions": true,
+      "host_teardown": true,
+      "base_preserved": true,
+      "runtime_preserved": true,
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "command": "TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py policy-startup-publication 15.1 --run",
+      "guest_versions": [
+        "15.1-RELEASE-p3",
+        "15.1-RELEASE-p3",
+        "15.1-RELEASE-p3",
+        "zfs-2.4.2-1-FreeBSD_g6330a45b0",
+        "zfs-kmod-2.4.2-1-FreeBSD_g6330a45b0"
+      ],
+      "supervisor": {
+        "completed": true,
+        "group_cleaned": true,
+        "worker_returncode": 0,
+        "escalated": false,
+        "reason": "exit"
+      },
+      "sha256": {
+        "qualification.log": "879c97326b9eb527c6e9f623d7c2cabadd86d308dffbaee2487221404144e29e",
+        "result.json": "07fcc29f5b5bb2d26f96b4aadf4b0df9f4894814d70b2bd7cb644273f2aac7e4",
+        "serial.log": "50a6b24619326bfd2dd9fc024be835c05182a28253c977f202717441312b16b9",
+        "state.json": "5b706ad666b7afba4c92b0367da397fa293acd663097b3651389c3c68dd4a5a8"
+      },
+      "passed_parents": [
+        {
+          "test": "TestNativePolicyStartupUFS",
+          "seconds": 22.87
+        },
+        {
+          "test": "TestNativePolicyStartupZFS",
+          "seconds": 145.98
+        },
+        {
+          "test": "TestNativeClosedStartupPublicationUFS",
+          "seconds": 1.43
+        },
+        {
+          "test": "TestNativeClosedStartupPublicationZFS",
+          "seconds": 45.04
+        },
+        {
+          "test": "TestNativeClosedStartupPublicationCuts",
+          "seconds": 0.4
+        },
+        {
+          "test": "TestNativeClosedStartupRetirementUFS",
+          "seconds": 1.91
+        },
+        {
+          "test": "TestNativeClosedStartupRetirementZFS",
+          "seconds": 62.0
+        },
+        {
+          "test": "TestNativeClosedStartupRetirementCuts",
+          "seconds": 0.56
+        }
+      ],
+      "completed_controls": 990,
+      "scope": "Storage publication and retirement with supplied policy facts"
+    }
+  ]
+}

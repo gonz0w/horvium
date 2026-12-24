@@ -74,6 +74,11 @@ if the journal check fails. It is test-only. Portable checks do not establish
 native recovery. The [December 24 owner suite](../testing/M2/retained-policy-december.md#december-24-owner-suite-result)
 passed all ten parents and 580 controls on the current 15.1/amd64 target.
 Other startup suites and broader recovery acceptance remain open.
+The [later 15.1 qualification campaign](../testing/M2/retained-policy-december.md#december-24-startup-qualification-after-merge)
+passed the fixed-root history and storage publication suites on merged source
+`bd3883a`. The two-policy UFS lifecycle passed, but ZFS startup returned a
+deadline error before producing an owner. Its guest's final state and cleanup
+remain unverified. The failed lifecycle and broader recovery gate remain open.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)
