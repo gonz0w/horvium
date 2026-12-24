@@ -261,6 +261,31 @@ ZFS restart did not run and there was no retry. Final journal contents,
 lease release and guest cleanup remain unverified. Host, device and supervisor
 teardown passed with base, runtime and backing preservation.
 
+#### Adopted backing-probe timing diagnostic
+
+Cam (@gonz0w) approved the backing-probe investigation in
+[#305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8039429524)
+after [PR 488](https://github.com/gonz0w/horvium/pull/488) merged at
+`a9dd51cbf6be4cb2e2794669e7f82f6bf8a33aae`. The tagged fixture records the
+existing backing reads during the original first and restart startup calls.
+The `backing_us` field in the existing timing JSON contains up to 48 ordered
+rows, including durations for reads that return an error. Durations are in
+microseconds and identify fixed probe classes without names, arguments, raw
+output or errors.
+
+Each backing call retains its two original passes. Each UFS pass reads
+`versions`, then `ufs-id`. Each ZFS pass reads `versions`, then `zfs-id`,
+then `pool-id`. A complete inspection makes 12 backing calls, alternating
+journal and ledger. Four inspections account for the 48-row limit. A missing
+suffix is unobserved. The timing field remains within the existing 4 KiB
+timing and 16 KiB child output limits. Invalid or overflowing timing fails
+closed. The original deadline frames, fresh reads, guards and controls remain
+required.
+
+The measurements can compare backing reader costs with system-use collection
+times in the same cycle. They cannot establish the costs of earlier attempts,
+the final journal state or native recovery acceptance.
+
 <a id="proposed-retained-close-diagnostic"></a>
 
 ### Adopted retained close diagnostic

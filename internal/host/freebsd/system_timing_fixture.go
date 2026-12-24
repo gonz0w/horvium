@@ -15,6 +15,8 @@ type startupTimingKey struct{}
 const maxSystemCollections = 24
 
 type startupTiming struct {
+	backingKind string
+	Backing     [][]int64 `json:"backing_us"`
 	origin      time.Time
 	Collections [][4]int64                  `json:"collections"` // offset, elapsed, pass 1, pass 2 (us)
 	Probes      map[systemProbe]probeTiming `json:"probes"`
