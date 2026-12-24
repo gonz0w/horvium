@@ -116,6 +116,8 @@ The [15.1 CPU run](../testing/M2/retained-policy-december.md#december-24-guarded
 completed both ZFS cycles and all 214 diagnostic controls. The intermittent
 timeout remains unexplained. The UFS lifecycle was excluded and full
 qualification remains open.
+The [version freshness source review](../research/M2/policy-version-freshness.md)
+approves no optimization or acceptance change.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)
