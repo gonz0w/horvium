@@ -664,6 +664,79 @@ The full reader rejected this scoped transcript as required. The UFS
 lifecycle was excluded. Full qualification still requires both lifecycles
 and all 293 controls. No retry was made.
 
+#### Adopted property and provider timing extension
+
+Cam (@gonz0w) approved this diagnostic in
+[#305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8045180918)
+after [PR 494](https://github.com/gonz0w/horvium/pull/494) merged at
+`2c2e076100b8c744ec8d9b8a12860210e1848c1c`. For each of the four inspections,
+the tagged CPU record appends four arrays to the five described above. They
+cover property versions, other property commands, provider versions and
+other provider commands, in that order. Each uses the same paired count,
+elapsed, user and system CPU tuple. A complete inspection expects 4, 28, 4
+and 28 paired commands in those groups respectively.
+
+The sum of their elapsed times for each inspection is bounded by its policy
+gaps (allowing 2 µs for rounding) in the [freshness source review](../../research/M2/policy-version-freshness.md).
+This diagnostic uses the existing waits and preserves earlier timing,
+observations, guards and deadlines. It grants no optimization or full lifecycle
+qualification. Historical receipts keep their original record format.
+
+#### December 24 property and provider timing result
+
+The [sanitized receipt](retained-policy-collector-cpu-manifest.json) covers
+one disposable FreeBSD 15.1-RELEASE-p3 amd64 TCG guest on signed
+`643164698629c241eb517668ddcbd4fbe3f91c51`. **First ZFS startup timed out**
+after 122.497 seconds. Activation exhausted its 90 seconds. The 180-second
+caller remained live and no owner returned. The last system-use read was
+pool GUID at collection 24, pass 2, read 15. It took 14.932 ms. The command
+and collector shared the expired activation deadline. The two remaining
+topology reads were absent. Restart was never reached.
+
+All 256 property and provider commands paired with wait results. The
+startup prefix contains 1,358 paired commands including all 176 version
+reads. The table isolates the three activation inspections. CPU includes
+user and system time under the [existing accounting limits](#adopted-guarded-command-cpu-diagnostic).
+The final two rows partition all measured commands, including those above.
+
+| Activation work | Paired | Elapsed (s) | User (s) | System (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Property versions | 12 | 5.232 | 4.231 | 0.823 |
+| Other property | 84 | 3.476 | 1.113 | 1.927 |
+| Provider versions | 12 | 5.229 | 4.147 | 0.856 |
+| Other provider | 84 | 1.986 | 0.422 | 1.120 |
+| All version reads | 132 | 56.591 | 45.256 | 8.987 |
+| All other commands | 886 | 31.350 | 9.668 | 17.196 |
+
+Using the [common interval](../../research/M2/policy-version-freshness.md#what-changed-before-the-restart-timeout)
+on **first startup** in both runs, the time from the end of collection 6
+to the start of 23 rose from 79.063 seconds in the
+[completed run](retained-policy-wait-cpu-manifest.json) to 84.712 here.
+Of the 5.649 additional seconds, backing reads contributed 2.262,
+system-use collections 2.048, adjusted policy gaps 1.301 and remaining
+work 0.038. Here the new commands explain 15.922 of the 16.705 seconds
+in those gaps. Version reads took 10.461 seconds and other commands
+5.462 seconds, leaving 0.783 seconds for surrounding work. Totals use
+unrounded microseconds. The prior run cannot split those gaps.
+
+Across activation, the same 108 backing and system-use version commands
+rose from 43.140 to 46.130 seconds elapsed and from 41.285 to 44.187
+seconds of accounted CPU. Including the 24 newly measured version calls,
+version reads consumed 54.243 CPU seconds. The evidence points to
+cumulative cost across readers. It cannot attribute the variation to a
+specific utility, scheduling or host load across separately instrumented
+guests. The next step is to review the pinned FreeBSD 15.1
+`/bin/freebsd-version -kru` implementation and map the work required
+for each component of the tuple. The existing wait on `/usr/bin/timeout`
+cannot separate that work from guard overhead. No optimization, shared observations or deadline changes are approved.
+
+Facts and both reviews passed 135 controls. The ZFS parent failed at
+the first child. Both readers rejected the transcript. Guest cleanup,
+lease release and final journal state remain unverified. Host, supervisor
+and device teardown passed with base, runtime and device backings
+preserved. No retry was made. The UFS lifecycle was excluded. Full
+qualification and native acceptance remain open.
+
 <a id="proposed-retained-close-diagnostic"></a>
 
 ### Adopted retained close diagnostic

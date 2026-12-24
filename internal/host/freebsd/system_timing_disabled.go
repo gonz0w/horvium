@@ -43,3 +43,6 @@ func (s sink) finished(error)                        {}
 type waitUsage struct{}
 
 func commandUsage(context.Context, *exec.Cmd) waitUsage { return waitUsage{} }
+
+func propertyCPUContext(ctx context.Context, _ poolProbe) context.Context   { return ctx }
+func providerCPUContext(ctx context.Context, _ systemProbe) context.Context { return ctx }

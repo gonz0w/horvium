@@ -30,7 +30,7 @@ def timing(mode):
 
 
 def cpu(mode, pool_count=4):
-    counts = (24, 24, 24, 12, 12 * (4 + 3 * pool_count))
+    counts = (24, 24, 24, 12, 12 * (4 + 3 * pool_count), 4, 28, 4, 28)
     return dict(filesystem='zfs', mode=mode,
                 cpu_us=[[[count, 0, 0, 0] for count in counts] for _ in range(4)])
 
@@ -68,7 +68,7 @@ class ZFSLifecycleEvidence(unittest.TestCase):
         text = fixture()
         row = timing('first')
         row['backing_us'] = [[1] * 6 for _ in range(48)]
-        row['collections'] = [[i * 36, 34, 17, 17] for i in range(24)]
+        row['collections'] = [[i * 50, 34, 17, 17] for i in range(24)]
         for value in row['probes'].values():
             value['max'] = 1
             value['sum'] = value['count']
@@ -351,7 +351,7 @@ class ZFSCPUTimingEvidence(unittest.TestCase):
         self.scalar['elapsed_ns'] = 5000000
         self.cpu = cpu('first')
         for samples in self.cpu['cpu_us']:
-            for sample, elapsed in zip(samples, (240, 96, 144, 24, 192)):
+            for sample, elapsed in zip(samples, (240, 96, 144, 24, 192, 4, 6, 4, 8)):
                 sample[1:] = [elapsed, 7, 11]
 
     def text(self, row):
@@ -412,7 +412,7 @@ class ZFSCPUTimingEvidence(unittest.TestCase):
 
     def test_cpu_samples_require_counts_and_nonnegative_integer_fields(self):
         for inspection in range(4):
-            for category in range(5):
+            for category in range(9):
                 for value in (None, [], [0] * 3, [0] * 5, {}):
                     row = copy.deepcopy(self.cpu); row['cpu_us'][inspection][category] = value
                     with self.subTest(inspection=inspection, category=category), self.assertRaises(ValueError):
@@ -441,3 +441,41 @@ class ZFSCPUTimingEvidence(unittest.TestCase):
         row['cpu_us'][1][4][1] = 107
         with self.assertRaises(ValueError):
             self.validate(row)
+
+    def test_all_nine_categories_and_policy_gap_boundary_are_required(self):
+        self.assertEqual(len(self.validate(self.cpu)), 20)
+        for inspection in range(4):
+            row = copy.deepcopy(self.cpu); row['cpu_us'][inspection] = row['cpu_us'][inspection][:5]
+            with self.subTest(inspection=inspection), self.assertRaises(ValueError):
+                self.validate(row)
+            for category in range(5, 9):
+                row = copy.deepcopy(self.cpu); row['cpu_us'][inspection][category][1] += 1
+                with self.subTest(inspection=inspection, category=category), self.assertRaises(ValueError):
+                    self.validate(row)
+
+    def test_policy_gap_subtracts_first_policy_backing_reads(self):
+        # Both raw gaps are 50 us. The two first-policy backing rows cost
+        # 80 us, leaving 20 us plus the two endpoint rounding allowances.
+        row = copy.deepcopy(self.cpu)
+        for samples in row['cpu_us']:
+            for sample in samples[5:]:
+                sample[1] = 0
+            samples[5][1] = 22
+        self.assertEqual(len(self.validate(row)), 20)
+        row['cpu_us'][0][5][1] = 23
+        with self.assertRaises(ValueError):
+            self.validate(row)
+
+    def test_each_inspection_keeps_its_own_policy_gap(self):
+        row = copy.deepcopy(self.cpu)
+        row['cpu_us'][0][5][1] += 1
+        row['cpu_us'][1][5][1] -= 1
+        with self.assertRaises(ValueError):
+            self.validate(row)
+
+    def test_new_categories_allow_cpu_above_elapsed(self):
+        row = copy.deepcopy(self.cpu)
+        for samples in row['cpu_us']:
+            for sample in samples[5:]:
+                sample[2:] = [(1 << 63) - 1, (1 << 63) - 1]
+        self.assertEqual(len(self.validate(row)), 20)
