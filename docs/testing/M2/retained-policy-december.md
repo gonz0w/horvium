@@ -401,15 +401,40 @@ remaining ledger reads and final system-use collection were unobserved.
 
 The evidence supports cumulative cost on this emulated profile. It cannot
 identify the missing probe in the earlier ZFS run or establish hardware
-performance. A proposed next diagnostic would split the original guarded
-version reads into launch, wait and cleanup timings in the tagged fixture,
-keeping all checks and deadlines intact. No caching, probe removal or budget
-change is approved here.
+performance. The adopted diagnostic below splits the original guarded version
+reads into launch, wait and cleanup timings in the tagged fixture. No caching,
+probe removal or budget change is approved here.
 
 The diagnostic and full readers both rejected the transcript. The run
 stopped without retry. Final journal contents, lease release and guest
 cleanup remain unverified. Host, device and supervisor teardown passed,
 with base, runtime and backing preservation. Full qualification remains open.
+
+#### Adopted version-command timing diagnostic
+
+Cam (@gonz0w) approved this diagnostic in
+[#305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8041312453)
+after [PR 490](https://github.com/gonz0w/horvium/pull/490) merged at
+`0be087fecea622df2d6a3f773031733be381e9e4`. The tagged fixture measures
+the original guarded version calls during review and activation in the backing
+and system-use readers.
+
+The timing JSON field `version_us` groups the calls by review and then
+activation, with backing before system-use in each pair. A complete
+startup records 24, 12, 72 and 36 commands respectively. Each
+array contains `[count, launch_us, wait_us, cleanup_us, last_launch_us,
+last_wait_us, last_cleanup_us]`. Durations are monotonic microseconds. Launch
+starts after slot acquisition and runs through the owner's start callback,
+including pipe setup, guarded `Start` and reader setup. Wait runs until the
+owner observes completion or decides to cancel. Cleanup runs from that decision
+until the caller receives the owner's result, including the sole `Wait`, pipe
+retirement and cleanup proof.
+
+Only commands that started and were joined are recorded. A failure may leave
+a prefix of observations, which does not qualify the lifecycle. The timing
+record retains its 4,096-byte cap and the original guards, cancellation,
+deadlines and checks. Timing does not establish earlier attempts or native
+recovery acceptance.
 
 <a id="proposed-retained-close-diagnostic"></a>
 

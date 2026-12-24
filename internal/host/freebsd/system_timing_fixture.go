@@ -15,6 +15,9 @@ type startupTimingKey struct{}
 const maxSystemCollections = 24
 
 type startupTiming struct {
+	// Review backing/system, then activation backing/system.
+	// Count, three cumulative phase times and the last three phase times.
+	VersionUS   [4][7]int64 `json:"version_us"`
 	backingKind string
 	Backing     [][]int64 `json:"backing_us"`
 	origin      time.Time
