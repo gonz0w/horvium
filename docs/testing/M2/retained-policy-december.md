@@ -652,6 +652,8 @@ slowdown to CPU consumption or scheduling. A useful next step is to review
 which version observations must remain independent at each freshness
 boundary before considering any optimization. No caching, skipped checks
 or budget changes are approved by this evidence.
+The [version freshness source review](../../research/M2/policy-version-freshness.md)
+examines those boundaries. It approves no optimization or acceptance change.
 
 **Scope and teardown.** Facts, both reviews and the ZFS lifecycle passed
 all 214 diagnostic controls with ten waited children and twenty stages.
