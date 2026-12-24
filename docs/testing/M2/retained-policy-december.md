@@ -330,16 +330,33 @@ remains unknown. A complete ZFS inspection calls the backing reader 72
 times versus 48 for UFS. Both make 24 version reads, while ZFS checks
 dataset and pool identities on each pass. These counts follow from the
 [fixed probe order](../../../internal/host/freebsd/persistent_backing.go#L75).
-The UFS timings cannot establish ZFS costs. A separately reviewed ZFS-only
-diagnostic could retain the original facts and reviews, both ZFS cycles,
-guards and deadlines without depending on UFS lifecycle completion. It
-could not qualify the full suite. These results do not justify skipping or
-caching version checks.
+The UFS timings cannot establish ZFS costs. The adopted ZFS-only diagnostic
+below retains the original facts and reviews, both ZFS cycles, guards and
+deadlines without depending on UFS lifecycle completion. These results do not
+justify skipping or caching version checks.
 
 Three parents completed 135 of 293 controls. The full reader rejected the
 transcript. No retry was made. Final journal contents, lease release and
 guest cleanup remain unverified. Host, device and supervisor teardown
 passed with base, runtime and backing preservation.
+
+#### Adopted ZFS lifecycle diagnostic
+
+Cam (@gonz0w) approved the separate diagnostic in
+[#305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8040128407)
+after [PR 489](https://github.com/gonz0w/horvium/pull/489) merged at
+`ee4faac735215d5e2bcca02f54457dd096de3c3c`. The `policy-startup-zfs`
+diagnostic uses the same tagged, checksummed artifact and seven-device,
+one-CPU profile. It runs the facts parent and both review parents, followed
+by the original ZFS first and restart lifecycle children. The UFS lifecycle
+is excluded from this diagnostic. Existing clocks, guards and teardown apply,
+and the run stops at the first failure.
+
+Diagnostic completion requires four parents, 214 controls, ten normally
+waited children, twenty ordered stages, two complete ZFS timing records and
+independent teardown. Even a complete diagnostic cannot qualify the full
+lifecycle gate, which still requires both filesystems, five parents, 293
+controls, thirteen normally waited children and forty ordered stages.
 
 <a id="proposed-retained-close-diagnostic"></a>
 

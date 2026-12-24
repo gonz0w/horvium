@@ -18,7 +18,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / 'tools'
+ZFS_DIAGNOSTIC = 'policy-startup-zfs'
+LIFECYCLES = ('policy-startup-lifecycle', ZFS_DIAGNOSTIC)
 SUITES = {
+    ZFS_DIAGNOSTIC: ('', 'requires prebuilt FreeBSD 15.1 ZFS diagnostic'),
     'policy-startup-provenance': ('', 'requires externally bound reviewed prebuilt receipt'),
     'policy-startup-envelope': ('', 'env HORVIUM_NATIVE_VM=1 HORVIUM_POLICY_FACTS_VM=1 HORVIUM_POLICY_STARTUP_ENVELOPE_VM=1 HORVIUM_CLOSED_STARTUP_OWNER_VM=1 sh tools/bsd-policy-startup-envelope-prebuilt.sh'),
     'policy-startup-trace': ('', 'env HORVIUM_NATIVE_VM=1 HORVIUM_POLICY_FACTS_VM=1 HORVIUM_POLICY_STARTUP_TRACE_VM=1 HORVIUM_CLOSED_STARTUP_OWNER_VM=1 sh tools/bsd-policy-startup-trace-prebuilt.sh'),
@@ -76,6 +79,12 @@ PREBUILT = {
 }
 
 
+# Same tagged guest executable and cleanup registration. Only the guest
+# selection and receipt scope differ from the full two-filesystem gate.
+_lifecycle = PREBUILT['policy-startup-lifecycle']
+PREBUILT[ZFS_DIAGNOSTIC] = (*_lifecycle[:2], 'POLICY_ZFS_DIAGNOSTIC_PREBUILT_SHA256', *_lifecycle[3:])
+
+
 def cleanup_prebuilt(directory):
     # Only fixed registered executable names in this owned run directory.
     for filename in {record[0] for record in PREBUILT.values()} | {'policy-startup-provenance-normal.test'}:
@@ -100,17 +109,20 @@ def suite_command(suite, source_build=False, artifact_digest=None, candidate=Non
         if source_build or type(candidate) is not dict or artifact_digest != candidate.get('sha256'):
             raise ValueError('separate provenance suite requires bound reviewed prebuilt receipt')
         return load_tool('policy-provenance-runner').command(candidate)
+    if suite == ZFS_DIAGNOSTIC and source_build:
+        raise ValueError('ZFS diagnostic requires the checksum-bound prebuilt artifact')
     if suite in PREBUILT and not source_build:
         if not isinstance(artifact_digest, str) or not re.fullmatch('[a-f0-9]{64}', artifact_digest):
             raise ValueError('prebuilt suite requires an exact artifact checksum')
         _, _, _, optin, script = PREBUILT[suite]
         return ('', 'env HORVIUM_NATIVE_VM=1 ' + optin + ' '
-                'HORVIUM_TEST_BINARY_SHA256=' + artifact_digest + ' sh tools/' + script)
+                'HORVIUM_TEST_BINARY_SHA256=' + artifact_digest + ' sh tools/' + script
+                + (' zfs-only' if suite == ZFS_DIAGNOSTIC else ''))
     return SUITES[suite]
 
 
 def uses_device_fixture(suite):
-    return suite in ('policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-diagnostics', 'policy-startup-lifecycle', 'policy-startup-history', 'policy-startup-review', 'policy-startup-facts', 'policy-startup-owner', 'devices', 'pool-properties', 'executor-recovery', 'execution-system', 'execution-startup', 'closed-startup-owner')
+    return suite in ('policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-diagnostics', *LIFECYCLES, 'policy-startup-history', 'policy-startup-review', 'policy-startup-facts', 'policy-startup-owner', 'devices', 'pool-properties', 'executor-recovery', 'execution-system', 'execution-startup', 'closed-startup-owner')
 
 
 def recovery_boot_identity(text):
@@ -179,7 +191,7 @@ def build_native_binary(directory, source, suite):
         diagnostic = load_tool('policy-provenance-runner')
         compiler_before, _ = diagnostic.candidate.read_verified_file(Path(go), 128 << 20, executable=True)
         isolation = diagnostic.build_isolation(go, env, directory, source)
-    tags = ['-tags=horvium_native_fixture'] if suite in ('policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-owner', 'policy-startup-facts', 'policy-startup-history', 'policy-startup-review', 'policy-startup-lifecycle', 'policy-startup-diagnostics') else []
+    tags = ['-tags=horvium_native_fixture'] if suite in ('policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-owner', 'policy-startup-facts', 'policy-startup-history', 'policy-startup-review', *LIFECYCLES, 'policy-startup-diagnostics') else []
     command = [go, 'test', '-c', '-trimpath', *tags, '-o', str(binary), package]
     source_identity(source)
     subprocess.run(command, cwd=ROOT, env=env, check=True)
@@ -208,13 +220,13 @@ def validate_prebuilt(log, artifact_digest, suite='state'):
 def cpu_count_for_suite(suite):
     if suite not in SUITES:
         raise ValueError('unknown native suite CPU profile')
-    return 1 if suite in ('policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-lifecycle', 'policy-startup-diagnostics') else 2
+    return 1 if suite in ('policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', *LIFECYCLES, 'policy-startup-diagnostics') else 2
 
 
 def lifecycle_budget_for_suite(suite):
     if suite not in SUITES:
         raise ValueError('unknown suite budget profile')
-    return {'caller_seconds': 180, 'child_seconds': 390, 'parent_work_seconds': 1200, 'phase_minutes': 44} if suite == 'policy-startup-lifecycle' else None
+    return {'caller_seconds': 180, 'child_seconds': 390, 'parent_work_seconds': 1200, 'phase_minutes': 44} if suite in LIFECYCLES else None
 
 
 def startup_envelope_budget_for_suite(suite):
@@ -283,8 +295,15 @@ def validate_result(suite, log, complete=False, candidate=None):
         if complete and re.findall('DEVICE_FIXTURE_CLEANUP ([^\n]+)', log) != ['pass']:
             raise ValueError('independent diagnostic device teardown required')
         return
-    if suite == 'policy-startup-lifecycle':
-        load_tool('check-policy-root-lifecycle-evidence').validate(log)
+    if suite in LIFECYCLES:
+        reader = load_tool('check-policy-root-lifecycle-evidence')
+        if suite == ZFS_DIAGNOSTIC:
+            reader.validate_zfs(log)
+            if log.count('DEVICE_FIXTURE_CLEANUP') != int(complete) or (
+                    complete and not log.endswith('\nDEVICE_FIXTURE_CLEANUP pass\n')):
+                raise ValueError('ZFS device teardown must follow guest evidence')
+        else:
+            reader.validate(log)
         if complete and re.findall('DEVICE_FIXTURE_CLEANUP ([^\n]+)', log) != ['pass']:
             raise ValueError('independent lifecycle device teardown required')
         return
@@ -387,6 +406,16 @@ def firmware(qemu):
     raise ValueError('QEMU UEFI firmware not found; install QEMU/OVMF before running')
 
 
+def zfs_diagnostic_complete(result):
+    required = ('guest_assertions', 'host_teardown', 'runtime_preserved', 'base_preserved',
+                'device_backings_preserved', 'device_fixture_teardown',
+                'supervisor_group_cleaned', 'supervisor_fixture_cleanup')
+    return (result.get('suite') == ZFS_DIAGNOSTIC and result.get('release') == '15.1'
+            and result.get('qualified') is False and result.get('native_acceptance') is False
+            and 'failure' not in result and 'cleanup_failure' not in result
+            and all(result.get(key) is True for key in required))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('suite', choices=SUITES)
@@ -395,6 +424,8 @@ def main():
     parser.add_argument('--owned-directory', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--run', action='store_true', help='Explicitly opt into this disposable guest')
     args = parser.parse_args()
+    if args.suite == ZFS_DIAGNOSTIC and (args.release != '15.1' or args.source_build):
+        raise ValueError('ZFS diagnostic requires prebuilt FreeBSD 15.1')
     if args.suite == 'policy-startup-provenance' and (args.release != '15.1' or args.source_build):
         raise ValueError('adopted provenance diagnostic is one fresh prebuilt 15.1 candidate only')
     if args.source_build and args.suite != 'state':
@@ -440,6 +471,13 @@ def main():
         finally:
             process.stop()
         result = json.loads((directory / 'result.json').read_text())
+        if args.suite == ZFS_DIAGNOSTIC:
+            if status or not process.record()['group_cleaned'] or not zfs_diagnostic_complete(result):
+                raise ValueError('ZFS diagnostic incomplete; inspect private records')
+            result['diagnostic_complete'] = True
+            supervisor.write_record(directory / 'result.json', result)
+            print('ZFS diagnostic complete with verified teardown; native acceptance false', flush=True)
+            return
         if status or not result.get('qualified') or not process.record()['group_cleaned']:
             raise ValueError('qualification failed or interrupted; inspect private records')
         if args.suite == 'policy-startup-provenance':
@@ -454,7 +492,7 @@ def main():
         raise InterruptedError('owned lab interrupted')
     signal.signal(signal.SIGTERM, interrupted)
     signal.signal(signal.SIGINT, interrupted)
-    device_profile = 'policy-facts' if args.suite in ('policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-facts', 'policy-startup-history', 'policy-startup-review', 'policy-startup-lifecycle', 'policy-startup-diagnostics') else 'baseline'
+    device_profile = 'policy-facts' if args.suite in ('policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-facts', 'policy-startup-history', 'policy-startup-review', *LIFECYCLES, 'policy-startup-diagnostics') else 'baseline'
     cpu_count = cpu_count_for_suite(args.suite)
     guest, key = None, directory / 'fixture-key'
     record = {'source_commit': source, 'suite': args.suite, 'release': args.release,
@@ -467,7 +505,10 @@ def main():
               'accelerator': 'tcg', 'qualified': False, 'host_teardown': False,
               'base_preserved': False,
               'execution_mode': 'host-cross-built' if args.suite in PREBUILT and not args.source_build else 'guest-source-build'}
-    if args.suite == 'policy-startup-lifecycle':
+    if args.suite == ZFS_DIAGNOSTIC:
+        record.update(diagnostic_complete=False, native_acceptance=False,
+                      qualification_scope='ZFS timing diagnostic only; no full lifecycle acceptance')
+    if args.suite in LIFECYCLES:
         record['lifecycle_fixture_budget'] = lifecycle_budget_for_suite(args.suite)
     if args.suite == 'policy-startup-provenance':
         record['native_acceptance'] = False
@@ -598,7 +639,7 @@ def main():
                     validate_result(args.suite, (directory / 'qualification.log').read_text(), complete=True, candidate=record['prebuilt'])
                 else:
                     validate_result(args.suite, (directory / 'qualification.log').read_text(), complete=True)
-            record['qualified'] = bool(record.get('guest_assertions') and record['base_preserved']
+            record['qualified'] = bool(args.suite != ZFS_DIAGNOSTIC and record.get('guest_assertions') and record['base_preserved']
                                        and record['host_teardown'] and not record.get('failure'))
         except BaseException as error:
             record['qualified'] = False

@@ -54,7 +54,113 @@ def stage_observations(text):
         observations.append(row)
     return observations
 
+ZFS_DIAGNOSTIC = 'POLICY_ROOT_LIFECYCLE_ZFS_DIAGNOSTIC'
+TIMING = 'POLICY_ROOT_LIFECYCLE_TIMING '
+
+
+def unique_fields(items):
+    result = {}
+    for key, value in items:
+        if key in result:
+            raise ValueError('duplicate timing key')
+        result[key] = value
+    return result
+
+
+def nonnegative_integer(value):
+    return type(value) is int and value >= 0
+
+
+def timing_observation(data, mode, startup):
+    if len((TIMING + data).encode('utf-8')) > 4096:
+        raise ValueError('bounded timing record required')
+    try:
+        row = json.loads(data, object_pairs_hook=unique_fields)
+    except (json.JSONDecodeError, TypeError, RecursionError) as error:
+        raise ValueError('invalid timing JSON') from error
+    fields = {'filesystem', 'mode', 'status', 'backing_us', 'collections', 'probes', 'last'}
+    if type(row) is not dict or set(row) != fields or row['filesystem'] != 'zfs' or row['mode'] != mode or row['status'] != 'recorded':
+        raise ValueError('complete original ZFS timing shape required')
+    elapsed = startup['elapsed_ns'] // 1000
+    backing = row['backing_us']
+    if type(backing) is not list or len(backing) != 48 or any(type(values) is not list or len(values) != 6 or any(not nonnegative_integer(value) for value in values) for values in backing):
+        raise ValueError('both backing passes for all 48 collections required')
+    collections = row['collections']
+    if type(collections) is not list or len(collections) != 24:
+        raise ValueError('all 24 system-use collections required')
+    previous_end = 0
+    for values in collections:
+        if type(values) is not list or len(values) != 4 or any(not nonnegative_integer(value) for value in values):
+            raise ValueError('complete bounded collection and pass times required')
+        offset, duration, first, second = values
+        if offset < previous_end or duration - first - second not in (0, 1):
+            raise ValueError('ordered collection times with both passes required')
+        previous_end = offset + duration
+    collection_total = sum(values[1] for values in collections)
+    if previous_end > elapsed or collection_total + sum(map(sum, backing)) > elapsed:
+        raise ValueError('timings exceed original startup elapsed time')
+    probes = row['probes']
+    base = ('versions', 'geom', 'mounts', 'swap', 'pools')
+    per_pool = ('pool-guid', 'topology-guid', 'topology-path')
+    if type(probes) is not dict or set(probes) != set(base + per_pool):
+        raise ValueError('fixed system-use probe classes required')
+    pool_reads = probes['pool-guid']
+    if type(pool_reads) is not dict or not nonnegative_integer(pool_reads.get('count')) or pool_reads['count'] < 96 or pool_reads['count'] % 48:
+        raise ValueError('complete per-pool probe counts required')
+    pool_count = pool_reads['count'] // 48
+    reader_total = 0
+    for name, values in probes.items():
+        if type(values) is not dict or set(values) != {'count', 'total_us', 'max_us', 'position'} or any(not nonnegative_integer(values[key]) for key in ('count', 'total_us', 'max_us')):
+            raise ValueError('bounded probe count, total and maximum required')
+        count = 48 if name in base else 48 * pool_count
+        position = values['position']
+        if values['count'] != count or type(position) is not list or len(position) != 3 or any(type(value) is not int for value in position):
+            raise ValueError('complete probe counts and original read positions required')
+        collection, pass_number, read = position
+        if not 1 <= collection <= 24 or not 1 <= pass_number <= 2:
+            raise ValueError('original collection and pass position required')
+        if name in base:
+            valid_read = read == base.index(name) + 1
+        else:
+            valid_read = 6 <= read <= 5 + 3 * pool_count and (read - 6) % 3 == per_pool.index(name)
+        maximum = values['max_us']
+        if not valid_read or maximum > collections[collection - 1][pass_number + 1] or not maximum <= values['total_us'] <= count * maximum:
+            raise ValueError('probe maximum and cumulative times must agree')
+        reader_total += values['total_us']
+    if reader_total > collection_total:
+        raise ValueError('reader times exceed system-use collection time')
+    last = row['last']
+    if type(last) is not dict or set(last) != {'probe', 'position', 'us'} or last['probe'] != 'topology-path' or type(last['position']) is not list or any(type(value) is not int for value in last['position']) or last['position'] != [24, 2, 5 + 3 * pool_count] or not nonnegative_integer(last['us']) or last['us'] > min(probes['topology-path']['max_us'], collections[-1][3]):
+        raise ValueError('last original successful read required')
+    return row
+
+
+def zfs_timing_observations(text, scalars):
+    records = re.findall(r'(?m)^POLICY_ROOT_LIFECYCLE_(TIMING|STAGE) ([^\n]+)$', text)
+    expected = ['TIMING'] + ['STAGE'] * 10
+    if [kind for kind, _ in records] != expected * 2 or text.count(TIMING) != 2:
+        raise ValueError('one timing record before each complete cycle required')
+    return [timing_observation(records[index][1], mode, scalars[cycle * 10])
+            for cycle, (index, mode) in enumerate(((0, 'first'), (11, 'restart')))]
+
+
 def validate(text):
+    """Full qualification always requires both lifecycle filesystems."""
+    return validate_lifecycles(text, zfs_diagnostic=False)
+
+
+def validate_zfs(text):
+    """Diagnostic completion preserves the open full qualification gate."""
+    return validate_lifecycles(text, zfs_diagnostic=True)
+
+
+def validate_lifecycles(text, zfs_diagnostic):
+    if zfs_diagnostic:
+        marker = ZFS_DIAGNOSTIC + ' native_acceptance=false\n'
+        if text.count(ZFS_DIAGNOSTIC) != 1 or not re.search(r'(?m)^POLICY_ROOT_LIFECYCLE_CPU_PROFILE cpu_count=1\n' + re.escape(marker) + r'POLICY_ROOT_REVIEW_PHASE facts begin', text) or 'POLICY_ROOT_LIFECYCLE_PREBUILT_SHA256' in text:
+            raise ValueError('explicit scoped ZFS diagnostic required before facts')
+    elif ZFS_DIAGNOSTIC in text or 'POLICY_ZFS_DIAGNOSTIC_PREBUILT_SHA256' in text:
+        raise ValueError('ZFS-only diagnostic cannot qualify the full lifecycle')
     if 'POLICY_ROOT_LIFECYCLE_DEADLINE' in text:
         raise ValueError('startup deadline diagnostics cannot qualify a lifecycle')
     closed, facts, review = load('check-closed-startup-evidence'), load('check-policy-facts-evidence'), load('check-policy-root-review-evidence')
@@ -72,24 +178,29 @@ def validate(text):
     if re.findall(r'(?m)^POLICY_ROOT_LIFECYCLE_BUDGET_PROFILE ([^\n]+)$', body) != ['caller_seconds=180 child_seconds=390 parent_work_seconds=1200 phase_minutes=44'] or text.count('POLICY_ROOT_LIFECYCLE_BUDGET_PROFILE ') != 1:
         raise ValueError('exact adopted lifecycle budget profile required inside its phase')
     parents = closed.chunks(body)
-    wanted = ['TestNativeMultiplePolicyLifecycleUFS', 'TestNativeMultiplePolicyLifecycleZFS']
+    wanted = ['TestNativeMultiplePolicyLifecycleZFS'] if zfs_diagnostic else ['TestNativeMultiplePolicyLifecycleUFS', 'TestNativeMultiplePolicyLifecycleZFS']
     if [n for n, _, _, _ in parents] != wanted or re.findall(r'(?m)^=== RUN   (\S+)$', body) != wanted or re.findall(r'(?m)^PASS$', body) != ['PASS']:
-        raise ValueError('two normally completed original lifecycle parents required')
+        raise ValueError('all scoped original lifecycle parents must complete normally')
     all_wanted = ['TestNativeMultiplePolicyFacts', 'TestNativeMultiplePolicyReviewUFS', 'TestNativeMultiplePolicyReviewZFS'] + wanted
     if [n for n, _, _, _ in found] != all_wanted or re.findall(r'(?m)^=== RUN   (\S+)$', text) != all_wanted or text.count('\nPASS\n') != 3:
         raise ValueError('extra/missing/misplaced parents or incomplete processes')
     observations = []
     for name, row, _, _ in parents:
         kind = 'UFS' if name.endswith('UFS') else 'ZFS'
-        observations.extend(stage_observations(row))
+        scalars = stage_observations(row)
+        observations.extend(scalars)
+        if zfs_diagnostic:
+            zfs_timing_observations(row, scalars)
         closed.controls(row, 'POLICY_ROOT_LIFECYCLE_' + kind + '_RESULT', ROOT)
         closed.controls(row, 'POLICY_FACTS_CHILD_RESULT', facts.CHILD)
         closed.controls(row, 'POLICY_FACTS_PARENT_RESULT', facts.PARENT)
         if re.findall(r'POLICY_ROOT_LIFECYCLE_DOMAIN_TEARDOWN ([^\n]+)', row) != [kind.lower() + ' filesystems=pass directories=pass']:
             raise ValueError('independent lifecycle metadata teardown required')
-    if text.count('POLICY_ROOT_LIFECYCLE_STAGE ') != 40:
+    if text.count('POLICY_ROOT_LIFECYCLE_STAGE ') != 20 * len(wanted):
         raise ValueError('extra/missing scalar records outside parents')
-    for marker, count in [('POLICY_FACTS_CHILD_RESULT ', 5), ('POLICY_FACTS_PARENT_RESULT ', 5), ('POLICY_ROOT_REVIEW_UFS_RESULT ', 1), ('POLICY_ROOT_REVIEW_ZFS_RESULT ', 1), ('POLICY_ROOT_REVIEW_DOMAIN_TEARDOWN ', 2), ('POLICY_ROOT_LIFECYCLE_UFS_RESULT ', 1), ('POLICY_ROOT_LIFECYCLE_ZFS_RESULT ', 1), ('POLICY_ROOT_LIFECYCLE_DOMAIN_TEARDOWN ', 2)]:
+    if zfs_diagnostic and text.count(TIMING) != 2:
+        raise ValueError('extra or missing timing records outside ZFS lifecycle')
+    for marker, count in [('POLICY_FACTS_CHILD_RESULT ', 3 + len(wanted)), ('POLICY_FACTS_PARENT_RESULT ', 3 + len(wanted)), ('POLICY_ROOT_REVIEW_UFS_RESULT ', 1), ('POLICY_ROOT_REVIEW_ZFS_RESULT ', 1), ('POLICY_ROOT_REVIEW_DOMAIN_TEARDOWN ', 2), ('POLICY_ROOT_LIFECYCLE_UFS_RESULT ', 0 if zfs_diagnostic else 1), ('POLICY_ROOT_LIFECYCLE_ZFS_RESULT ', 1), ('POLICY_ROOT_LIFECYCLE_DOMAIN_TEARDOWN ', len(wanted))]:
         if text.count(marker) != count:
             raise ValueError('extra/missing controls or cleanup outside parents')
 

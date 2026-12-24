@@ -110,7 +110,7 @@ class SerialGuestSelection(unittest.TestCase):
     def test_only_lifecycle_selects_one_cpu_and_defaults_are_preserved(self):
         m = module('local-qualification')
         for suite in m.SUITES:
-            self.assertEqual(m.cpu_count_for_suite(suite), 1 if suite in ('policy-startup-lifecycle', 'policy-startup-diagnostics', 'policy-startup-trace', 'policy-startup-envelope', 'policy-startup-provenance') else 2)
+            self.assertEqual(m.cpu_count_for_suite(suite), 1 if suite in ('policy-startup-lifecycle', 'policy-startup-zfs', 'policy-startup-diagnostics', 'policy-startup-trace', 'policy-startup-envelope', 'policy-startup-provenance') else 2)
         with self.assertRaises(ValueError):
             m.cpu_count_for_suite('unknown')
         self.assertEqual(m.qemu_command('qemu', 'base', 'code', 'vars', 1234)[6], '2')
@@ -141,7 +141,7 @@ class LifecycleBudgetEvidence(unittest.TestCase):
     def test_host_profile_is_fixed_and_scoped(self):
         m = module('local-qualification')
         for suite in m.SUITES:
-            expected = {'caller_seconds': 180, 'child_seconds': 390, 'parent_work_seconds': 1200, 'phase_minutes': 44} if suite == 'policy-startup-lifecycle' else None
+            expected = {'caller_seconds': 180, 'child_seconds': 390, 'parent_work_seconds': 1200, 'phase_minutes': 44} if suite in ('policy-startup-lifecycle', 'policy-startup-zfs') else None
             self.assertEqual(m.lifecycle_budget_for_suite(suite), expected)
         with self.assertRaises(ValueError):
             m.lifecycle_budget_for_suite('unknown')
@@ -193,3 +193,67 @@ class LifecycleStageEvidence(unittest.TestCase):
         bad.update(operation_error='deadline',caller_error='deadline',owner_present=False,elapsed_ns=180010000000)
         text=text.replace(row,json.dumps(bad,separators=(',',':')),1).replace('--- PASS: TestNativeMultiplePolicyLifecycleUFS','--- FAIL: TestNativeMultiplePolicyLifecycleUFS')
         with self.assertRaises(ValueError):m.validate(text)
+
+
+class ZFSRunner(unittest.TestCase):
+    def test_separate_selector_and_checksum(self):
+        m = module('local-qualification')
+        zfs, full = 'policy-startup-zfs', 'policy-startup-lifecycle'
+        self.assertIn(zfs, m.SUITES)
+        self.assertTrue(m.uses_device_fixture(zfs))
+        self.assertEqual(m.PREBUILT[zfs][:2], m.PREBUILT[full][:2])
+        digest = 'a' * 64
+        _, command = m.suite_command(zfs, artifact_digest=digest)
+        self.assertEqual(command, m.suite_command(full, artifact_digest=digest)[1] + ' zfs-only')
+        self.assertIn('HORVIUM_POLICY_ROOT_LIFECYCLE_VM=1', command)
+        for bad in (None, '', 'x' * 64):
+            with self.assertRaises(ValueError):
+                m.suite_command(zfs, artifact_digest=bad)
+        with self.assertRaises(ValueError):
+            m.suite_command(zfs, source_build=True, artifact_digest=digest)
+        marker = 'POLICY_ZFS_DIAGNOSTIC_PREBUILT_SHA256 ' + digest + '\n'
+        m.validate_prebuilt(marker, digest, zfs)
+        with self.assertRaises(ValueError):
+            m.validate_prebuilt(marker, digest, full)
+        with self.assertRaises(ValueError):
+            m.validate_result(zfs, fixture())
+        script = (m.TOOLS / 'bsd-policy-startup-lifecycle-prebuilt.sh').read_text()
+        for pattern in ('^TestNativeMultiplePolicyFacts$', '^TestNativeMultiplePolicyReview(UFS|ZFS)$',
+                        '^TestNativeMultiplePolicyLifecycle(UFS|ZFS)$', '^TestNativeMultiplePolicyLifecycleZFS$'):
+            self.assertIn(pattern, script)
+
+    def test_only_prebuilt_15_1_before_launch(self):
+        from unittest.mock import patch
+        m = module('local-qualification')
+        for args in (['14.5'], ['15.1', '--source-build']):
+            with patch.object(m.sys, 'argv', ['runner', 'policy-startup-zfs', *args, '--run']), patch.object(m.shutil, 'which') as lookup:
+                with self.assertRaises(ValueError):
+                    m.main()
+                lookup.assert_not_called()
+
+    def test_completion_never_confers_qualification(self):
+        m = module('local-qualification')
+        result = dict(suite='policy-startup-zfs', release='15.1', qualified=False, native_acceptance=False,
+                      guest_assertions=True, host_teardown=True, runtime_preserved=True, base_preserved=True,
+                      device_backings_preserved=True, device_fixture_teardown=True, supervisor_group_cleaned=True,
+                      supervisor_fixture_cleanup=True)
+        self.assertTrue(m.zfs_diagnostic_complete(result))
+        for key in result:
+            with self.subTest(key=key):
+                self.assertFalse(m.zfs_diagnostic_complete({k: v for k, v in result.items() if k != key}))
+        for override in (dict(qualified=True), dict(native_acceptance=True), dict(failure='interrupted'),
+                         dict(cleanup_failure='failed'), dict(release='14.5'), dict(suite='policy-startup-lifecycle')):
+            self.assertFalse(m.zfs_diagnostic_complete(result | override))
+
+    def test_independent_device_cleanup_after_guest_only(self):
+        from test_policy_zfs_lifecycle_evidence import fixture as diagnostic
+        m = module('local-qualification')
+        zfs = 'policy-startup-zfs'
+        guest = diagnostic()
+        cleanup = 'DEVICE_FIXTURE_CLEANUP pass\n'
+        m.validate_result(zfs, guest)
+        m.validate_result(zfs, guest + cleanup, complete=True)
+        for text, complete in ((guest, True), (guest + cleanup, False),
+                               (cleanup + guest, True), (guest + cleanup * 2, True)):
+            with self.assertRaises(ValueError):
+                m.validate_result(zfs, text, complete=complete)
