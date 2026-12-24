@@ -1,5 +1,9 @@
 # PRD: safe storage lifecycle
 
+The [FreeBSD 15-only decision](../../project/charter.md#freebsd-15-only)
+selects 15.1/amd64 for all current gates below. Earlier dual-release
+receipts retain their original scope.
+
 Status: Implementing; design approved. Owner: Cam (`@gonz0w`).
 Date: 2026-10-04. Work: [issue 19](https://github.com/gonz0w/horvium/issues/19).
 [EDD](EDD.md), [Test Design](TDD.md), [research](../../research/M2/findings.md).
@@ -66,7 +70,7 @@ M3 for users, ACLs and shares. M2 must not change their host configuration.
 
 ## Compatibility and budgets
 
-Candidates remain FreeBSD 15.1/14.5 amd64, Go 1.27.1, x/sys v0.48.0 and embedded
+The current candidate is FreeBSD 15.1/amd64 with Go 1.27.1, x/sys v0.48.0 and embedded
 HTMX 2.0.11. [Source inspection](../../research/M2/source-manifest.json) records
 bundled OpenZFS differences. Refresh actual kernel/userland/module versions and
 capabilities when tests execute. No additional product dependency is proposed.

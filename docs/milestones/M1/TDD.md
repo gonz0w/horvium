@@ -1,5 +1,9 @@
 # Test Design: native discovery and read-only console
 
+The [FreeBSD 15-only decision](../../project/charter.md#freebsd-15-only)
+selects 15.1/amd64 for all current gates below. Earlier dual-release
+receipts retain their original scope.
+
 Status: Approved. Milestone: Validating; manual acceptance pending.
 Owner: Cam (`@gonz0w`). Date: 2026-10-03.
 Approval: maintainer merge of [PR 3](https://github.com/gonz0w/horvium/pull/3),
@@ -13,7 +17,7 @@ remaining cases are tracked in [implementation status](implementation.md).
 
 | Requirement | Test ID / behavior | Level / environment |
 |---|---|---|
-| M1-REQ-001 | M1-NATIVE-001: compare real helper/CLI/UI discovery with independently captured fixed native projections on both releases | T3 / E2 |
+| M1-REQ-001 | M1-NATIVE-001: compare real helper/CLI/UI discovery with independently captured fixed native projections on the pinned target | T3 / E2 |
 | M1-REQ-001 | M1-PARSE-001: empty, valid, large, malformed, truncated, overflow, control-byte, unknown-enum and hostile XML fixtures | T1 / E1, T3 / E2 |
 | M1-REQ-002 | M1-FAIL-001: missing executable/OID, permission denied, timeout, output cap, helper disconnect, partial section and stale previous generation | T2-T3 / E1-E2 |
 | M1-REQ-002 | M1-IDENTITY-001: duplicate/missing serials; provider vs disk; GUID retained on fixture rename; graph IDs never persisted as identity | T1,T3 / E1-E2 |
@@ -41,7 +45,7 @@ hostile strings. Assertions focus on typed values, provenance, bounds and visibl
 failure rather than reflecting implementation internals. Fuzz parsers/framing
 with corpus/time/memory limits; record seed/reproducer for any failure.
 
-E2 uses disposable QEMU FreeBSD 15.1 and 14.5 amd64 guests. The current research
+E2 uses a disposable QEMU FreeBSD 15.1/amd64 guest. The current research
 [fixture/procedure](../../research/M1/native-spike.md) is a starting point; product
 tests must call the actual Go adapter/helper. Use only fresh file-backed md devices
 and test-owned pools; keep mountpoints disabled and resource names generated.

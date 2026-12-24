@@ -110,8 +110,8 @@ The proposed fixed launch composition uses `daemon -P` plus `-S` and separate
 local log tags around the fixed absolute `horvium helper -config ...` or
 `horvium serve -config ...` argv; management additionally selects the service user.
 No `-r`/`-R`, shell-evaluated request arguments, HTTP control route or new runtime
-controller is introduced. Exact rc script/daemon source and flags on both selected
-releases are reviewed in #160 before the profile is called implemented.
+controller is introduced. Exact rc script/daemon source and flags on the pinned
+FreeBSD 15.1/amd64 target are reviewed in #160 before the profile is called implemented.
 
 Trust boundary: ordinary service control is an explicit OS-administrator action.
 The root-owned rc configuration, installed executable, protected pidfile directory
@@ -181,7 +181,7 @@ state deletion, account deletion or ZFS commands as a deinstall hook.
 | D1 Source distribution | Private operator-supplied immutable distfile/local Ports overlay; no public source/privacy change | Selected stock baseline; #160 source profile binds actual signed source/lab version/archive and existing maintainer identity; native package provenance remains open |
 | D2 Identity/setup | Existing explicit OS-admin non-login identity/config, existing root-only token setup; no automatic user creation | Selected unchanged setup contract; native fixtures must prove selected UID/GID and preservation |
 | D3 Service control | Stock rc.subr plus daemon supervisor pidfiles, explicit administrator trust, no crash retry; retain the disclosed PID-race limitation | Selected stock baseline; source profile reviews pinned rc/daemon inputs, #161 qualifies installed failure behavior and original fixture retirement; #414 remains independently required |
-| D4 Exact build closure | Actual go.mod/go.sum, tested Go1.27.1, pinned compatible Ports tree and both FreeBSD targets | #160 records source/archive/module/compiler/Ports-tree/jail/ABI identities and full staged manifest before installation is Ready |
+| D4 Exact build closure | Actual go.mod/go.sum, tested Go1.27.1, pinned compatible Ports tree and the pinned FreeBSD 15.1/amd64 target | #160 records source/archive/module/compiler/Ports-tree/jail/ABI identities and full staged manifest before installation is Ready |
 
 No version/tag, distfile checksum, upstream category, registered account number,
 public URL or successful package/native run is fabricated to fill these fields.

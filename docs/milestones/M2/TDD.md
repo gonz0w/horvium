@@ -1,5 +1,9 @@
 # Test Design: safe storage lifecycle
 
+The [FreeBSD 15-only decision](../../project/charter.md#freebsd-15-only)
+selects 15.1/amd64 for all current gates below. Earlier dual-release
+receipts retain their original scope.
+
 Status: Approved design; M2 implementation/acceptance evidence is partial. Owner: Cam (`@gonz0w`).
 Date: 2026-10-04. [PRD](PRD.md), [EDD](EDD.md),
 [issue 19](https://github.com/gonz0w/horvium/issues/19).
@@ -95,14 +99,14 @@ or active kernel-interruption gates. See its [manifest](../../testing/M2/propert
 | M2-REQ-005 | M2-DATASET-001: exact owned parent, absent direct child, initial no-mount and nonce/GUID correlation; validated mount namespace; no implicit parents, shadowing or symlink escape | T1-T3,T6 / E1-E2 |
 | M2-REQ-005 | M2-PROPERTY-001: quota/reference-quota/compression actual effects, explicit no-limit versus invalid zero/overflow, ancestor limits and inherited/local sources; partial steps preserve honest state and unrelated properties | T1-T3,T6 / E1-E2 |
 | M2-REQ-005 | M2-FEATURE-001: installed common profile/hash, creation feature set and clean cross-release export/import; no force, feature upgrade or fallback when incompatible | T3,T6 / E2 |
-| M2-REQ-006 | M2-HEALTH-001: bounded real status output on both bundled ZFS versions maps GUID/topology/errors/scans; unknown/truncated/contradictory format is unavailable, never healthy | T1-T3 / E1-E2 |
+| M2-REQ-006 | M2-HEALTH-001: bounded real status output on the pinned target’s bundled ZFS version maps GUID/topology/errors/scans; unknown/truncated/contradictory format is unavailable, never healthy | T1-T3 / E1-E2 |
 | M2-REQ-006 | M2-SCRUB-001: start, progress, native completion, checksum findings, attributable stop and duplicate/conflicting/external scan handling; no success from launch alone | T3,T6 / E2 |
 | M2-REQ-006 | M2-REPLACE-001: exact old leaf GUID/new identity, redundancy/size/alignment denial, actual resilver/completion/errors and helper-death recovery; no detach/force/cancel illusion | T3,T6 / E2; E3 for physical resilience |
 | M2-REQ-008 | M2-CONTINUITY-001: independent fresh SFTP/SMB/NFS fixture reads survive management/helper restart and unrelated storage work; supported scrub/resilver preserves target fixture bytes | T3-T4,T6 / E2 |
 | M2-REQ-009 | M2-UI-001: plan/confirmation/job/detail/recovery pages and CLI parity, JS on/off, actual selected browsers, keyboard/focus/status/light-dark/reduced-motion/narrow/native zoom and screen-reader findings | T2 + actual browser/manual / E1-E2 |
 | M2-REQ-009 | M2-SCALE-001: bounded plan/store/history/queue/device reservations and one launch by default; per-pool serialization with unrelated readers/pools progressing | T1-T3 / E1-E2 |
 | M2-REQ-009 | M2-PERF-001: combined Go RSS/idle CPU/cached latency budgets with real store/job activity and declared large synthetic state; native child and ZFS work reported separately | T8 / E1-E2 |
-| M2-REQ-010 | M2-NATIVE-001: real built helper/unprivileged service/CLI/HTML exercise supported operations on both release candidates, with independent assertions, exact pins and complete fixture teardown | T3 / E2 |
+| M2-REQ-010 | M2-NATIVE-001: real built helper/unprivileged service/CLI/HTML exercise supported operations on the pinned release candidate, with independent assertions, exact pins and complete fixture teardown | T3 / E2 |
 
 Every row is an M2 behavior acceptance gate. Unit/cross-build results, source
 inspection and old M1 tests do not satisfy M2 native tests. A skipped/unavailable
@@ -112,7 +116,7 @@ claims need their separate labs; passing E2 does not imply all hardware support.
 
 ## Fixture isolation and independent assertions
 
-Use fresh disposable FreeBSD 15.1/14.5 amd64 QEMU guests. Pin the image/runtime
+Use a fresh disposable FreeBSD 15.1/amd64 QEMU guest. Pin the image/runtime
 hash, QEMU/CPU/memory, source/suite/toolchain/modules/assets and actual kernel,
 userland and OpenZFS strings. Inherit M1's verified image/toolchain machinery;
 [Virtual disk attachment/identity fixture](../../testing/M2/devices.md) tooling

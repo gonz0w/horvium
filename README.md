@@ -8,6 +8,10 @@ The evidence summaries below retain their original candidate boundaries.
 
 **Dependable storage on FreeBSD.**
 
+[FreeBSD 15 is the only runtime target](docs/project/charter.md#freebsd-15-only).
+Current native qualification uses FreeBSD 15.1/amd64. See the
+[compatibility matrix](docs/compatibility/matrix.md) for verified capabilities.
+
 The [admitted storage-control contract](docs/milestones/M2/storage-control-contract.md)
 now has a [complete unregistered source consumer](docs/testing/M2/storage-control.md):
 retained configuration, original read-only inspection and finite/foreground

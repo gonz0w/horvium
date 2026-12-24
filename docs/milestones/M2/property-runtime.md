@@ -1,5 +1,9 @@
 # Property runtime delivery and recovery contract
 
+The [FreeBSD 15-only decision](../../project/charter.md#freebsd-15-only)
+selects 15.1/amd64 for all current gates below. Earlier dual-release
+receipts retain their original scope.
+
 Status: Accepted implementation amendment; research observations recorded;
 mechanism decision and implementation gates pending.
 Date: 2026-10-08. Owner: Cam (`@gonz0w`).
@@ -139,7 +143,7 @@ contract. The question is which independently collected FreeBSD facts can
 attribute and exclude this helper's prior property executor after helper death,
 without relying on a PID or the released metadata lock alone.
 
-Use the existing Mac local runner and serial disposable FreeBSD 15.1/14.5 guests.
+Use the existing Mac local runner and a disposable FreeBSD 15.1/amd64 guest.
 Start a built root test harness owning the real private backend/control against
 an explicitly owned nonboot pool and separately owned metadata disk. No deployed
 mutation helper exists yet. Capture bounded sanitized boot/process
@@ -172,7 +176,7 @@ unregistered wrappers that do not close an obligation.
 | Order / ID | Reviewable result | Required evidence and existing requirement |
 |---|---|---|
 | 1 / M2-RUNTIME-001 | Native executor/recovery experiment and concrete followup EDD/ADR decision | Actual helper death/reboot, independently observed facts, attribution limits and teardown; M2-RECOVERY-001, M2-STATE-001 |
-| 2 / M2-RUNTIME-002 | Explicit root provisioning, original startup clearance and shared global launch owner, integrated with private backend | Test-first ownership/copy/revocation/contention denials; enrollment leaves data unchanged; complete store/restore and actual native prelaunch/post-effect uncertainty gates on both releases; M2-OWN-001, M2-SCALE-001, M2-RECOVERY-001 |
+| 2 / M2-RUNTIME-002 | Explicit root provisioning, original startup clearance and shared global launch owner, integrated with private backend | Test-first ownership/copy/revocation/contention denials; enrollment leaves data unchanged; complete store/restore and actual native prelaunch/post-effect uncertainty gates on the pinned target; M2-OWN-001, M2-SCALE-001, M2-RECOVERY-001 |
 | 3 / M2-RUNTIME-003 | Root review/submission dispatcher and independent bounded workers | Actual dropped-UID client and root backend/state/policy/coordinator; disconnect before/after admission, duplicate confirmation, expired plans, wrong actor, full queue, shutdown and lost acknowledgements; M2-PRIV-001, M2-JOB-001 |
 | 4 / M2-RUNTIME-004 | Explicit property recovery and retained-hold resolution | Fresh GUID/policy/postcondition attribution; ambiguous effects remain unresolved; no replay; durable decisions and restored-state/operator review; M2-RECOVERY-001, M2-STATE-001 |
 | 5 / M2-RUNTIME-005 | Shared authenticated HTML/CLI property review, confirmation and job views | Full action gates, JS on/off, typed literal values, honest outcome/recovery text, repeated property change only after qualified hold resolution; M2-HTTP-001, M2-UI-001 |

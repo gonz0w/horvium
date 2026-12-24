@@ -54,6 +54,18 @@ campaign stopped after this failure. FreeBSD 14.5 was not run on this candidate.
 The failed assertion alone does not identify its cause or establish the final
 journal state.
 
+## December 24 owner suite result
+
+The corrected diagnostic candidate
+`e1042e7631a7ca515a393de1946390b62e1c05f2` passed the complete
+`policy-startup-owner` suite on disposable FreeBSD 15.1-RELEASE-p3/amd64.
+All ten parents and 580 controls passed, including the retained UFS and ZFS
+`close-post` cases. The [manifest](retained-close-diagnostic-manifest.json)
+records the source, observations and verified guest and host teardown.
+This later result does not explain the earlier ZFS failure or establish its
+final journal state. Other #305 suites and the broader recovery and operator
+workflow gates remain open.
+
 <a id="proposed-retained-close-diagnostic"></a>
 
 ### Adopted retained close diagnostic
@@ -87,9 +99,9 @@ The [portable regression](../../../internal/host/freebsd/execution_close_post_te
 first reproduced acceptance of an earlier unavailable error with matching
 history but no injection. It now rejects that case, a joined deadline and
 each individual mismatch. The intended fault with matching history passes. The existing retained controls remain
-required. Candidate-specific native execution on both pinned releases and
-independent teardown remain pending. A diagnostic alone cannot qualify recovery
-or justify a product change.
+required. The December 24 result covers the owner suite on the current pinned
+target. Other candidate-specific suites and broader recovery acceptance remain
+pending. A diagnostic alone cannot qualify recovery or justify a product change.
 
 <a id="proposed-single-policy-fixture-decision"></a>
 
@@ -142,8 +154,9 @@ and multiple-policy cases keep their child and parent limits.
    or reordered markers, skips, abnormal child exits and incomplete teardown.
    Keep earlier receipts bound to their original profile. Run the affected
    tooling regressions and full applicable portable review.
-3. **M2-OWNER-TIME-003** — With approval, run the complete owner suite on
-   disposable 15.1 then 14.5 using the same checksum-bound binary. Require
+3. **M2-OWNER-TIME-003** — Under the [FreeBSD 15-only decision](../../project/charter.md#freebsd-15-only),
+   run the complete owner suite on disposable 15.1/amd64. The previous 14.5
+   target and its receipts remain historical. Require
    ten passing parents and all 580 controls including 394 retained controls,
    two clean cycles per filesystem, independently verified journal generations,
    ledger bytes, sentinels, lease release, guest restoration and host teardown.
