@@ -12,6 +12,8 @@ case "$expected" in ''|*[!a-f0-9]*) exit 1;; esac
 binary=.tools/version-components-native.test
 [ -f "$binary" ] && [ ! -L "$binary" ] && [ -x "$binary" ] || exit 1
 [ "$(/sbin/sha256 -q "$binary")" = "$expected" ] || exit 1
+# Resolve what under the same search path as the guarded script.
+[ "$(PATH=/sbin:/bin:/usr/sbin:/usr/bin command -v what)" = /usr/bin/what ] || exit 1
 script=$(/sbin/sha256 -q /bin/freebsd-version)
 [ "$script" = 99e61d407fd6d5d037c2334b0b6668e4a1bdb0ceda79d011777f5f60b864d571 ] || exit 1
 printf 'VERSION_COMPONENTS_PREBUILT_SHA256 %s\n' "$expected"

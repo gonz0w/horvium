@@ -13,12 +13,18 @@ def transcript():
     for index, group in enumerate(['kru', 'u ru kru ku', 'ru ku u kru', 'ku kru ru u', 'kru u ku ru']):
         for flags in group.split():
             lines.append(f'VERSION_COMPONENT round={index} flags=-{flags} elapsed_us=123 user_us=145 system_us=0')
+    lines.append('KERNEL_IMAGE bytes=123 marker_offset=40 sha256=' + 'b' * 64 + ' what_sha256=' + 'c' * 64)
+    for index in range(1, 5):
+        for probe in ('what', 'installed') if index % 2 else ('installed', 'what'):
+            lines.append(f'KERNEL_PROBE round={index} probe={probe} elapsed_us=123 user_us=145 system_us=0')
+    lines.append('KERNEL_IMAGE reverified=true')
     return '\n'.join(lines + ['--- PASS: TestNativeVersionComponents (3.23s)', 'PASS', ''])
 
 
 class ComponentEvidence(unittest.TestCase):
     def setUp(self):
-        self.validate = module('check-version-components').validate
+        self.reader = module('check-version-components')
+        self.validate = self.reader.validate
 
     def test_reference_and_balanced_samples(self):
         rows = self.validate(transcript())
@@ -46,3 +52,52 @@ class ComponentEvidence(unittest.TestCase):
                               ('123', '1' * 5000), ('PASS', 'SKIP')]:
             with self.subTest(after=after[:24]), self.assertRaises(ValueError):
                 self.validate(transcript().replace(before, after))
+
+    def test_image_and_alternating_search_samples_are_retained(self):
+        evidence = self.reader.kernel_evidence(transcript())
+        self.assertEqual(evidence['bytes'], 123)
+        self.assertEqual(evidence['marker_offset'], 40)
+        self.assertEqual(evidence['sha256'], 'b' * 64)
+        self.assertEqual(evidence['what_sha256'], 'c' * 64)
+        self.assertEqual(evidence['samples'], [
+            dict(round=index, probe=probe, elapsed_us=123, user_us=145, system_us=0)
+            for index in range(1, 5)
+            for probe in (('what', 'installed') if index % 2 else ('installed', 'what'))])
+        self.assertEqual(self.reader.kernel_evidence(transcript().replace('bytes=123', 'bytes=134217728'))['bytes'], 128 << 20)
+
+    def test_kernel_image_identity_and_reverification_are_required(self):
+        for before, after in [('bytes=123', 'bytes=0'), ('bytes=123', 'bytes=0123'),
+                              ('bytes=123', 'bytes=134217729'), ('bytes=123', 'bytes=-1'),
+                              ('b' * 64, 'b' * 63), ('c' * 64, 'C' * 64),
+                              ('reverified=true', 'reverified=false')]:
+            with self.subTest(after=after), self.assertRaises(ValueError):
+                self.validate(transcript().replace(before, after))
+
+    def test_first_marker_offset_is_inside_the_image(self):
+        limit = 123 - len(b'@(#)FreeBSD 15.1-RELEASE-p3 ')
+        for offset in (0, limit):
+            with self.subTest(offset=offset):
+                self.assertEqual(self.reader.kernel_evidence(transcript().replace('marker_offset=40', f'marker_offset={offset}'))['marker_offset'], offset)
+        for offset in ('-1', '01', str(limit + 1), '123', 'true', '1.5'):
+            with self.subTest(offset=offset), self.assertRaises(ValueError):
+                self.validate(transcript().replace('marker_offset=40', f'marker_offset={offset}'))
+
+    def test_kernel_rounds_and_timing_bounds_are_checked_by_both_readers(self):
+        original = 'KERNEL_PROBE round=1 probe=what elapsed_us=123 user_us=145 system_us=0'
+        for before, after in [('probe=what', 'probe=installed'),
+                              ('KERNEL_PROBE round=1', 'KERNEL_PROBE round=0'),
+                              ('elapsed_us=123', 'elapsed_us=0'),
+                              ('user_us=145', 'user_us=' + str(2**63)),
+                              ('system_us=0', 'system_us=-1')]:
+            for reader in (self.validate, self.reader.kernel_evidence):
+                with self.subTest(after=after, reader=reader.__name__), self.assertRaises(ValueError):
+                    reader(transcript().replace(original, original.replace(before, after)))
+
+    def test_original_and_new_timings_share_one_ninety_second_budget(self):
+        # Historical rows cost 17*123 us. The first search fills the rest.
+        original = 'KERNEL_PROBE round=1 probe=what elapsed_us=123'
+        boundary = transcript().replace(original, original.replace('123', str(90_000_000 - 24 * 123)))
+        self.assertEqual(len(self.validate(boundary)), 17)
+        over = boundary.replace(str(90_000_000 - 24 * 123), str(90_000_001 - 24 * 123))
+        with self.assertRaises(ValueError):
+            self.validate(over)
