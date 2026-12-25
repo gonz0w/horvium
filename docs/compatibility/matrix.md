@@ -126,6 +126,11 @@ took 56.591 seconds. Restart and full lifecycle qualification remain open.
 The [FreeBSD version component source review](../research/M2/freebsd-version-components.md)
 identifies installed-kernel work for measurement. It provides no per-component
 times, optimization approval or qualification change.
+The standalone [`version-components` diagnostic](../testing/local-qualification.md#freebsd-version-component-diagnostic)
+uses one pinned FreeBSD 15.1-p3 amd64 guest with one CPU and no attached test
+disks. It records a guarded reference and four balanced rounds of version
+projections. The diagnostic does not change the startup deadline, freshness
+requirements or native acceptance.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)

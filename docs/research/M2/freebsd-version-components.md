@@ -11,7 +11,8 @@ This [December 24 review for #305](https://github.com/gonz0w/horvium/issues/305#
 uses Horvium `7ba5de58601c53df81236b7f7de3fb7f8509c7c2`.
 The [retained-policy design](../../milestones/M2/retained-policy-startup.md)
 and [freshness boundaries](policy-version-freshness.md) still apply.
-No new runtime attempt, optimization or qualification change is included.
+The December 24 source review used existing receipts only. The separate
+component experiment below changes no product behavior or qualification.
 
 ## Match the source to the two guests
 
@@ -96,14 +97,19 @@ two guests differed. Across all 132 activation calls in #495 the
 were 56.591 seconds elapsed and 54.243 seconds accounted CPU. These
 overlap the table and include launch and cleanup.
 
-## Proposed next diagnostic
+## Standalone component experiment
 
-In a separate approved disposable 15.1 fixture, compare fixed `-u`,
+The [December 25 continuation](https://github.com/gonz0w/horvium/issues/305#issuecomment-8078377713)
+uses the [standalone diagnostic](../../testing/local-qualification.md#freebsd-version-component-diagnostic)
+in a separate disposable FreeBSD 15.1 guest. Compare fixed `-u`,
 `-ru`, `-ku` and `-kru` invocations with the same guard, environment,
 single CPU and joined wait accounting. Keep these probes outside the
-timed lifecycle. Use bounded repetitions with balanced order, retain
-the first sample separately and validate each output against the
-corresponding lines of the full tuple. Stop on failure or drift.
+timed lifecycle. Record one initial full
+tuple separately. Each of four subsequent rounds uses every option set
+once. Each set occupies every position once and follows each other set
+once within rounds. Require exactly the corresponding lines of the pinned
+15.1-RELEASE-p3 tuple. Stop on failure or drift. The overall collection
+limit is 90 seconds, independent of the startup activation clock.
 
 Compare elapsed and user/system CPU within matched rounds. Adding `-k`
 to `-ru` and to `-u` estimates the incremental installed-kernel path

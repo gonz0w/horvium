@@ -112,8 +112,8 @@ python3.14 tools/local-qualification.py pool-properties 15.1 --run
 ```
 
 Supported suites: `foundation`, `research`, `discovery`, `state`, `properties`, `pool-properties`,
-`continuity`, `performance`, `devices`, `job-status`, `action-peer`, `persistent-backing`. Run disposable guests **sequentially** on
-the Mac. Each guest has two CPUs, 6,144 MiB RAM, qemu64 and snapshot storage.
+`continuity`, `performance`, `devices`, `job-status`, `action-peer`, `persistent-backing`, `version-components`. Run disposable guests **sequentially** on
+the Mac. The default guest has two CPUs, 6,144 MiB RAM, qemu64 and snapshot storage.
 Reserve additional RAM for macOS; stop other large workloads while testing.
 These are lab allocations, not Horvium runtime hardware requirements.
 
@@ -683,6 +683,28 @@ identifies the reader, pass and duration. Only a complete run with verified
 teardown sets `diagnostic_complete` to true. Both `qualified` and
 `native_acceptance` stay false. The [full gate](M2/retained-policy-december.md#adopted-zfs-lifecycle-diagnostic)
 still requires the UFS lifecycle.
+
+### FreeBSD version component diagnostic
+
+The `version-components` suite compares the fixed `-u`, `-ru`, `-ku` and
+`-kru` projections outside the timed startup lifecycle. It uses one pinned
+disposable FreeBSD 15.1-RELEASE-p3 amd64 guest with one CPU and no attached
+test disks. The first guarded `-kru` call supplies the reference tuple. Four
+balanced rounds check each projection against that tuple and record elapsed,
+user and system CPU time from the joined command wait. Stop at the first
+failure or output drift and preserve the incomplete evidence.
+
+From the repository root, use a clean signed candidate on the authorized
+development host. For the approved attempt, run the following command.
+
+```sh
+TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py version-components 15.1 --run
+```
+
+Inspect the owned `qualification.log`, `result.json` and supervisor teardown.
+The [source review](../research/M2/freebsd-version-components.md) explains the
+comparison and its limits. This diagnostic supplies no native acceptance. The
+startup deadline and independent version observations remain unchanged.
 
 ### Historical lifecycle profiles
 

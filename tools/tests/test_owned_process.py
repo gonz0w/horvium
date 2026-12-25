@@ -118,6 +118,7 @@ class OwnedProcessTests(unittest.TestCase):
         spec.loader.exec_module(runner)
         binaries = {entry[0] for entry in runner.PREBUILT.values()} | {'policy-startup-provenance-normal.test'}
         self.assertIn('policy-startup-history-native.test', binaries)
+        self.assertIn('version-components-native.test', self.tool.NATIVE_PREBUILTS)
         self.assertCountEqual(self.tool.NATIVE_PREBUILTS, binaries)
         self.tool.ROOT = self.root
         lab = self.root / '.tools/lab-runs/fixture'

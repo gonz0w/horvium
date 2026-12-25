@@ -107,10 +107,10 @@ class RootLifecycleEvidence(unittest.TestCase):
 
 
 class SerialGuestSelection(unittest.TestCase):
-    def test_only_lifecycle_selects_one_cpu_and_defaults_are_preserved(self):
+    def test_serial_suites_select_one_cpu_and_defaults_are_preserved(self):
         m = module('local-qualification')
         for suite in m.SUITES:
-            self.assertEqual(m.cpu_count_for_suite(suite), 1 if suite in ('policy-startup-lifecycle', 'policy-startup-zfs', 'policy-startup-diagnostics', 'policy-startup-trace', 'policy-startup-envelope', 'policy-startup-provenance') else 2)
+            self.assertEqual(m.cpu_count_for_suite(suite), 1 if suite in ('version-components', 'policy-startup-lifecycle', 'policy-startup-zfs', 'policy-startup-diagnostics', 'policy-startup-trace', 'policy-startup-envelope', 'policy-startup-provenance') else 2)
         with self.assertRaises(ValueError):
             m.cpu_count_for_suite('unknown')
         self.assertEqual(m.qemu_command('qemu', 'base', 'code', 'vars', 1234)[6], '2')
