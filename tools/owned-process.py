@@ -43,6 +43,7 @@ NATIVE_PREBUILTS = (
     'pool-properties-native.test',
     'state-native.test',
     'storage-job-status-native.test',
+    'version-components-native.test',
 )
 
 

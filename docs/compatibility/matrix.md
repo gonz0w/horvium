@@ -123,6 +123,16 @@ adds bounded test-fixture observations. The
 [15.1 run](../testing/M2/retained-policy-december.md#december-24-property-and-provider-timing-result)
 exhausted activation on first ZFS startup. The 132 activation version reads
 took 56.591 seconds. Restart and full lifecycle qualification remain open.
+The [FreeBSD version component source review](../research/M2/freebsd-version-components.md)
+identifies installed-kernel work for measurement. It provides no per-component
+times, optimization approval or qualification change.
+The standalone [`version-components` diagnostic](../testing/local-qualification.md#freebsd-version-component-diagnostic)
+uses one pinned FreeBSD 15.1-p3 amd64 guest with one CPU and no attached test
+disks. It records a guarded reference and four balanced rounds of version
+projections. The [December 25 result](../research/M2/freebsd-version-components.md#december-25-results)
+measured a mean 375.6 ms increase when adding `-k` to `-ru`. The guest
+and supervisor checks passed. The diagnostic does not change the startup deadline, freshness
+requirements or native acceptance.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)
