@@ -129,7 +129,9 @@ times, optimization approval or qualification change.
 The standalone [`version-components` diagnostic](../testing/local-qualification.md#freebsd-version-component-diagnostic)
 uses one pinned FreeBSD 15.1-p3 amd64 guest with one CPU and no attached test
 disks. It records a guarded reference and four balanced rounds of version
-projections. The diagnostic does not change the startup deadline, freshness
+projections. The [December 25 result](../research/M2/freebsd-version-components.md#december-25-results)
+measured a mean 375.6 ms increase when adding `-k` to `-ru`. The guest
+and supervisor checks passed. The diagnostic does not change the startup deadline, freshness
 requirements or native acceptance.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest

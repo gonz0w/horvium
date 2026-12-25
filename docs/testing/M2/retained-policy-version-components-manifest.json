@@ -1,0 +1,219 @@
+{
+  "date": "2026-12-25",
+  "issues": [
+    305,
+    139
+  ],
+  "requirements": [
+    "M2-POLICY-LIFECYCLE-CALLER-005",
+    "M2-RECOVERY-001",
+    "M2-RUNTIME-002"
+  ],
+  "source_commit": "f75fbd0ad83d65dbef3ee584cb747a453ce5e264",
+  "source_tree": "0ab67d4fccfa5031582460c4af1e3f230dbcd2bd",
+  "base_commit": "7ba5de58601c53df81236b7f7de3fb7f8509c7c2",
+  "portable_review_sha256": "76031e6af2631303034c642874a4361443b5b98dc03740aa61788163c65fd6ba",
+  "qualified": false,
+  "native_acceptance": false,
+  "diagnostic_complete": true,
+  "runs": [
+    {
+      "source_commit": "f75fbd0ad83d65dbef3ee584cb747a453ce5e264",
+      "suite": "version-components",
+      "release": "15.1",
+      "started_at": "2026-12-25T23:01:23.877078+00:00",
+      "host_os": "Darwin",
+      "host_arch": "arm64",
+      "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+      "qemu_version": "QEMU emulator version 11.1.1",
+      "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+      "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+      "cpu_model": "qemu64",
+      "cpu_count": 1,
+      "memory_mib": 6144,
+      "accelerator": "tcg",
+      "qualified": false,
+      "host_teardown": true,
+      "base_preserved": true,
+      "execution_mode": "host-cross-built",
+      "diagnostic_complete": true,
+      "native_acceptance": false,
+      "qualification_scope": "version component timing diagnostic only; no lifecycle acceptance",
+      "prebuilt": {
+        "source_commit": "f75fbd0ad83d65dbef3ee584cb747a453ce5e264",
+        "sha256": "46185c714f72b2e8eefcc342f42c4dc03ab0adda991617052cab694403bc33cc",
+        "bytes": 15277590,
+        "go_version": "go version go1.27.1 darwin/arm64",
+        "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+        "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+        "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+        "target": "freebsd/amd64",
+        "goamd64": "v1",
+        "cgo_enabled": false,
+        "build_arguments": [
+          "go",
+          "test",
+          "-c",
+          "-trimpath",
+          "-tags=horvium_native_fixture",
+          "-o",
+          "<owned-artifact>",
+          "./internal/host/freebsd"
+        ]
+      },
+      "image": {
+        "release": "15.1",
+        "builder": "2.2.8",
+        "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+        "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "guest_assertions": true,
+      "runtime_preserved": true,
+      "completed_at": "2026-12-25T23:02:04.705299+00:00",
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "command": "TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py version-components 15.1 --run",
+      "guest_profile": "VERSION_COMPONENTS_PROFILE 15.1-RELEASE-p3 amd64 cpu_count=1 native_acceptance=false",
+      "script_sha256": "99e61d407fd6d5d037c2334b0b6668e4a1bdb0ceda79d011777f5f60b864d571",
+      "samples": [
+        {
+          "round": 0,
+          "flags": "-kru",
+          "elapsed_us": 490494,
+          "user_us": 202478,
+          "system_us": 231404
+        },
+        {
+          "round": 1,
+          "flags": "-u",
+          "elapsed_us": 17780,
+          "user_us": 6803,
+          "system_us": 6803
+        },
+        {
+          "round": 1,
+          "flags": "-ru",
+          "elapsed_us": 23178,
+          "user_us": 9655,
+          "system_us": 9655
+        },
+        {
+          "round": 1,
+          "flags": "-kru",
+          "elapsed_us": 390129,
+          "user_us": 299703,
+          "system_us": 76846
+        },
+        {
+          "round": 1,
+          "flags": "-ku",
+          "elapsed_us": 395954,
+          "user_us": 310687,
+          "system_us": 69904
+        },
+        {
+          "round": 2,
+          "flags": "-ru",
+          "elapsed_us": 21980,
+          "user_us": 0,
+          "system_us": 18002
+        },
+        {
+          "round": 2,
+          "flags": "-ku",
+          "elapsed_us": 388897,
+          "user_us": 289276,
+          "system_us": 83737
+        },
+        {
+          "round": 2,
+          "flags": "-u",
+          "elapsed_us": 19760,
+          "user_us": 7406,
+          "system_us": 7406
+        },
+        {
+          "round": 2,
+          "flags": "-kru",
+          "elapsed_us": 406176,
+          "user_us": 297430,
+          "system_us": 93925
+        },
+        {
+          "round": 3,
+          "flags": "-ku",
+          "elapsed_us": 540163,
+          "user_us": 309789,
+          "system_us": 73759
+        },
+        {
+          "round": 3,
+          "flags": "-kru",
+          "elapsed_us": 402955,
+          "user_us": 308604,
+          "system_us": 77151
+        },
+        {
+          "round": 3,
+          "flags": "-ru",
+          "elapsed_us": 22976,
+          "user_us": 9516,
+          "system_us": 9516
+        },
+        {
+          "round": 3,
+          "flags": "-u",
+          "elapsed_us": 16691,
+          "user_us": 0,
+          "system_us": 13184
+        },
+        {
+          "round": 4,
+          "flags": "-kru",
+          "elapsed_us": 395347,
+          "user_us": 283083,
+          "system_us": 99461
+        },
+        {
+          "round": 4,
+          "flags": "-u",
+          "elapsed_us": 17873,
+          "user_us": 0,
+          "system_us": 13938
+        },
+        {
+          "round": 4,
+          "flags": "-ku",
+          "elapsed_us": 391586,
+          "user_us": 321159,
+          "system_us": 56202
+        },
+        {
+          "round": 4,
+          "flags": "-ru",
+          "elapsed_us": 24218,
+          "user_us": 12866,
+          "system_us": 6433
+        }
+      ],
+      "supervisor": {
+        "completed": true,
+        "group_cleaned": true,
+        "worker_returncode": 0,
+        "escalated": false,
+        "reason": "exit"
+      },
+      "sha256": {
+        "qualification.log": "b5f3b0483b2fbd80d8beb90a8637d92a6d6959c7a0631c1f1f9455f41f573644",
+        "result.json": "c8c306de77a11f0d84de50c9faea7269e32c8bbcdff38f27f8720fe7580dedf2",
+        "serial.log": "65d5c34cdf62f25906bda4dd7025be1ad1e5fdbcbb25c1dc6d5d99fb9fa949c2",
+        "state.json": "dcb0defc24984a10cdd65f400a1f5e68a3202e45eac0b403c4d21f7b11bfe200"
+      }
+    }
+  ]
+}

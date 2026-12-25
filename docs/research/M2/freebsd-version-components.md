@@ -1,11 +1,13 @@
 # Where FreeBSD version checks spend time during ZFS startup
 
-**Measure the installed-kernel path first.** Each successful `-kru` invocation
+**The installed-kernel path dominates the guarded version check in this guest.** Each successful `-kru` invocation
 parses loader settings and searches a kernel image before reporting the
 running kernel and userland. In the failed first startup in
 [#495](https://github.com/gonz0w/horvium/pull/495), almost all of the
 observed version wait preceded first stdout data. That interval includes
-shared costs. The receipts cannot assign a duration to any one flag.
+shared costs. The lifecycle receipts alone cannot assign a duration to any one flag.
+The [standalone measurements](#december-25-results) below isolate the
+incremental cost of adding the installed-kernel check.
 
 This [December 24 review for #305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8046094416)
 uses Horvium `7ba5de58601c53df81236b7f7de3fb7f8509c7c2`.
@@ -119,3 +121,60 @@ order, interaction or measurement variation. The `-u` baseline includes
 shared overhead. Even a large installed-kernel increment would still
 combine loader processing, utility startup, scanning and filtering.
 Keep all original freshness checks, failure handling and deadlines intact.
+
+## December 25 results
+
+**Adding the installed-kernel check to `-ru` cost 375.6 ms per call
+on average**, about 94% of the mean full command elapsed time. The
+increment in accounted CPU was 365.1 ms. Both comparisons that add
+`-k` show a large CPU cost in every round.
+
+The [sanitized receipt](../../testing/M2/retained-policy-version-components-manifest.json)
+records one disposable FreeBSD 15.1-RELEASE-p3 amd64 TCG guest at signed
+`f75fbd0ad83d65dbef3ee584cb747a453ce5e264`. The image metadata describes
+a two-CPU default. The runner selected one CPU and the guest verified
+one. No test disks were attached. The script digest matched the source
+review. All 17 guarded samples passed. The initial `-kru` reference took
+490.494 ms elapsed and 433.882 ms of CPU. It is excluded from the four
+matched rounds. It was the first measured call, with no claim about
+cache state.
+
+| Flags | Mean elapsed (ms) | Mean user (ms) | Mean system (ms) | Mean accounted CPU (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| `-u` | 18.026 | 3.552 | 10.333 | 13.885 |
+| `-ru` | 23.088 | 8.009 | 10.902 | 18.911 |
+| `-ku` | 429.150 | 307.728 | 70.901 | 378.628 |
+| `-kru` | 398.652 | 297.205 | 86.846 | 384.051 |
+
+For each pair below, subtract the second call from the first within
+each round of `runs[0].samples`. Sum user and system microseconds before
+subtraction for CPU. Average the four differences and convert to
+milliseconds before rounding. The range covers all four differences.
+
+| Pair | Mean elapsed difference (ms) | Elapsed range (ms) | Mean CPU difference (ms) |
+| --- | ---: | ---: | ---: |
+| `-kru` minus `-ru` | 375.564 | 366.951 to 384.196 | 365.140 |
+| `-ku` minus `-u` | 411.124 | 369.137 to 523.472 | 364.743 |
+| `-ru` minus `-u` | 5.062 | 2.220 to 6.345 | 5.026 |
+| `-kru` minus `-ku` | −30.498 | −137.208 to 17.279 | 5.423 |
+
+The negative mean in the last row reflects variation between separate
+calls. In round 3, `-ku` took 540.163 ms against 402.955 ms for `-kru`,
+yet their accounted CPU differed by just 2.207 ms. That round remains
+in the results. The data do not establish that adding a running-kernel
+query makes the command faster. The `-u` measurement includes shared
+startup, guard and cleanup costs.
+
+The 132 version observations in the failed activation make this repeated
+work relevant to the timeout. This standalone guest cannot quantify
+savings in that lifecycle or explain the variation between guests.
+The next useful measurement is a separate guarded comparison of the
+kernel image search (`what -qs` on the verified installed image) with
+the complete installed-kernel path. Verify loader selection and the
+expected release first. This would test how much work the search alone
+accounts for before considering any change to the collector.
+
+Host teardown, supervisor cleanup and base and runtime preservation
+passed. No retry was made. The diagnostic grants no native acceptance.
+The previous startup failure, unattempted restart on that candidate and
+outstanding recovery checks remain open.
