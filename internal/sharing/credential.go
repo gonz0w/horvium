@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package sharing
+
+// A single owner serializes this private model. The initial binding and
+// monotonic operation and incarnation numbers are trusted synthetic inputs.
+// No secret, host action, persistence or recovery authority lives here.
+type credentialLifecycle struct {
+	binding                         credential
+	service, incarnation, operation uint64
+	phase                           credentialPhase
+}
+
+type credentialPhase uint8
+
+const (
+	activeCredential credentialPhase = iota + 1
+	withdrawing
+	isolated
+	drained
+	retired
+	denialVerified
+	restartVerified
+	reconcile
+)
+
+// Every observation is for the old binding. A missing observation is not
+// a denial. Service-side collection and actual containment belong to #151.
+type withdrawalObservation struct {
+	subject                                                    account
+	generation, service, incarnation, operation                uint64
+	stage                                                      credentialPhase
+	blocked, sessionsClosed, handlesClosed, credentialDisabled bool
+	oldHandleDenied, reconnectDenied, loginDenied              bool
+}
+
+// The grant profile independently validates the subject and credential.
+// Capture the service and operation in the review, never the live pointer.
+type serviceEpoch struct {
+	service, incarnation, operation uint64
+}
+
+func (c *credentialLifecycle) eligible(binding credential) bool {
+	return c != nil && c.phase == activeCredential && c.binding == binding &&
+		binding.active && binding.smbOnly && binding.generation != 0 &&
+		c.service != 0 && c.incarnation != 0
+}
+
+// An ambiguous or repeated operation cannot restore an earlier grant.
+// This model deliberately has no automatic exit from reconciliation.
+func (c *credentialLifecycle) hold() bool {
+	c.phase = reconcile
+	return false
+}
+
+func (c *credentialLifecycle) begin(operation uint64) bool {
+	if !c.eligible(c.binding) || operation <= c.operation {
+		return c.hold()
+	}
+	c.operation = operation
+	c.phase = withdrawing
+	return true
+}
+
+func (c *credentialLifecycle) observe(o withdrawalObservation) bool {
+	if c.phase < withdrawing || c.phase >= restartVerified || o.stage != c.phase+1 ||
+		o.subject != c.binding.subject || o.generation != c.binding.generation ||
+		o.service != c.service || o.operation != c.operation || !o.blocked {
+		return c.hold()
+	}
+	// Each step attests to the entire prefix. Early or partial claims
+	// cannot substitute for a later observation.
+	closed := o.stage >= drained
+	denied := o.stage >= denialVerified
+	if o.sessionsClosed != closed || o.handlesClosed != closed ||
+		o.credentialDisabled != (o.stage >= retired) ||
+		o.oldHandleDenied != denied || o.reconnectDenied != denied || o.loginDenied != denied {
+		return c.hold()
+	}
+	if o.stage == restartVerified {
+		if o.incarnation <= c.incarnation {
+			return c.hold()
+		}
+		c.incarnation = o.incarnation
+	} else if o.incarnation != c.incarnation {
+		return c.hold()
+	}
+	if o.stage == retired {
+		c.binding.active = false
+	}
+	c.phase = o.stage
+	return true
+}
+
+// A successful replacement permits a new review only. It cannot update
+// the prior review or authorize publication.
+func (c *credentialLifecycle) replace(next credential) bool {
+	if c.phase != restartVerified || c.binding.active || next.subject != c.binding.subject ||
+		!next.active || !next.smbOnly || next.generation <= c.binding.generation {
+		return c.hold()
+	}
+	c.binding = next
+	c.phase = activeCredential
+	return true
+}

@@ -101,6 +101,19 @@ from 64 total groups. This safeguard collects no evidence, maintains no durable
 registry, grants no release or reuse authority and performs no revocation.
 Native identity and ACL behavior and real client access and denial remain pending.
 
+For M3-SMB-ID-001 and M3-SMB-REVOKE-001, exercise the private in-memory
+[credential lifecycle](../../../internal/sharing/credential.go) as a synthetic
+SMB-T02/T08/T09 subset. Bind the account, credential generation and service
+identity, instance and operation. Withdrawal must immediately block eligibility. Require ordered evidence
+of blocked new access, closed sessions and handles, credential retirement, and
+denial of old handles, reconnects and new logins before and after a distinct
+service restart. Reject missing, mixed, replayed and out-of-order evidence and
+keep ambiguous transitions blocked for reconciliation. Completed retirement grants
+nothing. Only a newer same-account credential may proceed to fresh grant review.
+Old review and inheritance checks must fail. Trusted first assignment, persistence,
+actual #151 withdrawal and denial, native and client behavior, ACL retirement and
+real credentials remain outside this synthetic subset.
+
 **SMB-T03 · Exchange and deny (T3–T4).** From Finder as A, create a nested
 directory and a file with deterministic bytes. Close it, reopen on Linux,
 compare length and digest, append, rename and read back from Finder. Reverse

@@ -109,6 +109,24 @@ review. Row order is immaterial. The existing 64-group bound yields at most
 66 rows. This comparison collects no evidence, maintains no
 durable registry, and grants no release or reuse authority.
 
+The private in-memory [credential lifecycle](../../../internal/sharing/credential.go)
+binds an account, credential generation, service identity, instance and operation.
+Withdrawal immediately blocks eligibility. Ordered evidence must establish
+that new access is blocked,
+sessions and handles are closed, the credential is retired, and old handles,
+reconnects and new logins are denied both before and after a distinct service
+restart. Missing, mixed, replayed or out-of-order evidence is rejected. Ambiguous
+transitions remain blocked for reconciliation. Completed retirement grants no
+access. Only a newer credential for the same account can proceed to fresh grant
+review. Old review and inheritance checks fail. One owner serializes the
+synthetic transitions. Each observation confirms all prior steps. Operation
+numbers increase on withdrawal and service instance numbers increase on restart.
+The owner must supply the current state. A stale copy cannot establish freshness.
+
+This synthetic lifecycle does not establish trusted first assignment or persistence,
+perform #151 withdrawal or denial, retire ACLs, or use real credentials. Native
+and client access and denial remain required for #150.
+
 The private [inheritance comparison](../../../internal/sharing/inheritance.go)
 rechecks the grant with fresh membership and compares normalized effective rights
 for a synthetic root, two nested directories and one file under each directory
