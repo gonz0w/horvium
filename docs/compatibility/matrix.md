@@ -157,6 +157,9 @@ fixture. A [read size comparison](../research/M2/what-block-search.md#read-size-
 repeated the 31 checks and timed 64 commands. Mean installed system CPU
 fell from 216.9 ms at 1 KiB to 62.2 ms at 16 KiB and 37.6 ms at 64 KiB.
 These results establish no lifecycle savings.
+The [tuple comparison source review](../research/M2/version-tuple-comparison.md)
+examines the guarded 64 KiB fixture against `freebsd-version -kru`. It adds
+no execution or native acceptance.
 The diagnostic does not change the startup deadline, freshness requirements
 or native acceptance.
 The [history evidence reader](../testing/local-qualification.md) checks each

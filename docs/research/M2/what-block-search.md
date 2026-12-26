@@ -338,3 +338,7 @@ handling and the [independent reads](policy-version-freshness.md) without
 modifying the installed script. These search measurements alone cannot
 establish that activation fits 90 seconds. No production change or
 lifecycle acceptance follows.
+
+The [tuple comparison source review](version-tuple-comparison.md) examines
+the guarded 64 KiB fixture against `freebsd-version -kru`. It adds no
+execution or native acceptance.
