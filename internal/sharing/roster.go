@@ -46,6 +46,7 @@ type roster struct {
 }
 
 type grantEvidence struct {
+	effective identityView
 	public    publicRecords
 	binding   observation
 	roster    roster
@@ -109,7 +110,7 @@ func reviewGrant(e grantEvidence) (grantReview, bool) {
 		}
 	}
 	slices.SortFunc(groups, func(a, b groupRef) int { return cmp.Compare(a.gid, b.gid) })
-	if !e.public.matches(s, groups) {
+	if !e.public.matches(s, groups) || !matchesResolution(e.effective, s, groups, result.epoch) {
 		return grantReview{}, false
 	}
 	history, ok := e.history.review(s.user, groups)

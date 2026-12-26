@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package sharing
+
+import "fmt"
+
+// An immutable, bounded in-memory view for a single review. Lookups must
+// refuse missing, ambiguous, partial or nonlocal results. Native acquisition,
+// freshness and authority are separate from comparing these observations.
+type identityView interface {
+	userByName(string) (resolvedUser, bool)
+	userByUID(uint32) (resolvedUser, bool)
+	effectiveGroups(uint32) ([]uint32, bool)
+	groupByName(string) (resolvedGroup, bool)
+	groupByGID(uint32) (resolvedGroup, bool)
+	sambaByName(string) (resolvedSamba, bool)
+	sambaBySID(string) (resolvedSamba, bool)
+}
+
+type resolvedUser struct {
+	name         string
+	uid, primary uint32
+	shell        string
+}
+
+type resolvedGroup struct {
+	name string
+	gid  uint32
+}
+
+type resolvedSamba struct {
+	name  string
+	uid   uint32
+	sid   string
+	epoch serviceEpoch
+}
+
+// Compare the validated public-file projection with independent effective
+// lookups. No provider or provider-owned slice survives the review.
+func matchesResolution(view identityView, s observation, groups []groupRef, epoch serviceEpoch) bool {
+	if view == nil || len(groups) == 0 || len(groups) > maxGroups {
+		return false
+	}
+	u := s.user
+	want := resolvedUser{u.name, u.uid, s.group.primaryGID, "/usr/sbin/nologin"}
+	if got, ok := view.userByName(u.name); !ok || got != want {
+		return false
+	}
+	if got, ok := view.userByUID(u.uid); !ok || got != want {
+		return false
+	}
+
+	// The primary GID must occur exactly once in this normalized set.
+	// Check the size before walking any provider-owned data.
+	ids, ok := view.effectiveGroups(u.uid)
+	if !ok || len(ids) != len(groups) {
+		return false
+	}
+	members := make(map[uint32]bool, len(ids))
+	for _, id := range ids {
+		if members[id] {
+			return false
+		}
+		members[id] = true
+	}
+	for _, g := range groups {
+		if !members[g.gid] {
+			return false
+		}
+		group := resolvedGroup{g.name, g.gid}
+		if got, ok := view.groupByName(g.name); !ok || got != group {
+			return false
+		}
+		if got, ok := view.groupByGID(g.gid); !ok || got != group {
+			return false
+		}
+	}
+
+	// Derive the one permitted spelling from the reviewed local SID.
+	// Never use an unverified forward result as the reverse lookup key.
+	d := u.sid.domain
+	sid := fmt.Sprintf("S-1-5-21-%d-%d-%d-%d", d[0], d[1], d[2], u.sid.rid)
+	samba := resolvedSamba{u.name, u.uid, sid, epoch}
+	if got, ok := view.sambaByName(u.name); !ok || got != samba {
+		return false
+	}
+	got, ok := view.sambaBySID(sid)
+	return ok && got == samba
+}

@@ -47,6 +47,7 @@ func TestCredentialBinding(t *testing.T) {
 		case "operation":
 			b.lifecycle.operation++
 		}
+		b.refreshService()
 		if !matchesGrant(b, b) || matchesGrant(a, b) {
 			t.Fatalf("missed %s drift", field)
 		}
@@ -82,6 +83,7 @@ func TestCredentialWithdrawal(t *testing.T) {
 		t.Fatal("old credential accepted")
 	}
 	e.binding.secretBinding = next
+	e.refreshService()
 	if !matchesGrant(e, e) || f.grant.matches(e) || f.matches(e, rows) {
 		t.Fatal("fresh review required")
 	}
@@ -229,6 +231,7 @@ func TestCredentialRestartBinding(t *testing.T) {
 	if !c.replace(e.binding.secretBinding) {
 		t.Fatal("replacement refused")
 	}
+	e.refreshService()
 	grant, ok := reviewGrant(e)
 	if !ok {
 		t.Fatal("new review refused")

@@ -110,6 +110,19 @@ This comparison performs no host access, collection or runtime qualification and
 uses neither `master.passwd` nor secrets. Trusted acquisition and freshness, NSS,
 Samba, history and real client access and denial remain required.
 
+The private in-memory [lookup comparison](../../../internal/sharing/resolution.go)
+requires independent effective lookups to agree with the public records and
+reviewed roster at grant review and rechecks, including inheritance and removal.
+User lookups by name and UID must agree exactly on local name, UID, primary GID
+and nologin shell. Group lookups by name and GID must agree exactly, and the
+complete effective group set must match, including the primary group and at most
+64 groups. Local Samba lookups by name and canonical SID must agree in both
+directions, including UID, service, instance and operation. The lookup provider
+must report ambiguous or nonlocal results as failures. Missing, failed, extra,
+duplicate, stale or inconsistent observations fail closed. Existing credential
+and history checks remain required. This contract supplies no production lookup
+provider and establishes no acquisition, freshness, native behavior or client access.
+
 The private [retirement comparison](../../../internal/sharing/retirement.go) is part
 of grant review and the inheritance recheck. It requires one normalized row
 for the UID, Samba SID and each reviewed GID, including supplementary groups,
