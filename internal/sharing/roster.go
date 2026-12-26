@@ -46,9 +46,10 @@ type roster struct {
 }
 
 type grantEvidence struct {
-	binding observation
-	roster  roster
-	history idHistory
+	binding   observation
+	roster    roster
+	history   idHistory
+	lifecycle *credentialLifecycle
 }
 
 // grantReview owns its group values. The caller may reuse the input slices
@@ -57,12 +58,13 @@ type grantReview struct {
 	binding observation
 	groups  [maxGroups]groupRef
 	history retirementReview
+	epoch   serviceEpoch
 }
 
 func reviewGrant(e grantEvidence) (grantReview, bool) {
 	s, r := e.binding, e.roster
 	if len(s.user.name) > maxNameBytes || len(s.group.group) > maxNameBytes ||
-		!s.qualified() || !r.complete || r.principal != s.user ||
+		!s.qualified() || !e.lifecycle.eligible(s.secretBinding) || !r.complete || r.principal != s.user ||
 		len(r.supplementary) >= maxGroups || len(r.groups) != 1+len(r.supplementary) ||
 		len(r.primary.name) > maxNameBytes || len(r.primaryRecords) != 1 ||
 		r.primaryRecords[0] != (primaryRecord{s.user, r.primary}) ||
@@ -72,7 +74,8 @@ func reviewGrant(e grantEvidence) (grantReview, bool) {
 
 	// Require a one-to-one match by both name and GID. Consume each
 	// forward entry exactly once, including the primary group.
-	result := grantReview{binding: s}
+	c := e.lifecycle
+	result := grantReview{binding: s, epoch: serviceEpoch{c.service, c.incarnation, c.operation}}
 	groups := result.groups[:len(r.groups)]
 	groups[0] = r.primary
 	copy(groups[1:], r.supplementary)

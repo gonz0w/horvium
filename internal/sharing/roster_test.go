@@ -14,11 +14,13 @@ func grantFixture() grantEvidence {
 	r := roster{complete: true, principal: s.user, primary: primary,
 		primaryRecords: []primaryRecord{{s.user, primary}},
 		groups:         []groupRecord{{group: primary, qualified: true}}}
-	return grantEvidence{binding: s, roster: r, history: idHistory{revision: 1, complete: true, records: []idRecord{
-		newIDRecord(idKey{uid: s.user.uid}, s.user.generation),
-		newIDRecord(idKey{sid: s.user.sid}, s.user.generation),
-		newIDRecord(idKey{gid: primary.gid}, primary.generation),
-	}}}
+	return grantEvidence{binding: s, roster: r,
+		lifecycle: &credentialLifecycle{binding: s.secretBinding, service: 11, incarnation: 20, phase: activeCredential},
+		history: idHistory{revision: 1, complete: true, records: []idRecord{
+			newIDRecord(idKey{uid: s.user.uid}, s.user.generation),
+			newIDRecord(idKey{sid: s.user.sid}, s.user.generation),
+			newIDRecord(idKey{gid: primary.gid}, primary.generation),
+		}}}
 }
 
 func (e *grantEvidence) addGroup(g groupRef) {
@@ -193,6 +195,7 @@ func TestRosterAccountNameLimit(t *testing.T) {
 		u.name = strings.Repeat("a", size)
 		e.binding.user, e.binding.secretBinding.subject, e.binding.group.member = u, u, u
 		e.roster.principal, e.roster.primaryRecords[0].user = u, u
+		e.lifecycle.binding.subject = u
 		if matchesGrant(e, e) != (size == maxNameBytes) {
 			t.Fatalf("unexpected result for %d bytes", size)
 		}

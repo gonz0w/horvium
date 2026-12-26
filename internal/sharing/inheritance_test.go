@@ -14,7 +14,7 @@ func inheritanceCase(t *testing.T) (inheritanceFixture, grantEvidence, []accessS
 		t.Fatal("fixture grant rejected")
 	}
 	f := inheritanceFixture{grant: grant, run: 77, root: 10}
-	scope := sampleScope{run: 77, root: 10, poolGUID: 31, filesystemGUID: 32, aclGeneration: 6,
+	scope := sampleScope{epoch: serviceEpoch{service: 11, incarnation: 20}, run: 77, root: 10, poolGUID: 31, filesystemGUID: 32, aclGeneration: 6,
 		subject: e.binding.user, group: groupRef{"files", 2001, 5}, credentialGeneration: 2, userGroupsGeneration: 3}
 	dir := accessSample{scope: scope, kind: directorySample, complete: true,
 		id: 10, user: dirRights, group: dirRights}
@@ -106,6 +106,9 @@ func TestInheritanceRights(t *testing.T) {
 
 func TestInheritanceScope(t *testing.T) {
 	for name, change := range map[string]func(*sampleScope){
+		"service":         func(s *sampleScope) { s.epoch.service++ },
+		"incarnation":     func(s *sampleScope) { s.epoch.incarnation++ },
+		"operation":       func(s *sampleScope) { s.epoch.operation++ },
 		"run":             func(s *sampleScope) { s.run++ },
 		"root":            func(s *sampleScope) { s.root++ },
 		"pool":            func(s *sampleScope) { s.poolGUID++ },
