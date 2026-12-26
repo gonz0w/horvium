@@ -1,9 +1,9 @@
 # Test design for one local SMB share
 
-**Proposed for review** by Cam, 2026-12-26. All scenarios are unexecuted.
-[Issue #149](https://github.com/gonz0w/horvium/issues/149) covers design
-review of the [PRD](PRD.md) and [engineering design](EDD.md). Approval
-does not authorize these tests or qualify a client.
+Cam adopted this test design at `5332e95` on 2026-12-26 in [PR #511](https://github.com/gonz0w/horvium/pull/511#issuecomment-8099081449).
+[Issue #149](https://github.com/gonz0w/horvium/issues/149) links the
+[PRD](PRD.md) and [engineering design](EDD.md). Adoption does not authorize
+native or client tests or qualify a client. All native and client cases remain pending.
 
 ## Evidence needed for each requirement
 
@@ -65,6 +65,17 @@ before activation. Verify a management credential cannot log in to SMB and
 A cannot administer the host. Inspect the effective UID, group and ACL for
 the root and nested objects. Confirm the server denies a file with a stricter
 filesystem ACL even when the share allows A.
+
+The bounded [#150 pickup](https://github.com/gonz0w/horvium/issues/150#issuecomment-8099104217)
+adds portable synthetic decision coverage for comparing the reviewed file-only
+identity, dedicated group, credential binding and root ACL profile with fresh
+typed observations. In [the portable tests](../../../internal/sharing/identity_test.go),
+`TestIdentityMembership` accepts a single primary or supplementary member.
+`TestIdentityInvalid` rejects unsafe mappings even if both observations agree.
+`TestIdentityReviewDrift` rejects changes even when each observation is valid
+on its own. This does not establish native identity or ACL behavior,
+client access or denial. Those real native/client checks remain required for
+#150 acceptance.
 
 **SMB-T03 · Exchange and deny (T3–T4).** From Finder as A, create a nested
 directory and a file with deterministic bytes. Close it, reopen on Linux,
