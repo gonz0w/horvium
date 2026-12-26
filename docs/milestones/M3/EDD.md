@@ -95,6 +95,21 @@ the grantee. Restricting this search to groups listed by the user could hide
 extra membership. Review copies the validated group references so later
 changes to the input cannot alter the baseline.
 
+The private [public-record comparison](../../../internal/sharing/public_records.go)
+uses explicitly complete, supplied synthetic FreeBSD 15.1
+[passwd(5)](https://man.freebsd.org/cgi/man.cgi?manpath=FreeBSD+15.1-RELEASE&query=passwd&sektion=5)
+and [group(5)](https://man.freebsd.org/cgi/man.cgi?manpath=FreeBSD+15.1-RELEASE&query=group&sektion=5)
+text. Each file is limited to 1 MiB, each line to 4096 bytes excluding LF,
+and a final LF is required. It accepts a strict ASCII name subset, canonical
+decimal IDs and only `*` password placeholders. The selected account must use
+`/usr/sbin/nologin`. The selected name and UID and each reviewed group name
+and GID must be unique. Case variants of those names fail closed. Empty
+lines and full-line comments beginning with `#` are ignored. At review and rechecks it cross-checks primary,
+supplementary and sole dedicated-group membership against an independent grant.
+This comparison performs no host access, collection or runtime qualification and
+uses neither `master.passwd` nor secrets. Trusted acquisition and freshness, NSS,
+Samba, history and real client access and denial remain required.
+
 The private [retirement comparison](../../../internal/sharing/retirement.go) is part
 of grant review and the inheritance recheck. It requires one normalized row
 for the UID, Samba SID and each reviewed GID, including supplementary groups,
