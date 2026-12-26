@@ -722,6 +722,27 @@ The [source review](../research/M2/freebsd-version-components.md) explains the
 comparison and its limits. This diagnostic supplies no native acceptance. The
 startup deadline and independent version observations remain unchanged.
 
+### Fixture-only `what` differential
+
+The `what-differential` suite compares a test-only block search with the
+pinned `what -qs` utility on synthetic files and the verified installed
+kernel image. It checks exact raw output bytes and quiet misses through the
+guarded command path. The disposable FreeBSD 15.1-RELEASE-p3 amd64 guest
+uses one CPU and has no attached test disks. The host cross-builds
+`what-differential-native.test`; the guest runs
+`bsd-what-differential-prebuilt.sh` with `HORVIUM_WHAT_DIFFERENTIAL_VM=1`.
+
+From the repository root, use a clean signed candidate on the authorized
+development host. For the approved attempt, run the following command.
+
+```sh
+TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py what-differential 15.1 --run
+```
+
+Inspect the owned log, result and supervisor teardown. The [source review](../research/M2/what-block-search.md)
+describes the comparison and its limits. This diagnostic supplies no
+benchmark or native runtime acceptance.
+
 ### Historical lifecycle profiles
 
 The focused `policy-startup-lifecycle` suite uses one tagged host binary for three

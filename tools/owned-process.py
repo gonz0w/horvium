@@ -44,6 +44,7 @@ NATIVE_PREBUILTS = (
     'state-native.test',
     'storage-job-status-native.test',
     'version-components-native.test',
+    'what-differential-native.test',
 )
 
 
