@@ -800,7 +800,7 @@ consumes it; prior native manifests remain bound to their actual sources.
 | Runtime | FreeBSD 15 only; current pinned target 15.1/amd64 | Native reader/helper/cache/admin fixture tests passed; foreground runtime/console/CLI owned-fixture tests passed on both releases under the earlier target policy; full NAS runtime pending |
 | Architecture | amd64 first candidate; other FreeBSD architectures as validated | Hardware-neutral design, no universal support claim |
 | Storage | ZFS pools/datasets on supported direct-access devices | Observed by M1; M2 ownership/creation/property/maintenance contracts approved in PR 20; no M2 product mutation evidence |
-| File clients | macOS and Linux/BSD first; SMB/NFS/SFTP as designed in M3 | Priorities confirmed; version/permission matrix and actual tests pending |
+| File clients | macOS and Linux/BSD first; SMB/NFS/SFTP as designed in M3 | [Proposed SMB client matrix](../milestones/M3/TDD.md#fixture-and-client-matrix) covers Finder and Linux first. BSD remains required for broader acceptance. Versions and actual tests pending. |
 | Backup peer | Compatible ZFS receiver over authenticated SSH | Planned; feature negotiation and restoration pending |
 | Management | Go 1.27.1 / HTMX 2.0.11; Safari/macOS and Firefox/Linux first | Read-only semantic console and authenticated CLI implemented in accepted slice 5; Firefox fixture evidence below; Safari/manual acceptance pending |
 | Distribution | FreeBSD port/package, then image | Packaging plan only; not in official Ports |

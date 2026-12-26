@@ -1,0 +1,143 @@
+# Test design for one local SMB share
+
+**Proposed for review** by Cam, 2026-12-26. All scenarios are unexecuted.
+[Issue #149](https://github.com/gonz0w/horvium/issues/149) covers design
+review of the [PRD](PRD.md) and [engineering design](EDD.md). Approval
+does not authorize these tests or qualify a client.
+
+## Evidence needed for each requirement
+
+| Requirement | Stable tests | Pass condition |
+| --- | --- | --- |
+| M3-SMB-SCOPE-001 | SMB-T01, SMB-T02 | Only the selected mounted filesystem can become reachable. Substitution and overlap leave existing exports unchanged. |
+| M3-SMB-ID-001 | SMB-T02, SMB-T03 | One current authorized binding works. A stale or different binding fails. File credentials confer no management access. |
+| M3-SMB-ACCESS-001 | SMB-T03, SMB-T04 | Both clients exchange exact bytes. Inherited rights match and outsiders cannot access data. |
+| M3-SMB-APPLY-001 | SMB-T01, SMB-T05 | Review and independent validation precede effects. Invalid edits preserve the working service. |
+| M3-SMB-CLIENT-001 | SMB-T03, SMB-T04, SMB-T06 | Cross-client metadata and content agree. Conflicting operations respect the lock and recover after release. |
+| M3-SMB-RECOVERY-001 | SMB-T05, SMB-T07, SMB-T08 | Failures leave verified prior service or explicit containment and recovery work. Management restart preserves healthy file access. |
+| M3-SMB-REVOKE-001 | SMB-T08, SMB-T09 | Revoke blocks existing and new access without deleting data. Recovery cannot restore a withdrawn grant. |
+
+## Fixture and client matrix
+
+Before implementation, write failing portable tests for typed intent, permission
+decisions, configuration generation, validator errors, stale plans, bounded
+observations and interrupted job transitions. Simulate native results only in
+those tests. Use the [test levels](../../testing/strategy.md) below for actual
+behavior. Require a separately approved, isolated lab with no operator data.
+
+Use the pinned FreeBSD 15.1/amd64 target with a disposable pool, a dedicated
+empty child filesystem and an unshared sibling containing a known sentinel.
+Keep a second unrelated service and export as continuity controls. Use
+synthetic local users A (member) and B (authenticated nonmember), an independent
+administrator and an anonymous client. Prepare disposable credentials outside
+the test log. Confirm B authenticates to the same instance from
+server-side evidence before the share denies access. Do not grant B another
+export on that instance.
+
+| Client | Required observations | Scope |
+| --- | --- | --- |
+| macOS Finder | Connect by server and share, copy files in both directions, rename and delete, reconnect with fresh credentials. Use an instrumented process on the same mount for explicit locks and byte checks. | #149 path and #151 |
+| Linux kernel SMB client | Mount with a separate credential context per principal. Repeat those operations, metadata checks and lock tests in both client roles. | #149 path and #151 |
+| BSD SMB client | Pin an actual client and repeat the same allowed, denied, metadata and contention matrix. Record unavailable features individually. | Required for broader #151 and #132 acceptance |
+
+Record exact OS builds, client and mount versions, options, negotiated dialect,
+signing, encryption, server identity and authenticated session for each cell.
+Use separate client sessions and clean credential caches. Verify a fresh
+server-side login before attributing an outcome to a principal. A missing or
+incompatible client leaves that cell open. The [M1 continuity test](../../testing/M1/file-continuity.md)
+used a loopback guest read and cannot substitute for this matrix.
+
+## Cases and observable results
+
+**SMB-T01 · Review and target identity (T1–T3).** Capture configuration,
+listeners, dataset GUIDs, mounts, ACLs and service observations before review.
+Try an unauthorized actor, replay, expired grant, case-colliding name, changed
+dataset under the same path, missing mount, populated initial target, nested
+mount and overlapping NFS or SMB export. Race two conflicting submissions.
+Each refusal must have no effect. At most one reviewed request can publish.
+A valid grant creates only the owned configuration and intended exposure.
+Reboot without the mount and verify the backing directory stays unreachable.
+
+**SMB-T02 · Identity and permissions (T1–T4).** Change group membership,
+replace a UID or SID under the same name, disable A, substitute an administrator
+and alter the root ACL between review and publication. Reject each stale grant
+before activation. Verify a management credential cannot log in to SMB and
+A cannot administer the host. Inspect the effective UID, group and ACL for
+the root and nested objects. Confirm the server denies a file with a stricter
+filesystem ACL even when the share allows A.
+
+**SMB-T03 · Exchange and deny (T3–T4).** From Finder as A, create a nested
+directory and a file with deterministic bytes. Close it, reopen on Linux,
+compare length and digest, append, rename and read back from Finder. Reverse
+roles with a new file. Exercise truncation and deletion of disposable children.
+Compare server contents after each close. From both clients as B, anonymous
+and A with a wrong secret, attempt connection and direct access by known name.
+Require denial, no data or directory listing and unchanged hashes, ACLs and
+entries. Distinguish authentication failure from a valid B login denied access.
+
+**SMB-T04 · Inheritance and isolation (T3–T4).** Repeat creation two levels
+deep on each client. Verify owner, inherited rights, modified time at recorded
+precision and round-trip names including spaces and a supported non-ASCII name.
+A cannot change the ACL, transfer ownership, grant B access, remove the share
+root or follow a link to the sibling sentinel. Check snapshot and alternate
+stream restrictions. Verify the sentinel and unrelated export independently.
+
+**SMB-T05 · Invalid edit and rollback (T2–T4, T6).** Start with verified
+access and an open file. Submit malformed configuration, an unsupported option
+and a valid parse with broader effective access. Require rejection before live
+replacement, no reload, the same active bytes and uninterrupted access. Repeat
+from absence and expect no export. Then inject reload failure after publication
+and a false success with wrong observed access. Require containment, restoration
+of the exact trusted predecessor and fresh A/B checks before reporting rollback.
+If prior authority changed or rollback fails, require isolation and a visible
+unresolved result. Never overwrite an external edit.
+
+**SMB-T06 · Contention (T4).** Use distinct sessions for A on the two clients.
+Hold an exclusive byte-range lock, request a conflicting lock on the other
+client and verify no conflicting write takes effect. Release, reacquire and
+verify the resulting bytes on both clients. Reverse roles. Repeat with a
+deny-write open and a disconnected holder. Bound waits and record the actual
+release outcome. A stale lock or silent conflicting write fails the case.
+
+**SMB-T07 · Independent availability (T3–T4, T6).** With a healthy share,
+stop and restart management and its helper separately. Check an existing
+handle, a new connection, a denied login and the unrelated service throughout.
+No Samba restart or permission change may follow the management outage.
+Change the owned configuration externally and require drift reporting and
+blocked management changes on reconciliation. Repeat with an extra group
+member and an edit that widens access. Require immediate containment on
+detection and verify that neither new nor established sessions can read
+server data until the reviewed rights are restored.
+
+**SMB-T08 · Interrupted changes (T2–T4, T6–T7).** Interrupt after durable
+intent, after replacement, during reload and after verification before result
+acknowledgement. Include full state storage, lost sync, failed containment,
+restored stale state and incompatible upgrade or downgrade. Restart and compare
+the live service, state and files independently. Require one attributable
+outcome or blocked reconciliation, never blind replay or automatic regrant.
+Verify unauthorized network paths stay closed, including IPv6. If isolation
+fails, demand an explicit exposure warning and local recovery before continuing.
+
+**SMB-T09 · Withdrawal (T3–T4, T6).** Hold a writable handle on one client
+and disconnect the other with reconnect pending. Revoke A. Attempt an uncached
+read and write through the old handle, reconnect and open a fresh session.
+Verify denial at the server and no new bytes committed after revocation.
+Repeat after service restart and credential retirement. A failed session
+closure prevents a success result. Preserve data, ownership and unrelated
+accounts. A previously downloaded copy cannot be recalled.
+
+## Receipt and stopping rule
+
+For each authorized case record signed source and suite revisions, exact host
+and package identities, disposable topology, case ID, client pairing, actions,
+expected and observed outcomes, timing limits and sanitized before/after
+evidence. Include independent file and ACL observations, config digests,
+service identity, job outcome and teardown. Never export secrets or raw host
+inventories. Distinguish pass, failure, skip and unobserved steps.
+
+Stop on unexpected exposure, target drift, unbounded activity or uncertain
+cleanup. Contain the disposable service, retain failure evidence and verify
+session, process, mount, credential and fixture retirement independently.
+Require fresh authority before retry. Preserve all failed cases. Only the
+maintainer can accept the resulting scope. NFS, SFTP, mixed-protocol access
+and broader release qualification require their own evidence.
