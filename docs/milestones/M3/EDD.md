@@ -95,6 +95,17 @@ the grantee. Restricting this search to groups listed by the user could hide
 extra membership. Review copies the validated group references so later
 changes to the input cannot alter the baseline.
 
+The private [inheritance comparison](../../../internal/sharing/inheritance.go)
+rechecks the grant with fresh membership and compares normalized effective rights
+for a synthetic root, two nested directories and one file under each directory
+(six records). It binds the expected run, root, pool and filesystem, ACL
+generation, account, group, credential and membership revisions.
+Object kinds, unique IDs and parent links must match. UID 0 owns the root
+directory and the user owns the children. Children must inherit
+dedicated-group rights and have exactly the expected effective user rights.
+Guest or other access, delegation and file execution are rejected. Dedicated-group
+access does not imply that the group owns the objects.
+
 A future trusted collector must establish freshness, unique local resolution,
 complete group enumeration in both directions, ID reuse history, credential
 scope and effective rights including inheritance. It must reject unrepresentable

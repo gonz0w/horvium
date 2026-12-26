@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package sharing
+
+// The fixture owner supplies the expected run and root independently of
+// the samples. Neither identifier establishes freshness on its own.
+type inheritanceFixture struct {
+	grant     grantReview
+	run, root uint64
+}
+
+type sampleScope struct {
+	run, root, poolGUID, filesystemGUID, aclGeneration uint64
+	subject                                            account
+	group                                              groupRef
+	credentialGeneration, userGroupsGeneration         uint64
+}
+
+type sampleKind uint8
+
+const (
+	directorySample sampleKind = iota + 1
+	fileSample
+)
+
+// Normalized effective rights, never raw ACEs or mode bits. inherited is
+// the dedicated group's contribution inherited from an in-fixture parent.
+// user includes any additional creator/owner powers. other covers all
+// non-recovery principals outside the approved binding.
+type accessSample struct {
+	scope                                sampleScope
+	id, parent                           uint64
+	kind                                 sampleKind
+	ownerUID                             uint32
+	user, group, inherited, guest, other rights
+	complete                             bool
+}
+
+func (f inheritanceFixture) matches(current grantEvidence, samples []accessSample) bool {
+	const levels = 3 // Root and two generations of child directories.
+	if len(samples) != 2*levels || f.run == 0 || f.root == 0 || !f.grant.matches(current) {
+		return false
+	}
+	b := f.grant.binding
+	expected := sampleScope{
+		run: f.run, root: f.root, poolGUID: b.acl.poolGUID, filesystemGUID: b.acl.filesystemGUID,
+		aclGeneration: b.acl.generation, subject: b.user,
+		group:                groupRef{b.group.group, b.group.gid, b.group.groupGeneration},
+		credentialGeneration: b.secretBinding.generation, userGroupsGeneration: b.group.userGroupsGeneration,
+	}
+
+	// Each directory has exactly one file and at most one directory.
+	// Separate indexes reject both reused objects and duplicate positions.
+	type position struct {
+		parent uint64
+		kind   sampleKind
+	}
+	seen := make(map[uint64]bool, len(samples))
+	children := make(map[position]uint64, len(samples))
+	for i := range samples {
+		s := &samples[i]
+		pos := position{s.parent, s.kind}
+		if s.scope != expected || s.id == 0 || seen[s.id] || children[pos] != 0 ||
+			!s.matchesProfile(b) {
+			return false
+		}
+		seen[s.id] = true
+		children[pos] = s.id
+	}
+	// Walking from the anchored root also rules out disconnected cycles.
+	// Six distinct expected positions account for every input record.
+	dir := children[position{0, directorySample}]
+	if dir != f.root {
+		return false
+	}
+	for range levels {
+		if dir == 0 || children[position{dir, fileSample}] == 0 {
+			return false
+		}
+		dir = children[position{dir, directorySample}]
+	}
+	return dir == 0
+}
+
+func (s *accessSample) matchesProfile(b observation) bool {
+	if !s.complete || s.guest != 0 || s.other != 0 {
+		return false
+	}
+	if s.parent == 0 {
+		return s.kind == directorySample && s.ownerUID == 0 && s.inherited == 0 &&
+			s.user == b.acl.root && s.group == b.acl.root
+	}
+	var want rights
+	switch s.kind {
+	case directorySample:
+		want = b.acl.childDirs
+	case fileSample:
+		want = b.acl.childFiles
+	default:
+		return false
+	}
+	return s.ownerUID == b.user.uid && s.inherited == want && s.group == want && s.user == want
+}

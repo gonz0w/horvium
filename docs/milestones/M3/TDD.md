@@ -103,6 +103,21 @@ A cannot change the ACL, transfer ownership, grant B access, remove the share
 root or follow a link to the sibling sentinel. Check snapshot and alternate
 stream restrictions. Verify the sentinel and unrelated export independently.
 
+The portable synthetic [inheritance comparison](../../../internal/sharing/inheritance.go)
+covers a subset of SMB-T02 and SMB-T04 for M3-SMB-ACCESS-001. Recheck the grant
+with fresh membership, then compare normalized effective rights for
+the root, two nested directories and one file under each directory. Bind the
+expected run, root, pool and filesystem, ACL generation, account and group.
+Require exact object kinds, unique IDs and parent links, root ownership of the
+root and user ownership of children. Require inherited dedicated-group rights
+on children and exact effective user rights. Reject guest or other access,
+delegation and file execution. Shuffle the six records and require the same
+result. Reject omitted objects, repeated IDs, disconnected cycles, mixed
+runs and uniformly stale observations. Group access does not imply an owning
+GID. The comparison cannot authorize a grant or establish native ACL behavior.
+Real native and client
+access and denial remain required for #150.
+
 **SMB-T05 · Invalid edit and rollback (T2–T4, T6).** Start with verified
 access and an open file. Submit malformed configuration, an unsupported option
 and a valid parse with broader effective access. Require rejection before live
