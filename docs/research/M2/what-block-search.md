@@ -237,7 +237,7 @@ rows favor the block search.
 | Difference | Mean elapsed | Median elapsed | Mean CPU | Median CPU |
 | --- | ---: | ---: | ---: | ---: |
 | `what` installed minus early | 330.005 | 329.847 | 320.160 | 319.471 |
-| Block installed minus early | 262.449 | 271.299 | 265.217 | 264.174 |
+| Block installed minus early | 262.450 | 271.299 | 265.217 | 264.174 |
 | Installed `what` minus installed block | 48.480 | 49.982 | 48.157 | 45.682 |
 | First row minus second row, paired | 67.555 | 55.438 | 54.943 | 51.568 |
 
