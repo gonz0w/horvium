@@ -1,10 +1,12 @@
-# Proposed version selection for the ZFS startup fixture
+# Version selection for the ZFS startup fixture
 
-This proposal would let a disposable ZFS lifecycle diagnostic compare the
-installed version command with the guarded 64 KiB candidate during startup.
-It needs maintainer adoption before implementation and separate authorization
-before native execution. It does not change the production command or qualify
-the retained-policy lifecycle.
+Cam [adopted this design](https://github.com/gonz0w/horvium/pull/509#issuecomment-8098329925)
+in [PR #509](https://github.com/gonz0w/horvium/pull/509) at
+`0cb17189fde745a69d8a9cc224f3b57bda475888`. The
+[ZFS comparison](../../testing/local-qualification.md#fixture-only-zfs-startup-version-comparison)
+tests the installed version command and the guarded 64 KiB candidate during
+startup. Native execution requires separate authorization. The production
+command and retained-policy qualification requirements stay unchanged.
 
 The [tuple comparison](version-tuple-comparison.md#three-way-results) found
 matching successful output and lower elapsed and CPU time for the candidate in
@@ -87,7 +89,7 @@ waits. Verify the installed script, candidate, helper, loader inputs and kernel
 image before each child enters and before a successful exit. Recheck ownership,
 identity and bytes before removing only files the parent created. Report cleanup
 failure even if the child failed. The existing [script custody](../../../internal/host/freebsd/version_tuple_scripts_fixture_test.go)
-is the starting point for this proposal.
+also applies to this comparison.
 
 The command owner supplies a [clean environment](../../../internal/host/freebsd/execute.go).
 The helper therefore must not rely on inherited diagnostic variables. Keep its
@@ -120,5 +122,5 @@ savings by multiplying the isolated tuple timing.
 
 Any successful diagnostic remains limited to its fixture and host. The UFS and
 ZFS qualification, restart and recovery gates for #305 and #139 remain open.
-The proposed fixture change can be removed by a reviewed revert. Implementation,
-test design and native execution require their existing review and authority.
+Remove the fixture by reviewed revert. Keep prior receipts with their original
+source and preserve any failed run.

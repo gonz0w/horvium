@@ -64,6 +64,14 @@ func TestMultiplePolicyRootLifecycleChild(t *testing.T) {
 	if os.Getenv("HORVIUM_POLICY_ROOT_LIFECYCLE_VM") != "1" || os.Getenv("HORVIUM_CLOSED_STARTUP_OWNER_VM") != "1" || (mode != "first" && mode != "restart") || runtime.GOMAXPROCS(0) != 1 {
 		t.Fatal("bounded original root lifecycle child required")
 	}
+	arm := os.Getenv("HORVIUM_ZFS_VERSION_ARM")
+	files := os.Getenv("HORVIUM_ZFS_VERSION_IDENTITY")
+	if !validLifecycleArm(kind, arm) || (arm == "") != (files == "") {
+		t.Fatal("invalid version diagnostic child")
+	}
+	if arm != "" && verifyZFSFiles(files) != nil {
+		t.Fatal("version files changed before startup")
+	}
 	j, l := os.Getenv("HORVIUM_RESTART_JOURNAL"), os.Getenv("HORVIUM_RESTART_LEDGER")
 	before, old := readActivationFixture(t, j)
 	journalBefore, ledgerBefore := multiplePolicyReviewFiles(t, j), multiplePolicyReviewFiles(t, l)
@@ -108,7 +116,7 @@ func TestMultiplePolicyRootLifecycleChild(t *testing.T) {
 		if !bounded || c.Err() != nil {
 			t.Fatal("missing/expired original caller")
 		}
-		c = lifecycleContext(c, stage, start)
+		c = lifecycleVersionContext(c, stage, start, arm)
 		e := run(c)
 		var returned *bool
 		if stage == "startup" {
@@ -116,6 +124,16 @@ func TestMultiplePolicyRootLifecycleChild(t *testing.T) {
 			returned = &present
 		}
 		row, scalarErr := newPolicyLifecycleStage(mode, stage, start, c, deadline, e, returned)
+		if stage == "startup" && arm != "" {
+			proof, complete := zfsRouteResult(c)
+			fmt.Println("ZFS_VERSION_ROUTE", mode, proof)
+			if e == nil && !complete {
+				if owner != nil && owner.Close() != nil {
+					t.Fatal("incomplete version route and owner cleanup failure")
+				}
+				t.Fatal("incomplete version route")
+			}
+		}
 		if scalarErr != nil {
 			t.Fatal("original lifecycle scalar", scalarErr)
 		}
@@ -220,6 +238,9 @@ func TestMultiplePolicyRootLifecycleChild(t *testing.T) {
 	if len(seen) != len(multiplePolicyLifecycleControls) {
 		t.Fatal("incomplete child lifecycle inventory")
 	}
+	if arm != "" && verifyZFSFiles(files) != nil {
+		t.Fatal("version files changed after startup")
+	}
 	fmt.Println("POLICY_ROOT_LIFECYCLE_CHILD_RESULT " + mode + " " + strings.Join(seen, " "))
 }
 
@@ -236,6 +257,10 @@ func nativeMultiplePolicyLifecycleParent(t *testing.T, kind string) {
 	}
 	if !multiplePolicyLifecycleAffinity(t) {
 		t.Fatal("owned lifecycle parent requires actual CPU 0 affinity")
+	}
+	arm := os.Getenv("HORVIUM_ZFS_VERSION_ARM")
+	if !validLifecycleArm(kind, arm) || os.Getenv("HORVIUM_ZFS_VERSION_IDENTITY") != "" {
+		t.Fatal("invalid version diagnostic parent")
 	}
 	var markers []string
 	check := func(name string, ok bool) {
@@ -258,54 +283,86 @@ func nativeMultiplePolicyLifecycleParent(t *testing.T, kind string) {
 			_, seed := readActivationFixture(t, j)
 			ledgerBefore := multiplePolicyReviewFiles(t, l)
 			check("seed_closed", seed.Owner.State == "closed" && !seed.Metadata.Pending && !seed.Native.Pending && !seed.Disarmed && len(ledgerBefore) == 3 && !nativeActivationLockHeld(t, j) && !nativeActivationLockHeld(t, l))
-			for _, mode := range []string{"first", "restart"} {
-				_, before := readActivationFixture(t, j)
-				cmd := exec.CommandContext(ctx, os.Args[0], "-test.v", "-test.run=^TestMultiplePolicyRootLifecycleChild$", "-test.timeout=390s", "-test.count=1")
-				cmd.Env = append(os.Environ(), "GOMAXPROCS=1", "HORVIUM_POLICY_ROOT_LIFECYCLE_CHILD="+mode, "HORVIUM_POLICY_ROOT_LIFECYCLE_FS="+kind, "HORVIUM_RESTART_JOURNAL="+j, "HORVIUM_RESTART_LEDGER="+l)
-				data, err := cmd.CombinedOutput()
-				if err != nil {
-					t.Logf("bounded root lifecycle child: %.16384s", data)
-				}
-				check(mode+"_child_waited", err == nil && cmd.ProcessState != nil && cmd.ProcessState.Success() && len(data) <= 16<<10)
-				prefix := "POLICY_ROOT_LIFECYCLE_CHILD_RESULT " + mode + " "
-				var rows, timings, cpus []string
-				for _, line := range strings.Split(string(data), "\n") {
-					if strings.HasPrefix(line, cpuPrefix) {
-						cpus = append(cpus, line)
+			children := func(files string) error {
+				for _, mode := range []string{"first", "restart"} {
+					_, before := readActivationFixture(t, j)
+					cmd := exec.CommandContext(ctx, os.Args[0], "-test.v", "-test.run=^TestMultiplePolicyRootLifecycleChild$", "-test.timeout=390s", "-test.count=1")
+					cmd.Env = append(os.Environ(), "GOMAXPROCS=1", "HORVIUM_POLICY_ROOT_LIFECYCLE_CHILD="+mode, "HORVIUM_POLICY_ROOT_LIFECYCLE_FS="+kind, "HORVIUM_RESTART_JOURNAL="+j, "HORVIUM_RESTART_LEDGER="+l)
+					if arm != "" {
+						if err := verifyZFSFiles(files); err != nil {
+							return err
+						}
+						cmd.Env = append(cmd.Env, "HORVIUM_ZFS_VERSION_IDENTITY="+files)
 					}
-					if strings.HasPrefix(line, timingPrefix) {
-						timings = append(timings, line)
+					data, err := cmd.CombinedOutput()
+					if err != nil {
+						t.Logf("bounded root lifecycle child: %.16384s", data)
 					}
-					if strings.HasPrefix(line, prefix) {
-						rows = append(rows, strings.TrimPrefix(line, prefix))
+					if arm != "" {
+						if err := verifyZFSFiles(files); err != nil {
+							return err
+						}
 					}
+					check(mode+"_child_waited", err == nil && cmd.ProcessState != nil && cmd.ProcessState.Success() && len(data) <= 16<<10)
+					prefix := "POLICY_ROOT_LIFECYCLE_CHILD_RESULT " + mode + " "
+					var rows, timings, cpus []string
+					var route string
+					for _, line := range strings.Split(string(data), "\n") {
+						if strings.HasPrefix(line, "ZFS_VERSION_ROUTE ") {
+							route = line
+						}
+						if strings.HasPrefix(line, cpuPrefix) {
+							cpus = append(cpus, line)
+						}
+						if strings.HasPrefix(line, timingPrefix) {
+							timings = append(timings, line)
+						}
+						if strings.HasPrefix(line, prefix) {
+							rows = append(rows, strings.TrimPrefix(line, prefix))
+						}
+					}
+					good := len(rows) == 1 && len(timings) == 1 && len(cpus) == 1 && len(cpus[0]) <= 2048
+					if good {
+						names := strings.Fields(rows[0])
+						sort.Strings(names)
+						want := append([]string(nil), multiplePolicyLifecycleControls...)
+						sort.Strings(want)
+						good = reflect.DeepEqual(names, want)
+					}
+					stageRows, scalarErr := lifecycleArmRows(data, mode, arm)
+					check(mode+"_child_inventory", good && scalarErr == nil)
+					if arm != "" {
+						// The child supplied this exact line before its first scalar.
+						fmt.Println(route)
+					}
+					fmt.Println(timings[0])
+					fmt.Println(cpus[0])
+					for _, row := range stageRows {
+						fmt.Println(row)
+					}
+					for _, name := range multiplePolicyLifecycleControls {
+						check(mode+"_"+name, true)
+					}
+					_, after := readActivationFixture(t, j)
+					raw, e := readNativeBoot()
+					want := before
+					want.Generation += 2
+					want.Owner.ID, want.Owner.Boot = after.Owner.ID, hex.EncodeToString(raw[:])
+					check(mode+"_exact_closed", e == nil && after == want && after.Owner.ID != before.Owner.ID)
+					check(mode+"_ledger_preserved", reflect.DeepEqual(ledgerBefore, multiplePolicyReviewFiles(t, l)))
+					check(mode+"_leases_released", !nativeActivationLockHeld(t, j) && !nativeActivationLockHeld(t, l))
 				}
-				good := len(rows) == 1 && len(timings) == 1 && len(cpus) == 1 && len(cpus[0]) <= 2048
-				if good {
-					names := strings.Fields(rows[0])
-					sort.Strings(names)
-					want := append([]string(nil), multiplePolicyLifecycleControls...)
-					sort.Strings(want)
-					good = reflect.DeepEqual(names, want)
+				return nil
+			}
+			if arm == "" {
+				if err := children(""); err != nil {
+					t.Fatal(err)
 				}
-				stageRows, scalarErr := policyLifecycleStageRows(data, mode)
-				check(mode+"_child_inventory", good && scalarErr == nil)
-				fmt.Println(timings[0])
-				fmt.Println(cpus[0])
-				for _, row := range stageRows {
-					fmt.Println(row)
+			} else {
+				if err := withZFSFiles(ctx, children); err != nil {
+					t.Fatal("version file custody", err)
 				}
-				for _, name := range multiplePolicyLifecycleControls {
-					check(mode+"_"+name, true)
-				}
-				_, after := readActivationFixture(t, j)
-				raw, e := readNativeBoot()
-				want := before
-				want.Generation += 2
-				want.Owner.ID, want.Owner.Boot = after.Owner.ID, hex.EncodeToString(raw[:])
-				check(mode+"_exact_closed", e == nil && after == want && after.Owner.ID != before.Owner.ID)
-				check(mode+"_ledger_preserved", reflect.DeepEqual(ledgerBefore, multiplePolicyReviewFiles(t, l)))
-				check(mode+"_leases_released", !nativeActivationLockHeld(t, j) && !nativeActivationLockHeld(t, l))
+				fmt.Println("ZFS_VERSION_FILES arm=" + arm + " verified=true removed=true")
 			}
 		})
 		check("domain_teardown", domains)

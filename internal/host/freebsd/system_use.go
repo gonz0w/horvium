@@ -60,7 +60,7 @@ func (c *systemCycle) capture(ctx context.Context, p systemProbe, name string) (
 	child, cancel := context.WithTimeout(ctx, c.source.commandTimeout)
 	defer cancel()
 	c.beginRead()
-	out, err := c.source.read(c.probeContext(child, p), p, name, c.bytes)
+	out, err := c.source.read(zfsRouteRequest(c.probeContext(child, p), p == systemVersions), p, name, c.bytes)
 	c.endRead(p)
 	if out.consumed < len(out.data) || out.consumed > c.bytes {
 		return nil, ErrLimit
@@ -92,14 +92,15 @@ func (s *SystemUseSource) Collect(ctx context.Context) (storage.PoolSystemUse, e
 	parent := ctx
 	ctx, cancel := context.WithTimeout(ctx, s.totalTimeout)
 	defer cancel()
+	ctx = zfsRouteCollection(ctx, "system")
 	c := systemCycle{source: s, bytes: s.bytes, lines: s.records}
 	c.beginCollection(ctx)
-	before, release, err := c.pass(ctx)
+	before, release, err := c.pass(zfsRoutePass(ctx, 0))
 	c.endPass()
 	if err != nil {
 		return storage.PoolSystemUse{}, storage.AnnotateDeadlineReturn(ctx, parent, err, storage.DeadlineSystemCollector, storage.DeadlineCollection, s.totalTimeout)
 	}
-	after, nextRelease, err := c.pass(ctx)
+	after, nextRelease, err := c.pass(zfsRoutePass(ctx, 1))
 	c.endPass()
 	if err != nil {
 		return storage.PoolSystemUse{}, storage.AnnotateDeadlineReturn(ctx, parent, err, storage.DeadlineSystemCollector, storage.DeadlineCollection, s.totalTimeout)

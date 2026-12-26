@@ -1736,6 +1736,27 @@ were not attempted. Complete M2-POLICY-LIFECYCLE-CALLER-005 remains pending;
 independent host cleanup passed, incomplete guest vectors remain unverified.
 No earliest nested expiry, final publication state or causal performance claim.
 
+## Adopted ZFS startup version comparison
+
+[PR #509](https://github.com/gonz0w/horvium/pull/509) adopted the
+[comparison design](../../research/M2/zfs-version-routing.md) for #305.
+It leaves M2-POLICY-LIFECYCLE-CALLER-005 open. Use the
+[separate comparison runner](../../testing/local-qualification.md#fixture-only-zfs-startup-version-comparison)
+only under explicit native authority.
+
+| Check | Required observation |
+| --- | --- |
+| Selection and command ownership | The tagged diagnostic changes only the two startup calls. Each child records the ordered collector passes, 176 exact selections, launches and successful guarded completions. Reject missing, duplicate, late or mixed records. |
+| Freshness | Inject a patch-only change or failed second version read for each of the four collectors during review and at the fourth inspection. Discard the entire affected result. Keep failed prefixes incomplete. |
+| Private files | Refuse an existing helper, changed bytes or replaced identity. Retain custody through both waits. Report cleanup failures on cancellation, callback failure or early test exit. |
+| Comparison | Stop on any failed reference check, including teardown. Require the same build and guest profile in distinct runs. Reject reordered or partial evidence and keep native acceptance false. |
+
+The [portable collector tests](../../../internal/host/freebsd/zfs_lifecycle_collectors_test.go)
+simulate the position after acknowledgement. They do not publish a successor.
+Keep the [native last-policy controls](../../../internal/storage/execution_policy_multi_freebsd_test.go)
+for actual lease retention, visible successor state, blocked retries and
+uncertainty after publication. A timing comparison cannot replace those checks.
+
 ## Proposed original deadline return-path diagnostic
 
 [Research issue 335](https://github.com/gonz0w/horvium/issues/335) owns the

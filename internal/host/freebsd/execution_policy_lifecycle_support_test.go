@@ -90,12 +90,35 @@ func newPolicyLifecycleStage(mode, stage string, start time.Time, c context.Cont
 }
 
 func policyLifecycleStageRows(output []byte, mode string) ([]string, error) {
+	return lifecycleArmRows(output, mode, "")
+}
+
+func validLifecycleArm(kind, arm string) bool {
+	return arm == "" || kind == "zfs" && (arm == "reference" || arm == "candidate")
+}
+
+func completeRouteLine(mode, arm string) string {
+	return "ZFS_VERSION_ROUTE " + mode + " arm=" + arm + ";complete=1;counts=96,48,16,16;selected=176;launched=176;completed=176;error=none"
+}
+
+func lifecycleArmRows(output []byte, mode, arm string) ([]string, error) {
+	if !validLifecycleArm("zfs", arm) {
+		return nil, errors.New("unknown version arm")
+	}
+	seenRoute := false
 	if len(output) > 16<<10 || (mode != "first" && mode != "restart") {
 		return nil, errors.New("unbounded or unknown scalar child")
 	}
 	const prefix = "POLICY_ROOT_LIFECYCLE_STAGE "
 	var rows []string
 	for _, line := range strings.Split(string(output), "\n") {
+		if strings.Contains(line, "ZFS_VERSION_") {
+			if arm == "" || seenRoute || len(rows) != 0 || line != completeRouteLine(mode, arm) {
+				return nil, errors.New("unexpected version proof")
+			}
+			seenRoute = true
+			continue
+		}
 		if !strings.HasPrefix(line, prefix) {
 			continue
 		}
@@ -119,7 +142,7 @@ func policyLifecycleStageRows(output []byte, mode string) ([]string, error) {
 		}
 		rows = append(rows, line)
 	}
-	if len(rows) != len(policyLifecycleStages) {
+	if len(rows) != len(policyLifecycleStages) || (arm != "" && !seenRoute) {
 		return nil, errors.New("incomplete scalar stages")
 	}
 	return rows, nil
@@ -247,6 +270,29 @@ func TestPolicyLifecycleScalarExtraction(t *testing.T) {
 	rows, err := policyLifecycleStageRows(output, "first")
 	if err != nil || len(rows) != 10 {
 		t.Fatal("exact ordered scalar inventory", err)
+	}
+	if _, err := policyLifecycleStageRows(append(output, []byte("ZFS_VERSION_ROUTE first arm=candidate\n")...), "first"); err == nil {
+		t.Fatal("ordinary lifecycle accepted unsolicited version routing")
+	}
+	for _, mode := range []string{"first", "restart"} {
+		stages := bytes.ReplaceAll(output, []byte("first"), []byte(mode))
+		for _, arm := range []string{"reference", "candidate"} {
+			if validLifecycleArm("ufs", arm) || !validLifecycleArm("zfs", arm) {
+				t.Fatal("arm escaped ZFS diagnostic")
+			}
+			proof := "ZFS_VERSION_ROUTE " + mode + " arm=" + arm + ";complete=1;counts=96,48,16,16;selected=176;launched=176;completed=176;error=none\n"
+			if got, e := lifecycleArmRows([]byte(proof+string(stages)), mode, arm); e != nil || len(got) != 10 {
+				t.Fatal(mode, arm, e)
+			}
+			for _, bad := range []string{"", proof + proof, strings.Replace(proof, arm, "foreign", 1), strings.Replace(proof, "completed=176", "completed=175", 1), strings.Replace(proof, "96,48", "48,96", 1), strings.Replace(proof, "none", "drain", 1), strings.Replace(proof, mode, "other", 1), "log " + proof, "ZFS_VERSION_FILES forged\n" + proof} {
+				if _, e := lifecycleArmRows([]byte(bad+string(stages)), mode, arm); e == nil {
+					t.Fatal("invalid proof", bad)
+				}
+			}
+			if _, e := lifecycleArmRows([]byte(string(stages)+proof), mode, arm); e == nil {
+				t.Fatal("late proof")
+			}
+		}
 	}
 	for _, bad := range [][]byte{nil, append(append([]byte(nil), output...), output...), output[:len(output)-10], []byte("POLICY_ROOT_LIFECYCLE_STAGE {\"mode\":\"first\",\"mode\":\"first\"}\n")} {
 		if _, err = policyLifecycleStageRows(bad, "first"); err == nil {

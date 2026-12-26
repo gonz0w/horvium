@@ -60,7 +60,7 @@ func (c *poolCycle) capture(ctx context.Context, p poolProbe, name string) ([]by
 	}
 	child, cancel := context.WithTimeout(ctx, c.source.commandTimeout)
 	defer cancel()
-	out, err := c.source.read(propertyCPUContext(child, p), p, name, c.bytes)
+	out, err := c.source.read(zfsRouteRequest(propertyCPUContext(child, p), p == poolVersions), p, name, c.bytes)
 	if out.consumed < len(out.data) || out.consumed > c.bytes {
 		return nil, ErrLimit
 	}
@@ -96,12 +96,13 @@ func (s *PoolPropertySource) Collect(ctx context.Context, guid, name string) (st
 	parent := ctx
 	ctx, cancel := context.WithTimeout(ctx, s.totalTimeout)
 	defer cancel()
+	ctx = zfsRouteCollection(ctx, "property")
 	c := poolCycle{source: s, bytes: s.bytes, records: s.records}
-	before, release, err := c.pass(ctx, guid, name)
+	before, release, err := c.pass(zfsRoutePass(ctx, 0), guid, name)
 	if err != nil {
 		return storage.Observation{}, storage.AnnotateDeadlineReturn(ctx, parent, err, storage.DeadlinePoolCollector, storage.DeadlineCollection, s.totalTimeout)
 	}
-	after, nextRelease, err := c.pass(ctx, guid, name)
+	after, nextRelease, err := c.pass(zfsRoutePass(ctx, 1), guid, name)
 	if err != nil {
 		return storage.Observation{}, storage.AnnotateDeadlineReturn(ctx, parent, err, storage.DeadlinePoolCollector, storage.DeadlineCollection, s.totalTimeout)
 	}

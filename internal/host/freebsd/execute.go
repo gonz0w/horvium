@@ -81,6 +81,9 @@ func executePrepared(ctx context.Context, path string, args []string, limit int,
 	if prepare != nil {
 		classify = prepare(cmd, &control)
 	}
+	if err := prepareZFSRoute(child, cmd); err != nil {
+		return readOutput{}, err
+	}
 	err := ownedCommand(child, &probeCommands, commandCleanupReserve, func() (commandCalls, error) {
 		calls := commandCalls{stdout: newVersionStdout(child), usage: commandUsage(child, cmd)}
 		stdout, err := cmd.StdoutPipe()
@@ -99,6 +102,7 @@ func executePrepared(ctx context.Context, path string, args []string, limit int,
 		if err := cmd.Start(); err != nil {
 			return calls, err
 		}
+		launchZFSRoute(child)
 		// The slot already retains cmd before Start. From this point every path
 		// has all positive operations and its sole wait bound to this fresh child.
 		calls.stop, calls.wait, calls.proof = control.stop, cmd.Wait, control.proof
@@ -124,17 +128,22 @@ func executePrepared(ctx context.Context, path string, args []string, limit int,
 	defer output.Unlock()
 	result := readOutput{consumed: output.used}
 	if output.exceeded {
+		finishZFSRoute(child, ErrLimit)
 		return result, errors.Join(ErrLimit, cleanupDebt(err))
 	}
 	if ctx.Err() != nil {
+		finishZFSRoute(child, ctx.Err())
 		return result, errors.Join(ctx.Err(), cleanupDebt(err))
 	}
 	if child.Err() != nil {
+		finishZFSRoute(child, child.Err())
 		return result, errors.Join(child.Err(), cleanupDebt(err))
 	}
 	if err != nil {
+		finishZFSRoute(child, err)
 		return result, errors.Join(classify(err), cleanupDebt(err))
 	}
+	finishZFSRoute(child, nil)
 	result.data = output.out.Bytes()
 	return result, nil
 }

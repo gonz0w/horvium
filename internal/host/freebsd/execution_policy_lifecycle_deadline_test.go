@@ -23,6 +23,14 @@ func lifecycleContext(c context.Context, stage string, start time.Time) context.
 	return c
 }
 
+func lifecycleVersionContext(c context.Context, stage string, start time.Time, arm string) context.Context {
+	c = lifecycleContext(c, stage, start)
+	if stage == "startup" && arm != "" {
+		return withZFSRoute(c, arm)
+	}
+	return c
+}
+
 func lifecycleOutput(t *testing.T, kind string, row policyLifecycleStage, operation error) string {
 	t.Helper()
 	data, err := json.Marshal(row)

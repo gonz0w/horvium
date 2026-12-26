@@ -4,6 +4,7 @@
 import argparse
 import importlib.util
 import json
+import os
 import platform
 import re
 import shutil
@@ -112,7 +113,9 @@ def require_dashboard_runner_bindings(suite):
         raise ValueError('independent dashboard resource/control/provenance/teardown bindings require review before performance execution or qualification')
 
 
-def suite_command(suite, source_build=False, artifact_digest=None, candidate=None):
+def suite_command(suite, source_build=False, artifact_digest=None, candidate=None, *, zfs_version_arm=None):
+    if zfs_version_arm is not None and (suite != ZFS_DIAGNOSTIC or source_build or zfs_version_arm not in ('reference', 'candidate')):
+        raise ValueError('fixed prebuilt ZFS comparison arm required')
     require_dashboard_runner_bindings(suite)
     if suite == 'policy-startup-provenance':
         if source_build or type(candidate) is not dict or artifact_digest != candidate.get('sha256'):
@@ -132,7 +135,7 @@ def suite_command(suite, source_build=False, artifact_digest=None, candidate=Non
         _, _, _, optin, script = PREBUILT[suite]
         return ('', 'env HORVIUM_NATIVE_VM=1 ' + optin + ' '
                 'HORVIUM_TEST_BINARY_SHA256=' + artifact_digest + ' sh tools/' + script
-                + (' zfs-only' if suite == ZFS_DIAGNOSTIC else ''))
+                + (' zfs-version-' + zfs_version_arm if zfs_version_arm else ' zfs-only' if suite == ZFS_DIAGNOSTIC else ''))
     return SUITES[suite]
 
 
@@ -289,10 +292,16 @@ def stop_guest(process):
         process.wait(timeout=10)
 
 
-def validate_result(suite, log, complete=False, candidate=None):
+def validate_result(suite, log, complete=False, candidate=None, *, zfs_version_arm=None):
     require_dashboard_runner_bindings(suite)
     if '--- FAIL:' in log or '\nFAIL\n' in log:
         raise ValueError('guest test failure')
+    if zfs_version_arm is not None:
+        if suite != ZFS_DIAGNOSTIC:
+            raise ValueError('version routing requires the ZFS diagnostic')
+        load_tool('check-zfs-version-route').validate(log, zfs_version_arm)
+    elif 'ZFS_VERSION_' in log:
+        raise ValueError('version route evidence requires an explicit comparison')
     if suite == VERSION_TUPLE:
         return load_tool('check-version-tuple').validate(log)
     if suite == WHAT_DIFFERENTIAL:
@@ -460,14 +469,21 @@ def version_tuple_complete(result):
     return _standalone_diagnostic_complete(result, VERSION_TUPLE)
 
 
-def main():
+def main(argv=None, *, zfs_version_arm=None, zfs_version_prebuilt=None):
+    if any(key in os.environ for key in ('HORVIUM_ZFS_VERSION_ARM', 'HORVIUM_ZFS_VERSION_IDENTITY')):
+        raise ValueError('inherited ZFS version selection refused')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('suite', choices=SUITES)
     parser.add_argument('release', choices=['15.1', '14.5'])
     parser.add_argument('--source-build', action='store_true', help='Compile state tests inside the guest instead of using the host cross-build')
     parser.add_argument('--owned-directory', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--run', action='store_true', help='Explicitly opt into this disposable guest')
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    if zfs_version_arm is not None or zfs_version_prebuilt is not None:
+        if (zfs_version_arm not in ('reference', 'candidate') or zfs_version_prebuilt is None
+                or args.suite != ZFS_DIAGNOSTIC or args.release != '15.1'
+                or args.source_build or args.owned_directory is None or not args.run):
+            raise ValueError('comparison worker requires one owned prebuilt ZFS arm')
     if args.suite == VERSION_TUPLE and (args.release != '15.1' or args.source_build):
         raise ValueError('version tuple requires prebuilt FreeBSD 15.1')
     if args.suite == WHAT_DIFFERENTIAL and (args.release != '15.1' or args.source_build):
@@ -578,6 +594,8 @@ def main():
     if args.suite == ZFS_DIAGNOSTIC:
         record.update(diagnostic_complete=False, native_acceptance=False,
                       qualification_scope='ZFS timing diagnostic only; no full lifecycle acceptance')
+        if zfs_version_arm:
+            record['zfs_version_arm'] = zfs_version_arm
     if args.suite in LIFECYCLES:
         record['lifecycle_fixture_budget'] = lifecycle_budget_for_suite(args.suite)
     if args.suite == 'policy-startup-provenance':
@@ -599,7 +617,16 @@ def main():
     device_tool = load_tool('device-fixture') if uses_device_fixture(args.suite) else None
     try:
         if args.suite in PREBUILT and not args.source_build:
-            record['prebuilt'] = build_native_binary(directory, source, args.suite)
+            if zfs_version_prebuilt is None:
+                record['prebuilt'] = build_native_binary(directory, source, args.suite)
+            else:
+                artifact, build = zfs_version_prebuilt
+                if build.get('source_commit') != source or load_tool('review-plan').digest(artifact) != build.get('sha256'):
+                    raise ValueError('comparison source or executable changed')
+                shutil.copyfile(artifact, directory / PREBUILT[args.suite][0])
+                if load_tool('review-plan').digest(directory / PREBUILT[args.suite][0]) != build.get('sha256'):
+                    raise ValueError('copied comparison executable changed')
+                record['prebuilt'] = dict(build)
             supervisor.write_record(directory / 'result.json', record)
         subprocess.run([sys.executable, str(TOOLS / 'prepare-performance-vm.py'), args.release,
                         str(image), '--cache', str(ROOT / '.tools/lab-cache')], check=True)
@@ -652,7 +679,7 @@ def main():
             if args.suite == 'policy-startup-provenance':
                 packages, command = suite_command(args.suite, args.source_build, artifact_digest, record['prebuilt'])
             else:
-                packages, command = suite_command(args.suite, args.source_build, artifact_digest)
+                packages, command = suite_command(args.suite, args.source_build, artifact_digest, zfs_version_arm=zfs_version_arm)
             remote = 'cd /root/work && ' + ('pkg install -y ' + packages + ' && ' if packages else '') + command
             print(f'Running {args.suite} on FreeBSD {args.release}; private logs: {directory}', flush=True)
             with (directory / 'qualification.log').open('w') as log:
@@ -666,7 +693,7 @@ def main():
                 record['prebuilt']['validated_transcript_sha256'] = record['deadline_provenance']['transcript_sha256']
                 validate_result(args.suite, full_log, candidate=record['prebuilt'])
             else:
-                validate_result(args.suite, full_log)
+                validate_result(args.suite, full_log, zfs_version_arm=zfs_version_arm)
             if artifact_digest:
                 validate_prebuilt((directory / 'qualification.log').read_text(), artifact_digest, args.suite)
             source_identity(source)
@@ -708,7 +735,7 @@ def main():
                 if args.suite == 'policy-startup-provenance':
                     validate_result(args.suite, (directory / 'qualification.log').read_text(), complete=True, candidate=record['prebuilt'])
                 else:
-                    validate_result(args.suite, (directory / 'qualification.log').read_text(), complete=True)
+                    validate_result(args.suite, (directory / 'qualification.log').read_text(), complete=True, zfs_version_arm=zfs_version_arm)
             record['qualified'] = bool(args.suite not in (ZFS_DIAGNOSTIC, VERSION_COMPONENTS, WHAT_DIFFERENTIAL, VERSION_TUPLE) and record.get('guest_assertions') and record['base_preserved']
                                        and record['host_teardown'] and not record.get('failure'))
         except BaseException as error:

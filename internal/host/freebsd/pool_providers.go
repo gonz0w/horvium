@@ -74,12 +74,13 @@ func (s *PoolProviderSource) Collect(ctx context.Context, o storage.Observation)
 	parent := ctx
 	ctx, cancel := context.WithTimeout(ctx, r.totalTimeout)
 	defer cancel()
+	ctx = zfsRouteCollection(ctx, "provider")
 	c := systemCycle{source: r, bytes: r.bytes, lines: r.records}
-	before, release, err := providerPass(ctx, &c, o, names)
+	before, release, err := providerPass(zfsRoutePass(ctx, 0), &c, o, names)
 	if err != nil {
 		return nil, storage.AnnotateDeadlineReturn(ctx, parent, err, storage.DeadlineProviderCollector, storage.DeadlineCollection, r.totalTimeout)
 	}
-	after, next, err := providerPass(ctx, &c, o, names)
+	after, next, err := providerPass(zfsRoutePass(ctx, 1), &c, o, names)
 	if err != nil {
 		return nil, storage.AnnotateDeadlineReturn(ctx, parent, err, storage.DeadlineProviderCollector, storage.DeadlineCollection, r.totalTimeout)
 	}

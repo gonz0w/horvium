@@ -14,6 +14,11 @@ import (
 // control. Tests may use their own reexecuted binary; requests never supply an
 // executable or argument. Control errors do not establish executor quiescence.
 func executeNative(ctx context.Context, path string, args []string, limit int) (readOutput, error) {
+	var err error
+	ctx, path, args, err = selectZFSRoute(ctx, path, args)
+	if err != nil {
+		return readOutput{}, err
+	}
 	return executePrepared(ctx, path, args, limit, prepareNativeCommand(ctx, path, args))
 }
 
