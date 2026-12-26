@@ -1,0 +1,227 @@
+{
+  "date": "2026-12-26",
+  "issues": [
+    305,
+    139
+  ],
+  "requirements": [
+    "M2-POLICY-LIFECYCLE-CALLER-005",
+    "M2-RECOVERY-001",
+    "M2-RUNTIME-002"
+  ],
+  "source_commit": "84c8769ff4d0740778f0486745485f99f9d5b49c",
+  "source_tree": "6f772ea487eb4034721e736bd68fc7e5fd709523",
+  "base_commit": "7dec06f184d080db2d1a2a55358d0b2827604959",
+  "portable_review_sha256": "42bc9528f4d0d1af179cecc2c3d47529129f0003316b7f42efbc9634eeba1114",
+  "qualified": false,
+  "native_acceptance": false,
+  "diagnostic_complete": true,
+  "runs": [
+    {
+      "source_commit": "84c8769ff4d0740778f0486745485f99f9d5b49c",
+      "suite": "what-differential",
+      "release": "15.1",
+      "started_at": "2026-12-26T14:42:48.271505+00:00",
+      "host_os": "Darwin",
+      "host_arch": "arm64",
+      "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+      "qemu_version": "QEMU emulator version 11.1.1",
+      "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+      "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+      "cpu_model": "qemu64",
+      "cpu_count": 1,
+      "memory_mib": 6144,
+      "accelerator": "tcg",
+      "qualified": false,
+      "host_teardown": true,
+      "base_preserved": true,
+      "execution_mode": "host-cross-built",
+      "diagnostic_complete": true,
+      "native_acceptance": false,
+      "qualification_scope": "what differential diagnostic only; no lifecycle acceptance",
+      "prebuilt": {
+        "source_commit": "84c8769ff4d0740778f0486745485f99f9d5b49c",
+        "sha256": "5bdf75baa0c306a573b4f280fd621113127d5a689a838080f59ae10c386fb3ff",
+        "bytes": 15473790,
+        "go_version": "go version go1.27.1 darwin/arm64",
+        "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+        "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+        "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+        "target": "freebsd/amd64",
+        "goamd64": "v1",
+        "cgo_enabled": false,
+        "build_arguments": [
+          "go",
+          "test",
+          "-c",
+          "-trimpath",
+          "-tags=horvium_native_fixture",
+          "-o",
+          "<owned-artifact>",
+          "./internal/host/freebsd"
+        ]
+      },
+      "image": {
+        "release": "15.1",
+        "builder": "2.2.8",
+        "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+        "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "guest_assertions": true,
+      "runtime_preserved": true,
+      "completed_at": "2026-12-26T14:43:33.055824+00:00",
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "command": "TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py what-differential 15.1 --run",
+      "guest_profile": "WHAT_DIFFERENTIAL_PROFILE 15.1-RELEASE-p3 amd64 cpu_count=1 native_acceptance=false",
+      "what_sha256": "378505e2de3a1583f73b67b6764486d92c39e04892d7a1aba7d905fd7c12e8e7",
+      "kernel_sha256": "cd5788e11ceb1c36a7150a3d5300b39c24db6e32f4e05167602fb391f537c2de",
+      "cases": [
+        {
+          "case": "empty",
+          "result": "miss"
+        },
+        {
+          "case": "absent",
+          "result": "miss"
+        },
+        {
+          "case": "partial",
+          "result": "miss"
+        },
+        {
+          "case": "overlap",
+          "result": "match"
+        },
+        {
+          "case": "restart",
+          "result": "match"
+        },
+        {
+          "case": "split1",
+          "result": "match"
+        },
+        {
+          "case": "split2",
+          "result": "match"
+        },
+        {
+          "case": "split3",
+          "result": "match"
+        },
+        {
+          "case": "eof",
+          "result": "match"
+        },
+        {
+          "case": "single",
+          "result": "match"
+        },
+        {
+          "case": "binary",
+          "result": "match"
+        },
+        {
+          "case": "embedded",
+          "result": "match"
+        },
+        {
+          "case": "first",
+          "result": "match"
+        },
+        {
+          "case": "nul-before",
+          "result": "match"
+        },
+        {
+          "case": "nul-after",
+          "result": "match"
+        },
+        {
+          "case": "quote-before",
+          "result": "match"
+        },
+        {
+          "case": "quote-after",
+          "result": "match"
+        },
+        {
+          "case": "greater-before",
+          "result": "match"
+        },
+        {
+          "case": "greater-after",
+          "result": "match"
+        },
+        {
+          "case": "slash-before",
+          "result": "match"
+        },
+        {
+          "case": "slash-after",
+          "result": "match"
+        },
+        {
+          "case": "lf-before",
+          "result": "match"
+        },
+        {
+          "case": "lf-after",
+          "result": "match"
+        },
+        {
+          "case": "below",
+          "result": "match"
+        },
+        {
+          "case": "exact",
+          "result": "match"
+        },
+        {
+          "case": "above",
+          "result": "withheld"
+        },
+        {
+          "case": "initial",
+          "result": "match"
+        },
+        {
+          "case": "missing",
+          "result": "miss"
+        },
+        {
+          "case": "replaced",
+          "result": "match"
+        },
+        {
+          "case": "earlier",
+          "result": "match"
+        },
+        {
+          "case": "installed",
+          "result": "match"
+        }
+      ],
+      "identity_reverified": true,
+      "synthetic_removed": true,
+      "supervisor": {
+        "completed": true,
+        "group_cleaned": true,
+        "worker_returncode": 0,
+        "escalated": false,
+        "reason": "exit"
+      },
+      "sha256": {
+        "qualification.log": "b1614756bcaf559d91f1410e7b1d24b6315ce1bf339ebfb9406007dafd4186d0",
+        "result.json": "fc40503824c52815d8ddaa7ef992491b680e5a8fc69e3645a11028e07837a3d6",
+        "serial.log": "14c87ddb424b0de52b14586b86265e53a1fd92a0d959bc827eb9ff3af3fb88fe",
+        "state.json": "288453bca801d939ff1748c6c8ef718accf1b806071aa9f3cdf92fdec7fb218f"
+      }
+    }
+  ]
+}

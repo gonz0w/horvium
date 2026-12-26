@@ -143,12 +143,12 @@ The [synthetic comparison](../research/M2/freebsd-version-components.md#december
 measured 372.3 ms more CPU per call on average at the kernel marker
 offset than at byte zero. All 43 calls and cleanup passed.
 The [block-search source review](../research/M2/what-block-search.md) finds
-stable byte-stream matching feasible. It implements no alternative and
-establishes no production equivalence or qualification.
+stable byte-stream matching feasible. Production equivalence remains unproven.
 The standalone [`what-differential` fixture](../testing/local-qualification.md#fixture-only-what-differential)
 compares guarded raw bytes and quiet misses against pinned `what -qs` on
 synthetic files and the installed image in a disposable one-CPU FreeBSD
-15.1-p3 amd64 guest. It supplies no benchmark or native runtime acceptance.
+15.1-p3 amd64 guest. [All 31 comparisons passed](../testing/M2/retained-policy-what-differential-manifest.json),
+including four quiet misses and one oversized line withheld. No speedup was measured.
 The diagnostic does not change the startup deadline, freshness requirements
 or native acceptance.
 The [history evidence reader](../testing/local-qualification.md) checks each

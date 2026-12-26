@@ -163,3 +163,24 @@ between calls. Loader selection stays fixed. Concurrent changes, the
 script pipeline, policy-level faults and full startup remain outside this
 comparison. Portable fault tests require withholding a result on read or
 close error even where the reference could treat a read failure as EOF.
+
+### December 26 results
+
+The [signed candidate's receipt](../../testing/M2/retained-policy-what-differential-manifest.json)
+records one supervised disposable FreeBSD 15.1-RELEASE-p3 amd64 guest
+with one CPU and no attached test disks. All 31 comparisons passed.
+There were 26 in-budget matches, including the verified installed kernel,
+four quiet misses with status 1, and one identical 4,097-byte line
+withheld by the fixture. No command emitted stderr. The replacement
+sequence returned `old`, a quiet miss, `new` and then `a` as expected.
+The utility, loader inputs and image were rechecked. Scratch removal,
+base preservation and supervisor teardown passed.
+
+This supports first-line matching for the sampled stable inputs. It
+leaves the M2 ZFS timeout open. The next useful experiment is a paired
+elapsed and CPU comparison on the same verified image with balanced
+order and fresh opens. Include an early-marker control to estimate
+process startup costs, since the candidate starts a Go test binary.
+Report the full command costs separately from the extra cost of scanning
+to a later marker. No production replacement or deadline change follows
+from this run.
