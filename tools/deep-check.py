@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Race/fuzz only selected packages, or discover every portable target for --all."""
 import argparse
+import hashlib
+import sys
 import importlib.util
 import json
 import re
@@ -38,6 +40,11 @@ def fuzz_command(go, package, name):
     return [go, 'test', package, '-run', '^$', '-fuzz', '^' + name + '$', '-fuzztime=3s', '-parallel=2']
 
 
+def retained(suite, command):
+    return [sys.executable, '-B', str(ROOT / 'tools/temper/run_retained.py'),
+            suite, '--', *command]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     select = parser.add_mutually_exclusive_group(required=True)
@@ -60,11 +67,14 @@ def main():
         listed = subprocess.check_output([go, 'test', package, '-list', '^Fuzz'], cwd=ROOT, env=env, text=True)
         targets.extend(({'package': package, 'target': name} for name in fuzz_names(listed)))
     race_env = dict(env, CGO_ENABLED='1')
-    subprocess.run([go, 'test', '-race', *packages], cwd=ROOT, env=race_env, check=True)
+    subprocess.run(retained('race-all' if args.all else 'race-selected',
+                            [go, 'test', '-race', *packages]), cwd=ROOT, env=race_env, check=True)
     for target in targets:
         command = fuzz_command(go, target['package'], target['target'])
         print('Running ' + ' '.join(command), flush=True)
-        subprocess.run(command, cwd=ROOT, env=env, check=True)
+        identity = (target['package'] + ':' + target['target']).encode()
+        suite = 'fuzz-' + hashlib.sha256(identity).hexdigest()
+        subprocess.run(retained(suite, command), cwd=ROOT, env=env, check=True)
     print('DEEP_RESULT ' + json.dumps({'race_packages': packages, 'fuzz_targets': targets}, sort_keys=True), flush=True)
 if __name__ == '__main__':
     main()
