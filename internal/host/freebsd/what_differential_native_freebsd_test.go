@@ -18,10 +18,9 @@ import (
 )
 
 const (
-	whatBinary    = "/root/work/.tools/what-differential-native.test"
-	whatScratch   = "/root/work/.tools/what-differential"
-	whatFixture   = whatScratch + "/input"
-	whatInstalled = "/boot/kernel/kernel"
+	whatBinary  = "/root/work/.tools/what-differential-native.test"
+	whatScratch = "/root/work/.tools/what-differential"
+	whatFixture = whatScratch + "/input"
 )
 
 // The guarded child has a clean environment. Accept only the private
@@ -30,13 +29,20 @@ func TestWhatScannerChild(t *testing.T) {
 	if flag.NArg() == 0 {
 		t.Skip("private differential child")
 	}
-	if os.Args[0] != whatBinary || os.Geteuid() != 0 || runtime.GOARCH != "amd64" || runtime.NumCPU() != 1 || flag.NArg() > 2 {
+	if os.Args[0] != whatBinary || os.Geteuid() != 0 || runtime.GOARCH != "amd64" || runtime.NumCPU() != 1 {
+		os.Exit(2)
+	}
+	tuple := tupleArgs(flag.Args())
+	if flag.Arg(0) == "tuple" && !tuple {
+		os.Exit(3)
+	}
+	if !tuple && flag.NArg() > 2 {
 		os.Exit(2)
 	}
 	path := whatFixture
 	blockSize := whatBlockSize
 	switch flag.Arg(0) {
-	case "installed":
+	case "installed", "tuple":
 		path = whatInstalled
 	case "single":
 		blockSize = 1
@@ -61,6 +67,9 @@ func TestWhatScannerChild(t *testing.T) {
 	if err != nil || !info.Mode().IsRegular() || info.Size() < 0 || info.Size() > 128<<20 {
 		f.Close()
 		os.Exit(2)
+	}
+	if tuple {
+		os.Exit(tupleStream(t.Context(), f, os.Stdout))
 	}
 	os.Exit(whatStream(t.Context(), f, os.Stdout, blockSize))
 }

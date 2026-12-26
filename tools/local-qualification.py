@@ -21,8 +21,10 @@ TOOLS = ROOT / 'tools'
 ZFS_DIAGNOSTIC = 'policy-startup-zfs'
 VERSION_COMPONENTS = 'version-components'
 WHAT_DIFFERENTIAL = 'what-differential'
+VERSION_TUPLE = 'version-tuple'
 LIFECYCLES = ('policy-startup-lifecycle', ZFS_DIAGNOSTIC)
 SUITES = {
+    VERSION_TUPLE: ('', 'requires prebuilt FreeBSD 15.1 version tuple diagnostic'),
     WHAT_DIFFERENTIAL: ('', 'requires prebuilt FreeBSD 15.1 what differential diagnostic'),
     VERSION_COMPONENTS: ('', 'requires prebuilt FreeBSD 15.1 version component diagnostic'),
     ZFS_DIAGNOSTIC: ('', 'requires prebuilt FreeBSD 15.1 ZFS diagnostic'),
@@ -58,6 +60,7 @@ SUITES = {
 }
 
 PREBUILT = {
+    VERSION_TUPLE: ('what-differential-native.test', './internal/host/freebsd', 'VERSION_TUPLE_PREBUILT_SHA256', 'HORVIUM_VERSION_TUPLE_VM=1', 'bsd-version-tuple-prebuilt.sh'),
     WHAT_DIFFERENTIAL: ('what-differential-native.test', './internal/host/freebsd', 'WHAT_DIFFERENTIAL_PREBUILT_SHA256', 'HORVIUM_WHAT_DIFFERENTIAL_VM=1', 'bsd-what-differential-prebuilt.sh'),
     VERSION_COMPONENTS: ('version-components-native.test', './internal/host/freebsd', 'VERSION_COMPONENTS_PREBUILT_SHA256', 'HORVIUM_VERSION_COMPONENTS_VM=1', 'bsd-version-components-prebuilt.sh'),
     'policy-startup-provenance': ('policy-startup-provenance-native.test', './internal/host/freebsd', 'POLICY_STARTUP_PROVENANCE_PREBUILT_SHA256', 'HORVIUM_POLICY_FACTS_VM=1 HORVIUM_POLICY_STARTUP_PROVENANCE_VM=1 HORVIUM_CLOSED_STARTUP_OWNER_VM=1', 'bsd-policy-startup-provenance-prebuilt.sh'),
@@ -115,6 +118,8 @@ def suite_command(suite, source_build=False, artifact_digest=None, candidate=Non
         if source_build or type(candidate) is not dict or artifact_digest != candidate.get('sha256'):
             raise ValueError('separate provenance suite requires bound reviewed prebuilt receipt')
         return load_tool('policy-provenance-runner').command(candidate)
+    if suite == VERSION_TUPLE and source_build:
+        raise ValueError('version tuple requires prebuilt FreeBSD 15.1')
     if suite == WHAT_DIFFERENTIAL and source_build:
         raise ValueError('what differential requires prebuilt FreeBSD 15.1')
     if suite == VERSION_COMPONENTS and source_build:
@@ -201,7 +206,7 @@ def build_native_binary(directory, source, suite):
         diagnostic = load_tool('policy-provenance-runner')
         compiler_before, _ = diagnostic.candidate.read_verified_file(Path(go), 128 << 20, executable=True)
         isolation = diagnostic.build_isolation(go, env, directory, source)
-    tags = ['-tags=horvium_native_fixture'] if suite in (WHAT_DIFFERENTIAL, VERSION_COMPONENTS, 'policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-owner', 'policy-startup-facts', 'policy-startup-history', 'policy-startup-review', *LIFECYCLES, 'policy-startup-diagnostics') else []
+    tags = ['-tags=horvium_native_fixture'] if suite in (VERSION_TUPLE, WHAT_DIFFERENTIAL, VERSION_COMPONENTS, 'policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', 'policy-startup-owner', 'policy-startup-facts', 'policy-startup-history', 'policy-startup-review', *LIFECYCLES, 'policy-startup-diagnostics') else []
     command = [go, 'test', '-c', '-trimpath', *tags, '-o', str(binary), package]
     source_identity(source)
     subprocess.run(command, cwd=ROOT, env=env, check=True)
@@ -230,7 +235,7 @@ def validate_prebuilt(log, artifact_digest, suite='state'):
 def cpu_count_for_suite(suite):
     if suite not in SUITES:
         raise ValueError('unknown native suite CPU profile')
-    return 1 if suite in (WHAT_DIFFERENTIAL, VERSION_COMPONENTS, 'policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', *LIFECYCLES, 'policy-startup-diagnostics') else 2
+    return 1 if suite in (VERSION_TUPLE, WHAT_DIFFERENTIAL, VERSION_COMPONENTS, 'policy-startup-provenance', 'policy-startup-envelope', 'policy-startup-trace', *LIFECYCLES, 'policy-startup-diagnostics') else 2
 
 
 def lifecycle_budget_for_suite(suite):
@@ -288,6 +293,8 @@ def validate_result(suite, log, complete=False, candidate=None):
     require_dashboard_runner_bindings(suite)
     if '--- FAIL:' in log or '\nFAIL\n' in log:
         raise ValueError('guest test failure')
+    if suite == VERSION_TUPLE:
+        return load_tool('check-version-tuple').validate(log)
     if suite == WHAT_DIFFERENTIAL:
         return load_tool('check-what-differential').validate(log)
     if suite == VERSION_COMPONENTS:
@@ -449,6 +456,10 @@ def what_differential_complete(result):
     return _standalone_diagnostic_complete(result, WHAT_DIFFERENTIAL)
 
 
+def version_tuple_complete(result):
+    return _standalone_diagnostic_complete(result, VERSION_TUPLE)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('suite', choices=SUITES)
@@ -457,6 +468,8 @@ def main():
     parser.add_argument('--owned-directory', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--run', action='store_true', help='Explicitly opt into this disposable guest')
     args = parser.parse_args()
+    if args.suite == VERSION_TUPLE and (args.release != '15.1' or args.source_build):
+        raise ValueError('version tuple requires prebuilt FreeBSD 15.1')
     if args.suite == WHAT_DIFFERENTIAL and (args.release != '15.1' or args.source_build):
         raise ValueError('what differential requires prebuilt FreeBSD 15.1')
     if args.suite == VERSION_COMPONENTS and (args.release != '15.1' or args.source_build):
@@ -508,19 +521,16 @@ def main():
         finally:
             process.stop()
         result = json.loads((directory / 'result.json').read_text())
-        if args.suite == WHAT_DIFFERENTIAL:
-            if status or not process.record()['group_cleaned'] or not what_differential_complete(result):
-                raise ValueError('what differential diagnostic incomplete; inspect private records')
+        diagnostics = {VERSION_TUPLE: ('version tuple', version_tuple_complete),
+                       WHAT_DIFFERENTIAL: ('what differential', what_differential_complete),
+                       VERSION_COMPONENTS: ('version component', version_components_complete)}
+        if args.suite in diagnostics:
+            name, complete = diagnostics[args.suite]
+            if status or not process.record()['group_cleaned'] or not complete(result):
+                raise ValueError(name + ' diagnostic incomplete; inspect private records')
             result['diagnostic_complete'] = True
             supervisor.write_record(directory / 'result.json', result)
-            print('What differential complete with verified teardown; native acceptance false', flush=True)
-            return
-        if args.suite == VERSION_COMPONENTS:
-            if status or not process.record()['group_cleaned'] or not version_components_complete(result):
-                raise ValueError('version component diagnostic incomplete; inspect private records')
-            result['diagnostic_complete'] = True
-            supervisor.write_record(directory / 'result.json', result)
-            print('Version component diagnostic complete with verified teardown; native acceptance false', flush=True)
+            print(name + ' diagnostic complete with verified teardown; native acceptance false', flush=True)
             return
         if args.suite == ZFS_DIAGNOSTIC:
             if status or not process.record()['group_cleaned'] or not zfs_diagnostic_complete(result):
@@ -556,6 +566,9 @@ def main():
               'accelerator': 'tcg', 'qualified': False, 'host_teardown': False,
               'base_preserved': False,
               'execution_mode': 'host-cross-built' if args.suite in PREBUILT and not args.source_build else 'guest-source-build'}
+    if args.suite == VERSION_TUPLE:
+        record.update(diagnostic_complete=False, native_acceptance=False,
+                      qualification_scope='version tuple diagnostic only; no lifecycle acceptance')
     if args.suite == WHAT_DIFFERENTIAL:
         record.update(diagnostic_complete=False, native_acceptance=False,
                       qualification_scope='what differential diagnostic only; no lifecycle acceptance')
@@ -696,7 +709,7 @@ def main():
                     validate_result(args.suite, (directory / 'qualification.log').read_text(), complete=True, candidate=record['prebuilt'])
                 else:
                     validate_result(args.suite, (directory / 'qualification.log').read_text(), complete=True)
-            record['qualified'] = bool(args.suite not in (ZFS_DIAGNOSTIC, VERSION_COMPONENTS, WHAT_DIFFERENTIAL) and record.get('guest_assertions') and record['base_preserved']
+            record['qualified'] = bool(args.suite not in (ZFS_DIAGNOSTIC, VERSION_COMPONENTS, WHAT_DIFFERENTIAL, VERSION_TUPLE) and record.get('guest_assertions') and record['base_preserved']
                                        and record['host_teardown'] and not record.get('failure'))
         except BaseException as error:
             record['qualified'] = False

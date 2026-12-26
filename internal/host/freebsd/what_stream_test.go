@@ -63,7 +63,11 @@ const whatBudget = 4096
 const whatBlockSize = 1024
 
 func whatStream(ctx context.Context, f io.ReadCloser, out io.Writer, blockSize int) int {
-	line, found, err := scanWhatBlock(ctx, f, blockSize, whatBudget+1)
+	return boundedWhatStream(ctx, f, out, blockSize, whatBudget+1)
+}
+
+func boundedWhatStream(ctx context.Context, f io.ReadCloser, out io.Writer, blockSize, limit int) int {
+	line, found, err := scanWhatBlock(ctx, f, blockSize, limit)
 	if f.Close() != nil || err != nil || ctx.Err() != nil {
 		return 2
 	}

@@ -1,6 +1,6 @@
 # Comparing complete FreeBSD version tuples
 
-**Proceed to a guarded fixture comparison on the pinned default image.**
+**Compare complete tuples on the pinned default image.**
 Keep the installed command as the reference. Compare two private copies
 under stricter pipeline checking to isolate the search change. A match
 would establish agreement on successful tuples in this guest only.
@@ -10,8 +10,7 @@ installed script can hide.
 This [December 26 review for #305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8096318094)
 covers [#504](https://github.com/gonz0w/horvium/pull/504) at
 `175e7811de691346e4cf2f3d3084829d8895c9f3`. It uses pinned source and
-existing disposable FreeBSD 15.1 evidence. No new command comparison,
-VM run, product change or qualification is included.
+existing disposable FreeBSD 15.1 evidence. The original review included no new execution. The [implementation](#fixture-implementation) follows below.
 
 ## Why measure the tuple
 
@@ -41,9 +40,9 @@ excluding the final newline of the example.
 
 The resulting 3,753 bytes have SHA-256
 `01a765e9f1f2bb1210b459bdd640b3e05c197d72ed9ecdc5e71162d3f4cbf33e`.
-This is a proposed fixture transformation. Neither script was executed.
-The [current test child](../../../internal/host/freebsd/what_differential_native_freebsd_test.go)
-does **not** support these arguments. Its installed mode always chooses
+This is a proposed fixture transformation. Neither script was executed during the review.
+The [test child at review time](https://github.com/gonz0w/horvium/blob/175e7811de691346e4cf2f3d3084829d8895c9f3/internal/host/freebsd/what_differential_native_freebsd_test.go)
+did not support these arguments. Its installed mode always chooses
 a fixed file and would ignore a change of loader selection if used alone.
 
 Preserve the script's quoted kernel pathname argument after the
@@ -147,3 +146,25 @@ and [test design](../../milestones/M2/TDD.md#adopted-retained-policy-startup-tes
 including lease ownership, post-publication uncertainty and the shared
 activation deadline. Production adoption would still require an accepted
 design and UFS and ZFS lifecycle, restart and recovery evidence.
+
+## Fixture implementation
+
+The [authorized diagnostic](https://github.com/gonz0w/horvium/issues/305#issuecomment-8096704078)
+has a [separate runner](../../testing/local-qualification.md#fixture-only-version-tuple-comparison).
+It reuses the tagged binary name bound into the reviewed digest, with a
+distinct opt-in, test selector and transcript. The [private scripts](../../../internal/host/freebsd/version_tuple_scripts_fixture_test.go)
+are created exclusively and rechecked before removal. Only the new
+tuple child accepts the three arguments above. It compares the selected
+pathname byte for byte before opening the fixed kernel and limits
+the intermediate line to 4,096 bytes.
+
+The [guest controls](../../../internal/host/freebsd/version_tuple_native_freebsd_test.go)
+send a synthetic line through sed after a producer exits with status 7.
+The ordinary pipeline must return zero and the strict pipeline must
+return 7 with identical output. A different kernel path must yield
+child status 3 without output. Each assertion must itself complete
+under the original guard. Only then can the correctness triplet and
+six timed rounds proceed. The [reader](../../../tools/check-version-tuple.py)
+requires the full ordered record, file identities, revalidation and
+removal. Diagnostic completion also requires verified host and
+supervisor cleanup.
