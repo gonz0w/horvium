@@ -73,7 +73,17 @@ typed observations. In [the portable tests](../../../internal/sharing/identity_t
 `TestIdentityMembership` accepts a single primary or supplementary member.
 `TestIdentityInvalid` rejects unsafe mappings even if both observations agree.
 `TestIdentityReviewDrift` rejects changes even when each observation is valid
-on its own. This does not establish native identity or ACL behavior,
+on its own. The scoped [roster comparison](../../../internal/sharing/roster.go)
+adds synthetic SMB-T02 coverage for primary and supplementary membership in both
+directions. The user's group list must agree with independently collected primary
+account records and group rosters. Exercise exact qualified group references
+including generation, aliases, duplicates, stale references, hidden extra
+dedicated-group members and drift with unchanged summary revisions. Reordering
+must not change the decision. Mutate the original input after review and verify
+that the reviewed baseline remains unchanged. Exercise the synthetic bounds of 64 total grantee
+groups including primary and 256 bytes per name, without treating them as native
+support limits. The existing credential and ACL checks remain required. This
+does not establish native identity or ACL behavior,
 client access or denial. Those real native/client checks remain required for
 #150 acceptance.
 

@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package sharing
+
+import (
+	"cmp"
+	"slices"
+)
+
+// Synthetic comparison limits only. A native producer must bound its own
+// collection and refuse truncation before constructing these records.
+const (
+	maxGroups    = 64
+	maxNameBytes = 256
+)
+
+type groupRef struct {
+	name       string
+	gid        uint32
+	generation uint64
+}
+
+type primaryRecord struct {
+	user    account
+	primary groupRef
+}
+
+type groupRecord struct {
+	group         groupRef
+	qualified     bool
+	supplementary []account
+}
+
+// A complete projection includes the grantee's own group list and an
+// independent reverse search. Include every primary record for the grantee
+// or the dedicated GID, and every group naming the grantee plus the primary
+// and dedicated groups. Keep ALL supplementary entries of the dedicated
+// group. For other groups retain only entries referring to the grantee.
+// Preserve duplicates and aliases. Never project by the forward list alone.
+type roster struct {
+	complete       bool
+	principal      account
+	primary        groupRef
+	supplementary  []groupRef
+	primaryRecords []primaryRecord
+	groups         []groupRecord
+}
+
+type grantEvidence struct {
+	binding observation
+	roster  roster
+}
+
+// grantReview owns its group values. The caller may reuse the input slices
+// after review without silently changing the comparison baseline.
+type grantReview struct {
+	binding observation
+	groups  [maxGroups]groupRef
+}
+
+func reviewGrant(e grantEvidence) (grantReview, bool) {
+	s, r := e.binding, e.roster
+	if len(s.user.name) > maxNameBytes || len(s.group.group) > maxNameBytes ||
+		!s.qualified() || !r.complete || r.principal != s.user ||
+		len(r.supplementary) >= maxGroups || len(r.groups) != 1+len(r.supplementary) ||
+		len(r.primary.name) > maxNameBytes || len(r.primaryRecords) != 1 ||
+		r.primaryRecords[0] != (primaryRecord{s.user, r.primary}) ||
+		r.primary.gid != s.group.primaryGID {
+		return grantReview{}, false
+	}
+
+	// Require a one-to-one match by both name and GID. Consume each
+	// forward entry exactly once, including the primary group.
+	result := grantReview{binding: s}
+	groups := result.groups[:len(r.groups)]
+	groups[0] = r.primary
+	copy(groups[1:], r.supplementary)
+	pending := make(map[uint32]groupRef, len(groups))
+	names := make(map[string]bool, len(groups))
+	for _, g := range groups {
+		if len(g.name) > maxNameBytes || !resolvedName(g.name) || !localID(g.gid) ||
+			g.generation == 0 || names[g.name] || pending[g.gid].generation != 0 {
+			return grantReview{}, false
+		}
+		names[g.name] = true
+		pending[g.gid] = g
+	}
+	dedicated := groupRef{s.group.group, s.group.gid, s.group.groupGeneration}
+	if pending[dedicated.gid] != dedicated {
+		return grantReview{}, false
+	}
+	for _, row := range r.groups {
+		g, ok := pending[row.group.gid]
+		if !ok || g != row.group || !row.qualified {
+			return grantReview{}, false
+		}
+		delete(pending, g.gid)
+		if g == r.primary {
+			if len(row.supplementary) != 0 {
+				return grantReview{}, false
+			}
+		} else if len(row.supplementary) != 1 || row.supplementary[0] != s.user {
+			return grantReview{}, false
+		}
+	}
+	slices.SortFunc(groups, func(a, b groupRef) int { return cmp.Compare(a.gid, b.gid) })
+	return result, true
+}
+
+func (reviewed grantReview) matches(current grantEvidence) bool {
+	fresh, ok := reviewGrant(current)
+	return ok && reviewed == fresh
+}

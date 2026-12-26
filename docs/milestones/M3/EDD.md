@@ -76,6 +76,25 @@ It accepts one membership entry across both sources. Duplicate entries,
 unknown rights and missing generations fail closed. The credential binding
 contains a subject and generation, never a secret.
 
+The private [roster comparison](../../../internal/sharing/roster.go) compares
+scoped normalized observations. It cross-checks the grantee's primary and
+supplementary group list against independently collected primary account records
+and group rosters in both directions. Group references must be qualified and
+exact, including generation. Aliases, duplicates, stale references and hidden
+extra members of the dedicated group fail closed. Drift fails even when summary
+revisions are unchanged. Ordering is immaterial. The synthetic comparison bounds
+the grantee to 64 total groups including the primary group and names to 256 bytes.
+Native limits still require measurement. The credential and ACL checks above
+remain required.
+
+The reverse search must include every primary record matching the grantee or
+the dedicated group and every group naming the grantee. Include the primary
+and dedicated groups even without supplementary entries. Preserve all members
+of the dedicated group. For other groups, retain only entries referring to
+the grantee. Restricting this search to groups listed by the user could hide
+extra membership. Review copies the validated group references so later
+changes to the input cannot alter the baseline.
+
 A future trusted collector must establish freshness, unique local resolution,
 complete group enumeration in both directions, ID reuse history, credential
 scope and effective rights including inheritance. It must reject unrepresentable
