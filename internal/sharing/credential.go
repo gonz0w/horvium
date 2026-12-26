@@ -5,6 +5,7 @@ package sharing
 // monotonic operation and incarnation numbers are trusted synthetic inputs.
 // No secret, host action, persistence or recovery authority lives here.
 type credentialLifecycle struct {
+	removal                         *removalReview
 	binding                         credential
 	service, incarnation, operation uint64
 	phase                           credentialPhase
@@ -20,6 +21,7 @@ const (
 	retired
 	denialVerified
 	restartVerified
+	grantRemoved
 	reconcile
 )
 
@@ -40,7 +42,7 @@ type serviceEpoch struct {
 }
 
 func (c *credentialLifecycle) eligible(binding credential) bool {
-	return c != nil && c.phase == activeCredential && c.binding == binding &&
+	return c != nil && c.phase == activeCredential && c.removal == nil && c.binding == binding &&
 		binding.active && binding.smbOnly && binding.generation != 0 &&
 		c.service != 0 && c.incarnation != 0
 }
@@ -94,7 +96,7 @@ func (c *credentialLifecycle) observe(o withdrawalObservation) bool {
 // A successful replacement permits a new review only. It cannot update
 // the prior review or authorize publication.
 func (c *credentialLifecycle) replace(next credential) bool {
-	if c.phase != restartVerified || c.binding.active || next.subject != c.binding.subject ||
+	if c.removal != nil || c.phase != restartVerified || c.binding.active || next.subject != c.binding.subject ||
 		!next.active || !next.smbOnly || next.generation <= c.binding.generation {
 		return c.hold()
 	}

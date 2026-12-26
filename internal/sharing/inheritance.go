@@ -28,6 +28,7 @@ const (
 // user includes any additional creator/owner powers. other covers all
 // non-recovery principals outside the approved binding.
 type accessSample struct {
+	content                              [32]byte // Required for files in the removal fixture.
 	scope                                sampleScope
 	id, parent                           uint64
 	kind                                 sampleKind

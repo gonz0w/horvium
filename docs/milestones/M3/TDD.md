@@ -110,7 +110,8 @@ denial of old handles, reconnects and new logins before and after a distinct
 service restart. Reject missing, mixed, replayed and out-of-order evidence and
 keep ambiguous transitions blocked for reconciliation. Completed retirement grants
 nothing. Only a newer same-account credential may proceed to fresh grant review.
-Old review and inheritance checks must fail. Trusted first assignment, persistence,
+Old credential-bound review and inheritance checks must fail. Permanent removal
+requires a separate ACL comparison. Trusted first assignment, persistence,
 actual #151 withdrawal and denial, native and client behavior, ACL retirement and
 real credentials remain outside this synthetic subset.
 
@@ -188,6 +189,18 @@ Verify denial at the server and no new bytes committed after revocation.
 Repeat after service restart and credential retirement. A failed session
 closure prevents a success result. Preserve data, ownership and unrelated
 accounts. A previously downloaded copy cannot be recalled.
+
+The synthetic [permanent removal comparison](../../../internal/sharing/removal.go)
+covers an SMB-T04/T08/T09 subset for M3-SMB-REVOKE-001, separately from
+credential rotation. Bind the full grant and reviewed six-object fixture baseline.
+Require #516 denial through restart and fresh denial after removal. Compare the
+same dataset and root under a newer ACL revision. The root grant and projected
+inheritance must be exactly removed, while child ACLs, ownership, topology,
+supplied file digests and unrelated controls remain unchanged. Reject partial,
+mixed and replayed observations and replacement. Removal cannot release IDs. Do not
+recursively rewrite children. This synthetic comparison performs no native
+credential, ACL or service action, provides no persistence and establishes no
+support. Real native and client access and denial remain open for #150.
 
 ## Receipt and stopping rule
 
