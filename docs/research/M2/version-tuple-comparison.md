@@ -212,11 +212,7 @@ included. This warm comparison covers only one default loader selection
 and one release tuple. It cannot establish failure equivalence or predict
 the outcome of the timed-out ZFS activation.
 
-**Next proposed review.** Trace how a fixture-only ZFS run could use
-the same guarded candidate for each independent version call across
-backing, properties, providers and system use. Require a reference run,
-proof of the selected command at every boundary, unchanged deadlines,
-publication and cleanup rules, and no production routing change. Resolve
-how the private helper and scripts remain available to each process before
-authorizing a lifecycle experiment. The timeout, restart and recovery
+The [ZFS fixture proposal](zfs-version-routing.md) explains how to verify
+which command each collector runs and keep the private helper available
+through first startup and restart. The timeout, restart and recovery
 gates remain open.
