@@ -1,0 +1,153 @@
+# Engineering design for one local SMB share
+
+**Proposed for review** by Cam, 2026-12-26. [#149](https://github.com/gonz0w/horvium/issues/149)
+links the [requirements](PRD.md) and [test design](TDD.md). This is a
+design for a controlled first deployment. No service or writer is enabled.
+
+## Who owns each change
+
+Use a dedicated Samba instance for one share. This costs a separate service
+configuration and listener reservation, but it lets an operator contain a
+failed change without restarting an unrelated file service. Decline a host
+with conflicting listeners, includes, automatic exports or another writer.
+Do not import, rewrite or reload an operator's Samba installation.
+
+| Owner | Authority and limits |
+| --- | --- |
+| Local administrator | Commissions the server identity, allowed private interfaces and clients, service owner and recovery access. Approves the exact grant, change or removal. A file login never authorizes management. |
+| [Identity work #150](https://github.com/gonz0w/horvium/issues/150) | Owns the reviewed local account and group binding, SMB credential lifecycle and explicit root ACL preparation. It must qualify them before export. |
+| [SMB work #151](https://github.com/gonz0w/horvium/issues/151) | Owns the dedicated instance's complete generated configuration, activation, access checks, withdrawal and recovery. It cannot provision accounts or change dataset properties. |
+| Samba | Authenticates clients and serves files directly. Its private authentication state, locks and open files stay under the native service's control. Management outages must leave healthy file access intact. |
+
+Keep the [local identity decision](../../adr/0003-peer-and-identity-scope.md).
+Require a separately qualified file-only account with a dedicated group whose
+only effective member is the grantee. Include primary and supplementary
+membership in both directions. Bind the reviewed name, UID, GID and Samba
+security identifier to one account generation. Reject aliases, reused IDs,
+privileged roles, disabled accounts, unresolved mappings or extra members.
+Quarantine retired IDs while any ACL, file or restorable copy refers to them.
+
+Use a distinct per-user SMB secret provisioned through a protected local
+channel into Samba's credential store. No management token reuse, guest mapping,
+shared account, shell access or file login to the helper. Never put credentials
+or password material in plans, command arguments, generated share text, audit
+records or receipts. A reset invalidates old access, including live sessions,
+before a new grant. [M1 administration](../../adr/0005-m1-access-and-state.md)
+does not authorize these writes.
+
+## Grant access without granting control
+
+Start with one dedicated, empty, writable ZFS filesystem on the
+[enrolled pool](../../adr/0006-storage-ownership-and-plans.md).
+Bind the pool and filesystem GUIDs, mount identity, held directory identity,
+canonical path and their reviewed generations. Refuse a pool root, system or
+management storage, snapshots, nested mounts, alternate paths, symbolic links,
+shared ancestors or descendants of another export, and any other protocol
+exposing the tree. Inspect the effective configuration, not just the registry.
+Require an inaccessible underlying mountpoint and a service start check so a
+missing mount never exposes the directory beneath it. Recheck on restart.
+After first use, verify the same binding without requiring an empty tree.
+
+Require a prequalified NFSv4 ACL profile on FreeBSD ZFS. Record ACL type,
+mode handling and inheritance properties and compare the effective ACL on
+disk with the expected profile. [OpenZFS property definitions](https://openzfs.github.io/openzfs-docs/man/master/7/zfsprops.7.html)
+inform the design. Qualify the installed implementation independently.
+Do not translate POSIX ACLs, change ZFS properties or recursively rewrite data.
+
+| Object | Required effective rights |
+| --- | --- |
+| Root directory | Root owns it. The dedicated group may list, traverse and create, rename or remove children. It cannot replace the root, take ownership or change its ACL. |
+| New files and directories | Map the creator to the bound UID. Inherit group access through nested directories. Permit file reads, writes, truncation and basic attributes. Permit traversal and child operations on directories. Do not grant file execution through the share. |
+| All objects | Deny guest and other file identities. Deny delegation, ACL edits and ownership changes by SMB clients, including the creator. Keep privileged local recovery separate. |
+
+Require both the service allowlist and filesystem authorization. An allowed
+identity cannot override a filesystem denial. Do not force a common UID or
+depend on a hidden share name. Reject a profile if creator rights, inherited
+entries, share extensions or alternate paths can grant more access. Deny
+access through links, snapshot views and unreviewed streams. Never infer
+safety from a mode string alone.
+
+## Review and activation
+
+Use typed management requests and a narrow privileged receiver. The receiver
+resolves native inputs itself. Accept no caller path, configuration fragment,
+shell text or service command. Bind a short-lived single-use review to the
+actor's authorization, action, share name, exact identity and scope, ACL and
+membership, listener policy, package, current and proposed configuration
+digests, and expected session disruption. Reject collisions under Samba's
+name matching, substitutions, separators and ambiguous encodings. Display
+the normalized resource and permission difference before approval.
+
+1. Serialize conflicting identity, export, mount and storage work under the
+   shared operation owner. Take reservations in a fixed order across the
+   service, dataset and identity. Refuse concurrent edits and stale reviews.
+   Require exclusive administrative control. Locks cannot fence external root.
+2. Recheck authority, generation, storage and service state immediately before
+   effects. Persist intent and a protected prior configuration or proof of
+   absence on system storage independent of the data pool. Use the durability
+   and no-replay principles of [ADR 0007](../../adr/0007-durable-storage-jobs.md).
+   This proposal adds no operation to the M2 allowlist.
+3. Generate the complete candidate privately. Require authenticated SMB3 with
+   signing and encryption on the approved network. Exclude guest, automatic
+   home and printer shares, arbitrary includes and unreviewed modules. Run
+   the package-matched [testparm](https://www.samba.org/samba/docs/current/man-html/testparm.1.html)
+   against the staged input. Compare its effective settings with the reviewed
+   intent. Reject warnings, unsupported settings, extra shares or changed inputs
+   before touching the live file or daemon.
+4. Publish only the owned file by same-directory replacement with file and
+   directory sync. Validate the installed bytes again. Start only the explicitly
+   commissioned instance or request its scoped reload. Keep access closed to
+   ordinary clients during a transition that could expose unverified rights.
+   Permit only the isolated verification clients until the checks pass.
+5. Verify the running instance, listeners, effective share, mapping and ACL.
+   Require fresh authorized and denied client observations before reporting
+   verified access. An operator supplies client proof without giving Horvium
+   a reusable file password. Release the transition restriction and confirm
+   normal access on the approved network. Record the durable result.
+
+Each operation has a fixed command set, bounded output, one finite deadline
+including cleanup and a single owner for each child wait. Before implementation
+review, bind numeric limits for request size, membership, configuration,
+observations, time and retained history to measured target costs. Reject
+overflow or incomplete inspection. Never evict unresolved recovery records.
+
+## Contention, changes and recovery
+
+Use Samba's SMB share modes and byte-range locking. A conflicting open or
+overlapping exclusive lock must fail or wait within the test deadline. After
+release, require a fresh read of the committed bytes. Check ordinary names,
+file sizes and modification times at measured client precision. Finder tags,
+resource forks, alternate streams and cross-protocol locking are outside this
+profile. Preserve unrelated files, including client-created metadata.
+
+A [Samba reload](https://www.samba.org/samba/docs/current/man-html/smb.conf.5.html)
+does not update existing connections. For withdrawal or reduced rights, block
+new connections first, close affected sessions and handles, and verify that
+old handles, reconnects and new logins cannot use the revoked grant. Keep the
+share isolated if closure cannot be proved. Never report revocation merely
+because a configuration file changed. Retain data and identity bindings for
+recovery. Retire credentials and ACL grants separately under #150.
+
+| Observation | Required disposition |
+| --- | --- |
+| Staging fails | Discard only owned staging files. Keep the prior service, sessions, bytes and permissions unchanged. An initial grant stays absent. |
+| Publication or reload fails | Contain the affected share. Restore the verified prior file or absence only if identities, storage and prior authority still match. Revalidate, reload and prove earlier access and denials before declaring rollback. |
+| Revocation fails or the old grant is unsafe | Never restore revoked access. Keep the dedicated instance isolated or stopped. If containment itself fails, report possible exposure and require local intervention immediately. |
+| Crash, lost acknowledgement, drift or unknown live state | Block new changes. Immediately isolate the instance if access may have widened. Report possible exposure if isolation fails. Reconcile durable intent, current identities, file digests, daemon state and actual access before any further effect. Never blindly replay. Refuse stale backups and automatic reactivation after an unresolved change. |
+
+Record actor, reviewed identities, effect boundaries, prior and resulting
+generations, bounded reasons, containment and recovery status. Exclude secrets,
+file contents and raw native output. For upgrade or downgrade, require a
+compatible configuration, credential store and state reader before activation.
+Preserve the last verified state and never roll back data or resurrect a
+retired identity to repair configuration.
+
+## Decisions required before implementation
+
+The owner must accept the dedicated-instance boundary, access profile and
+recovery rules. Pin the exact Samba package and tools after
+[dependency review](../../engineering/dependency-policy.md#fixture-only-native-file-daemons).
+Qualify credential provisioning, the privileged contract, limits, exclusive
+namespace control, transition isolation and recovery on the pinned host before
+exposure. No existing M1 package, M2 enrollment or design review proves those
+capabilities.
