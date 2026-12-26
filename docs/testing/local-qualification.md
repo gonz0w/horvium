@@ -732,6 +732,18 @@ uses one CPU and has no attached test disks. The host cross-builds
 `what-differential-native.test`; the guest runs
 `bsd-what-differential-prebuilt.sh` with `HORVIUM_WHAT_DIFFERENTIAL_VM=1`.
 
+After the 31 differential checks, eight measurement rounds use the order
+`ABDC BCAD CDBA DACB DACB CDBA BCAD ABDC`. A and B run `what` and the
+block search respectively on an early-marker file. C and D run the same
+commands on the installed image. The early-marker file is a private copy of
+the pinned image, with the same first identification line written at offset
+zero. Both files have the same size. Each call opens its input afresh and
+uses the same fixed guarded wrapper.
+
+The joined waits record elapsed, user and system time in microseconds. The
+early-marker calls help interpret process startup costs when comparing the
+installed-image searches. They do not establish production savings.
+
 From the repository root, use a clean signed candidate on the authorized
 development host. For the approved attempt, run the following command.
 
@@ -740,8 +752,8 @@ TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py what-di
 ```
 
 Inspect the owned log, result and supervisor teardown. The [source review](../research/M2/what-block-search.md)
-describes the comparison and its limits. This diagnostic supplies no
-benchmark or native runtime acceptance.
+describes the comparison and its limits. This diagnostic supplies no native
+runtime acceptance.
 
 ### Historical lifecycle profiles
 

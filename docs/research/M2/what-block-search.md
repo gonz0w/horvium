@@ -184,3 +184,28 @@ process startup costs, since the candidate starts a Go test binary.
 Report the full command costs separately from the extra cost of scanning
 to a later marker. No production replacement or deadline change follows
 from this run.
+
+## Paired search costs
+
+The [follow-up experiment](https://github.com/gonz0w/horvium/issues/305#issuecomment-8095738892)
+keeps the 31 checks and adds 32 timed commands to the same disposable
+guest. Each command must reproduce the exact installed line and status
+without stderr. The [round order](../../testing/local-qualification.md#fixture-only-what-differential)
+balances position and immediate predecessor within rounds. The block
+search uses the same 1,024-byte reads as the installed differential.
+
+The early control is a full private copy of the verified image with the
+marker and identical line written over the first bytes. Its contents are
+checked before and after the eight rounds. The original remains read-only.
+Both files are warm. Each observation includes guard, shell and search
+process startup, a fresh open, search, output and joined cleanup. Elapsed
+time comes from the command owner and user and system CPU from its sole
+wait result. No separate probe or additional wait collects timings.
+
+For elapsed and for user plus system CPU, subtract each search's early
+control from its installed cost in the same round. Compare these differences
+alongside the full installed commands. The control includes opening and
+reading a small prefix, so subtraction approximates the added work of
+reaching byte 20,624,128. It cannot isolate process launch exactly. The
+files have different paths and cache histories. The candidate also starts
+a Go test binary, so the full cost matters even if its scan is cheaper.
