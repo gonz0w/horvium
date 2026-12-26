@@ -30,7 +30,7 @@ func TestWhatScannerChild(t *testing.T) {
 	if flag.NArg() == 0 {
 		t.Skip("private differential child")
 	}
-	if os.Args[0] != whatBinary || os.Geteuid() != 0 || runtime.GOARCH != "amd64" || runtime.NumCPU() != 1 || flag.NArg() != 1 {
+	if os.Args[0] != whatBinary || os.Geteuid() != 0 || runtime.GOARCH != "amd64" || runtime.NumCPU() != 1 || flag.NArg() > 2 {
 		os.Exit(2)
 	}
 	path := whatFixture
@@ -43,6 +43,12 @@ func TestWhatScannerChild(t *testing.T) {
 	case "fixture":
 	default:
 		os.Exit(2)
+	}
+	if flag.NArg() == 2 {
+		blockSize = whatReadSize(flag.Arg(1))
+		if blockSize == 0 || flag.Arg(0) == "single" {
+			os.Exit(2)
+		}
 	}
 	f, err := os.Open(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -193,18 +199,18 @@ func TestNativeWhatDifferential(t *testing.T) {
 		if err != nil || sha256.Sum256(image) != before.image {
 			t.Fatal("kernel copy source drift")
 		}
-		fmt.Printf("WHAT_CONTROL bytes=%d offsets=0,%d\n", before.size, before.offset)
-		read := func(ctx context.Context, block, realImage bool) ([]byte, error) {
+		fmt.Printf("WHAT_CONTROL bytes=%d offsets=0,%d block_bytes=1024,16384,65536\n", before.size, before.offset)
+		read := func(ctx context.Context, size int, realImage bool) ([]byte, error) {
 			path, mode := whatFixture, "fixture"
 			if realImage {
 				path, mode = whatInstalled, "installed"
 			}
-			if block {
-				return whatObserve(t, ctx, mode, "candidate", whatBinary, "-test.run=^TestWhatScannerChild$", "--", mode), nil
+			if size != 0 {
+				return whatObserve(t, ctx, mode, "candidate", whatBinary, "-test.run=^TestWhatScannerChild$", "--", mode, fmt.Sprint(size)), nil
 			}
 			return whatObserve(t, ctx, mode, "reference", "/usr/bin/what", "-qs", path), nil
 		}
-		err = collectWhatCosts(ctx, whatScratch, image, installed, read, func(round int, order string, rows [4][4]int64) {
+		err = collectWhatCosts(ctx, whatScratch, image, installed, read, func(round int, order string, rows [8][4]int64) {
 			fmt.Printf("WHAT_COST round=%d order=%s us=", round, order)
 			for j, row := range rows {
 				if j > 0 {

@@ -1,0 +1,815 @@
+{
+  "date": "2026-12-26",
+  "issues": [
+    305,
+    139
+  ],
+  "requirements": [
+    "M2-POLICY-LIFECYCLE-CALLER-005",
+    "M2-RECOVERY-001",
+    "M2-RUNTIME-002"
+  ],
+  "source_commit": "fd17d9cd39028902cd43dea630bc8cfc9592efab",
+  "source_tree": "c8972078adde93ffc9e87bea11a3f223e5c3aee9",
+  "base_commit": "00b7277a8bbeb74c15224cb286d8645cfc2c0f1f",
+  "portable_review_sha256": "019aa41d395916bd819f7016b2fd8c0c70aca73e65a4eab0ae07fae4c6fb739f",
+  "qualified": false,
+  "native_acceptance": false,
+  "diagnostic_complete": true,
+  "runs": [
+    {
+      "source_commit": "fd17d9cd39028902cd43dea630bc8cfc9592efab",
+      "suite": "what-differential",
+      "release": "15.1",
+      "started_at": "2026-12-26T15:10:05.732471+00:00",
+      "host_os": "Darwin",
+      "host_arch": "arm64",
+      "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+      "qemu_version": "QEMU emulator version 11.1.1",
+      "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+      "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+      "cpu_model": "qemu64",
+      "cpu_count": 1,
+      "memory_mib": 6144,
+      "accelerator": "tcg",
+      "qualified": false,
+      "host_teardown": true,
+      "base_preserved": true,
+      "execution_mode": "host-cross-built",
+      "diagnostic_complete": true,
+      "native_acceptance": false,
+      "qualification_scope": "what differential diagnostic only; no lifecycle acceptance",
+      "prebuilt": {
+        "source_commit": "fd17d9cd39028902cd43dea630bc8cfc9592efab",
+        "sha256": "fed758a48620997f3709804c8a36cf7b6843a68baf652f8908f05d9a7a4d8141",
+        "bytes": 15514380,
+        "go_version": "go version go1.27.1 darwin/arm64",
+        "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+        "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+        "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+        "target": "freebsd/amd64",
+        "goamd64": "v1",
+        "cgo_enabled": false,
+        "build_arguments": [
+          "go",
+          "test",
+          "-c",
+          "-trimpath",
+          "-tags=horvium_native_fixture",
+          "-o",
+          "<owned-artifact>",
+          "./internal/host/freebsd"
+        ]
+      },
+      "image": {
+        "release": "15.1",
+        "builder": "2.2.8",
+        "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+        "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "guest_assertions": true,
+      "runtime_preserved": true,
+      "completed_at": "2026-12-26T15:10:56.246250+00:00",
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "control": {
+        "bytes": 29370112,
+        "early_offset": 0,
+        "installed_offset": 20624128,
+        "block_bytes": [
+          1024,
+          16384,
+          65536
+        ]
+      },
+      "samples": [
+        {
+          "round": 1,
+          "probe": "what",
+          "input": "early",
+          "block_bytes": 0,
+          "elapsed_us": 28066,
+          "user_us": 7182,
+          "system_us": 14364
+        },
+        {
+          "round": 1,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 1024,
+          "elapsed_us": 30253,
+          "user_us": 17740,
+          "system_us": 8870
+        },
+        {
+          "round": 1,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 65536,
+          "elapsed_us": 87050,
+          "user_us": 57379,
+          "system_us": 21517
+        },
+        {
+          "round": 1,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 16384,
+          "elapsed_us": 34737,
+          "user_us": 10053,
+          "system_us": 20106
+        },
+        {
+          "round": 1,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 16384,
+          "elapsed_us": 96258,
+          "user_us": 32304,
+          "system_us": 56532
+        },
+        {
+          "round": 1,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 65536,
+          "elapsed_us": 30256,
+          "user_us": 0,
+          "system_us": 26277
+        },
+        {
+          "round": 1,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 1024,
+          "elapsed_us": 301682,
+          "user_us": 38138,
+          "system_us": 251710
+        },
+        {
+          "round": 1,
+          "probe": "what",
+          "input": "installed",
+          "block_bytes": 0,
+          "elapsed_us": 339633,
+          "user_us": 282840,
+          "system_us": 45865
+        },
+        {
+          "round": 2,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 1024,
+          "elapsed_us": 29596,
+          "user_us": 12819,
+          "system_us": 12819
+        },
+        {
+          "round": 2,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 16384,
+          "elapsed_us": 28376,
+          "user_us": 8362,
+          "system_us": 16724
+        },
+        {
+          "round": 2,
+          "probe": "what",
+          "input": "early",
+          "block_bytes": 0,
+          "elapsed_us": 23733,
+          "user_us": 13294,
+          "system_us": 6647
+        },
+        {
+          "round": 2,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 65536,
+          "elapsed_us": 32771,
+          "user_us": 0,
+          "system_us": 28006
+        },
+        {
+          "round": 2,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 65536,
+          "elapsed_us": 93046,
+          "user_us": 35728,
+          "system_us": 50019
+        },
+        {
+          "round": 2,
+          "probe": "what",
+          "input": "installed",
+          "block_bytes": 0,
+          "elapsed_us": 341887,
+          "user_us": 273617,
+          "system_us": 54723
+        },
+        {
+          "round": 2,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 16384,
+          "elapsed_us": 100854,
+          "user_us": 28695,
+          "system_us": 64563
+        },
+        {
+          "round": 2,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 1024,
+          "elapsed_us": 279105,
+          "user_us": 48802,
+          "system_us": 219610
+        },
+        {
+          "round": 3,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 16384,
+          "elapsed_us": 28972,
+          "user_us": 6298,
+          "system_us": 18894
+        },
+        {
+          "round": 3,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 65536,
+          "elapsed_us": 28843,
+          "user_us": 0,
+          "system_us": 25318
+        },
+        {
+          "round": 3,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 1024,
+          "elapsed_us": 27282,
+          "user_us": 7987,
+          "system_us": 15974
+        },
+        {
+          "round": 3,
+          "probe": "what",
+          "input": "installed",
+          "block_bytes": 0,
+          "elapsed_us": 338081,
+          "user_us": 288830,
+          "system_us": 38003
+        },
+        {
+          "round": 3,
+          "probe": "what",
+          "input": "early",
+          "block_bytes": 0,
+          "elapsed_us": 23245,
+          "user_us": 0,
+          "system_us": 19736
+        },
+        {
+          "round": 3,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 1024,
+          "elapsed_us": 263859,
+          "user_us": 46500,
+          "system_us": 209254
+        },
+        {
+          "round": 3,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 65536,
+          "elapsed_us": 80745,
+          "user_us": 37529,
+          "system_us": 37529
+        },
+        {
+          "round": 3,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 16384,
+          "elapsed_us": 95208,
+          "user_us": 32242,
+          "system_us": 56424
+        },
+        {
+          "round": 4,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 65536,
+          "elapsed_us": 34470,
+          "user_us": 0,
+          "system_us": 29981
+        },
+        {
+          "round": 4,
+          "probe": "what",
+          "input": "installed",
+          "block_bytes": 0,
+          "elapsed_us": 334566,
+          "user_us": 258163,
+          "system_us": 62585
+        },
+        {
+          "round": 4,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 16384,
+          "elapsed_us": 36534,
+          "user_us": 7593,
+          "system_us": 22779
+        },
+        {
+          "round": 4,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 1024,
+          "elapsed_us": 269640,
+          "user_us": 45950,
+          "system_us": 214434
+        },
+        {
+          "round": 4,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 1024,
+          "elapsed_us": 30399,
+          "user_us": 8796,
+          "system_us": 17592
+        },
+        {
+          "round": 4,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 16384,
+          "elapsed_us": 90870,
+          "user_us": 23123,
+          "system_us": 61662
+        },
+        {
+          "round": 4,
+          "probe": "what",
+          "input": "early",
+          "block_bytes": 0,
+          "elapsed_us": 24619,
+          "user_us": 20493,
+          "system_us": 0
+        },
+        {
+          "round": 4,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 65536,
+          "elapsed_us": 84352,
+          "user_us": 31224,
+          "system_us": 46836
+        },
+        {
+          "round": 5,
+          "probe": "what",
+          "input": "installed",
+          "block_bytes": 0,
+          "elapsed_us": 341792,
+          "user_us": 299142,
+          "system_us": 30681
+        },
+        {
+          "round": 5,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 1024,
+          "elapsed_us": 360510,
+          "user_us": 66784,
+          "system_us": 192934
+        },
+        {
+          "round": 5,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 65536,
+          "elapsed_us": 30703,
+          "user_us": 9035,
+          "system_us": 18071
+        },
+        {
+          "round": 5,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 16384,
+          "elapsed_us": 92942,
+          "user_us": 39390,
+          "system_us": 47268
+        },
+        {
+          "round": 5,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 16384,
+          "elapsed_us": 31253,
+          "user_us": 6854,
+          "system_us": 20563
+        },
+        {
+          "round": 5,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 65536,
+          "elapsed_us": 81597,
+          "user_us": 50472,
+          "system_us": 25236
+        },
+        {
+          "round": 5,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 1024,
+          "elapsed_us": 31113,
+          "user_us": 13606,
+          "system_us": 13606
+        },
+        {
+          "round": 5,
+          "probe": "what",
+          "input": "early",
+          "block_bytes": 0,
+          "elapsed_us": 24103,
+          "user_us": 13596,
+          "system_us": 6798
+        },
+        {
+          "round": 6,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 1024,
+          "elapsed_us": 268192,
+          "user_us": 23534,
+          "system_us": 235346
+        },
+        {
+          "round": 6,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 16384,
+          "elapsed_us": 96655,
+          "user_us": 29842,
+          "system_us": 59684
+        },
+        {
+          "round": 6,
+          "probe": "what",
+          "input": "installed",
+          "block_bytes": 0,
+          "elapsed_us": 324727,
+          "user_us": 291054,
+          "system_us": 22978
+        },
+        {
+          "round": 6,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 65536,
+          "elapsed_us": 81235,
+          "user_us": 22601,
+          "system_us": 52737
+        },
+        {
+          "round": 6,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 65536,
+          "elapsed_us": 29974,
+          "user_us": 0,
+          "system_us": 26115
+        },
+        {
+          "round": 6,
+          "probe": "what",
+          "input": "early",
+          "block_bytes": 0,
+          "elapsed_us": 24190,
+          "user_us": 0,
+          "system_us": 20083
+        },
+        {
+          "round": 6,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 16384,
+          "elapsed_us": 33157,
+          "user_us": 14205,
+          "system_us": 14205
+        },
+        {
+          "round": 6,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 1024,
+          "elapsed_us": 30186,
+          "user_us": 13239,
+          "system_us": 13239
+        },
+        {
+          "round": 7,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 16384,
+          "elapsed_us": 92084,
+          "user_us": 7791,
+          "system_us": 77914
+        },
+        {
+          "round": 7,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 65536,
+          "elapsed_us": 80081,
+          "user_us": 33045,
+          "system_us": 41306
+        },
+        {
+          "round": 7,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 1024,
+          "elapsed_us": 272380,
+          "user_us": 46122,
+          "system_us": 215236
+        },
+        {
+          "round": 7,
+          "probe": "what",
+          "input": "early",
+          "block_bytes": 0,
+          "elapsed_us": 24751,
+          "user_us": 7040,
+          "system_us": 14080
+        },
+        {
+          "round": 7,
+          "probe": "what",
+          "input": "installed",
+          "block_bytes": 0,
+          "elapsed_us": 334106,
+          "user_us": 290966,
+          "system_us": 31455
+        },
+        {
+          "round": 7,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 1024,
+          "elapsed_us": 31720,
+          "user_us": 0,
+          "system_us": 27601
+        },
+        {
+          "round": 7,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 65536,
+          "elapsed_us": 28434,
+          "user_us": 0,
+          "system_us": 25040
+        },
+        {
+          "round": 7,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 16384,
+          "elapsed_us": 27840,
+          "user_us": 12177,
+          "system_us": 12177
+        },
+        {
+          "round": 8,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 65536,
+          "elapsed_us": 91133,
+          "user_us": 58887,
+          "system_us": 25237
+        },
+        {
+          "round": 8,
+          "probe": "what",
+          "input": "early",
+          "block_bytes": 0,
+          "elapsed_us": 25712,
+          "user_us": 7108,
+          "system_us": 14216
+        },
+        {
+          "round": 8,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 16384,
+          "elapsed_us": 95280,
+          "user_us": 14773,
+          "system_us": 73865
+        },
+        {
+          "round": 8,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 1024,
+          "elapsed_us": 32579,
+          "user_us": 7168,
+          "system_us": 21505
+        },
+        {
+          "round": 8,
+          "probe": "block",
+          "input": "installed",
+          "block_bytes": 1024,
+          "elapsed_us": 265516,
+          "user_us": 60395,
+          "system_us": 196286
+        },
+        {
+          "round": 8,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 16384,
+          "elapsed_us": 30806,
+          "user_us": 6734,
+          "system_us": 20204
+        },
+        {
+          "round": 8,
+          "probe": "what",
+          "input": "installed",
+          "block_bytes": 0,
+          "elapsed_us": 332889,
+          "user_us": 289439,
+          "system_us": 31290
+        },
+        {
+          "round": 8,
+          "probe": "block",
+          "input": "early",
+          "block_bytes": 65536,
+          "elapsed_us": 44868,
+          "user_us": 12902,
+          "system_us": 25804
+        }
+      ],
+      "command": "TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py what-differential 15.1 --run",
+      "guest_profile": "WHAT_DIFFERENTIAL_PROFILE 15.1-RELEASE-p3 amd64 cpu_count=1 native_acceptance=false",
+      "what_sha256": "378505e2de3a1583f73b67b6764486d92c39e04892d7a1aba7d905fd7c12e8e7",
+      "kernel_sha256": "cd5788e11ceb1c36a7150a3d5300b39c24db6e32f4e05167602fb391f537c2de",
+      "cases": [
+        {
+          "case": "empty",
+          "result": "miss"
+        },
+        {
+          "case": "absent",
+          "result": "miss"
+        },
+        {
+          "case": "partial",
+          "result": "miss"
+        },
+        {
+          "case": "overlap",
+          "result": "match"
+        },
+        {
+          "case": "restart",
+          "result": "match"
+        },
+        {
+          "case": "split1",
+          "result": "match"
+        },
+        {
+          "case": "split2",
+          "result": "match"
+        },
+        {
+          "case": "split3",
+          "result": "match"
+        },
+        {
+          "case": "eof",
+          "result": "match"
+        },
+        {
+          "case": "single",
+          "result": "match"
+        },
+        {
+          "case": "binary",
+          "result": "match"
+        },
+        {
+          "case": "embedded",
+          "result": "match"
+        },
+        {
+          "case": "first",
+          "result": "match"
+        },
+        {
+          "case": "nul-before",
+          "result": "match"
+        },
+        {
+          "case": "nul-after",
+          "result": "match"
+        },
+        {
+          "case": "quote-before",
+          "result": "match"
+        },
+        {
+          "case": "quote-after",
+          "result": "match"
+        },
+        {
+          "case": "greater-before",
+          "result": "match"
+        },
+        {
+          "case": "greater-after",
+          "result": "match"
+        },
+        {
+          "case": "slash-before",
+          "result": "match"
+        },
+        {
+          "case": "slash-after",
+          "result": "match"
+        },
+        {
+          "case": "lf-before",
+          "result": "match"
+        },
+        {
+          "case": "lf-after",
+          "result": "match"
+        },
+        {
+          "case": "below",
+          "result": "match"
+        },
+        {
+          "case": "exact",
+          "result": "match"
+        },
+        {
+          "case": "above",
+          "result": "withheld"
+        },
+        {
+          "case": "initial",
+          "result": "match"
+        },
+        {
+          "case": "missing",
+          "result": "miss"
+        },
+        {
+          "case": "replaced",
+          "result": "match"
+        },
+        {
+          "case": "earlier",
+          "result": "match"
+        },
+        {
+          "case": "installed",
+          "result": "match"
+        }
+      ],
+      "identity_reverified": true,
+      "synthetic_removed": true,
+      "supervisor": {
+        "completed": true,
+        "group_cleaned": true,
+        "worker_returncode": 0,
+        "escalated": false,
+        "reason": "exit"
+      },
+      "sha256": {
+        "qualification.log": "89a9069d5304250b3eb5f768650a664f868a6ca951d912e337b8732d6bc54be5",
+        "result.json": "4ed0a0e282870722fb69b017b788c1bba48d80da0f46981e0a7278e0175abcce",
+        "serial.log": "8a35590b7d705150458ef374a10eaf1c0ae57b95135ac058998f0cad20b2b9c2",
+        "state.json": "1c6ac22c3cb3bb3ebb0b1b597f7fde6fbd2e9f6bb0564785445138d245989b59"
+      }
+    }
+  ]
+}
