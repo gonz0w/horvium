@@ -87,6 +87,19 @@ does not establish native identity or ACL behavior,
 client access or denial. Those real native/client checks remain required for
 #150 acceptance.
 
+For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
+records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
+explicit completeness, the 1 MiB per-file and 4096-byte per-line limits
+(excluding LF), final LF, strict ASCII names, canonical decimal IDs, `*` password
+placeholders and the selected account's `/usr/sbin/nologin` shell. Reject
+duplicate selected names or UIDs and reviewed group names or GIDs. At review
+and rechecks, require primary, supplementary and sole dedicated-group membership
+to agree with the independent grant. Cover malformed and incomplete records and
+membership drift. Fuzz both inputs and verify that adding an unreviewed
+membership to an accepted pair causes rejection. These synthetic checks access no host, `master.passwd` or
+secrets and establish no acquisition, freshness, NSS, Samba, history, native or
+real client access and denial. Those gates remain open.
+
 For M3-SMB-ID-001, exercise the portable synthetic retirement safeguard in
 `internal/sharing/retirement.go` through grant review and inheritance recheck
 as an SMB-T02/T09 subset. Require one row in its own namespace for the UID,

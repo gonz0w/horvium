@@ -15,6 +15,7 @@ func grantFixture() grantEvidence {
 		primaryRecords: []primaryRecord{{s.user, primary}},
 		groups:         []groupRecord{{group: primary, qualified: true}}}
 	return grantEvidence{binding: s, roster: r,
+		public:    publicRecords{passwd: "reader:*:1001:2001::/nonexistent:/usr/sbin/nologin\n", group: "files:*:2001:\n", complete: true},
 		lifecycle: &credentialLifecycle{binding: s.secretBinding, service: 11, incarnation: 20, phase: activeCredential},
 		history: idHistory{revision: 1, complete: true, records: []idRecord{
 			newIDRecord(idKey{uid: s.user.uid}, s.user.generation),
@@ -24,6 +25,7 @@ func grantFixture() grantEvidence {
 }
 
 func (e *grantEvidence) addGroup(g groupRef) {
+	e.public.group += fmt.Sprintf("%s:*:%d:%s\n", g.name, g.gid, e.binding.user.name)
 	e.history.records = append(e.history.records, newIDRecord(idKey{gid: g.gid}, g.generation))
 	e.roster.supplementary = append(e.roster.supplementary, g)
 	e.roster.groups = append(e.roster.groups, groupRecord{g, true, []account{e.binding.user}})
@@ -59,6 +61,8 @@ func TestRosterMembership(t *testing.T) {
 	g := &a.binding.group
 	g.primaryGID = r.primary.gid
 	g.primaryCount, g.supplementaryCount, g.supplementary = 0, 1, true
+	a.public.passwd = "reader:*:1001:3001::/nonexistent:/usr/sbin/nologin\n"
+	a.public.group = "files:*:2001:reader\narchive:*:3001:\nphotos:*:3002:reader\n"
 	if !matchesGrant(a, a) {
 		t.Fatal("sole supplementary member rejected")
 	}
@@ -152,15 +156,18 @@ func TestRosterLimits(t *testing.T) {
 		e.addGroup(groupRef{fmt.Sprintf("group%d", i), uint32(4000 + i), 1})
 	}
 	e.roster.groups[1].group.name = strings.Repeat("x", maxNameBytes)
+	e.public.group = strings.Replace(e.public.group, "group1:", e.roster.groups[1].group.name+":", 1)
 	e.roster.supplementary[0] = e.roster.groups[1].group
 	if !matchesGrant(e, e) {
 		t.Fatal("limit rejected")
 	}
 	e.roster.groups[1].group.name += "x"
+	e.public.group = strings.Replace(e.public.group, "\nx", "\nxx", 1)
 	e.roster.supplementary[0] = e.roster.groups[1].group
 	if matchesGrant(e, e) {
 		t.Fatal("oversized name accepted")
 	}
+	e.public.group = strings.Replace(e.public.group, e.roster.groups[1].group.name+":", "ok:", 1)
 	e.roster.groups[1].group.name = "ok"
 	e.roster.supplementary[0] = e.roster.groups[1].group
 	e.addGroup(groupRef{"extra", 5000, 1})
@@ -196,6 +203,7 @@ func TestRosterAccountNameLimit(t *testing.T) {
 		e.binding.user, e.binding.secretBinding.subject, e.binding.group.member = u, u, u
 		e.roster.principal, e.roster.primaryRecords[0].user = u, u
 		e.lifecycle.binding.subject = u
+		e.public.passwd = strings.Replace(e.public.passwd, "reader", u.name, 1)
 		if matchesGrant(e, e) != (size == maxNameBytes) {
 			t.Fatalf("unexpected result for %d bytes", size)
 		}
