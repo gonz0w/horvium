@@ -209,3 +209,57 @@ reading a small prefix, so subtraction approximates the added work of
 reaching byte 20,624,128. It cannot isolate process launch exactly. The
 files have different paths and cache histories. The candidate also starts
 a Go test binary, so the full cost matters even if its scan is cheaper.
+
+### Paired results on December 26
+
+**The block search finished sooner and used less CPU on the installed
+image in all eight rounds.** The [32 observations](../../testing/M2/retained-policy-what-costs-manifest.json)
+come from one supervised disposable FreeBSD 15.1-RELEASE-p3 amd64 TCG
+guest with one CPU and no attached test disks. All 31 correctness
+comparisons passed again. Both inputs were 29,370,112 bytes. The
+control, utility, image and loader checks passed, as did scratch removal,
+base preservation and supervisor teardown.
+
+Each row is a mean in milliseconds per guarded command. Accounted CPU
+is user plus system time, summed before rounding.
+
+| Search and input | Elapsed | User | System | Accounted CPU |
+| --- | ---: | ---: | ---: | ---: |
+| `what -qs`, early | 28.215 | 4.829 | 18.353 | 23.182 |
+| Block, early | 47.290 | 11.239 | 18.730 | 29.968 |
+| `what -qs`, installed | 358.220 | 288.957 | 54.384 | 343.342 |
+| Block, installed | 309.739 | 46.867 | 248.318 | 295.185 |
+
+Compute each difference within its round in microseconds, then summarize
+the eight differences in milliseconds. Positive values in the last two
+rows favor the block search.
+
+| Difference | Mean elapsed | Median elapsed | Mean CPU | Median CPU |
+| --- | ---: | ---: | ---: | ---: |
+| `what` installed minus early | 330.005 | 329.847 | 320.160 | 319.471 |
+| Block installed minus early | 262.449 | 271.299 | 265.217 | 264.174 |
+| Installed `what` minus installed block | 48.480 | 49.982 | 48.157 | 45.682 |
+| First row minus second row, paired | 67.555 | 55.438 | 54.943 | 51.568 |
+
+The block process cost more on the early control in every round. Its
+first early call took 136.791 ms elapsed with 30.578 ms CPU. The other
+seven took 33.212–35.547 ms elapsed. The cause is unknown. Keeping this
+sample raises the mean adjusted advantage, so the **55.438 ms paired
+median** better describes the typical elapsed difference after adjustment.
+The full installed advantage ranged from 19.923 to 68.898 ms elapsed
+and 40.266 to 67.011 ms CPU.
+
+The most useful lead is the shift in CPU time. On the installed image
+the block process saved 242.091 ms of user CPU on average but spent
+193.934 ms more in the system. At 1,024 bytes per read, reaching the
+marker requires at least 20,141 reads from byte zero. Small reads may
+explain some of that system cost. These measurements cannot attribute
+it to a particular syscall.
+
+The [failed activation](freebsd-version-components.md#work-per-successful-tuple)
+made 132 independent version observations. These standalone measurements
+do not show whether changing the search would fit the 90-second deadline.
+The next proposed experiment compares 1 KiB, 16 KiB and 64 KiB reads
+in the same fixture, keeping the original utility, early controls,
+balanced order, exact output and fresh opens. Compare system CPU and
+whole-command elapsed time before considering any production design.

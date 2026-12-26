@@ -148,7 +148,12 @@ The standalone [`what-differential` fixture](../testing/local-qualification.md#f
 compares guarded raw bytes and quiet misses against pinned `what -qs` on
 synthetic files and the installed image in a disposable one-CPU FreeBSD
 15.1-p3 amd64 guest. [All 31 comparisons passed](../testing/M2/retained-policy-what-differential-manifest.json),
-including four quiet misses and one oversized line withheld. No speedup was measured.
+including four quiet misses and one oversized line withheld.
+A [separate paired comparison](../research/M2/what-block-search.md#paired-results-on-december-26)
+repeated those checks and timed 32 commands. The block fixture averaged
+48.5 ms less elapsed time and 48.2 ms less CPU on the installed image.
+The early-marker control indicated higher startup costs for the block
+fixture. These results establish no lifecycle savings.
 The diagnostic does not change the startup deadline, freshness requirements
 or native acceptance.
 The [history evidence reader](../testing/local-qualification.md) checks each
