@@ -1,0 +1,139 @@
+# Can a block search preserve FreeBSD version observations?
+
+**Yes for a stable, successfully read file within the output budget.**
+A bounded block scanner can
+return the same first identification line as single-file `what -qs` and
+start each search afresh. **Production equivalence remains unproven.**
+Read errors, concurrent updates and the guarded command boundary need
+separate treatment. Keep the existing startup path. The next decision is
+whether to authorize a fixture-only comparison.
+
+This [December 26 review for #305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8094631790)
+covers Horvium at [#500](https://github.com/gonz0w/horvium/pull/500),
+`eea32fe7a1ec5c3edd61db68bb8ebc38817d8631`. It uses source and existing disposable
+FreeBSD 15.1-RELEASE-p3 amd64 evidence. No candidate scanner was run.
+
+## Why investigate the search
+
+In the [six matched rounds](../../testing/M2/retained-policy-synthetic-scan-manifest.json),
+moving the marker from byte zero to byte 20,624,128 added 385.2 ms elapsed
+and 372.3 ms of accounted CPU on average. The two equal increments added
+184.6 and 187.7 ms of CPU. Every round showed a CPU increase at both
+steps. The [midpoint outlier and measurement limits](freebsd-version-components.md#december-26-synthetic-scan-results)
+matter. These were warmed uniform files. FreeBSD already uses buffered
+stdio. The hypothesis is that searching many bytes at once saves CPU
+over examining each byte with `getc`. The measurements give no speedup
+estimate for an alternative or for the failed ZFS activation.
+
+## Observable behavior to match
+
+The reference is the [15.1-p3 option and file handling](https://github.com/freebsd/freebsd-src/blob/88e7371d9dc26f85dfc1b008cbe59ebc7e4a33da/usr.bin/what/what.c#L41-L88)
+and [search loop](https://github.com/freebsd/freebsd-src/blob/88e7371d9dc26f85dfc1b008cbe59ebc7e4a33da/usr.bin/what/what.c#L97-L125).
+Limit the comparison to a single selected regular file, both flags and
+working output streams. Compare exact bytes before applying any release
+validation. The receipt binds the guest utility digest.
+The [release source and script check](freebsd-version-components.md#match-the-source-to-the-two-guests)
+establishes the script bytes separately.
+
+- Quiet mode suppresses the file heading, leading tab and open warning.
+  An open failure or no complete marker gives status 1 and no line.
+- Find the earliest exact four bytes `@(#)` anywhere, including after
+  binary zeroes. A mismatching byte can itself start a marker.
+- After the marker, copy bytes verbatim until NUL, double quote, greater-than,
+  backslash, LF or EOF. Exclude the terminator, append one LF and return
+  status 0, even for an empty payload. CR, tabs, high bytes and another
+  marker inside the payload are ordinary data. Stop after this first result.
+- The [version script](https://github.com/freebsd/freebsd-src/blob/88e7371d9dc26f85dfc1b008cbe59ebc7e4a33da/bin/freebsd-version/freebsd-version.sh.in#L33-L76)
+  applies its release filter **after** that selection. A nonmatching first
+  string can yield no installed release even if a later one would match.
+  Searching for a release prefix or accepting the last match changes behavior.
+  Check the emitted tuple as well as command status. The pipeline ends
+  with sed and does not independently establish the search's success.
+
+## Why block boundaries need not change the result
+
+Before a match, retain the last up to three bytes of the accumulated
+input. Search that suffix followed by the next block in byte order.
+Every four-byte candidate ending in the new block is present. No complete
+candidate fits in the retained suffix alone. Taking the earliest match
+therefore preserves the first match, even across repeated short reads.
+On a miss retain the suffix of the **combined** input. At EOF discard
+any incomplete prefix.
+
+On a hit, switch permanently to payload handling, starting immediately
+after the marker in that same block. Find the first terminator in each
+remaining slice. Only copy preceding bytes. Finish exactly once, including
+when the marker or terminator lands at a block edge. Consume returned
+bytes before interpreting a simultaneous clean EOF. Never scan a stale
+buffer tail or require another read after a complete result.
+
+### Proposed differential cases
+
+Here `·` marks an input split, escapes denote bytes and the expected
+line includes the final LF. These are source-derived expectations.
+
+| Input | Expected stdout | Status |
+| --- | --- | ---: |
+| Empty, no marker, or partial `@(#` at EOF | Empty | 1 |
+| `@@·(#)A` or `@(#@·(#)A` | `A\n` | 0 |
+| `@\x00@·(·#·)B\x00tail` | `B\n` | 0 |
+| `@(#)` at EOF or followed immediately by a terminator | `\n` | 0 |
+| `@(#)A·B\r\n` | `AB\r\n` | 0 |
+| `@(#)A@(#)B` | `A@(#)B\n` | 0 |
+| `@(#)other\x00@(#)FreeBSD 15.1-RELEASE-p3 test\n` | `other\n` | 0 |
+
+Repeat with every marker split, one-byte reads, a payload longer than a
+block, each terminator on both sides of a boundary, arbitrary binary bytes
+and several markers in one block. Compare exact stdout, stderr and exit
+classification against the pinned utility. Include output just below,
+at and above the harness limit. The command's trailing LF counts.
+
+## Where equivalence ends
+
+The C loop tests EOF without checking `ferror`. A read failure inside a
+payload can therefore produce a successful truncated line. A candidate
+that rejects the I/O error is stricter. Record that discrepancy and
+withhold acceptance rather than manufacturing a clean EOF. Also test
+errors before a marker, bytes returned with an error, cancelled or
+stalled reads, and output or close failures. An extra block may read
+beyond a terminator. Avoid claiming identical I/O patterns or identical
+results under racing writes. Neither implementation provides a snapshot.
+
+Bound memory and output. On any unresolved error, overflow, cancellation
+or uncertain drain, grant no partial observation. A direct `what` output
+cap is a fixture limit. In production the [combined capture budget](../../../internal/host/freebsd/execute.go#L62-L95)
+applies to the guarded script's stdout and stderr. Its internal pipeline
+may discard a long string. Imposing a new limit there can change outcomes.
+The diagnostic's 128 MiB image cap and fixed path also have no production
+authority.
+
+## Freshness and execution requirements
+
+1. Keep every [independent observation](policy-version-freshness.md#where-a-new-read-is-needed).
+   Resolve loader settings anew, open the selected image anew and search
+   from byte zero every time. No cached descriptor, offset, digest,
+   release or earlier failure can stand in for a read. Test a replaced
+   image, changed loader selection, earlier inserted marker and a failure
+   restricted to the second pass or a later policy.
+2. Preserve installed, running and userland observations in order and
+   the exact two-pass tuple comparison in backing, properties, providers
+   and system use. Keep the established per-collector failure results.
+   No new cross-collector equality rule follows. The two-policy path
+   retains 44 calls per inspection, 132 in activation and 176 per complete
+   startup. Revalidate through publication, observation, unused close
+   and restart under the [retained-policy contract](../../milestones/M2/retained-policy-startup.md#original-lifecycle-and-policy-validation).
+3. Keep the [native guard](../../../internal/host/freebsd/guard_freebsd.go#L16-L53),
+   [sole wait and cleanup ownership](../../../internal/host/freebsd/command_owner.go#L150-L245),
+   shared 90-second activation deadline, capture limits, cancellation,
+   leases and conservative post-publication failure. An in-process file read can block past a context deadline.
+   Replacing the script, changing its search path or inserting a helper
+   alters the execution and trust boundary. Each requires design review.
+
+**Proposed next gate.** Start with failing-first byte and fault cases
+and a separately guarded, test-only differential on a disposable 15.1
+guest. Use bounded synthetic files and the verified installed image.
+Keep the original utility as the reference. Stop on a discrepancy and
+preserve it. Only after correctness review compare paired elapsed and
+CPU costs with balanced ordering, identical guards and fresh opens.
+A later production decision still needs the full UFS and ZFS lifecycle
+and recovery evidence. This review grants no optimization or acceptance.

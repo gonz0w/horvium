@@ -342,6 +342,9 @@ preserve the pinned utility's first-marker and termination semantics
 while reading the image afresh. Define equivalence and failure cases
 before benchmarking an alternative. The result grants no production
 change, caching, skipped observations or deadline extension.
+The [block-search source review](what-block-search.md) finds that matching
+the stable byte stream is feasible. It implements no alternative and does
+not establish production equivalence or qualification.
 
 The guest verified all three files before and after measurement and
 removed its private directory. Host and supervisor cleanup and base

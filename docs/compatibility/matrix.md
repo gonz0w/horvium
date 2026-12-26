@@ -142,6 +142,9 @@ their contents and removal, and retains the 90-second bound for all 43 calls.
 The [synthetic comparison](../research/M2/freebsd-version-components.md#december-26-synthetic-scan-results)
 measured 372.3 ms more CPU per call on average at the kernel marker
 offset than at byte zero. All 43 calls and cleanup passed.
+The [block-search source review](../research/M2/what-block-search.md) finds
+stable byte-stream matching feasible. It implements no alternative and
+establishes no production equivalence or qualification.
 The diagnostic does not change the startup deadline, freshness requirements
 or native acceptance.
 The [history evidence reader](../testing/local-qualification.md) checks each
