@@ -5,13 +5,13 @@ A bounded block scanner can
 return the same first identification line as single-file `what -qs` and
 start each search afresh. **Production equivalence remains unproven.**
 Read errors, concurrent updates and the guarded command boundary need
-separate treatment. Keep the existing startup path. The next decision is
-whether to authorize a fixture-only comparison.
+separate treatment. Keep the existing startup path. The [fixture comparison](#fixture-comparison)
+checks this narrow claim separately.
 
 This [December 26 review for #305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8094631790)
 covers Horvium at [#500](https://github.com/gonz0w/horvium/pull/500),
 `eea32fe7a1ec5c3edd61db68bb8ebc38817d8631`. It uses source and existing disposable
-FreeBSD 15.1-RELEASE-p3 amd64 evidence. No candidate scanner was run.
+FreeBSD 15.1-RELEASE-p3 amd64 evidence. The original review ran no candidate scanner.
 
 ## Why investigate the search
 
@@ -129,7 +129,7 @@ authority.
    Replacing the script, changing its search path or inserting a helper
    alters the execution and trust boundary. Each requires design review.
 
-**Proposed next gate.** Start with failing-first byte and fault cases
+**Original proposal.** Start with failing-first byte and fault cases
 and a separately guarded, test-only differential on a disposable 15.1
 guest. Use bounded synthetic files and the verified installed image.
 Keep the original utility as the reference. Stop on a discrepancy and
@@ -137,3 +137,50 @@ preserve it. Only after correctness review compare paired elapsed and
 CPU costs with balanced ordering, identical guards and fresh opens.
 A later production decision still needs the full UFS and ZFS lifecycle
 and recovery evidence. This review grants no optimization or acceptance.
+
+## Fixture comparison
+
+The [authorized comparison](https://github.com/gonz0w/horvium/issues/305#issuecomment-8095443602)
+uses a [separate guest suite](../../testing/local-qualification.md#fixture-only-what-differential).
+Only tagged test files contain the candidate. Each pair runs the pinned
+utility and a fresh test process through the same native command guard.
+A fixed shell wrapper runs literal arguments and appends one status byte
+for success or a quiet miss. Other statuses fail the comparison. This keeps
+a utility miss distinguishable from [ambiguous guard exit 1](../../../internal/host/freebsd/guard_status.go).
+Any stderr, guard error or uncertain cleanup invalidates the result.
+
+The [guest test](../../../internal/host/freebsd/what_differential_native_freebsd_test.go)
+checks synthetic output against explicit expected bytes before comparing
+the candidate. It compares the installed line in full after checking the
+pinned marker and image. Reads use 1,024-byte blocks except for a one-byte
+case. The 4,096-byte line budget includes LF. Capture reserves one extra
+byte to compare a 4,097-byte line and one for status. An oversized line
+is withheld. No raw payload enters the receipt.
+
+A sequence at the same private path checks an initial hit, a missing
+file, a replacement and a new earlier marker. This tests fresh opens
+between calls. Loader selection stays fixed. Concurrent changes, the
+script pipeline, policy-level faults and full startup remain outside this
+comparison. Portable fault tests require withholding a result on read or
+close error even where the reference could treat a read failure as EOF.
+
+### December 26 results
+
+The [signed candidate's receipt](../../testing/M2/retained-policy-what-differential-manifest.json)
+records one supervised disposable FreeBSD 15.1-RELEASE-p3 amd64 guest
+with one CPU and no attached test disks. All 31 comparisons passed.
+There were 26 in-budget matches, including the verified installed kernel,
+four quiet misses with status 1, and one identical 4,097-byte line
+withheld by the fixture. No command emitted stderr. The replacement
+sequence returned `old`, a quiet miss, `new` and then `a` as expected.
+The utility, loader inputs and image were rechecked. Scratch removal,
+base preservation and supervisor teardown passed.
+
+This supports first-line matching for the sampled stable inputs. It
+leaves the M2 ZFS timeout open. The next useful experiment is a paired
+elapsed and CPU comparison on the same verified image with balanced
+order and fresh opens. Include an early-marker control to estimate
+process startup costs, since the candidate starts a Go test binary.
+Report the full command costs separately from the extra cost of scanning
+to a later marker. No production replacement or deadline change follows
+from this run.
