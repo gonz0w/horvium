@@ -8,13 +8,14 @@ ORDER = ('-kru', '-u -ru -kru -ku', '-ru -ku -u -kru', '-ku -kru -ru -u', '-kru 
 
 def _evidence(log):
     lines = log.split('\n')
-    if (len(log) > 4096 or len(lines) != 34
+    if (len(log) > 4096 or len(lines) != 42
             or not re.fullmatch(r'VERSION_COMPONENTS_PREBUILT_SHA256 [0-9a-f]{64}', lines[0])
             or lines[1:4] != ['VERSION_COMPONENTS_SCRIPT_SHA256 ' + SCRIPT,
                               'VERSION_COMPONENTS_PROFILE 15.1-RELEASE-p3 amd64 cpu_count=1 native_acceptance=false',
                               '=== RUN   TestNativeVersionComponents']
             or not re.fullmatch(r'--- PASS: TestNativeVersionComponents \([0-9]+\.[0-9]{2}s\)', lines[-3])
-            or lines[-4] != 'KERNEL_IMAGE reverified=true'
+            or lines[30] != 'KERNEL_IMAGE reverified=true'
+            or lines[-4] != 'SCAN_FILES verified=true removed=true'
             or lines[-2:] != ['PASS', '']):
         raise ValueError('expected one bounded 15.1 component test with the pinned script')
     rows = []
@@ -50,9 +51,31 @@ def _evidence(log):
             if max(user, system) >= 2**63:
                 raise ValueError('CPU value exceeds int64')
             samples.append(dict(round=index, probe=probe, elapsed_us=elapsed, user_us=user, system_us=system))
-    if sum(row['elapsed_us'] for row in rows + samples) > 90_000_000:
+    scan_files = re.fullmatch(r'SCAN_FILES bytes=([1-9][0-9]{0,8}) '
+                             r'offsets=(0|[1-9][0-9]{0,8}),(0|[1-9][0-9]{0,8}),(0|[1-9][0-9]{0,8})', lines[31])
+    if not scan_files:
+        raise ValueError('bounded synthetic scan file size and offsets required')
+    scan_size, *offsets = map(int, scan_files.groups())
+    if (scan_size != size or offsets != [0, offset // 2, offset] or len(set(offsets)) != 3
+            or any(position > size - len(b'@(#)Horvium scan fixture\n') for position in offsets)):
+        raise ValueError('distinct synthetic scan positions must match and fit inside the image size')
+    scans = []
+    usage_pattern = r'([1-9][0-9]{0,7}),([0-9]{1,19}),([0-9]{1,19})'
+    for index, order in enumerate(('EML', 'ELM', 'MEL', 'MLE', 'LEM', 'LME'), 1):
+        match = re.fullmatch(rf'SCAN round={index} order={order} us=' + ' '.join([usage_pattern] * 3),
+                             lines[31 + index])
+        if not match:
+            raise ValueError('missing or invalid balanced synthetic scan timing')
+        values = list(map(int, match.groups()))
+        for position, start in zip(order, range(0, 9, 3)):
+            elapsed, user, system = values[start:start + 3]
+            if max(user, system) >= 2**63:
+                raise ValueError('CPU value exceeds int64')
+            scans.append(dict(round=index, position=position, elapsed_us=elapsed, user_us=user, system_us=system))
+    if sum(row['elapsed_us'] for row in rows + samples + scans) > 90_000_000:
         raise ValueError('component timings exceed the fixture budget')
-    return rows, dict(bytes=size, marker_offset=offset, sha256=image[3], what_sha256=image[4], samples=samples)
+    return (rows, dict(bytes=size, marker_offset=offset, sha256=image[3], what_sha256=image[4], samples=samples),
+            dict(bytes=size, offsets=offsets, samples=scans))
 
 
 def validate(log):
@@ -61,3 +84,7 @@ def validate(log):
 
 def kernel_evidence(log):
     return _evidence(log)[1]
+
+
+def scan_evidence(log):
+    return _evidence(log)[2]

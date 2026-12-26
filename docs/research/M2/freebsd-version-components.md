@@ -262,3 +262,89 @@ changing the real kernel, production probes or freshness boundaries.
 Host and supervisor cleanup, base preservation and runtime checks passed.
 No retry or lifecycle run was made. Full qualification, restart on the
 failed candidate and native recovery remain open.
+
+## Synthetic marker position comparison
+
+The [approved follow-up](https://github.com/gonz0w/horvium/issues/305#issuecomment-8094066081)
+holds the file length, marker text, utility and guard constant. The
+[fixture](../../../internal/host/freebsd/synthetic_scan_helpers_test.go)
+writes three private files the size of the verified kernel. Each byte is
+ASCII `a` except for one `@(#)Horvium scan fixture` line terminated by a
+newline. No kernel bytes are copied. The three positions are the start
+(E), halfway to the observed marker rounded down (M), and the observed
+kernel marker offset (L). File creation, full content checks and removal
+are outside the command timings but inside the same 90-second test budget.
+
+After verifying the files, the guest runs six rounds of three guarded
+`what -qs` commands. Each round uses a different permutation. Each file
+appears twice in each position in the order. All calls must return exactly
+the same identification line with no stderr. The [evidence reader](../../../tools/check-version-components.py)
+requires the original 25 samples, the observed image geometry, all 18
+synthetic samples in order and successful verification and removal.
+
+Within each round subtract E from L to estimate the extra cost of
+searching the longer prefix. Compare M minus E with L minus M to check
+whether the two equal increments have similar costs. The early sample
+includes opening the file, buffered input, marker handling, output and
+guard overhead. The difference includes any extra reads and processing.
+This is a warmed, uniform input. Different file placement, scheduling
+and the kernel's different byte distribution can affect comparisons.
+
+## December 26 synthetic scan results
+
+**Moving the marker 20,624,128 bytes from the start added 385.2 ms
+elapsed and 372.3 ms of accounted CPU per call on average.** The late
+marker cost more than the early one in all six rounds, regardless of
+order. The timing difference accounts for 94.9% of mean late elapsed
+time and 96.1% of mean late CPU. Searching the prefix explains most
+of the synthetic command cost on this guest.
+
+The [sanitized receipt](../../testing/M2/retained-policy-synthetic-scan-manifest.json)
+covers one disposable FreeBSD 15.1-RELEASE-p3 amd64 TCG guest on signed
+`03803f85bb7288a92d12af104b7dc732b3bd9348`. The guest confirmed one CPU.
+All three files were 29,370,112 bytes. The original 25 calls and the 18
+synthetic calls passed. The following times are milliseconds per call,
+including the guard. Each position has six observations.
+
+| Position | Byte offset | Mean elapsed | Median elapsed | Mean CPU | Median CPU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| E | 0 | 20.8 | 21.0 | 15.3 | 15.4 |
+| M | 10,312,064 | 283.3 | 215.8 | 199.9 | 199.0 |
+| L | 20,624,128 | 406.0 | 391.5 | 387.6 | 374.2 |
+
+For each entry in `runs[0].synthetic_scan.samples`, add user and system
+microseconds for accounted CPU. Group by round and subtract within each
+round before computing differences. Divide the mean L minus E difference
+by the corresponding L mean for each percentage. Round only at the end.
+
+| Paired change | Mean elapsed (ms) | Median elapsed (ms) | Mean CPU (ms) | Median CPU (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| M minus E | 262.5 | 195.0 | 184.6 | 183.7 |
+| L minus M | 122.7 | 175.7 | 187.7 | 175.4 |
+| L minus E | 385.2 | 370.7 | 372.3 | 359.1 |
+
+**The equal increments had similar CPU costs.** CPU increased at both
+steps in every round. In round 1 the midpoint took 633.839 ms elapsed
+and 202.234 ms CPU, longer in elapsed time than the late marker.
+The other five rounds increased in elapsed time at both steps. All
+samples are retained. The wait result cannot explain the extra time
+in that first midpoint observation.
+
+In the same guest the verified kernel search averaged 438.9 ms elapsed
+and 409.5 ms CPU across four calls. That is consistent with substantial
+work at the observed search depth. These calls preceded the synthetic
+rounds and used different data. This comparison cannot establish an
+exact breakdown for the real image or predict savings across the 132
+fresh version observations in the failed activation.
+
+**Next decision.** Review whether a fixture-only block search could
+preserve the pinned utility's first-marker and termination semantics
+while reading the image afresh. Define equivalence and failure cases
+before benchmarking an alternative. The result grants no production
+change, caching, skipped observations or deadline extension.
+
+The guest verified all three files before and after measurement and
+removed its private directory. Host and supervisor cleanup and base
+and runtime preservation passed. No test disks were attached and no
+retry was made. The ZFS lifecycle was outside this diagnostic. The
+startup timeout, restart and recovery gates remain open.

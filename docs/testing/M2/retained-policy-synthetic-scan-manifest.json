@@ -1,0 +1,420 @@
+{
+  "date": "2026-12-26",
+  "issues": [
+    305,
+    139
+  ],
+  "requirements": [
+    "M2-POLICY-LIFECYCLE-CALLER-005",
+    "M2-RECOVERY-001",
+    "M2-RUNTIME-002"
+  ],
+  "source_commit": "03803f85bb7288a92d12af104b7dc732b3bd9348",
+  "source_tree": "e858be5b7b103b31d05de5517c421475c857e69c",
+  "base_commit": "dab52a94e76df3c637d3c52a17c82181acda12ba",
+  "portable_review_sha256": "612d9189637c064d4f67d633054e4c01aadb12973cff1ea44ec18305e7d6a62d",
+  "qualified": false,
+  "native_acceptance": false,
+  "diagnostic_complete": true,
+  "runs": [
+    {
+      "source_commit": "03803f85bb7288a92d12af104b7dc732b3bd9348",
+      "suite": "version-components",
+      "release": "15.1",
+      "started_at": "2026-12-26T13:31:10.585991+00:00",
+      "host_os": "Darwin",
+      "host_arch": "arm64",
+      "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+      "qemu_version": "QEMU emulator version 11.1.1",
+      "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+      "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+      "cpu_model": "qemu64",
+      "cpu_count": 1,
+      "memory_mib": 6144,
+      "accelerator": "tcg",
+      "qualified": false,
+      "host_teardown": true,
+      "base_preserved": true,
+      "execution_mode": "host-cross-built",
+      "diagnostic_complete": true,
+      "native_acceptance": false,
+      "qualification_scope": "version component timing diagnostic only; no lifecycle acceptance",
+      "prebuilt": {
+        "source_commit": "03803f85bb7288a92d12af104b7dc732b3bd9348",
+        "sha256": "476e2719e4e874ec54caafcc71759b1762420d5cdc5601b2aacc685646a173e3",
+        "bytes": 15406165,
+        "go_version": "go version go1.27.1 darwin/arm64",
+        "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+        "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+        "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+        "target": "freebsd/amd64",
+        "goamd64": "v1",
+        "cgo_enabled": false,
+        "build_arguments": [
+          "go",
+          "test",
+          "-c",
+          "-trimpath",
+          "-tags=horvium_native_fixture",
+          "-o",
+          "<owned-artifact>",
+          "./internal/host/freebsd"
+        ]
+      },
+      "image": {
+        "release": "15.1",
+        "builder": "2.2.8",
+        "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+        "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "guest_assertions": true,
+      "runtime_preserved": true,
+      "completed_at": "2026-12-26T13:32:15.810742+00:00",
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "command": "TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py version-components 15.1 --run",
+      "guest_profile": "VERSION_COMPONENTS_PROFILE 15.1-RELEASE-p3 amd64 cpu_count=1 native_acceptance=false",
+      "script_sha256": "99e61d407fd6d5d037c2334b0b6668e4a1bdb0ceda79d011777f5f60b864d571",
+      "samples": [
+        {
+          "round": 0,
+          "flags": "-kru",
+          "elapsed_us": 573161,
+          "user_us": 257747,
+          "system_us": 243814
+        },
+        {
+          "round": 1,
+          "flags": "-u",
+          "elapsed_us": 20663,
+          "user_us": 15905,
+          "system_us": 0
+        },
+        {
+          "round": 1,
+          "flags": "-ru",
+          "elapsed_us": 23877,
+          "user_us": 13055,
+          "system_us": 6527
+        },
+        {
+          "round": 1,
+          "flags": "-kru",
+          "elapsed_us": 457544,
+          "user_us": 326873,
+          "system_us": 106423
+        },
+        {
+          "round": 1,
+          "flags": "-ku",
+          "elapsed_us": 456683,
+          "user_us": 384757,
+          "system_us": 54965
+        },
+        {
+          "round": 2,
+          "flags": "-ru",
+          "elapsed_us": 28189,
+          "user_us": 0,
+          "system_us": 23480
+        },
+        {
+          "round": 2,
+          "flags": "-ku",
+          "elapsed_us": 475598,
+          "user_us": 365248,
+          "system_us": 93254
+        },
+        {
+          "round": 2,
+          "flags": "-u",
+          "elapsed_us": 21621,
+          "user_us": 8263,
+          "system_us": 8263
+        },
+        {
+          "round": 2,
+          "flags": "-kru",
+          "elapsed_us": 448337,
+          "user_us": 409306,
+          "system_us": 23613
+        },
+        {
+          "round": 3,
+          "flags": "-ku",
+          "elapsed_us": 484483,
+          "user_us": 393305,
+          "system_us": 68072
+        },
+        {
+          "round": 3,
+          "flags": "-kru",
+          "elapsed_us": 486570,
+          "user_us": 325043,
+          "system_us": 139304
+        },
+        {
+          "round": 3,
+          "flags": "-ru",
+          "elapsed_us": 34399,
+          "user_us": 21337,
+          "system_us": 7112
+        },
+        {
+          "round": 3,
+          "flags": "-u",
+          "elapsed_us": 26756,
+          "user_us": 13352,
+          "system_us": 6676
+        },
+        {
+          "round": 4,
+          "flags": "-kru",
+          "elapsed_us": 547854,
+          "user_us": 442744,
+          "system_us": 76335
+        },
+        {
+          "round": 4,
+          "flags": "-u",
+          "elapsed_us": 21092,
+          "user_us": 15949,
+          "system_us": 0
+        },
+        {
+          "round": 4,
+          "flags": "-ku",
+          "elapsed_us": 531404,
+          "user_us": 364486,
+          "system_us": 113901
+        },
+        {
+          "round": 4,
+          "flags": "-ru",
+          "elapsed_us": 27104,
+          "user_us": 0,
+          "system_us": 20644
+        }
+      ],
+      "kernel_image": {
+        "bytes": 29370112,
+        "marker_offset": 20624128,
+        "sha256": "cd5788e11ceb1c36a7150a3d5300b39c24db6e32f4e05167602fb391f537c2de",
+        "what_sha256": "378505e2de3a1583f73b67b6764486d92c39e04892d7a1aba7d905fd7c12e8e7",
+        "samples": [
+          {
+            "round": 1,
+            "probe": "what",
+            "elapsed_us": 440481,
+            "user_us": 331978,
+            "system_us": 82994
+          },
+          {
+            "round": 1,
+            "probe": "installed",
+            "elapsed_us": 483137,
+            "user_us": 392447,
+            "system_us": 69255
+          },
+          {
+            "round": 2,
+            "probe": "installed",
+            "elapsed_us": 481704,
+            "user_us": 388072,
+            "system_us": 69853
+          },
+          {
+            "round": 2,
+            "probe": "what",
+            "elapsed_us": 458746,
+            "user_us": 398821,
+            "system_us": 37624
+          },
+          {
+            "round": 3,
+            "probe": "what",
+            "elapsed_us": 479654,
+            "user_us": 365013,
+            "system_us": 62129
+          },
+          {
+            "round": 3,
+            "probe": "installed",
+            "elapsed_us": 514865,
+            "user_us": 366393,
+            "system_us": 119638
+          },
+          {
+            "round": 4,
+            "probe": "installed",
+            "elapsed_us": 487195,
+            "user_us": 337933,
+            "system_us": 130565
+          },
+          {
+            "round": 4,
+            "probe": "what",
+            "elapsed_us": 376607,
+            "user_us": 299618,
+            "system_us": 59923
+          }
+        ]
+      },
+      "synthetic_scan": {
+        "bytes": 29370112,
+        "offsets": [
+          0,
+          10312064,
+          20624128
+        ],
+        "samples": [
+          {
+            "round": 1,
+            "position": "E",
+            "elapsed_us": 21872,
+            "user_us": 0,
+            "system_us": 15868
+          },
+          {
+            "round": 1,
+            "position": "M",
+            "elapsed_us": 633839,
+            "user_us": 194145,
+            "system_us": 8089
+          },
+          {
+            "round": 1,
+            "position": "L",
+            "elapsed_us": 454822,
+            "user_us": 376134,
+            "system_us": 53733
+          },
+          {
+            "round": 2,
+            "position": "E",
+            "elapsed_us": 22996,
+            "user_us": 16576,
+            "system_us": 0
+          },
+          {
+            "round": 2,
+            "position": "L",
+            "elapsed_us": 442203,
+            "user_us": 343070,
+            "system_us": 79783
+          },
+          {
+            "round": 2,
+            "position": "M",
+            "elapsed_us": 235363,
+            "user_us": 180759,
+            "system_us": 37658
+          },
+          {
+            "round": 3,
+            "position": "M",
+            "elapsed_us": 221880,
+            "user_us": 160958,
+            "system_us": 45988
+          },
+          {
+            "round": 3,
+            "position": "E",
+            "elapsed_us": 21459,
+            "user_us": 0,
+            "system_us": 15450
+          },
+          {
+            "round": 3,
+            "position": "L",
+            "elapsed_us": 397344,
+            "user_us": 312342,
+            "system_us": 68562
+          },
+          {
+            "round": 4,
+            "position": "M",
+            "elapsed_us": 201320,
+            "user_us": 136050,
+            "system_us": 52908
+          },
+          {
+            "round": 4,
+            "position": "L",
+            "elapsed_us": 383199,
+            "user_us": 326811,
+            "system_us": 38906
+          },
+          {
+            "round": 4,
+            "position": "E",
+            "elapsed_us": 17867,
+            "user_us": 0,
+            "system_us": 13535
+          },
+          {
+            "round": 5,
+            "position": "L",
+            "elapsed_us": 372981,
+            "user_us": 305160,
+            "system_us": 53403
+          },
+          {
+            "round": 5,
+            "position": "E",
+            "elapsed_us": 20569,
+            "user_us": 0,
+            "system_us": 15439
+          },
+          {
+            "round": 5,
+            "position": "M",
+            "elapsed_us": 197740,
+            "user_us": 162527,
+            "system_us": 24379
+          },
+          {
+            "round": 6,
+            "position": "L",
+            "elapsed_us": 385734,
+            "user_us": 313878,
+            "system_us": 53589
+          },
+          {
+            "round": 6,
+            "position": "M",
+            "elapsed_us": 209810,
+            "user_us": 165610,
+            "system_us": 30111
+          },
+          {
+            "round": 6,
+            "position": "E",
+            "elapsed_us": 20310,
+            "user_us": 0,
+            "system_us": 14691
+          }
+        ]
+      },
+      "synthetic_verified_and_removed": true,
+      "supervisor": {
+        "completed": true,
+        "group_cleaned": true,
+        "worker_returncode": 0,
+        "escalated": false,
+        "reason": "exit"
+      },
+      "sha256": {
+        "qualification.log": "eae32242437982d6f15c3a46accfdad9a0efaeb58af168f2c9293f5a25ea3060",
+        "result.json": "c718b2d87c379c49b3c0ac8c593f340c57547353d733a57dff602bd4f6322582",
+        "serial.log": "c2df2e93c438335a9b49adb79eddd0c35b51378181bb2d460ad886e7fdc38bf8",
+        "state.json": "5b6db5d7abccec9f9bb8acf91559db85775db5a3d01afee883e639b51c71b94c"
+      }
+    }
+  ]
+}
