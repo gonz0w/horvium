@@ -190,8 +190,9 @@ from this run.
 The [follow-up experiment](https://github.com/gonz0w/horvium/issues/305#issuecomment-8095738892)
 keeps the 31 checks and adds 32 timed commands to the same disposable
 guest. Each command must reproduce the exact installed line and status
-without stderr. The [round order](../../testing/local-qualification.md#fixture-only-what-differential)
-balances position and immediate predecessor within rounds. The block
+without stderr. The original order `ABDC BCAD CDBA DACB DACB CDBA BCAD ABDC`
+balanced position and immediate predecessor within rounds. A and B were
+the early utility and block searches, C and D their installed counterparts. The block
 search uses the same 1,024-byte reads as the installed differential.
 
 The early control is a full private copy of the verified image with the
@@ -263,3 +264,20 @@ The next proposed experiment compares 1 KiB, 16 KiB and 64 KiB reads
 in the same fixture, keeping the original utility, early controls,
 balanced order, exact output and fresh opens. Compare system CPU and
 whole-command elapsed time before considering any production design.
+
+## Read size comparison
+
+The [next experiment](https://github.com/gonz0w/horvium/issues/305#issuecomment-8096035461)
+keeps the 31 differential cases and uses 64 timed commands. In every
+[round](../../testing/local-qualification.md#fixture-only-what-differential),
+run the pinned utility and the same block scanner requesting 1, 16 and
+64 KiB on both the early control and the installed image. Each combination
+appears once at every position and follows every other combination once
+within rounds. Require the same line, status, empty stderr, fresh opens,
+identity checks, 90-second fixture bound and teardown as before.
+
+Compare full system CPU and elapsed time first, then subtract each
+command's own early control within the same round. The theoretical
+minimum reads through the marker are 20,141, 1,259 and 315 respectively.
+These are bounds from the marker offset and requested widths. The
+fixture measures neither syscall counts nor physical storage activity.

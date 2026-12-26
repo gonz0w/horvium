@@ -732,13 +732,14 @@ uses one CPU and has no attached test disks. The host cross-builds
 `what-differential-native.test`; the guest runs
 `bsd-what-differential-prebuilt.sh` with `HORVIUM_WHAT_DIFFERENTIAL_VM=1`.
 
-After the 31 differential checks, eight measurement rounds use the order
-`ABDC BCAD CDBA DACB DACB CDBA BCAD ABDC`. A and B run `what` and the
-block search respectively on an early-marker file. C and D run the same
-commands on the installed image. The early-marker file is a private copy of
-the pinned image, with the same first identification line written at offset
-zero. Both files have the same size. Each call opens its input afresh and
-uses the same fixed guarded wrapper.
+After the 31 differential checks, 64 measurements run in eight rounds. Their
+orders are `ABHCGDFE BCADHEGF CDBEAFHG DECFBGAH EFDGCHBA FGEHDACB
+GHFAEBDC HAGBFCED`. A, B, C and D run `what` and the block search with 1,
+16 and 64 KiB reads respectively on an early-marker file. E, F, G and H
+run the corresponding commands on the installed image. The early-marker file
+is a private copy of the pinned image, with the same first identification
+line written at offset zero. Both files have the same size. Each call opens
+its input afresh and uses the same fixed guarded wrapper.
 
 The joined waits record elapsed, user and system time in microseconds. The
 early-marker calls help interpret process startup costs when comparing the
