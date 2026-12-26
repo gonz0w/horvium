@@ -1,9 +1,10 @@
 # Comparing complete FreeBSD version tuples
 
-**Compare complete tuples on the pinned default image.**
+**The 64 KiB fixture returned the same tuple in about one third of the time.**
+See the [three-way results](#three-way-results) for the comparison and its limits.
 Keep the installed command as the reference. Compare two private copies
-under stricter pipeline checking to isolate the search change. A match
-would establish agreement on successful tuples in this guest only.
+under stricter pipeline checking to isolate the search change. The match
+establishes agreement on successful tuples in this guest only.
 The proposed candidate deliberately rejects some failures that the
 installed script can hide.
 
@@ -168,3 +169,54 @@ six timed rounds proceed. The [reader](../../../tools/check-version-tuple.py)
 requires the full ordered record, file identities, revalidation and
 removal. Diagnostic completion also requires verified host and
 supervisor cleanup.
+
+## Three-way results
+
+The [December 26 receipt](../../testing/M2/retained-policy-version-tuple-manifest.json)
+records a single supervised disposable FreeBSD 15.1-RELEASE-p3 amd64
+TCG guest with one CPU and no attached test disks. The controls confirmed
+that ordinary pipeline handling masked a synthetic failure and that
+`pipefail` exposed it. The helper rejected the changed kernel path.
+All three untimed calls and all 18 timed calls returned the exact tuple
+with empty stderr. The installed files, loader inputs and binary passed
+revalidation. Private copies were removed, the base and runtime were
+preserved and supervisor teardown passed.
+
+Mean milliseconds per complete guarded call follow. Each arm has six
+measurements. Total CPU sums user and system time before rounding.
+
+| Arm | Elapsed | User CPU | System CPU | Total CPU |
+| --- | ---: | ---: | ---: | ---: |
+| A · installed | 351.056 | 299.619 | 41.680 | 341.300 |
+| B · unchanged copy with pipefail | 349.773 | 277.098 | 63.864 | 340.962 |
+| C · 64 KiB copy with pipefail | 118.773 | 53.117 | 56.743 | 109.859 |
+
+Subtract the second arm from the first within each round, then summarize
+the six differences in milliseconds. Positive values favor the second arm.
+
+| Pair | Measure | Mean | Median | Range |
+| --- | --- | ---: | ---: | ---: |
+| A − C | Elapsed | 232.283 | 229.181 | 221.676 to 247.530 |
+| A − C | CPU | 231.441 | 227.785 | 225.775 to 241.544 |
+| B − C | Elapsed | 231.000 | 231.353 | 206.344 to 248.852 |
+| B − C | CPU | 231.103 | 227.569 | 224.602 to 244.506 |
+| A − B | Elapsed | 1.283 | 0.044 | −11.144 to 15.332 |
+| A − B | CPU | 0.338 | −0.936 | −9.684 to 14.370 |
+
+C reduced elapsed and total CPU against both controls in every round.
+A and B traded places. The small mean difference between them makes
+the switch to a private script with stricter pipeline checking an
+unlikely explanation for the large B-to-C change in this guest.
+The fifth C call took 136.773 ms with 111.126 ms CPU. All samples are
+included. This warm comparison covers only one default loader selection
+and one release tuple. It cannot establish failure equivalence or predict
+the outcome of the timed-out ZFS activation.
+
+**Next proposed review.** Trace how a fixture-only ZFS run could use
+the same guarded candidate for each independent version call across
+backing, properties, providers and system use. Require a reference run,
+proof of the selected command at every boundary, unchanged deadlines,
+publication and cleanup rules, and no production routing change. Resolve
+how the private helper and scripts remain available to each process before
+authorizing a lifecycle experiment. The timeout, restart and recovery
+gates remain open.
