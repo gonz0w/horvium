@@ -136,6 +136,9 @@ selection, release and file hashes around four pairs of guarded image
 searches and installed-kernel version checks within the existing 90 seconds.
 The [December 26 search result](../research/M2/freebsd-version-components.md#december-26-kernel-search-results)
 shows that guarded `what -qs` took 86.9% as long as `freebsd-version -k`.
+The approved extension adds 18 guarded searches over three fully written,
+equal-sized synthetic guest files with the marker at three offsets. It checks
+their contents and removal, and retains the 90-second bound for all 43 calls.
 The diagnostic does not change the startup deadline, freshness requirements
 or native acceptance.
 The [history evidence reader](../testing/local-qualification.md) checks each

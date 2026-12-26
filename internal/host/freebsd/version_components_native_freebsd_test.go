@@ -47,4 +47,13 @@ func TestNativeVersionComponents(t *testing.T) {
 		t.Fatal(errVersionComponents)
 	}
 	fmt.Println("KERNEL_IMAGE reverified=true")
+	fmt.Printf("SCAN_FILES bytes=%d offsets=0,%d,%d\n", before.size, before.offset/2, before.offset)
+	err = syntheticScan(ctx, "/tmp", before.size, before.offset, executeNative, func(round int, order string, rows [3][4]int64) {
+		fmt.Printf("SCAN round=%d order=%s us=%d,%d,%d %d,%d,%d %d,%d,%d\n", round, order,
+			rows[0][1], rows[0][2], rows[0][3], rows[1][1], rows[1][2], rows[1][3], rows[2][1], rows[2][2], rows[2][3])
+	})
+	if err != nil || ctx.Err() != nil {
+		t.Fatal(errKernelProbes)
+	}
+	fmt.Println("SCAN_FILES verified=true removed=true")
 }

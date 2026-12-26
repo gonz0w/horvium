@@ -702,6 +702,14 @@ image and utility after four alternating pairs of guarded `what -qs /boot/kernel
 `freebsd-version -k` calls. These calls share the existing 90-second bound.
 Preserve any incomplete evidence if verification or a command fails.
 
+The diagnostic also makes three fully written synthetic files in private guest
+`/tmp`. Each has the verified kernel image's size and the same synthetic
+identification marker. The marker starts at byte zero, halfway to the observed
+kernel marker offset rounded down, or at that offset. Eighteen guarded
+`what -qs` calls cover all six file orders. The diagnostic checks each file's
+contents before and after the calls and requires removal of all three files.
+All 43 guarded calls share the existing 90-second bound.
+
 From the repository root, use a clean signed candidate on the authorized
 development host. For the approved attempt, run the following command.
 

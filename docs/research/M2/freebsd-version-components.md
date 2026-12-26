@@ -262,3 +262,30 @@ changing the real kernel, production probes or freshness boundaries.
 Host and supervisor cleanup, base preservation and runtime checks passed.
 No retry or lifecycle run was made. Full qualification, restart on the
 failed candidate and native recovery remain open.
+
+## Synthetic marker position comparison
+
+The [approved follow-up](https://github.com/gonz0w/horvium/issues/305#issuecomment-8094066081)
+holds the file length, marker text, utility and guard constant. The
+[fixture](../../../internal/host/freebsd/synthetic_scan_helpers_test.go)
+writes three private files the size of the verified kernel. Each byte is
+ASCII `a` except for one `@(#)Horvium scan fixture` line terminated by a
+newline. No kernel bytes are copied. The three positions are the start
+(E), halfway to the observed marker rounded down (M), and the observed
+kernel marker offset (L). File creation, full content checks and removal
+are outside the command timings but inside the same 90-second test budget.
+
+After verifying the files, the guest runs six rounds of three guarded
+`what -qs` commands. Each round uses a different permutation. Each file
+appears twice in each position in the order. All calls must return exactly
+the same identification line with no stderr. The [evidence reader](../../../tools/check-version-components.py)
+requires the original 25 samples, the observed image geometry, all 18
+synthetic samples in order and successful verification and removal.
+
+Within each round subtract E from L to estimate the extra cost of
+searching the longer prefix. Compare M minus E with L minus M to check
+whether the two equal increments have similar costs. The early sample
+includes opening the file, buffered input, marker handling, output and
+guard overhead. The difference includes any extra reads and processing.
+This is a warmed, uniform input. Different file placement, scheduling
+and the kernel's different byte distribution can affect comparisons.
