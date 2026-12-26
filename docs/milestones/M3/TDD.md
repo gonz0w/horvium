@@ -100,6 +100,18 @@ membership to an accepted pair causes rejection. These synthetic checks access n
 secrets and establish no acquisition, freshness, NSS, Samba, history, native or
 real client access and denial. Those gates remain open.
 
+For M3-SMB-ID-001, exercise the private in-memory lookup contract in
+`internal/sharing/resolution.go` as an SMB-T02 subset. Check exact local user
+name, UID, primary GID and nologin shell through both name and UID lookups.
+Verify each group name and GID in both directions and check the complete
+effective group set, including the primary group, bounded to 64. Check local Samba name
+and canonical SID in both directions, including UID and service epoch, against
+the public records and reviewed roster. At grant review and rechecks including
+inheritance and removal, reject missing, failed, ambiguous, extra, duplicate,
+stale or inconsistent observations. Retain credential and history checks.
+In-memory providers establish no production lookup, acquisition, freshness,
+native behavior or real client access and denial. #150 remains open.
+
 For M3-SMB-ID-001, exercise the portable synthetic retirement safeguard in
 `internal/sharing/retirement.go` through grant review and inheritance recheck
 as an SMB-T02/T09 subset. Require one row in its own namespace for the UID,
