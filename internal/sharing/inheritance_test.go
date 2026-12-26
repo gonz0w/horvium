@@ -144,6 +144,7 @@ func TestInheritanceScope(t *testing.T) {
 func TestInheritanceRechecksGrant(t *testing.T) {
 	f, e, r := inheritanceCase(t)
 	e.roster.groups[1].group.generation++
+	e.history.records[3].generation++
 	e.roster.supplementary[0] = e.roster.groups[1].group
 	if f.matches(e, r) {
 		t.Fatal("accepted roster drift")

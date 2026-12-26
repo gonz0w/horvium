@@ -3,10 +3,15 @@ package sharing
 
 import "testing"
 
+// Compare just the profile in these unit tests. Production checks use reviewGrant.
+func matchesReview(reviewed, current observation) bool {
+	return reviewed == current && current.qualified()
+}
+
 func syntheticGrant() observation {
 	a := account{name: "reader", uid: 1001, generation: 7, sid: localSID{domain: [3]uint32{1, 2, 3}, rid: 1101}}
 	return observation{
-		user: a, enabled: true, fileOnly: true, unprivileged: true, unique: true, idsClear: true,
+		user: a, enabled: true, fileOnly: true, unprivileged: true, unique: true,
 		group: membership{group: "files", gid: 2001, groupGeneration: 5, userGroupsGeneration: 3,
 			primaryGID: 2001, primaryCount: 1, member: a, complete: true, dedicated: true, userGroupsQualified: true},
 		secretBinding: credential{subject: a, generation: 2, active: true, smbOnly: true},
@@ -55,7 +60,6 @@ func TestIdentityInvalid(t *testing.T) {
 		"shell":                       func(s *observation) { s.fileOnly = false },
 		"administrator":               func(s *observation) { s.unprivileged = false },
 		"alias":                       func(s *observation) { s.unique = false },
-		"retired ID":                  func(s *observation) { s.idsClear = false },
 		"root":                        func(s *observation) { s.user.uid = 0 },
 		"missing domain":              func(s *observation) { s.user.sid.domain = [3]uint32{} },
 		"missing RID":                 func(s *observation) { s.user.sid.rid = 0 },

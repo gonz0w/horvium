@@ -70,24 +70,19 @@ type rootACL struct {
 }
 
 type observation struct {
-	user                                              account
-	enabled, fileOnly, unprivileged, unique, idsClear bool
-	group                                             membership
-	secretBinding                                     credential
-	acl                                               rootACL
+	user                                    account
+	enabled, fileOnly, unprivileged, unique bool
+	group                                   membership
+	secretBinding                           credential
+	acl                                     rootACL
 }
 
-// matchesReview compares value snapshots, including all revisions, before
-// applying the profile. A match says nothing about observation freshness,
-// mount identity, plan expiry, session closure or permission to publish.
-func matchesReview(reviewed, current observation) bool {
-	return reviewed == current && current.qualified()
-}
-
+// qualified checks the profile only. Grant review additionally requires
+// the independent roster and complete ID history.
 func (current observation) qualified() bool {
 	u := current.user
 	if !current.enabled || !current.fileOnly || !current.unprivileged ||
-		!current.unique || !current.idsClear || !resolvedName(u.name) ||
+		!current.unique || !resolvedName(u.name) ||
 		!localID(u.uid) || u.generation == 0 || u.sid.domain == [3]uint32{} || u.sid.rid == 0 {
 		return false
 	}
