@@ -212,7 +212,7 @@ included. This warm comparison covers only one default loader selection
 and one release tuple. It cannot establish failure equivalence or predict
 the outcome of the timed-out ZFS activation.
 
-The [ZFS fixture proposal](zfs-version-routing.md) explains how to verify
+The [adopted ZFS fixture design](zfs-version-routing.md) explains how to verify
 which command each collector runs and keep the private helper available
 through first startup and restart. The timeout, restart and recovery
 gates remain open.

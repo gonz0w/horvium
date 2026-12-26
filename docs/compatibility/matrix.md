@@ -166,6 +166,12 @@ The candidate checks producer failures more strictly and accepts only
 the pinned default kernel path.
 The diagnostic does not change the startup deadline, freshness requirements
 or native acceptance.
+The [fixture-only ZFS startup comparison](../testing/local-qualification.md#fixture-only-zfs-startup-version-comparison)
+is designed to run the installed command first and the guarded candidate only
+after a complete reference in a separate disposable FreeBSD 15.1/amd64 guest.
+It checks independent collector routing and private-file custody during first
+startup and restart. Native execution requires separate authorization. No ZFS
+comparison result or lifecycle qualification is claimed from the fixture source.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)

@@ -781,6 +781,37 @@ TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py version
 Inspect the owned log, result and supervisor teardown. This fixture grants no
 native runtime acceptance.
 
+### Fixture-only ZFS startup version comparison
+
+The ZFS version comparison uses the original ZFS lifecycle diagnostic to
+compare the installed `freebsd-version -kru` with the guarded 64 KiB candidate.
+It builds one test binary from signed source for two supervised disposable
+FreeBSD 15.1/amd64 guests, each with one CPU and the seven-device ZFS profile.
+The installed-command reference runs first. A failure or timeout stops the
+comparison before the candidate guest starts. Preserve the failed prefix and
+the cleanup evidence.
+
+The selected command applies only during first startup and restart. The fixture
+checks command selection and guarded completion for backing, system-use,
+property and provider reads. Its lifecycle parent owns the private helper and
+scripts through both child waits and verifies their identity and cleanup. The
+[adopted design](../research/M2/zfs-version-routing.md) records the boundaries,
+unchanged deadlines and failure controls.
+
+From the repository root, on the authorized development host, preview the
+comparison without starting a guest.
+
+```sh
+.tools/venv/bin/python3 tools/zfs-version-comparison.py
+```
+
+Native execution requires separate authorization and a clean signed candidate.
+For an authorized attempt, append `--run`. Inspect the pair record under
+`.tools/lab-runs`, each guest's `qualification.log` and `result.json`, and the
+supervisor teardown records. A completed diagnostic does not establish native
+qualification, lifecycle acceptance or recovery. The UFS and ZFS gates remain
+open.
+
 ### Historical lifecycle profiles
 
 The focused `policy-startup-lifecycle` suite uses one tagged host binary for three

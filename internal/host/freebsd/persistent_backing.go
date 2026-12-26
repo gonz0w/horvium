@@ -45,9 +45,10 @@ func (s *persistentBackingCollector) collect(ctx context.Context) (persistentBac
 	parent := ctx
 	ctx, cancel := context.WithTimeout(ctx, s.totalTimeout)
 	defer cancel()
+	ctx = zfsRouteCollection(ctx, "backing")
 	var timing backingTimingSlot
 	remaining := s.bytes
-	capture := func(probe, name string) ([]byte, error) {
+	capture := func(ctx context.Context, probe, name string) ([]byte, error) {
 		if e := ctx.Err(); e != nil {
 			return nil, storage.AnnotateDeadlineReturn(nil, ctx, e, storage.DeadlineBackingCommand, storage.DeadlineGuard, 0)
 		}
@@ -57,7 +58,7 @@ func (s *persistentBackingCollector) collect(ctx context.Context) (persistentBac
 		child, stop := context.WithTimeout(ctx, s.commandTimeout)
 		defer stop()
 		timing.beginRead()
-		out, e := s.read(timing.probeContext(child, probe), probe, name, remaining)
+		out, e := s.read(zfsRouteRequest(timing.probeContext(child, probe), probe == "versions"), probe, name, remaining)
 		timing.endRead(probe)
 		if out.consumed < len(out.data) || out.consumed > remaining {
 			return nil, ErrLimit
@@ -75,6 +76,7 @@ func (s *persistentBackingCollector) collect(ctx context.Context) (persistentBac
 	var firstMount persistentBackingMount
 	version := ""
 	for pass := 0; pass < 2; pass++ {
+		passContext := zfsRoutePass(ctx, pass)
 		m, e := s.observe()
 		if e != nil {
 			return persistentBackingIdentity{}, storage.AnnotateDeadlineReturn(ctx, parent, e, storage.DeadlineBackingCollector, storage.DeadlineCollection, s.totalTimeout)
@@ -83,7 +85,7 @@ func (s *persistentBackingCollector) collect(ctx context.Context) (persistentBac
 			return persistentBackingIdentity{}, ErrUnavailable
 		}
 		timing.beginPass(ctx, m.kind, pass)
-		v, e := capture("versions", "")
+		v, e := capture(passContext, "versions", "")
 		if e != nil {
 			return persistentBackingIdentity{}, storage.AnnotateDeadlineReturn(ctx, parent, e, storage.DeadlineBackingCollector, storage.DeadlineCollection, s.totalTimeout)
 		}
@@ -92,7 +94,7 @@ func (s *persistentBackingCollector) collect(ctx context.Context) (persistentBac
 		}
 		id := persistentBackingIdentity{kind: m.kind}
 		if m.kind == "ufs" {
-			data, e := capture("ufs-id", m.source)
+			data, e := capture(passContext, "ufs-id", m.source)
 			if e != nil {
 				return persistentBackingIdentity{}, storage.AnnotateDeadlineReturn(ctx, parent, e, storage.DeadlineBackingCollector, storage.DeadlineCollection, s.totalTimeout)
 			}
@@ -104,7 +106,7 @@ func (s *persistentBackingCollector) collect(ctx context.Context) (persistentBac
 				return persistentBackingIdentity{}, ErrUnavailable
 			}
 		} else {
-			data, e := capture("zfs-id", m.source)
+			data, e := capture(passContext, "zfs-id", m.source)
 			if e != nil {
 				return persistentBackingIdentity{}, storage.AnnotateDeadlineReturn(ctx, parent, e, storage.DeadlineBackingCollector, storage.DeadlineCollection, s.totalTimeout)
 			}
@@ -113,7 +115,7 @@ func (s *persistentBackingCollector) collect(ctx context.Context) (persistentBac
 				return persistentBackingIdentity{}, storage.AnnotateDeadlineReturn(ctx, parent, e, storage.DeadlineBackingCollector, storage.DeadlineCollection, s.totalTimeout)
 			}
 			pool := strings.Split(m.source, "/")[0]
-			data, e = capture("pool-id", pool)
+			data, e = capture(passContext, "pool-id", pool)
 			if e != nil {
 				return persistentBackingIdentity{}, storage.AnnotateDeadlineReturn(ctx, parent, e, storage.DeadlineBackingCollector, storage.DeadlineCollection, s.totalTimeout)
 			}
