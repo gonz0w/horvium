@@ -1,17 +1,17 @@
 # Comparing complete FreeBSD version tuples
 
-**Proceed to a guarded fixture comparison on the pinned default image.**
+**The 64 KiB fixture returned the same tuple in about one third of the time.**
+See the [three-way results](#three-way-results) for the comparison and its limits.
 Keep the installed command as the reference. Compare two private copies
-under stricter pipeline checking to isolate the search change. A match
-would establish agreement on successful tuples in this guest only.
+under stricter pipeline checking to isolate the search change. The match
+establishes agreement on successful tuples in this guest only.
 The proposed candidate deliberately rejects some failures that the
 installed script can hide.
 
 This [December 26 review for #305](https://github.com/gonz0w/horvium/issues/305#issuecomment-8096318094)
 covers [#504](https://github.com/gonz0w/horvium/pull/504) at
 `175e7811de691346e4cf2f3d3084829d8895c9f3`. It uses pinned source and
-existing disposable FreeBSD 15.1 evidence. No new command comparison,
-VM run, product change or qualification is included.
+existing disposable FreeBSD 15.1 evidence. The original review included no new execution. The [implementation](#fixture-implementation) follows below.
 
 ## Why measure the tuple
 
@@ -41,9 +41,9 @@ excluding the final newline of the example.
 
 The resulting 3,753 bytes have SHA-256
 `01a765e9f1f2bb1210b459bdd640b3e05c197d72ed9ecdc5e71162d3f4cbf33e`.
-This is a proposed fixture transformation. Neither script was executed.
-The [current test child](../../../internal/host/freebsd/what_differential_native_freebsd_test.go)
-does **not** support these arguments. Its installed mode always chooses
+This is a proposed fixture transformation. Neither script was executed during the review.
+The [test child at review time](https://github.com/gonz0w/horvium/blob/175e7811de691346e4cf2f3d3084829d8895c9f3/internal/host/freebsd/what_differential_native_freebsd_test.go)
+did not support these arguments. Its installed mode always chooses
 a fixed file and would ignore a change of loader selection if used alone.
 
 Preserve the script's quoted kernel pathname argument after the
@@ -147,3 +147,76 @@ and [test design](../../milestones/M2/TDD.md#adopted-retained-policy-startup-tes
 including lease ownership, post-publication uncertainty and the shared
 activation deadline. Production adoption would still require an accepted
 design and UFS and ZFS lifecycle, restart and recovery evidence.
+
+## Fixture implementation
+
+The [authorized diagnostic](https://github.com/gonz0w/horvium/issues/305#issuecomment-8096704078)
+has a [separate runner](../../testing/local-qualification.md#fixture-only-version-tuple-comparison).
+It reuses the tagged binary name bound into the reviewed digest, with a
+distinct opt-in, test selector and transcript. The [private scripts](../../../internal/host/freebsd/version_tuple_scripts_fixture_test.go)
+are created exclusively and rechecked before removal. Only the new
+tuple child accepts the three arguments above. It compares the selected
+pathname byte for byte before opening the fixed kernel and limits
+the intermediate line to 4,096 bytes.
+
+The [guest controls](../../../internal/host/freebsd/version_tuple_native_freebsd_test.go)
+send a synthetic line through sed after a producer exits with status 7.
+The ordinary pipeline must return zero and the strict pipeline must
+return 7 with identical output. A different kernel path must yield
+child status 3 without output. Each assertion must itself complete
+under the original guard. Only then can the correctness triplet and
+six timed rounds proceed. The [reader](../../../tools/check-version-tuple.py)
+requires the full ordered record, file identities, revalidation and
+removal. Diagnostic completion also requires verified host and
+supervisor cleanup.
+
+## Three-way results
+
+The [December 26 receipt](../../testing/M2/retained-policy-version-tuple-manifest.json)
+records a single supervised disposable FreeBSD 15.1-RELEASE-p3 amd64
+TCG guest with one CPU and no attached test disks. The controls confirmed
+that ordinary pipeline handling masked a synthetic failure and that
+`pipefail` exposed it. The helper rejected the changed kernel path.
+All three untimed calls and all 18 timed calls returned the exact tuple
+with empty stderr. The installed files, loader inputs and binary passed
+revalidation. Private copies were removed, the base and runtime were
+preserved and supervisor teardown passed.
+
+Mean milliseconds per complete guarded call follow. Each arm has six
+measurements. Total CPU sums user and system time before rounding.
+
+| Arm | Elapsed | User CPU | System CPU | Total CPU |
+| --- | ---: | ---: | ---: | ---: |
+| A · installed | 351.056 | 299.619 | 41.680 | 341.300 |
+| B · unchanged copy with pipefail | 349.773 | 277.098 | 63.864 | 340.962 |
+| C · 64 KiB copy with pipefail | 118.773 | 53.117 | 56.743 | 109.859 |
+
+Subtract the second arm from the first within each round, then summarize
+the six differences in milliseconds. Positive values favor the second arm.
+
+| Pair | Measure | Mean | Median | Range |
+| --- | --- | ---: | ---: | ---: |
+| A − C | Elapsed | 232.283 | 229.181 | 221.676 to 247.530 |
+| A − C | CPU | 231.441 | 227.785 | 225.775 to 241.544 |
+| B − C | Elapsed | 231.000 | 231.353 | 206.344 to 248.852 |
+| B − C | CPU | 231.103 | 227.569 | 224.602 to 244.506 |
+| A − B | Elapsed | 1.283 | 0.044 | −11.144 to 15.332 |
+| A − B | CPU | 0.338 | −0.936 | −9.684 to 14.370 |
+
+C reduced elapsed and total CPU against both controls in every round.
+A and B traded places. The small mean difference between them makes
+the switch to a private script with stricter pipeline checking an
+unlikely explanation for the large B-to-C change in this guest.
+The fifth C call took 136.773 ms with 111.126 ms CPU. All samples are
+included. This warm comparison covers only one default loader selection
+and one release tuple. It cannot establish failure equivalence or predict
+the outcome of the timed-out ZFS activation.
+
+**Next proposed review.** Trace how a fixture-only ZFS run could use
+the same guarded candidate for each independent version call across
+backing, properties, providers and system use. Require a reference run,
+proof of the selected command at every boundary, unchanged deadlines,
+publication and cleanup rules, and no production routing change. Resolve
+how the private helper and scripts remain available to each process before
+authorizing a lifecycle experiment. The timeout, restart and recovery
+gates remain open.

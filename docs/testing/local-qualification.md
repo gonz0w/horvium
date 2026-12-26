@@ -756,6 +756,31 @@ Inspect the owned log, result and supervisor teardown. The [source review](../re
 describes the comparison and its limits. This diagnostic supplies no native
 runtime acceptance.
 
+### Fixture-only version tuple comparison
+
+The `version-tuple` suite compares the guarded `freebsd-version -kru`
+tuple with test-only controls and a 64 KiB block-search alternative. It
+uses the same disposable FreeBSD 15.1-RELEASE-p3 amd64 guest profile as
+`what-differential`, with one CPU and no attached test disks. The host
+cross-builds `what-differential-native.test`; the guest runs
+`bsd-version-tuple-prebuilt.sh` with `HORVIUM_VERSION_TUPLE_VM=1`.
+
+After correctness checks and one untimed triplet, six balanced orders
+produce 18 joined elapsed and CPU samples. Each invocation must produce the
+complete expected tuple and prove cleanup. Stop on a failure or drift and
+preserve incomplete evidence. The [comparison review](../research/M2/version-tuple-comparison.md)
+defines the controls, limits and remaining production gates.
+
+From the repository root, use a clean signed candidate on the authorized
+development host. For the approved attempt, run the following command.
+
+```sh
+TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py version-tuple 15.1 --run
+```
+
+Inspect the owned log, result and supervisor teardown. This fixture grants no
+native runtime acceptance.
+
 ### Historical lifecycle profiles
 
 The focused `policy-startup-lifecycle` suite uses one tagged host binary for three
