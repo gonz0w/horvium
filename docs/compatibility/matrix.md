@@ -139,6 +139,9 @@ shows that guarded `what -qs` took 86.9% as long as `freebsd-version -k`.
 The approved extension adds 18 guarded searches over three fully written,
 equal-sized synthetic guest files with the marker at three offsets. It checks
 their contents and removal, and retains the 90-second bound for all 43 calls.
+The [synthetic comparison](../research/M2/freebsd-version-components.md#december-26-synthetic-scan-results)
+measured 372.3 ms more CPU per call on average at the kernel marker
+offset than at byte zero. All 43 calls and cleanup passed.
 The diagnostic does not change the startup deadline, freshness requirements
 or native acceptance.
 The [history evidence reader](../testing/local-qualification.md) checks each
