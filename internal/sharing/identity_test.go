@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package sharing
+
+import "testing"
+
+func syntheticGrant() observation {
+	a := account{name: "reader", uid: 1001, generation: 7, sid: localSID{domain: [3]uint32{1, 2, 3}, rid: 1101}}
+	return observation{
+		user: a, enabled: true, fileOnly: true, unprivileged: true, unique: true, idsClear: true,
+		group: membership{group: "files", gid: 2001, groupGeneration: 5, userGroupsGeneration: 3,
+			primaryGID: 2001, primaryCount: 1, member: a, complete: true, dedicated: true, userGroupsQualified: true},
+		secretBinding: credential{subject: a, generation: 2, active: true, smbOnly: true},
+		acl: rootACL{poolGUID: 31, filesystemGUID: 32, generation: 6, groupGID: 2001,
+			root:       listDir | traverse | createFile | createDir | removeChild,
+			childDirs:  listDir | traverse | createFile | createDir | removeChild,
+			childFiles: readFile | writeFile | truncateFile | basicAttributes,
+			complete:   true, qualifiedNFSv4: true, creatorRestricted: true},
+	}
+}
+
+func TestIdentityMembership(t *testing.T) {
+	s := syntheticGrant()
+	if !matchesReview(s, s) {
+		t.Fatal("refused sole primary member")
+	}
+	g := &s.group
+	g.primaryGID = 3001
+	g.primaryCount = 0
+	g.supplementaryCount = 1
+	g.supplementary = true
+	if !matchesReview(s, s) {
+		t.Fatal("refused sole supplementary member")
+	}
+	if matchesReview(syntheticGrant(), s) {
+		t.Fatal("membership source changed")
+	}
+	g.primaryGID = g.gid
+	if matchesReview(s, s) {
+		t.Fatal("hidden primary member")
+	}
+}
+
+func TestIdentityInvalid(t *testing.T) {
+	// Even matching snapshots cannot make an unsafe grant eligible.
+	cases := map[string]func(*observation){
+		"unset UID":                   func(s *observation) { s.user.uid = ^uint32(0) },
+		"padded name":                 func(s *observation) { s.user.name = " reader" },
+		"non-text name":               func(s *observation) { s.user.name = "x\xff" },
+		"missing group revision":      func(s *observation) { s.group.groupGeneration = 0 },
+		"missing membership revision": func(s *observation) { s.group.userGroupsGeneration = 0 },
+		"missing ACL revision":        func(s *observation) { s.acl.generation = 0 },
+		"unknown pool":                func(s *observation) { s.acl.poolGUID = 0 },
+		"absent":                      func(s *observation) { *s = observation{} },
+		"disabled":                    func(s *observation) { s.enabled = false },
+		"shell":                       func(s *observation) { s.fileOnly = false },
+		"administrator":               func(s *observation) { s.unprivileged = false },
+		"alias":                       func(s *observation) { s.unique = false },
+		"retired ID":                  func(s *observation) { s.idsClear = false },
+		"root":                        func(s *observation) { s.user.uid = 0 },
+		"missing domain":              func(s *observation) { s.user.sid.domain = [3]uint32{} },
+		"missing RID":                 func(s *observation) { s.user.sid.rid = 0 },
+		"unbound":                     func(s *observation) { s.user.generation = 0 },
+		"empty name":                  func(s *observation) { s.user.name = "" },
+		"invalid group":               func(s *observation) { s.group.group = "files\x00other" },
+		"privileged group":            func(s *observation) { s.group.gid = 0; s.group.primaryGID = 0; s.acl.groupGID = 0 },
+		"shared":                      func(s *observation) { s.group.dedicated = false },
+		"partial enumeration":         func(s *observation) { s.group.complete = false },
+		"unqualified groups":          func(s *observation) { s.group.userGroupsQualified = false },
+		"extra primary":               func(s *observation) { s.group.primaryCount++ },
+		"extra supplementary":         func(s *observation) { s.group.supplementaryCount++ },
+		"overflow":                    func(s *observation) { s.group.primaryCount = 2; s.group.supplementaryCount = ^uint32(0) },
+		"missing membership":          func(s *observation) { s.group.primaryCount = 0 },
+		"wrong member":                func(s *observation) { s.group.member.uid++ },
+		"wrong group":                 func(s *observation) { s.group.primaryGID++ },
+		"stale credential":            func(s *observation) { s.secretBinding.subject.generation++ },
+		"different SID":               func(s *observation) { s.secretBinding.subject.sid.rid++ },
+		"retired credential":          func(s *observation) { s.secretBinding.active = false },
+		"management reuse":            func(s *observation) { s.secretBinding.smbOnly = false },
+		"missing credential":          func(s *observation) { s.secretBinding.generation = 0 },
+		"unknown filesystem":          func(s *observation) { s.acl.filesystemGUID = 0 },
+		"partial ACL":                 func(s *observation) { s.acl.complete = false },
+		"other ACL type":              func(s *observation) { s.acl.qualifiedNFSv4 = false },
+		"wrong owner":                 func(s *observation) { s.acl.ownerUID = s.user.uid },
+		"wrong ACL group":             func(s *observation) { s.acl.groupGID++ },
+		"creator delegation":          func(s *observation) { s.acl.creatorRestricted = false },
+		"unexpected right":            func(s *observation) { s.acl.root |= 1 << 15 },
+		"missing child right":         func(s *observation) { s.acl.childDirs &^= removeChild },
+		"executable":                  func(s *observation) { s.acl.childFiles |= traverse },
+		"outsider":                    func(s *observation) { s.acl.other = readFile },
+	}
+	for name, change := range cases {
+		t.Run(name, func(t *testing.T) {
+			s := syntheticGrant()
+			change(&s)
+			if s.user != syntheticGrant().user {
+				s.group.member = s.user
+				s.secretBinding.subject = s.user
+			}
+			if matchesReview(s, s) {
+				t.Fatal("accepted unsafe mapping")
+			}
+		})
+	}
+}
+
+func TestIdentityReviewDrift(t *testing.T) {
+	for name, change := range map[string]func(*observation){
+		"user replacement":    func(s *observation) { s.user.generation++ },
+		"rename":              func(s *observation) { s.user.name = "another" },
+		"UID":                 func(s *observation) { s.user.uid++ },
+		"SID":                 func(s *observation) { s.user.sid.domain[2]++ },
+		"group":               func(s *observation) { s.group.groupGeneration++ },
+		"other memberships":   func(s *observation) { s.group.userGroupsGeneration++ },
+		"credential rotation": func(s *observation) { s.secretBinding.generation++ },
+		"pool":                func(s *observation) { s.acl.poolGUID++ },
+		"filesystem":          func(s *observation) { s.acl.filesystemGUID++ },
+		"ACL":                 func(s *observation) { s.acl.generation++ },
+	} {
+		t.Run(name, func(t *testing.T) {
+			prior := syntheticGrant()
+			current := prior
+			change(&current)
+			current.group.member = current.user
+			current.secretBinding.subject = current.user
+			if !matchesReview(current, current) || matchesReview(prior, current) {
+				t.Fatal("failed to distinguish a fresh review from a stale one")
+			}
+		})
+	}
+}

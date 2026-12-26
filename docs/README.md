@@ -38,7 +38,7 @@ remaining focused diagnostic work. Both-release acceptance remains open.
   [Test Design](milestones/M1/TDD.md), [implementation status](milestones/M1/implementation.md)
 - M2 approved design / implementing: [PRD](milestones/M2/PRD.md), [EDD](milestones/M2/EDD.md),
   [Test Design](milestones/M2/TDD.md), [review/implementation sequence](milestones/M2/implementation.md)
-- Proposed M3 local SMB share [PRD](milestones/M3/PRD.md),
+- Adopted M3 local SMB share [PRD](milestones/M3/PRD.md),
   [engineering design](milestones/M3/EDD.md) and [Test Design](milestones/M3/TDD.md)
 
 ## Engineering and evidence

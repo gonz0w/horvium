@@ -1,9 +1,8 @@
-# Proposed PRD for one local SMB share
+# PRD for one local SMB share
 
-Status is proposed for maintainer review. Cam (`@gonz0w`) owns the decision for
-[#149](https://github.com/gonz0w/horvium/issues/149). This document, the
-[engineering design](EDD.md) and the [Test Design](TDD.md) form one review
-packet. Approval is required before implementing this slice. Native and client
+Cam (`@gonz0w`) adopted this document, the [engineering design](EDD.md) and
+[Test Design](TDD.md) at `5332e95` on 2026-12-26 in [PR #511](https://github.com/gonz0w/horvium/pull/511#issuecomment-8099081449)
+for [#149](https://github.com/gonz0w/horvium/issues/149). Native and client
 execution retain separate authority and acceptance gates.
 
 ## Operator outcome
@@ -17,7 +16,7 @@ file data. The service continues independently when management restarts.
 This bounded first-release path provides a starting point for M3. The parent
 [sharing acceptance gate #132](https://github.com/gonz0w/horvium/issues/132)
 remains open until its wider identity, protocol and client evidence is complete.
-The proposal does not qualify FreeBSD, Samba or a client version.
+The adopted design does not qualify FreeBSD, Samba or a client version.
 
 ## Requirements
 
@@ -25,19 +24,18 @@ The proposal does not qualify FreeBSD, Samba or a client version.
 | --- | --- |
 | M3-SMB-SCOPE-001 | The share targets one enrolled, dedicated, empty ZFS filesystem. Fresh identity and mount checks confirm that it is the selected filesystem. The operation refuses conflicting or overlapping exports and does not modify other datasets or existing shares. An observed name alone grants no authority. |
 | M3-SMB-ID-001 | The share uses one existing qualified non-administrator local user and a dedicated local group with that user as its only member. A scoped SMB credential is separate from management authentication. [#150](https://github.com/gonz0w/horvium/issues/150) owns identity, credential and root ACL prerequisites. Account creation is outside this slice. Missing, changed or ambiguous identity, membership or credential prevents application. |
-| M3-SMB-ACCESS-001 | The authorized user can read, write, create, rename and delete within the share. New files and directories inherit the proposed access policy. A different user and an unauthenticated client cannot read or change data. The user cannot grant access to another identity or escape the selected filesystem. Access depends on both service policy and the verified filesystem ACL. |
+| M3-SMB-ACCESS-001 | The authorized user can read, write, create, rename and delete within the share. New files and directories inherit the adopted access policy. A different user and an unauthenticated client cannot read or change data. The user cannot grant access to another identity or escape the selected filesystem. Access depends on both service policy and the verified filesystem ACL. |
 | M3-SMB-APPLY-001 | An authorized operator reviews the share, identity, permissions and effect before application. Horvium validates an isolated owned configuration and its prerequisites before making it active. Invalid input or failed validation leaves the prior working configuration available. A failed or uncertain activation is visible and blocks another change until reconciled. Unrelated service configuration is preserved. [#151](https://github.com/gonz0w/horvium/issues/151) owns the SMB configuration and service outcome. |
 | M3-SMB-CLIENT-001 | Finder and Linux clients exercise allowed and denied access, file and directory operations, metadata, inheritance, concurrent access and conflicting locks. The Test Design records exact client and server versions and actual results. BSD client interoperability remains a broader M3 acceptance gate. |
 | M3-SMB-RECOVERY-001 | A management outage does not stop an already running file service. A restart or failed reload reports actual observed state. Configuration or identity drift suspends further changes until the operator resolves it. Restoration of a prior configuration is verified before reporting recovery. Unknown outcomes remain visible and do not become success through retry alone. |
 | M3-SMB-REVOKE-001 | Revocation closes the share to new access and addresses existing sessions and open handles before success is reported. The scoped credential and mapping are retired through their own reviewed lifecycle. Revocation preserves dataset contents, ownership and unrelated identities or services. |
 
-## Proposed boundary and decisions
+## Boundary and decisions
 
-This packet proposes a dedicated empty filesystem, one existing user and a
+This packet specifies a dedicated empty filesystem, one existing user and a
 single-member group so that the first permission outcome can be examined before
 supporting shared groups or adoption of populated trees. The engineering design
-sets out the proposed ACL, service ownership, publication and recovery rules.
-The maintainer must decide whether to adopt those choices and their limits.
+sets out the adopted ACL, service ownership, publication and recovery rules.
 
 The slice excludes account creation, populated or overlapping exports, multiple
 users per share, guest access, directory services, cross-protocol sharing, NFS,
@@ -50,7 +48,7 @@ The current target for future qualification is FreeBSD 15.1/amd64. Each result
 must bind its actual source, package, target, client and fixture versions. Samba
 packaging, licensing and security maintenance require their existing
 [dependency review](../../engineering/dependency-policy.md#fixture-only-native-file-daemons).
-No package selection or additional service is approved by this proposal.
+No package selection or additional service is approved by this packet.
 
 Before a rollout, the identity and storage prerequisites, actual FreeBSD behavior,
 client access and denial, recovery and security checks in the Test Design must

@@ -1,8 +1,9 @@
 # Engineering design for one local SMB share
 
-**Proposed for review** by Cam, 2026-12-26. [#149](https://github.com/gonz0w/horvium/issues/149)
-links the [requirements](PRD.md) and [test design](TDD.md). This is a
-design for a controlled first deployment. No service or writer is enabled.
+Cam adopted this design at `5332e95` on 2026-12-26 in [PR #511](https://github.com/gonz0w/horvium/pull/511#issuecomment-8099081449).
+[#149](https://github.com/gonz0w/horvium/issues/149) links the
+[requirements](PRD.md) and [test design](TDD.md). This is a design for a
+controlled first deployment. No service or writer is enabled.
 
 ## Who owns each change
 
@@ -67,6 +68,20 @@ entries, share extensions or alternate paths can grant more access. Deny
 access through links, snapshot views and unreviewed streams. Never infer
 safety from a mode string alone.
 
+### Portable identity comparison
+
+The [private comparison](../../../internal/sharing/identity.go) checks two
+normalized snapshots for exact equality and requires the profile above.
+It accepts one membership entry across both sources. Duplicate entries,
+unknown rights and missing generations fail closed. The credential binding
+contains a subject and generation, never a secret.
+
+A future trusted collector must establish freshness, unique local resolution,
+complete group enumeration in both directions, ID reuse history, credential
+scope and effective rights including inheritance. It must reject unrepresentable
+or incomplete evidence. No collector or runtime caller exists in this slice.
+A match alone cannot authorize export, prove a mount or grant client access.
+
 ## Review and activation
 
 Use typed management requests and a narrow privileged receiver. The receiver
@@ -86,7 +101,7 @@ the normalized resource and permission difference before approval.
    effects. Persist intent and a protected prior configuration or proof of
    absence on system storage independent of the data pool. Use the durability
    and no-replay principles of [ADR 0007](../../adr/0007-durable-storage-jobs.md).
-   This proposal adds no operation to the M2 allowlist.
+   This design adds no operation to the M2 allowlist.
 3. Generate the complete candidate privately. Require authenticated SMB3 with
    signing and encryption on the approved network. Exclude guest, automatic
    home and printer shares, arbitrary includes and unreviewed modules. Run
@@ -142,10 +157,10 @@ compatible configuration, credential store and state reader before activation.
 Preserve the last verified state and never roll back data or resurrect a
 retired identity to repair configuration.
 
-## Decisions required before implementation
+## Remaining qualification before exposure
 
-The owner must accept the dedicated-instance boundary, access profile and
-recovery rules. Pin the exact Samba package and tools after
+The owner accepted the dedicated-instance boundary, access profile and
+recovery rules in #511. Pin the exact Samba package and tools after
 [dependency review](../../engineering/dependency-policy.md#fixture-only-native-file-daemons).
 Qualify credential provisioning, the privileged contract, limits, exclusive
 namespace control, transition isolation and recovery on the pinned host before
