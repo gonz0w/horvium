@@ -81,9 +81,10 @@ type observation struct {
 // applying the profile. A match says nothing about observation freshness,
 // mount identity, plan expiry, session closure or permission to publish.
 func matchesReview(reviewed, current observation) bool {
-	if reviewed != current {
-		return false
-	}
+	return reviewed == current && current.qualified()
+}
+
+func (current observation) qualified() bool {
 	u := current.user
 	if !current.enabled || !current.fileOnly || !current.unprivileged ||
 		!current.unique || !current.idsClear || !resolvedName(u.name) ||
