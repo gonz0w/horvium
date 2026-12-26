@@ -178,3 +178,87 @@ Host teardown, supervisor cleanup and base and runtime preservation
 passed. No retry was made. The diagnostic grants no native acceptance.
 The previous startup failure, unattempted restart on that candidate and
 outstanding recovery checks remain open.
+
+## Installed image comparison
+
+The [next approved measurement](https://github.com/gonz0w/horvium/issues/305#issuecomment-8079507623)
+extends the standalone guest test after the original 17 samples. It keeps
+the same 90-second overall bound and uses no ZFS lifecycle operations.
+The initial full tuple and subsequent projections must match the pinned
+15.1-RELEASE-p3 guest. The earlier 17-sample receipt retains its original
+scope.
+
+The [fixture](../../../internal/host/freebsd/kernel_image_helpers_test.go)
+accepts only the default loader selection. It checks the three loader
+files used by the pinned script, allowing the two optional files to be
+absent. It refuses alternate kernel or bootfile settings and changes to
+the loader directory or search path. It never builds a command from file
+contents. The first `@(#)` marker in `/boot/kernel/kernel` must identify
+the expected FreeBSD release. The fixture records the zero-based marker
+offset, image size and SHA-256 digests of the image and `/usr/bin/what`.
+It repeats the checks and compares the digests, including those of the
+loader files, after the last pair.
+
+Each of four rounds compares `/usr/bin/what -qs /boot/kernel/kernel`
+with `/bin/freebsd-version -k`. The direct search goes first in rounds
+1 and 3. The installed version check goes first in rounds 2 and 4.
+Both use the existing guard and joined command accounting. The fixture
+rejects errors, unexpected output, drift and missing timing pairs.
+
+The initial hash reads the whole image outside the measured intervals.
+This comparison measures repeated searches after that read. The direct
+command includes process startup, the guard, opening the image, scanning
+through the first identification string, output and cleanup. Its elapsed
+time cannot establish physical I/O or the cost of the byte loop alone.
+
+## December 26 kernel search results
+
+**The direct image search took 86.9% as long as the complete installed
+version check** in this guest. The ratio for accounted CPU was 86.6%.
+The search is the largest measured component to investigate next.
+
+The [sanitized kernel search receipt](../../testing/M2/retained-policy-kernel-search-manifest.json)
+covers one disposable FreeBSD 15.1-RELEASE-p3 amd64 TCG guest at signed
+`7d694e4c245fd1272761e1bde416d6b552a76032`. The runner and guest verified
+one CPU despite the image metadata's two-CPU default. No test disks were
+attached. All 17 version projections and eight paired commands passed.
+The first marker started at byte offset 20,624,128 of 29,370,112
+(70.2% through the image). Loader contents, kernel and utility digests
+matched on recheck. The marker position describes where the search finds
+the identification string. It does not measure storage traffic.
+
+| Round | First command | Search elapsed (ms) | Installed elapsed (ms) | Search CPU (ms) | Installed CPU (ms) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | `what` | 674.494 | 811.951 | 639.915 | 742.155 |
+| 2 | `freebsd-version` | 641.018 | 806.059 | 601.555 | 765.221 |
+| 3 | `what` | 671.325 | 736.262 | 619.900 | 685.365 |
+| 4 | `freebsd-version` | 723.643 | 764.454 | 649.020 | 706.347 |
+| Mean | Both orders | 677.620 | 779.682 | 627.598 | 724.772 |
+
+Use `runs[0].kernel_image.samples`. Add user and system times for CPU.
+For each ratio, divide the sum of the search times by the sum of the
+installed times. Subtract the search from the installed
+check within each round before averaging. The mean difference was
+102.062 ms elapsed and 97.175 ms CPU. Elapsed differences ranged from
+40.811 to 165.041 ms. These differences include variation between calls
+and how the script invokes the search in a pipeline. They cannot isolate
+the loader or filters separately.
+
+**Implication for the timeout.** A search to this depth recurs in each
+successful installed-kernel check on this image. The standalone results
+help explain why repeated fresh observations can consume substantial CPU.
+The four full `-kru` projections here averaged 862.859 ms excluding the
+initial reference, compared with 398.652 ms in the preceding guest.
+Applying these absolute times to the 132 calls from the failed activation
+would mix different execution conditions. This experiment neither explains
+the variation between guests nor demonstrates a startup fix.
+
+A useful next step is to compare guarded `what -qs` calls on disposable
+synthetic files of identical size with the same identification string
+placed near the start and at the observed offset. That would distinguish
+the cost of searching the prefix from fixed process overhead without
+changing the real kernel, production probes or freshness boundaries.
+
+Host and supervisor cleanup, base preservation and runtime checks passed.
+No retry or lifecycle run was made. Full qualification, restart on the
+failed candidate and native recovery remain open.

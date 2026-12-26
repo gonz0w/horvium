@@ -694,6 +694,14 @@ balanced rounds check each projection against that tuple and record elapsed,
 user and system CPU time from the joined command wait. Stop at the first
 failure or output drift and preserve the incomplete evidence.
 
+After those 17 samples, the diagnostic verifies that loader settings select
+`/boot/kernel/kernel` and that the installed release matches the pinned
+guest. It records the first identification marker offset and SHA-256
+digests of the kernel and `what`. It verifies the same loader contents,
+image and utility after four alternating pairs of guarded `what -qs /boot/kernel/kernel` and
+`freebsd-version -k` calls. These calls share the existing 90-second bound.
+Preserve any incomplete evidence if verification or a command fails.
+
 From the repository root, use a clean signed candidate on the authorized
 development host. For the approved attempt, run the following command.
 

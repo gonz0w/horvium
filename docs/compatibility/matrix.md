@@ -131,8 +131,13 @@ uses one pinned FreeBSD 15.1-p3 amd64 guest with one CPU and no attached test
 disks. It records a guarded reference and four balanced rounds of version
 projections. The [December 25 result](../research/M2/freebsd-version-components.md#december-25-results)
 measured a mean 375.6 ms increase when adding `-k` to `-ru`. The guest
-and supervisor checks passed. The diagnostic does not change the startup deadline, freshness
-requirements or native acceptance.
+and supervisor checks passed. The extended diagnostic verifies the loader
+selection, release and file hashes around four pairs of guarded image
+searches and installed-kernel version checks within the existing 90 seconds.
+The [December 26 search result](../research/M2/freebsd-version-components.md#december-26-kernel-search-results)
+shows that guarded `what -qs` took 86.9% as long as `freebsd-version -k`.
+The diagnostic does not change the startup deadline, freshness requirements
+or native acceptance.
 The [history evidence reader](../testing/local-qualification.md) checks each
 parent's results in order and requires the host cleanup marker after guest
 success. A portable fixture checks that [supervisor cleanup](../testing/local-qualification.md#teardown)
