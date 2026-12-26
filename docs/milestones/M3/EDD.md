@@ -118,7 +118,8 @@ reconnects and new logins are denied both before and after a distinct service
 restart. Missing, mixed, replayed or out-of-order evidence is rejected. Ambiguous
 transitions remain blocked for reconciliation. Completed retirement grants no
 access. Only a newer credential for the same account can proceed to fresh grant
-review. Old review and inheritance checks fail. One owner serializes the
+review. Old credential-bound review and inheritance checks fail. A separate ACL
+comparison is required for permanent removal. One owner serializes the
 synthetic transitions. Each observation confirms all prior steps. Operation
 numbers increase on withdrawal and service instance numbers increase on restart.
 The owner must supply the current state. A stale copy cannot establish freshness.
@@ -137,6 +138,19 @@ directory and the user owns the children. Children must inherit
 dedicated-group rights and have exactly the expected effective user rights.
 Guest or other access, delegation and file execution are rejected. Dedicated-group
 access does not imply that the group owns the objects.
+
+The private synthetic [permanent removal comparison](../../../internal/sharing/removal.go)
+is separate from credential rotation. It binds the full grant and reviewed
+six-object fixture baseline. It requires the lifecycle denial through restart,
+then fresh post-removal denial and a newer ACL revision for the same dataset and
+root. The root grant and its projected inheritance must be removed. Existing
+child ACLs, ownership, topology, supplied file digests and unrelated controls
+must remain unchanged. Supplied fingerprints cover the namespace, existing
+child ACLs, each file and unrelated identities and services. The producer
+must establish completeness and freshness. No recursive rewrite occurs. Partial, mixed or
+replayed observations fail closed. Removal grants no replacement or identifier
+reuse authority. This comparison performs no native credential, ACL or service
+action, provides no persistence and establishes no support.
 
 A future trusted collector must establish freshness, unique local resolution,
 complete group enumeration in both directions, ID reuse history, credential
