@@ -10,7 +10,7 @@ CASES += [f'{term}-{side}' for term in ('nul', 'quote', 'greater', 'slash', 'lf'
 CASES += ['below', 'exact', 'above', 'initial', 'missing', 'replaced', 'earlier', 'installed']
 
 
-def validate(log):
+def cost_evidence(log):
     expected = ['WHAT_DIFFERENTIAL_PROFILE 15.1-RELEASE-p3 amd64 cpu_count=1 native_acceptance=false',
                 '=== RUN   TestNativeWhatDifferential', 'WHAT_SHA256 ' + WHAT, 'IMAGE_SHA256 ' + IMAGE]
     for name in CASES:
@@ -20,11 +20,37 @@ def validate(log):
         elif name == 'above':
             result = 'withheld'
         expected.append(f'WHAT_CASE {name} {result}')
-    expected.append('WHAT_END reverified=true removed=true')
+    start = len(expected) + 1
     lines = log.split('\n')
-    if (len(log) > 4096 or lines[1:-3] != expected
+    if (len(log) > 4096 or len(lines) != start + 13 or lines[1:start] != expected
+            or lines[start] != 'WHAT_CONTROL bytes=29370112 offsets=0,20624128'
+            or lines[-4] != 'WHAT_END reverified=true removed=true'
             or not re.fullmatch(r'WHAT_DIFFERENTIAL_PREBUILT_SHA256 [0-9a-f]{64}', lines[0])
             or not re.fullmatch(r'--- PASS: TestNativeWhatDifferential \([0-9]+\.[0-9]{2}s\)', lines[-3])
             or lines[-2:] != ['PASS', '']):
         raise ValueError('expected one complete pinned FreeBSD what differential')
+    samples = []
+    positions = {'A': ('what', 'early'), 'B': ('block', 'early'),
+                 'C': ('what', 'installed'), 'D': ('block', 'installed')}
+    usage_pattern = r'([1-9][0-9]{0,7}),([0-9]{1,19}),([0-9]{1,19})'
+    for index, order in enumerate(('ABDC', 'BCAD', 'CDBA', 'DACB', 'DACB', 'CDBA', 'BCAD', 'ABDC'), 1):
+        match = re.fullmatch(rf'WHAT_COST round={index} order={order} us=' + ' '.join([usage_pattern] * 4),
+                             lines[start + index])
+        if not match:
+            raise ValueError('complete balanced what cost observations required')
+        values = list(map(int, match.groups()))
+        for position, offset in zip(order, range(0, 12, 3)):
+            elapsed, user, system = values[offset:offset + 3]
+            if max(user, system) >= 2**63:
+                raise ValueError('CPU value exceeds int64')
+            probe, input_name = positions[position]
+            samples.append(dict(round=index, probe=probe, input=input_name,
+                                elapsed_us=elapsed, user_us=user, system_us=system))
+    if sum(sample['elapsed_us'] for sample in samples) > 90_000_000:
+        raise ValueError('what cost observations exceed the fixture budget')
+    return samples
+
+
+def validate(log):
+    cost_evidence(log)
     return True

@@ -6,6 +6,7 @@ package freebsd
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"flag"
 	"fmt"
@@ -102,7 +103,7 @@ func whatObserve(t *testing.T, ctx context.Context, name, side string, command .
 	return out.data
 }
 
-func compareWhat(t *testing.T, ctx context.Context, c whatCase) {
+func compareWhat(t *testing.T, ctx context.Context, c whatCase) []byte {
 	t.Helper()
 	path, mode := whatFixture, "fixture"
 	if c.name == "installed" {
@@ -149,6 +150,7 @@ func compareWhat(t *testing.T, ctx context.Context, c whatCase) {
 		result = "withheld"
 	}
 	fmt.Println("WHAT_CASE", c.name, result)
+	return ref
 }
 
 func TestNativeWhatDifferential(t *testing.T) {
@@ -177,11 +179,43 @@ func TestNativeWhatDifferential(t *testing.T) {
 				t.Fatal("scratch removal failed")
 			}
 		}()
+		var installed []byte
 		for _, c := range whatCases() {
-			compareWhat(t, ctx, c)
+			ref := compareWhat(t, ctx, c)
+			if c.name == "installed" {
+				installed = ref
+			}
 			if t.Failed() {
 				t.FailNow()
 			}
+		}
+		image, err := kernelFile(root, "boot/kernel/kernel", int64(before.size))
+		if err != nil || sha256.Sum256(image) != before.image {
+			t.Fatal("kernel copy source drift")
+		}
+		fmt.Printf("WHAT_CONTROL bytes=%d offsets=0,%d\n", before.size, before.offset)
+		read := func(ctx context.Context, block, realImage bool) ([]byte, error) {
+			path, mode := whatFixture, "fixture"
+			if realImage {
+				path, mode = whatInstalled, "installed"
+			}
+			if block {
+				return whatObserve(t, ctx, mode, "candidate", whatBinary, "-test.run=^TestWhatScannerChild$", "--", mode), nil
+			}
+			return whatObserve(t, ctx, mode, "reference", "/usr/bin/what", "-qs", path), nil
+		}
+		err = collectWhatCosts(ctx, whatScratch, image, installed, read, func(round int, order string, rows [4][4]int64) {
+			fmt.Printf("WHAT_COST round=%d order=%s us=", round, order)
+			for j, row := range rows {
+				if j > 0 {
+					fmt.Print(" ")
+				}
+				fmt.Printf("%d,%d,%d", row[1], row[2], row[3])
+			}
+			fmt.Println()
+		})
+		if err != nil {
+			t.Fatal("search cost comparison failed")
 		}
 	}()
 	after, err := inspectKernelImage(root)

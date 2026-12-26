@@ -1,0 +1,491 @@
+{
+  "date": "2026-12-26",
+  "issues": [
+    305,
+    139
+  ],
+  "requirements": [
+    "M2-POLICY-LIFECYCLE-CALLER-005",
+    "M2-RECOVERY-001",
+    "M2-RUNTIME-002"
+  ],
+  "source_commit": "508a699fd39d0b344bda9d7a77532eda6ec67c04",
+  "source_tree": "64f0db13ab334bdc292d464949edc493408bd40f",
+  "base_commit": "abfeb8f5a5bc2092eef3c9a84ad8f286e1f7daa0",
+  "portable_review_sha256": "26146fd0a2027170eb3df8d365561b71ce3e4d20115890e86604bb6fc7d7ced2",
+  "qualified": false,
+  "native_acceptance": false,
+  "diagnostic_complete": true,
+  "runs": [
+    {
+      "source_commit": "508a699fd39d0b344bda9d7a77532eda6ec67c04",
+      "suite": "what-differential",
+      "release": "15.1",
+      "started_at": "2026-12-26T14:55:56.209603+00:00",
+      "host_os": "Darwin",
+      "host_arch": "arm64",
+      "qemu_sha256": "25afcb2986e4a0f2c567de17273f55de3c99792b78a07c99e923bb62024c088f",
+      "qemu_version": "QEMU emulator version 11.1.1",
+      "firmware_code_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+      "firmware_vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+      "cpu_model": "qemu64",
+      "cpu_count": 1,
+      "memory_mib": 6144,
+      "accelerator": "tcg",
+      "qualified": false,
+      "host_teardown": true,
+      "base_preserved": true,
+      "execution_mode": "host-cross-built",
+      "diagnostic_complete": true,
+      "native_acceptance": false,
+      "qualification_scope": "what differential diagnostic only; no lifecycle acceptance",
+      "prebuilt": {
+        "source_commit": "508a699fd39d0b344bda9d7a77532eda6ec67c04",
+        "sha256": "beddee7adb538d88403d2bf8706e99e3523a871a28401ae02b7cff7687fa630d",
+        "bytes": 15494438,
+        "go_version": "go version go1.27.1 darwin/arm64",
+        "compiler_sha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "go_pins_sha256": "47056de5a379f3ff66710ac6c890a821bcdd6158f6a791d36cf82dbf7135de64",
+        "go_mod_sha256": "15549decc8ca84b80302c2561f46c73f4352d1b7dae5500c854c24cb29884e7a",
+        "go_sum_sha256": "91648f9cc6897117373753818cd21a6584153258125df981772a50da587cead9",
+        "target": "freebsd/amd64",
+        "goamd64": "v1",
+        "cgo_enabled": false,
+        "build_arguments": [
+          "go",
+          "test",
+          "-c",
+          "-trimpath",
+          "-tags=horvium_native_fixture",
+          "-o",
+          "<owned-artifact>",
+          "./internal/host/freebsd"
+        ]
+      },
+      "image": {
+        "release": "15.1",
+        "builder": "2.2.8",
+        "compressed_sha256": "42b6377c065d8291f82e3c93c95e95fc7ef0cb1f321947946df4e240b8183bd3",
+        "qcow2_sha256": "1009c8d1a644e661a8858bf8151bc141de930c5302f861d76377be0cb8e0f788",
+        "anyvm_sha256": "40a16e846bc07030759936d792343e770acdeb14d4c9991af7409648661a650d",
+        "cpu_model": "qemu64",
+        "cpu_count": 2,
+        "memory_mib": 6144
+      },
+      "guest_assertions": true,
+      "runtime_preserved": true,
+      "completed_at": "2026-12-26T14:56:48.115814+00:00",
+      "supervisor_fixture_cleanup": true,
+      "supervisor_group_cleaned": true,
+      "control": {
+        "bytes": 29370112,
+        "early_offset": 0,
+        "installed_offset": 20624128,
+        "block_bytes": 1024
+      },
+      "samples": [
+        {
+          "round": 1,
+          "probe": "what",
+          "input": "early",
+          "elapsed_us": 28875,
+          "user_us": 11584,
+          "system_us": 11584
+        },
+        {
+          "round": 1,
+          "probe": "block",
+          "input": "early",
+          "elapsed_us": 136791,
+          "user_us": 15289,
+          "system_us": 15289
+        },
+        {
+          "round": 1,
+          "probe": "block",
+          "input": "installed",
+          "elapsed_us": 292539,
+          "user_us": 57779,
+          "system_us": 222864
+        },
+        {
+          "round": 1,
+          "probe": "what",
+          "input": "installed",
+          "elapsed_us": 344827,
+          "user_us": 267940,
+          "system_us": 63044
+        },
+        {
+          "round": 2,
+          "probe": "block",
+          "input": "early",
+          "elapsed_us": 33212,
+          "user_us": 14350,
+          "system_us": 14350
+        },
+        {
+          "round": 2,
+          "probe": "what",
+          "input": "installed",
+          "elapsed_us": 349388,
+          "user_us": 277161,
+          "system_us": 57062
+        },
+        {
+          "round": 2,
+          "probe": "what",
+          "input": "early",
+          "elapsed_us": 26345,
+          "user_us": 7055,
+          "system_us": 14110
+        },
+        {
+          "round": 2,
+          "probe": "block",
+          "input": "installed",
+          "elapsed_us": 303213,
+          "user_us": 30786,
+          "system_us": 261682
+        },
+        {
+          "round": 3,
+          "probe": "what",
+          "input": "installed",
+          "elapsed_us": 360609,
+          "user_us": 274357,
+          "system_us": 70548
+        },
+        {
+          "round": 3,
+          "probe": "block",
+          "input": "installed",
+          "elapsed_us": 305917,
+          "user_us": 47667,
+          "system_us": 246281
+        },
+        {
+          "round": 3,
+          "probe": "block",
+          "input": "early",
+          "elapsed_us": 35136,
+          "user_us": 7636,
+          "system_us": 22910
+        },
+        {
+          "round": 3,
+          "probe": "what",
+          "input": "early",
+          "elapsed_us": 27915,
+          "user_us": 7727,
+          "system_us": 15454
+        },
+        {
+          "round": 4,
+          "probe": "block",
+          "input": "installed",
+          "elapsed_us": 305356,
+          "user_us": 15481,
+          "system_us": 278667
+        },
+        {
+          "round": 4,
+          "probe": "what",
+          "input": "early",
+          "elapsed_us": 27278,
+          "user_us": 0,
+          "system_us": 22634
+        },
+        {
+          "round": 4,
+          "probe": "what",
+          "input": "installed",
+          "elapsed_us": 353032,
+          "user_us": 291743,
+          "system_us": 46064
+        },
+        {
+          "round": 4,
+          "probe": "block",
+          "input": "early",
+          "elapsed_us": 33591,
+          "user_us": 7392,
+          "system_us": 22177
+        },
+        {
+          "round": 5,
+          "probe": "block",
+          "input": "installed",
+          "elapsed_us": 306015,
+          "user_us": 46354,
+          "system_us": 247221
+        },
+        {
+          "round": 5,
+          "probe": "what",
+          "input": "early",
+          "elapsed_us": 27261,
+          "user_us": 0,
+          "system_us": 21961
+        },
+        {
+          "round": 5,
+          "probe": "what",
+          "input": "installed",
+          "elapsed_us": 374913,
+          "user_us": 299210,
+          "system_us": 61376
+        },
+        {
+          "round": 5,
+          "probe": "block",
+          "input": "early",
+          "elapsed_us": 35182,
+          "user_us": 7668,
+          "system_us": 23006
+        },
+        {
+          "round": 6,
+          "probe": "what",
+          "input": "installed",
+          "elapsed_us": 354549,
+          "user_us": 317413,
+          "system_us": 23225
+        },
+        {
+          "round": 6,
+          "probe": "block",
+          "input": "installed",
+          "elapsed_us": 308722,
+          "user_us": 45704,
+          "system_us": 251376
+        },
+        {
+          "round": 6,
+          "probe": "block",
+          "input": "early",
+          "elapsed_us": 35177,
+          "user_us": 15193,
+          "system_us": 15193
+        },
+        {
+          "round": 6,
+          "probe": "what",
+          "input": "early",
+          "elapsed_us": 27550,
+          "user_us": 0,
+          "system_us": 23420
+        },
+        {
+          "round": 7,
+          "probe": "block",
+          "input": "early",
+          "elapsed_us": 33681,
+          "user_us": 7266,
+          "system_us": 21798
+        },
+        {
+          "round": 7,
+          "probe": "what",
+          "input": "installed",
+          "elapsed_us": 362408,
+          "user_us": 294962,
+          "system_us": 52941
+        },
+        {
+          "round": 7,
+          "probe": "what",
+          "input": "early",
+          "elapsed_us": 29471,
+          "user_us": 12267,
+          "system_us": 12267
+        },
+        {
+          "round": 7,
+          "probe": "block",
+          "input": "installed",
+          "elapsed_us": 342485,
+          "user_us": 69218,
+          "system_us": 238419
+        },
+        {
+          "round": 8,
+          "probe": "what",
+          "input": "early",
+          "elapsed_us": 31024,
+          "user_us": 0,
+          "system_us": 25393
+        },
+        {
+          "round": 8,
+          "probe": "block",
+          "input": "early",
+          "elapsed_us": 35547,
+          "user_us": 15115,
+          "system_us": 15115
+        },
+        {
+          "round": 8,
+          "probe": "block",
+          "input": "installed",
+          "elapsed_us": 313666,
+          "user_us": 61945,
+          "system_us": 240037
+        },
+        {
+          "round": 8,
+          "probe": "what",
+          "input": "installed",
+          "elapsed_us": 366030,
+          "user_us": 288872,
+          "system_us": 60815
+        }
+      ],
+      "command": "TMPDIR=/private/tmp .tools/venv/bin/python3 tools/local-qualification.py what-differential 15.1 --run",
+      "guest_profile": "WHAT_DIFFERENTIAL_PROFILE 15.1-RELEASE-p3 amd64 cpu_count=1 native_acceptance=false",
+      "what_sha256": "378505e2de3a1583f73b67b6764486d92c39e04892d7a1aba7d905fd7c12e8e7",
+      "kernel_sha256": "cd5788e11ceb1c36a7150a3d5300b39c24db6e32f4e05167602fb391f537c2de",
+      "cases": [
+        {
+          "case": "empty",
+          "result": "miss"
+        },
+        {
+          "case": "absent",
+          "result": "miss"
+        },
+        {
+          "case": "partial",
+          "result": "miss"
+        },
+        {
+          "case": "overlap",
+          "result": "match"
+        },
+        {
+          "case": "restart",
+          "result": "match"
+        },
+        {
+          "case": "split1",
+          "result": "match"
+        },
+        {
+          "case": "split2",
+          "result": "match"
+        },
+        {
+          "case": "split3",
+          "result": "match"
+        },
+        {
+          "case": "eof",
+          "result": "match"
+        },
+        {
+          "case": "single",
+          "result": "match"
+        },
+        {
+          "case": "binary",
+          "result": "match"
+        },
+        {
+          "case": "embedded",
+          "result": "match"
+        },
+        {
+          "case": "first",
+          "result": "match"
+        },
+        {
+          "case": "nul-before",
+          "result": "match"
+        },
+        {
+          "case": "nul-after",
+          "result": "match"
+        },
+        {
+          "case": "quote-before",
+          "result": "match"
+        },
+        {
+          "case": "quote-after",
+          "result": "match"
+        },
+        {
+          "case": "greater-before",
+          "result": "match"
+        },
+        {
+          "case": "greater-after",
+          "result": "match"
+        },
+        {
+          "case": "slash-before",
+          "result": "match"
+        },
+        {
+          "case": "slash-after",
+          "result": "match"
+        },
+        {
+          "case": "lf-before",
+          "result": "match"
+        },
+        {
+          "case": "lf-after",
+          "result": "match"
+        },
+        {
+          "case": "below",
+          "result": "match"
+        },
+        {
+          "case": "exact",
+          "result": "match"
+        },
+        {
+          "case": "above",
+          "result": "withheld"
+        },
+        {
+          "case": "initial",
+          "result": "match"
+        },
+        {
+          "case": "missing",
+          "result": "miss"
+        },
+        {
+          "case": "replaced",
+          "result": "match"
+        },
+        {
+          "case": "earlier",
+          "result": "match"
+        },
+        {
+          "case": "installed",
+          "result": "match"
+        }
+      ],
+      "identity_reverified": true,
+      "synthetic_removed": true,
+      "supervisor": {
+        "completed": true,
+        "group_cleaned": true,
+        "worker_returncode": 0,
+        "escalated": false,
+        "reason": "exit"
+      },
+      "sha256": {
+        "qualification.log": "257dc8805489c366cbff501885d4131e928ee42812d32af76bc987d4ea1bcd94",
+        "result.json": "00816ce27550db15400c07a8a48bcd5751d8488cd46b672ff26f448ab4a7527f",
+        "serial.log": "772e1e31f76922969f08c774f93a7991ab12f97457dcdf9d8e2520ec8f204060",
+        "state.json": "f301f166ac82e83e48948e888e00b56d93fc2f60ec5b1d57a1e1e728eef1e69e"
+      }
+    }
+  ]
+}
