@@ -153,7 +153,10 @@ A [separate paired comparison](../research/M2/what-block-search.md#paired-result
 repeated those checks and timed 32 commands. The block fixture averaged
 48.5 ms less elapsed time and 48.2 ms less CPU on the installed image.
 The early-marker control indicated higher startup costs for the block
-fixture. These results establish no lifecycle savings.
+fixture. A [read size comparison](../research/M2/what-block-search.md#read-size-results-on-december-26)
+repeated the 31 checks and timed 64 commands. Mean installed system CPU
+fell from 216.9 ms at 1 KiB to 62.2 ms at 16 KiB and 37.6 ms at 64 KiB.
+These results establish no lifecycle savings.
 The diagnostic does not change the startup deadline, freshness requirements
 or native acceptance.
 The [history evidence reader](../testing/local-qualification.md) checks each

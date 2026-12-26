@@ -281,3 +281,60 @@ command's own early control within the same round. The theoretical
 minimum reads through the marker are 20,141, 1,259 and 315 respectively.
 These are bounds from the marker offset and requested widths. The
 fixture measures neither syscall counts nor physical storage activity.
+
+### Read size results on December 26
+
+**64 KiB had the lowest elapsed time and total CPU in every installed
+round.** Most of the improvement came from moving beyond 1 KiB. The
+[receipt](../../testing/M2/retained-policy-what-read-sizes-manifest.json)
+retains all 64 observations from a single disposable FreeBSD
+15.1-RELEASE-p3 amd64 TCG guest with one CPU and no attached test disks.
+All 31 differential checks passed again. Every timed result matched the
+installed line and status with empty stderr. Identity checks, private
+file removal, base preservation and supervisor teardown passed.
+
+These are means in milliseconds per installed command. Sum user and
+system CPU before rounding. Compare within this guest because separate
+runs can have different baseline costs.
+
+| Search | Elapsed | User CPU | System CPU | Total CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Pinned `what -qs` | 335.960 | 284.256 | 39.698 | 323.954 |
+| 1 KiB | 285.111 | 47.028 | 216.851 | 263.879 |
+| 16 KiB | 95.019 | 26.020 | 62.239 | 88.259 |
+| 64 KiB | 84.905 | 40.858 | 37.552 | 78.410 |
+
+Subtract the early command from its installed counterpart in each round
+before averaging. These differences include any effects of the different
+file paths and cache histories. The early command also reads a prefix,
+so it approximates the fixed cost.
+
+| Search | Early elapsed | Added elapsed | Added system CPU | Added total CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Pinned `what -qs` | 24.802 | 311.158 | 27.707 | 303.374 |
+| 1 KiB | 30.391 | 254.720 | 200.451 | 237.309 |
+| 16 KiB | 31.459 | 63.560 | 44.033 | 61.018 |
+| 64 KiB | 32.540 | 52.365 | 11.976 | 50.092 |
+
+System CPU, total CPU and elapsed time decreased at both size steps in
+all eight pairs, before and after the control adjustment. Moving from
+1 to 16 KiB saved 154.612 ms of system CPU on average. Moving from 16
+to 64 KiB saved another 24.687 ms of system CPU but used 14.838 ms more
+user CPU. The latter step still reduced elapsed time by 4.147–15.420 ms
+per installed command. The fifth 1 KiB call took 360.510 ms elapsed.
+Keeping it gives a mean elapsed reduction of 200.206 ms from 1 to 64 KiB
+and a paired median of 186.508 ms.
+
+The high system cost is sensitive to read size. At 64 KiB the mean
+system CPU was close to the utility's, with lower values in six of
+eight pairs. Fewer read requests are a plausible explanation. The
+experiment cannot establish the cost of individual system calls or
+predict the result on hardware.
+
+The next useful check is a fixture-only comparison of the complete
+`freebsd-version -kru` tuple with a guarded 64 KiB alternative. First
+review how to preserve loader selection, release filtering, failure
+handling and the [independent reads](policy-version-freshness.md) without
+modifying the installed script. These search measurements alone cannot
+establish that activation fits 90 seconds. No production change or
+lifecycle acceptance follows.
