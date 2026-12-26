@@ -79,3 +79,36 @@ satisfies every criterion of that bounded issue. A merged component does not
 accept an entire milestone. Link candidate receipts and preserve failed/skipped
 limits. Manually reconcile issue labels/state, Project fields and dependencies
 at pickup, PR review, merge and acceptance; tracking adds no automation.
+
+## Verification efficiency
+
+Apply the [Suite verification profile](https://github.com/gonz0w/suite-standards/blob/90660522fc0bb07fb9ede04d999cae2527830541/docs/verification-efficiency.md)
+to development here. Agent Temper owns workflow and evidence retention.
+Time one already permitted `make check` from the root when investigating cost.
+Record revision, host, elapsed time, cache state and outcome in the PR.
+
+Compare the toolchain in `go.mod` with `tools/go-pins.json` and the
+archive for this platform. The `tools/bootstrap-go.py` cached
+binary digest detects executable changes against an unchanged marker, but
+does not validate the rest of the installation. Before caching inventory,
+count reads and verify that removal invalidates the view before destructive
+operations. Keep FreeBSD storage qualification separate.
+
+Review `tools/pins.json` for checker archives and `tools/requirements-ci.txt` for
+the development Python dependencies. This profile enables no new cross-checkout reuse.
+Archive pins alone lack independent proof of the installed files. Reject
+a changed executable or supporting file even with an unchanged marker.
+Before reuse require a protected, independently verified tree or rebuild
+privately from verified inputs. Keep writable state private. Defer shared
+storage until ownership, byte limits, expiry and cleanup are defined.
+For Go scans require the exact official snapshot retrieved or revalidated
+within 24 hours and meeting stricter local event cutoffs. A local read
+never extends freshness. Leave the gate unmet if freshness is unknown.
+
+Use `make check secrets` for source feedback. Keep the existing `make review`
+selection and `make review-full` requirements.
+Adopt no additional selector. Unknown scope, policy or dependency changes
+require the full applicable gates. A hold leaves the gate outstanding.
+Check available host capacity before heavy work and wait if uncertain.
+Keep the current implementation unless a like-for-like comparison shows
+a useful gain with unchanged behavior and a tested fallback.
