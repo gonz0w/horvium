@@ -41,6 +41,10 @@ type serviceEpoch struct {
 	service, incarnation, operation uint64
 }
 
+func (c *credentialLifecycle) epoch() serviceEpoch {
+	return serviceEpoch{c.service, c.incarnation, c.operation}
+}
+
 func (c *credentialLifecycle) eligible(binding credential) bool {
 	return c != nil && c.phase == activeCredential && c.removal == nil && c.binding == binding &&
 		binding.active && binding.smbOnly && binding.generation != 0 &&

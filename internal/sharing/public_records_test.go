@@ -8,24 +8,24 @@ import (
 
 func TestPublicAgreement(t *testing.T) {
 	a, b := multiGroup(), multiGroup()
-	b.public.passwd = "# generated\nroot:*:0:0::/root:/bin/sh\n" + b.public.passwd + "other:*:2002:3001::/:/bin/sh\n"
-	b.public.group = "photos:*:3002:reader\nwheel:*:0:root\narchive:*:3001:other,reader\nfiles:*:2001:\n"
+	b.records().passwd = "# generated\nroot:*:0:0::/root:/bin/sh\n" + b.records().passwd + "other:*:2002:3001::/:/bin/sh\n"
+	b.records().group = "photos:*:3002:reader\nwheel:*:0:root\narchive:*:3001:other,reader\nfiles:*:2001:\n"
 	if !matchesGrant(a, b) {
 		t.Fatal("valid reordered records with unrelated accounts rejected")
 	}
-	b.public.group += "hidden:*:4300:reader\n"
+	b.records().group += "hidden:*:4300:reader\n"
 	if matchesGrant(a, b) {
 		t.Fatal("unreviewed supplementary membership accepted")
 	}
 	f, e, rows := inheritanceCase(t)
-	e.public.passwd += "extra:*:1900:2001::/:/usr/sbin/nologin\n"
+	e.records().passwd += "extra:*:1900:2001::/:/usr/sbin/nologin\n"
 	if f.matches(e, rows) {
 		t.Fatal("additional primary member survived recheck")
 	}
 }
 
 func TestPublicRefusal(t *testing.T) {
-	base := multiGroup().public
+	base := *multiGroup().records()
 	for name, change := range map[string]func(*publicRecords){
 		"missing group file":         func(p *publicRecords) { p.group = "" },
 		"unterminated group":         func(p *publicRecords) { p.group = strings.TrimSuffix(p.group, "\n") },
@@ -64,8 +64,8 @@ func TestPublicRefusal(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := multiGroup()
-			change(&e.public)
-			if e.public == base || matchesGrant(e, e) || matchesGrant(multiGroup(), e) {
+			change(e.records())
+			if *e.records() == base || matchesGrant(e, e) || matchesGrant(multiGroup(), e) {
 				t.Fatal("accepted missing or inconsistent records")
 			}
 		})
@@ -75,42 +75,42 @@ func TestPublicRefusal(t *testing.T) {
 func TestPublicLimits(t *testing.T) {
 	for _, bad := range []string{"", "01", "-1", "+1", " 9", "4294967295", "4294967296", "3a"} {
 		e := multiGroup()
-		e.public.group += "extra:*:" + bad + ":\n"
+		e.records().group += "extra:*:" + bad + ":\n"
 		if matchesGrant(e, e) {
 			t.Fatalf("accepted ID %q", bad)
 		}
 	}
 	e := grantFixture()
 	line := "x:*:99:3000::/:/bin/sh"
-	e.public.passwd += strings.Replace(line, "::", ":"+strings.Repeat("x", maxPublicLine-len(line))+":", 1) + "\n"
+	e.records().passwd += strings.Replace(line, "::", ":"+strings.Repeat("x", maxPublicLine-len(line))+":", 1) + "\n"
 	if !matchesGrant(e, e) {
 		t.Fatal("line at limit rejected")
 	}
-	e.public.passwd = strings.Replace(e.public.passwd, ":3000:", ":3000:x", 1)
+	e.records().passwd = strings.Replace(e.records().passwd, ":3000:", ":3000:x", 1)
 	if matchesGrant(e, e) {
 		t.Fatal("oversized line accepted")
 	}
 	e = grantFixture()
-	count := maxPublicBytes - len(e.public.group)
-	e.public.group += strings.Repeat("#"+strings.Repeat("x", 1022)+"\n", count/1024) + "#" + strings.Repeat("x", count%1024-2) + "\n"
-	if len(e.public.group) != maxPublicBytes || !matchesGrant(e, e) {
+	count := maxPublicBytes - len(e.records().group)
+	e.records().group += strings.Repeat("#"+strings.Repeat("x", 1022)+"\n", count/1024) + "#" + strings.Repeat("x", count%1024-2) + "\n"
+	if len(e.records().group) != maxPublicBytes || !matchesGrant(e, e) {
 		t.Fatal("file at limit rejected")
 	}
-	e.public.group += "#\n"
+	e.records().group += "#\n"
 	if matchesGrant(e, e) {
 		t.Fatal("oversized file accepted")
 	}
 }
 
 func FuzzPublicRecords(f *testing.F) {
-	p := multiGroup().public
+	p := *multiGroup().records()
 	f.Add(p.passwd, p.group)
 	f.Add("", "")
 	f.Fuzz(func(t *testing.T, passwd, group string) {
 		e := multiGroup()
-		e.public.passwd, e.public.group = passwd, group
+		e.records().passwd, e.records().group = passwd, group
 		if _, ok := reviewGrant(e); ok {
-			e.public.group += "hidden:*:5500:reader\n"
+			e.records().group += "hidden:*:5500:reader\n"
 			if _, ok := reviewGrant(e); ok {
 				t.Fatal("hidden membership ignored")
 			}

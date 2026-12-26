@@ -15,7 +15,7 @@ func grantFixture() grantEvidence {
 		primaryRecords: []primaryRecord{{s.user, primary}},
 		groups:         []groupRecord{{group: primary, qualified: true}}}
 	return grantEvidence{binding: s, roster: r, effective: directoryFixture(),
-		public:    publicRecords{passwd: "reader:*:1001:2001::/nonexistent:/usr/sbin/nologin\n", group: "files:*:2001:\n", complete: true},
+		source:    &publicRecords{passwd: "reader:*:1001:2001::/nonexistent:/usr/sbin/nologin\n", group: "files:*:2001:\n", complete: true},
 		lifecycle: &credentialLifecycle{binding: s.secretBinding, service: 11, incarnation: 20, phase: activeCredential},
 		history: idHistory{revision: 1, complete: true, records: []idRecord{
 			newIDRecord(idKey{uid: s.user.uid}, s.user.generation),
@@ -29,7 +29,7 @@ func (e *grantEvidence) addGroup(g groupRef) {
 	d.groups[g.name] = resolvedGroup{g.name, g.gid}
 	d.gids[g.gid] = d.groups[g.name]
 	d.members[1001] = append(d.members[1001], g.gid)
-	e.public.group += fmt.Sprintf("%s:*:%d:%s\n", g.name, g.gid, e.binding.user.name)
+	e.records().group += fmt.Sprintf("%s:*:%d:%s\n", g.name, g.gid, e.binding.user.name)
 	e.history.records = append(e.history.records, newIDRecord(idKey{gid: g.gid}, g.generation))
 	e.roster.supplementary = append(e.roster.supplementary, g)
 	e.roster.groups = append(e.roster.groups, groupRecord{g, true, []account{e.binding.user}})
@@ -69,8 +69,8 @@ func TestRosterMembership(t *testing.T) {
 	user := d.uids[1001]
 	user.primary = 3001
 	d.users["reader"], d.uids[1001] = user, user
-	a.public.passwd = "reader:*:1001:3001::/nonexistent:/usr/sbin/nologin\n"
-	a.public.group = "files:*:2001:reader\narchive:*:3001:\nphotos:*:3002:reader\n"
+	a.records().passwd = "reader:*:1001:3001::/nonexistent:/usr/sbin/nologin\n"
+	a.records().group = "files:*:2001:reader\narchive:*:3001:\nphotos:*:3002:reader\n"
 	if !matchesGrant(a, a) {
 		t.Fatal("sole supplementary member rejected")
 	}
@@ -165,7 +165,7 @@ func TestRosterLimits(t *testing.T) {
 	}
 	d := e.effective.(*testDirectory)
 	e.roster.groups[1].group.name = strings.Repeat("x", maxNameBytes)
-	e.public.group = strings.Replace(e.public.group, "group1:", e.roster.groups[1].group.name+":", 1)
+	e.records().group = strings.Replace(e.records().group, "group1:", e.roster.groups[1].group.name+":", 1)
 	name := e.roster.groups[1].group.name
 	d.groups[name] = resolvedGroup{name, 4001}
 	d.gids[4001] = d.groups[name]
@@ -174,12 +174,12 @@ func TestRosterLimits(t *testing.T) {
 		t.Fatal("limit rejected")
 	}
 	e.roster.groups[1].group.name += "x"
-	e.public.group = strings.Replace(e.public.group, "\nx", "\nxx", 1)
+	e.records().group = strings.Replace(e.records().group, "\nx", "\nxx", 1)
 	e.roster.supplementary[0] = e.roster.groups[1].group
 	if matchesGrant(e, e) {
 		t.Fatal("oversized name accepted")
 	}
-	e.public.group = strings.Replace(e.public.group, e.roster.groups[1].group.name+":", "ok:", 1)
+	e.records().group = strings.Replace(e.records().group, e.roster.groups[1].group.name+":", "ok:", 1)
 	e.roster.groups[1].group.name = "ok"
 	d.groups["ok"] = resolvedGroup{"ok", 4001}
 	d.gids[4001] = d.groups["ok"]
@@ -224,7 +224,7 @@ func TestRosterAccountNameLimit(t *testing.T) {
 		smb := d.sids[testSID]
 		smb.name = u.name
 		d.smbNames[u.name], d.sids[testSID] = smb, smb
-		e.public.passwd = strings.Replace(e.public.passwd, "reader", u.name, 1)
+		e.records().passwd = strings.Replace(e.records().passwd, "reader", u.name, 1)
 		if matchesGrant(e, e) != (size == maxNameBytes) {
 			t.Fatalf("unexpected result for %d bytes", size)
 		}

@@ -46,8 +46,8 @@ type roster struct {
 }
 
 type grantEvidence struct {
+	source    publicSource
 	effective identityView
-	public    publicRecords
 	binding   observation
 	roster    roster
 	history   idHistory
@@ -57,10 +57,11 @@ type grantEvidence struct {
 // grantReview owns its group values. The caller may reuse the input slices
 // after review without silently changing the comparison baseline.
 type grantReview struct {
-	binding observation
-	groups  [maxGroups]groupRef
-	history retirementReview
-	epoch   serviceEpoch
+	sourceRevision uint64
+	binding        observation
+	groups         [maxGroups]groupRef
+	history        retirementReview
+	epoch          serviceEpoch
 }
 
 func reviewGrant(e grantEvidence) (grantReview, bool) {
@@ -77,7 +78,7 @@ func reviewGrant(e grantEvidence) (grantReview, bool) {
 	// Require a one-to-one match by both name and GID. Consume each
 	// forward entry exactly once, including the primary group.
 	c := e.lifecycle
-	result := grantReview{binding: s, epoch: serviceEpoch{c.service, c.incarnation, c.operation}}
+	result := grantReview{binding: s, epoch: c.epoch()}
 	groups := result.groups[:len(r.groups)]
 	groups[0] = r.primary
 	copy(groups[1:], r.supplementary)
@@ -110,14 +111,16 @@ func reviewGrant(e grantEvidence) (grantReview, bool) {
 		}
 	}
 	slices.SortFunc(groups, func(a, b groupRef) int { return cmp.Compare(a.gid, b.gid) })
-	if !e.public.matches(s, groups) || !matchesResolution(e.effective, s, groups, result.epoch) {
-		return grantReview{}, false
-	}
 	history, ok := e.history.review(s.user, groups)
 	if !ok {
 		return grantReview{}, false
 	}
 	result.history = history
+	revision, ok := e.checkSnapshot(groups, result.epoch)
+	if !ok {
+		return grantReview{}, false
+	}
+	result.sourceRevision = revision
 	return result, true
 }
 
