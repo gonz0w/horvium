@@ -27,3 +27,12 @@ class DeepCheckTests(unittest.TestCase):
         for package in ['./...', '../outside', './internal/a;echo', '-exec=bad']:
             with self.assertRaises(ValueError):
                 m.valid_package(package)
+
+    def test_direct_review_retains_race_and_fuzz_commands(self):
+        m = self.module()
+        race = ['/go', 'test', '-race', './internal/a']
+        fuzz = m.fuzz_command('/go', './internal/a', 'FuzzParser')
+        for suite, argv in [('race', race), ('fuzz', fuzz)]:
+            command = m.retained(suite, argv)
+            self.assertEqual(command[1:5], ['-B', str(ROOT / 'tools/temper/run_retained.py'), suite, '--'])
+            self.assertEqual(command[5:], argv)

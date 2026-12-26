@@ -2605,3 +2605,10 @@ uses FreeBSD 15.1 for PR #415. The complete 44-case suite passed on the pinned
 disposable 15.1/amd64 guest, including real reboot, retained-state checks and
 verified guest/host teardown. The 14.5 run never started. Other compatibility
 and release gates retain their declared scope.
+
+## Development test logs
+
+The [retention adapter](../../tools/temper/RETENTION.md) runs with Python 3.11+
+on local POSIX storage. Both the direct review command and Make use the same
+race and per-target fuzz logging path. Review evidence and native FreeBSD
+qualification retain their existing controls. This changes no product support.

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Reviewed #444 Temper template refresh over canonical consumer fe3afe9.
 # This trusted verifier anchor is deliberately separate from candidate checksums.
 # Any covered byte change needs explicit source review and readmission here.
-REVIEWED_ADMISSION_SHA256 = '544bc5c20e8e7b6ecd57dc7ac6a01f1f629a59956081a385ff337e56679d6dc6'
+REVIEWED_ADMISSION_SHA256 = '6f53d51f04cc48ec7e7bdcbf33273058cfb13b6a42a24e3ccec52e93fa437395'
 
 
 def directory(path):

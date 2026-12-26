@@ -33,10 +33,10 @@ lint-go: storage-preflight
 test: test-tools test-go
 
 test-tools:
-	.tools/venv/bin/python3 -m unittest discover -s tools/tests -v
+	python3 -B tools/temper/run_retained.py test-tools -- .tools/venv/bin/python3 -m unittest discover -s tools/tests -v
 
 test-go: storage-preflight
-	$(GO) test ./...
+	python3 -B tools/temper/run_retained.py test-go -- $(GO) test ./...
 
 go-check: lint-go test-go go-deep-check
 
@@ -45,7 +45,7 @@ go-deep-check: storage-preflight
 
 # Development-only narrow behavioral loop; PKG and TEST are validated by Python.
 test-focus: storage-preflight
-	.tools/venv/bin/python3 tools/owned-process.py run -- .tools/venv/bin/python3 tools/focused-tests.py
+	python3 -B tools/temper/run_retained.py test-focus -- .tools/venv/bin/python3 tools/owned-process.py run -- .tools/venv/bin/python3 tools/focused-tests.py
 
 secrets:
 	.tools/bin/gitleaks dir --redact --no-banner --config .gitleaks.toml .
