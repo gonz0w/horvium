@@ -87,6 +87,20 @@ does not establish native identity or ACL behavior,
 client access or denial. Those real native/client checks remain required for
 #150 acceptance.
 
+For M3-SMB-ID-001, exercise the portable synthetic retirement safeguard in
+`internal/sharing/retirement.go` through grant review and inheritance recheck
+as an SMB-T02/T09 subset. Require one row in its own namespace for the UID,
+Samba SID and every reviewed GID, including supplementary groups, with exact
+generation, complete nonzero history revision and first assignment. Reject
+retired or reused identifiers even without remaining references. For each of
+files, ACLs and restorable copies, require explicit no references or references
+only to the current generation. Reject unknown, mixed and stale references. Reject
+missing, extra or duplicate rows and history drift with an unchanged revision.
+Reordering must preserve the decision. Exercise the 66-row maximum derived
+from 64 total groups. This safeguard collects no evidence, maintains no durable
+registry, grants no release or reuse authority and performs no revocation.
+Native identity and ACL behavior and real client access and denial remain pending.
+
 **SMB-T03 · Exchange and deny (T3–T4).** From Finder as A, create a nested
 directory and a file with deterministic bytes. Close it, reopen on Linux,
 compare length and digest, append, rename and read back from Finder. Reverse

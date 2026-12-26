@@ -14,10 +14,15 @@ func grantFixture() grantEvidence {
 	r := roster{complete: true, principal: s.user, primary: primary,
 		primaryRecords: []primaryRecord{{s.user, primary}},
 		groups:         []groupRecord{{group: primary, qualified: true}}}
-	return grantEvidence{s, r}
+	return grantEvidence{binding: s, roster: r, history: idHistory{revision: 1, complete: true, records: []idRecord{
+		newIDRecord(idKey{uid: s.user.uid}, s.user.generation),
+		newIDRecord(idKey{sid: s.user.sid}, s.user.generation),
+		newIDRecord(idKey{gid: primary.gid}, primary.generation),
+	}}}
 }
 
 func (e *grantEvidence) addGroup(g groupRef) {
+	e.history.records = append(e.history.records, newIDRecord(idKey{gid: g.gid}, g.generation))
 	e.roster.supplementary = append(e.roster.supplementary, g)
 	e.roster.groups = append(e.roster.groups, groupRecord{g, true, []account{e.binding.user}})
 }
@@ -108,6 +113,7 @@ func TestRosterInvalid(t *testing.T) {
 func TestRosterBinding(t *testing.T) {
 	a, b := multiGroup(), multiGroup()
 	b.roster.groups[1].group.generation++
+	b.history.records[3].generation++
 	b.roster.supplementary[0] = b.roster.groups[1].group
 	if !matchesGrant(b, b) || matchesGrant(a, b) {
 		t.Fatal("missed unrelated group replacement with unchanged summary")
@@ -173,6 +179,7 @@ func TestRosterSnapshot(t *testing.T) {
 		t.Fatal("valid review refused")
 	}
 	e.roster.supplementary[0].generation++
+	e.history.records[3].generation++
 	e.roster.groups[1].group = e.roster.supplementary[0]
 	if reviewed.matches(e) || !reviewed.matches(multiGroup()) {
 		t.Fatal("review retained mutable input")

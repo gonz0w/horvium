@@ -95,6 +95,20 @@ the grantee. Restricting this search to groups listed by the user could hide
 extra membership. Review copies the validated group references so later
 changes to the input cannot alter the baseline.
 
+The private [retirement comparison](../../../internal/sharing/retirement.go) is part
+of grant review and the inheritance recheck. It requires one normalized row
+for the UID, Samba SID and each reviewed GID, including supplementary groups,
+in separate namespaces. The history must be complete with a nonzero revision.
+Each row must match the current generation and a first assignment. Retired or reused
+identifiers fail even when no references remain. For files, ACLs and restorable
+copies, each row must explicitly state either no references or references only
+to the current generation. Unknown, mixed or stale references, missing, extra
+or duplicate rows, and changes to any reference state or revision fail
+closed. A change from no references to current references needs a fresh
+review. Row order is immaterial. The existing 64-group bound yields at most
+66 rows. This comparison collects no evidence, maintains no
+durable registry, and grants no release or reuse authority.
+
 The private [inheritance comparison](../../../internal/sharing/inheritance.go)
 rechecks the grant with fresh membership and compares normalized effective rights
 for a synthetic root, two nested directories and one file under each directory

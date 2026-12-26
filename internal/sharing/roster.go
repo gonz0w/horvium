@@ -48,6 +48,7 @@ type roster struct {
 type grantEvidence struct {
 	binding observation
 	roster  roster
+	history idHistory
 }
 
 // grantReview owns its group values. The caller may reuse the input slices
@@ -55,6 +56,7 @@ type grantEvidence struct {
 type grantReview struct {
 	binding observation
 	groups  [maxGroups]groupRef
+	history retirementReview
 }
 
 func reviewGrant(e grantEvidence) (grantReview, bool) {
@@ -103,6 +105,11 @@ func reviewGrant(e grantEvidence) (grantReview, bool) {
 		}
 	}
 	slices.SortFunc(groups, func(a, b groupRef) int { return cmp.Compare(a.gid, b.gid) })
+	history, ok := e.history.review(s.user, groups)
+	if !ok {
+		return grantReview{}, false
+	}
+	result.history = history
 	return result, true
 }
 
