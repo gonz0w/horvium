@@ -112,6 +112,19 @@ stale or inconsistent observations. Retain credential and history checks.
 In-memory providers establish no production lookup, acquisition, freshness,
 native behavior or real client access and denial. #150 remains open.
 
+For M3-SMB-ID-001, exercise administrator substitution in the synthetic
+`internal/sharing/privilege.go` SMB-T02 subset. Require separate complete,
+nonzero revisioned privilege projections before and after identity lookup for
+the reviewed UID, Samba SID and all primary and supplementary GIDs, bound to
+assignment generations. Require explicit absence of host administration,
+management, privileged helper and Samba administration authority for each key.
+Reject drift and omitted, duplicate, unknown and stale decisions even when
+summary flags are safe. Bind the revision to grant rechecks, ACL and denial
+samples. Recheck the live credential after callbacks. These synthetic checks
+do not acquire trusted roles or establish enforcement, credential, host, runtime,
+native or client behavior. Real native and client access and denial remain
+required for #150.
+
 For M3-SMB-ID-001, exercise `internal/sharing/snapshot.go` with supplied
 memory-backed `ReaderAt` pairs as a portable SMB-T02/T08 subset. Require an
 explicit complete revision, exact sizes up to 1 MiB per source, exact-length

@@ -14,7 +14,11 @@ func grantFixture() grantEvidence {
 	r := roster{complete: true, principal: s.user, primary: primary,
 		primaryRecords: []primaryRecord{{s.user, primary}},
 		groups:         []groupRecord{{group: primary, qualified: true}}}
-	return grantEvidence{binding: s, roster: r, effective: directoryFixture(),
+	return grantEvidence{roles: &privilegeSnapshot{revision: 8, complete: true, rows: []privilegeRow{
+		deniedRow(idKey{uid: s.user.uid}, s.user.generation),
+		deniedRow(idKey{sid: s.user.sid}, s.user.generation),
+		deniedRow(idKey{gid: primary.gid}, primary.generation),
+	}}, binding: s, roster: r, effective: directoryFixture(),
 		source:    &publicRecords{passwd: "reader:*:1001:2001::/nonexistent:/usr/sbin/nologin\n", group: "files:*:2001:\n", complete: true},
 		lifecycle: &credentialLifecycle{binding: s.secretBinding, service: 11, incarnation: 20, phase: activeCredential},
 		history: idHistory{revision: 1, complete: true, records: []idRecord{
@@ -25,6 +29,8 @@ func grantFixture() grantEvidence {
 }
 
 func (e *grantEvidence) addGroup(g groupRef) {
+	roles := e.roles.(*privilegeSnapshot)
+	roles.rows = append(roles.rows, deniedRow(idKey{gid: g.gid}, g.generation))
 	d := e.effective.(*testDirectory)
 	d.groups[g.name] = resolvedGroup{g.name, g.gid}
 	d.gids[g.gid] = d.groups[g.name]
@@ -128,6 +134,7 @@ func TestRosterBinding(t *testing.T) {
 	a, b := multiGroup(), multiGroup()
 	b.roster.groups[1].group.generation++
 	b.history.records[3].generation++
+	b.roles.(*privilegeSnapshot).rows[3].generation++
 	b.roster.supplementary[0] = b.roster.groups[1].group
 	if !matchesGrant(b, b) || matchesGrant(a, b) {
 		t.Fatal("missed unrelated group replacement with unchanged summary")
