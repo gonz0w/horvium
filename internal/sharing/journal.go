@@ -42,12 +42,14 @@ func openPermissions(provider permissionProvider, store permissionStore, install
 		return nil, false
 	}
 	j := &permissionJournal{provider, store, expected, current, r}
-	w := &permissionWorkflow{owner: j, last: current.Operation}
+	w := &permissionWorkflow{owner: j, last: current.grantOperation()}
 	// A permanent withdrawal has no retry or regrant path. Reopening
 	// exposes historical status only, even if the old backend is still active.
 	if current.Removal != nil {
 		w.owner = nil
 		w.last = current.Removal.Operation
+	} else if current.Phase == "rotating" {
+		w.owner = nil
 	} else if current.Phase == "intent" {
 		w.unresolved = r
 	}
@@ -74,7 +76,7 @@ func (j *permissionJournal) replaceRecord(next journalRecord, r permissionReview
 }
 
 func (j *permissionJournal) reserve(r permissionReview) bool {
-	return j.current.Removal == nil && j.current.Phase != "intent" && r.operation > j.current.Operation && j.publish(r, "reserved", 0)
+	return j.current.Rotation == nil && j.current.Removal == nil && j.current.Phase != "intent" && r.operation > j.current.Operation && j.publish(r, "reserved", 0)
 }
 
 func (j *permissionJournal) record(r permissionReview) bool {

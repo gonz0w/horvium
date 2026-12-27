@@ -173,6 +173,20 @@ handles. Retain these records for compatible recovery on rollback. These synthet
 tests do not qualify production persistence, actual service effects, credential
 rotation, native behavior or real client access and denial.
 
+For M3-SMB-ID-001 and M3-SMB-REVOKE-001, exercise the private portable
+[credential rotation workflow](../../../internal/sharing/rotation.go) as an
+SMB-T02/T08/T09 subset. Bind fresh, specific authority and the original handle
+to the established populated grant and run. Require conditional rotation intent,
+ordered old-credential withdrawal and denial through restart, then newer SMB
+metadata for the same account. Require a fresh full grant with both Samba name
+and SID checks and an unchanged ACL. Reject stale, partial, mixed or drifting
+evidence. Exercise synthetic publication cuts and restart. Check prior journal
+formats remain unchanged, version 3 `rotating` blocks replay and regrant, and
+`rotated` requires current checks under the new operation while allowing another
+rotation or permanent removal. Retain records for compatible recovery on rollback.
+These tests use no secrets and do not qualify actual service or ACL effects,
+production persistence, native behavior or real client denial.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits

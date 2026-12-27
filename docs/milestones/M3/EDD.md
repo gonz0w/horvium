@@ -196,6 +196,23 @@ effects, credential rotation or native/client execution. Production persistence,
 trusted authorization and acquisition, actual revocation and real client denial
 remain pending under #150.
 
+The private [credential rotation workflow](../../../internal/sharing/rotation.go)
+connects an established named grant to a newer SMB credential for the same
+account. It requires fresh, specific authority and the original handle bound to
+the populated grant and run. It conditionally records rotation intent before
+accepting ordered withdrawal of the old credential and denial through restart.
+The successor requires newer credential metadata, a fresh full grant including
+both Samba name and SID checks, and an unchanged ACL.
+
+Version 3 retains the original prepared review and latest rotation metadata.
+Its `rotating` state blocks replay and regrant. Its `rotated` state requires
+current checks under the new operation and permits a further rotation or permanent
+removal. Earlier journal formats remain unchanged. Revert the source change to
+withdraw it, retaining records for compatible recovery. These synthetic checks
+handle no secrets and perform no real service or ACL effects. Trusted acquisition,
+production persistence and real native/client qualification remain pending under
+#150.
+
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and
 supplementary group list against independently collected primary account records

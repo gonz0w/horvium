@@ -33,7 +33,10 @@ const (
 )
 
 func (p *localPermissions) removalDecision(b removalSource, r removalRequest) permissionAuthority {
-	a, now := b.removalAuthority(r)
+	return p.validDecision(b.removalAuthority(r))
+}
+
+func (p *localPermissions) validDecision(a permissionAuthority, now uint64) permissionAuthority {
 	if now == 0 || now < p.clock {
 		return permissionAuthority{}
 	}
@@ -91,7 +94,10 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 	p.owner = nil
 	m := savedRemoval{Operation: r.operation, Run: r.run, Actor: a.actor, Revision: a.revision, Expires: a.expires}
 	next := j.current
-	next.Version, next.Phase, next.Removal = 2, "removing", &m
+	if next.Rotation == nil {
+		next.Version = 2
+	}
+	next.Phase, next.Removal = "removing", &m
 	if !j.replaceRecord(next, j.review) {
 		return removalUncertain
 	}
@@ -143,7 +149,7 @@ func readRemoval(store permissionStore, installation uint64, head [32]byte, prep
 		return removalUncertain, 0
 	}
 	record, _, valid := decodeJournal(data, installation, head)
-	if !valid || record.Phase != "removed" || record.Operation != preparation || record.Removal.Operation != operation {
+	if !valid || record.Phase != "removed" || record.grantOperation() != preparation || record.Removal.Operation != operation {
 		return removalUncertain, 0
 	}
 	return removalComplete, record.Removal.Generation
