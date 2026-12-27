@@ -76,6 +76,16 @@ It accepts one membership entry across both sources. Duplicate entries,
 unknown rights and missing generations fail closed. The credential binding
 contains a subject and generation, never a secret.
 
+The synthetic ACL profile comparison requires an observed profile and an
+independent expected profile. Both must have type `nfsv4`, a nonzero profile
+revision, and mode handling and inheritance values. Each value is an opaque
+1–64 byte string of lowercase ASCII letters, digits, hyphen or underscore.
+Reject absent, malformed or mismatched evidence. Bind the profile through grant
+rechecks, ACL observations, withdrawal and permanent removal. The independent
+qualification flag and effective rights remain mandatory. This comparison does
+not select or map native values or qualify a native profile. Trusted acquisition
+and real native and client access and denial remain pending under #150.
+
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and
 supplementary group list against independently collected primary account records

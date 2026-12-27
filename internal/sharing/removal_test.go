@@ -168,6 +168,8 @@ func TestRemovalPostconditions(t *testing.T) {
 		"stale roles":                    func(r *removalEvidence) { r.denialScope.privilegeRevision++ },
 		"stale public records":           func(r *removalEvidence) { r.denialScope.sourceRevision++ },
 		"changed inventory":              func(r *removalEvidence) { r.denialScope.inventoryDigest[0]++ },
+		"changed ACL mode":               func(r *removalEvidence) { r.after.acl.profile.mode = "other" },
+		"stale ACL profile":              func(r *removalEvidence) { r.denialScope.profile.revision++ },
 		"stale inventory":                func(r *removalEvidence) { r.denialScope.inventoryRevision++ },
 		"different root":                 func(r *removalEvidence) { r.denialScope.location.root++ },
 		"pre-change denial":              func(r *removalEvidence) { r.denialScope.aclGeneration-- },

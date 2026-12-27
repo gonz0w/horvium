@@ -14,7 +14,7 @@ func grantFixture() grantEvidence {
 	r := roster{complete: true, principal: s.user, primary: primary,
 		primaryRecords: []primaryRecord{{s.user, primary}},
 		groups:         []groupRecord{{group: primary, qualified: true}}}
-	return grantEvidence{inventory: targetInventory{
+	return grantEvidence{expectedProfile: fixtureProfile(), inventory: targetInventory{
 		revision: 9, complete: true, mounts: []mountRecord{{41, 42, 31, 32, "/fixture/files"}},
 	}, roles: &privilegeSnapshot{revision: 8, complete: true, rows: []privilegeRow{
 		deniedRow(idKey{uid: s.user.uid}, s.user.generation),

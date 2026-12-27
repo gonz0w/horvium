@@ -9,6 +9,7 @@ type inheritanceFixture struct {
 }
 
 type sampleScope struct {
+	profile                                              aclProfile
 	sourceRevision, privilegeRevision, inventoryRevision uint64
 	inventoryDigest                                      [32]byte
 	epoch                                                serviceEpoch
@@ -58,6 +59,7 @@ func (f inheritanceFixture) matches(current grantEvidence, samples []accessSampl
 	}
 	b := f.grant.binding
 	expected := sampleScope{
+		profile:           b.acl.profile,
 		sourceRevision:    f.grant.sourceRevision,
 		inventoryRevision: f.grant.inventoryRevision,
 		inventoryDigest:   f.grant.inventoryDigest,
