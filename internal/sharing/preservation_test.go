@@ -33,6 +33,7 @@ func (b *removalBackend) pinTree(t *testing.T) {
 	b.evidence.tree = preservationTree{true, b.evidence.scope, slices.Clone(h.rows)}
 	b.request.treeDigest = h.index().digest()
 	b.pinRemovalAccess()
+	b.supplyIdentities()
 	if b.request.treeDigest == [32]byte{} {
 		t.Fatal("fixture inventory")
 	}

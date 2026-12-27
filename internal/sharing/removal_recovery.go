@@ -10,6 +10,8 @@ type removedControls struct {
 	request  removalRequest
 	original withdrawalActivity
 	sessions [2]uint64
+	members  membershipInventory
+	mappings smbInventory
 }
 
 type removedSamples struct {
@@ -20,6 +22,7 @@ type removedSamples struct {
 	evaluation aclEvaluation
 	access     removalAccessSample
 	controls   removalControls
+	identities removalIdentities
 }
 
 type removalRecoverySource interface {
@@ -27,7 +30,7 @@ type removalRecoverySource interface {
 	removedSamples(recoveryKey, uint64) (removedSamples, bool)
 }
 
-func (c *removedControls) baseline(j *permissionJournal) *activityBaseline {
+func (c *removedControls) baseline(j *permissionJournal, pins *identityPins) *activityBaseline {
 	m, g := j.current.Removal, j.establishedBinding()
 	r := &c.request
 	t := r.target
@@ -36,8 +39,8 @@ func (c *removedControls) baseline(j *permissionJournal) *activityBaseline {
 		t.scope != g.sampleScope(m.Run) || !prior.begin(m.Operation, t) || r.baseline.acl != g.binding.acl || r.treeDigest == [32]byte{} {
 		return nil
 	}
-	pins := r.baseline.controls
-	if pins.namespace == [32]byte{} || pins.childACLs == [32]byte{} || pins.unrelated == [32]byte{} {
+	controls := r.baseline.controls
+	if controls.namespace == [32]byte{} || controls.childACLs == [32]byte{} || controls.unrelated == [32]byte{} {
 		return nil
 	}
 	for _, row := range r.baseline.objects {
@@ -66,10 +69,13 @@ func (c *removedControls) baseline(j *permissionJournal) *activityBaseline {
 			}
 		}
 	}
+	if !pins.pin(g, c.members, c.mappings) {
+		return nil
+	}
 	return old
 }
 
-func (v *removedSamples) matches(j *permissionJournal, c *removedControls, old *activityBaseline) bool {
+func (v *removedSamples) matches(j *permissionJournal, c *removedControls, old *activityBaseline, pins *identityPins) bool {
 	m := j.current.Removal
 	r := &c.request
 	scope := r.target.scope
@@ -84,6 +90,7 @@ func (v *removedSamples) matches(j *permissionJournal, c *removedControls, old *
 	disabled := r.target.binding
 	disabled.active = false
 	return v.key == c.key && v.run == c.run && v.controls == after.controls &&
+		pins.preserved(v.identities, scope, j.establishedBinding()) &&
 		old.matches(v.activity, grantRemoved, scope) && v.tree.matches(scope, r.treeDigest, after, old) &&
 		r.access.valid(r.target, v.tree) && v.evaluation.matches(j.review.plan.intent, scope.userGroupsGeneration, after.acl, scope.epoch) &&
 		v.access.matches(grantRemoved, disabled, scope, r, c.sessions, old)
@@ -99,11 +106,12 @@ func (o *localOperator) checkRemoved(report recoveryReport, permit recoveryPermi
 	var v removedSamples
 	var old *activityBaseline
 	var collected bool
+	var pins identityPins
 	if src, ok := o.guard.operatorBackend.(removalRecoverySource); ok {
 		c, ok = src.removedControls(key)
 		if ok && c.key == key && c.run > j.current.Removal.Run && c.run > o.lastAccessRun {
 			o.lastAccessRun = c.run
-			old = c.baseline(j)
+			old = c.baseline(j, &pins)
 			if old != nil {
 				if o.recoveryPermit() != permit {
 					return recoveryReport{}, false
@@ -121,7 +129,7 @@ func (o *localOperator) checkRemoved(report recoveryReport, permit recoveryPermi
 	if !j.currentHead() {
 		return o.requireReopen(), true
 	}
-	if collected && v.matches(j, &c, old) {
+	if collected && v.matches(j, &c, old, &pins) {
 		report.removalRun, report.possibleExposure = c.run, false
 	}
 	return report, true

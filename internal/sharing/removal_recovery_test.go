@@ -16,7 +16,9 @@ func (f *recoveryFixture) removedControls(k recoveryKey) (removedControls, bool)
 		x.run = f.request.run
 	}
 	x.run++
-	c := removedControls{k, x.run, f.request, f.evidence.activity[0], [2]uint64{2 * x.run, 2*x.run + 1}}
+	c := removedControls{key: k, run: x.run, request: f.request, original: f.evidence.activity[0], sessions: [2]uint64{2 * x.run, 2*x.run + 1}, members: f.members, mappings: f.evidence.dispositions[0].inventory}
+	c.members.revision = f.revision
+	c.mappings.epoch = f.request.target.scope.epoch
 	if x.control != nil {
 		x.control(&c)
 	}
@@ -26,7 +28,8 @@ func (f *recoveryFixture) removedControls(k recoveryKey) (removedControls, bool)
 func (f *recoveryFixture) removedSamples(k recoveryKey, run uint64) (removedSamples, bool) {
 	f.removed.reads++
 	e := &f.evidence
-	v := removedSamples{k, run, e.tree, e.finalActivity, e.evaluation, e.access[2], e.after.controls}
+	v := removedSamples{key: k, run: run, tree: e.tree, activity: e.finalActivity, evaluation: e.evaluation, access: e.access[2], controls: e.after.controls, identities: e.removalIdentities}
+	v.identities.finalDisposition.scope.run = run
 	v.tree.scope.run = run
 	v.activity.scope.run = run
 	for i := range v.access.continuity {

@@ -13,10 +13,10 @@ type removalRequest struct {
 }
 
 type removalResults struct {
-	access           [3]removalAccessSample
-	finalDisposition mappingDisposition
-	tree             preservationTree
-	evaluation       aclEvaluation
+	access [3]removalAccessSample
+	removalIdentities
+	tree       preservationTree
+	evaluation aclEvaluation
 	withdrawalTrace
 	finalActivity withdrawalActivity
 	after         removalReview
@@ -61,7 +61,7 @@ func (r removalReview) snapshot() removalSnapshot {
 
 // Validate on a private copy so a rejected request cannot disturb an
 // active credential. Rebuild the baseline again after publishing intent.
-func (p *localPermissions) removalBaseline(j *permissionJournal, g grantReview, r removalRequest, bindings *retirementBindings) (*credentialLifecycle, credentialLifecycle, bool) {
+func (p *localPermissions) removalBaseline(j *permissionJournal, g grantReview, r removalRequest, bindings *identityPins) (*credentialLifecycle, credentialLifecycle, bool) {
 	source, available := p.backend.(removalSource)
 	if !available {
 		return nil, credentialLifecycle{}, false
@@ -82,7 +82,8 @@ func (p *localPermissions) removalBaseline(j *permissionJournal, g grantReview, 
 	e.lifecycle = &staged
 	tree := inheritanceFixture{g, r.run, g.binding.acl.location.root}
 	ok := staged.beginRemoval(r.operation, tree, e, r.baseline.snapshot(), r.target)
-	return live, staged, ok && *live == original && bindings.checkGrant(e) && inventory.matches(r.target.scope, r.treeDigest, r.baseline, nil)
+	return live, staged, ok && *live == original && e.members != nil && e.mappings != nil &&
+		bindings.pin(g, *e.members, e.mappings.live) && inventory.matches(r.target.scope, r.treeDigest, r.baseline, nil)
 }
 
 func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
@@ -102,7 +103,7 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 	if a == (permissionAuthority{}) {
 		return removalRefused
 	}
-	var bindings retirementBindings
+	var bindings identityPins
 	live, _, valid := p.removalBaseline(j, g, r, &bindings)
 	if !valid || p.removalDecision(b, r) != a {
 		return removalRefused
@@ -135,9 +136,9 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 		live.hold()
 		return removalUncertain
 	}
-	baseline := live.withdraw(results.withdrawalTrace, bindings)
+	baseline := live.withdraw(results.withdrawalTrace, bindings.retirementBindings)
 	if !baseline.matches(results.finalActivity, grantRemoved, results.scope) || !results.accessVerified(&r, baseline) ||
-		!bindings.checkStep(results.finalDisposition, grantRemoved, results.scope, r.target.binding) || !results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {
+		!bindings.preserved(results.removalIdentities, results.scope, g) || !results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {
 		live.hold()
 		return removalUncertain
 	}
@@ -152,7 +153,7 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 	finished := *live
 	if p.removalDecision(b, r) != a || !j.currentHead() || *live != finished || *live.removal != r.baseline ||
 		!baseline.matches(results.finalActivity, grantRemoved, results.scope) ||
-		!bindings.checkStep(results.finalDisposition, grantRemoved, results.scope, r.target.binding) ||
+		!bindings.preserved(results.removalIdentities, results.scope, g) ||
 		!results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {
 		live.hold()
 		return removalUncertain

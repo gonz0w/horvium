@@ -327,6 +327,19 @@ Historical records remain history and do not prove these later checks.
 These synthetic observations contain no secrets, perform no real probes or service
 effects and add no public API, journal change or #151 behavior.
 
+The private [removal identity comparison](../../../internal/sharing/removal_identities.go)
+pins complete local membership and SMB mapping baselines from the first grant
+check at removal. Recovery uses independently supplied original controls. At final
+removal and after final callbacks, including after rotation and at restart or live
+reconciliation, it requires order-independent identical users, groups and edges,
+including unrelated entries. A fresh identifier quarantine comparison must match
+reviewed history and direct and inherited privileges must remain excluded. The
+selected mapping must be disabled with no active credential, while unrelated
+mappings and active bindings remain unchanged. Labels are local to each snapshot.
+Uncertainty blocks completion or warns of possible exposure. This synthetic
+comparison performs no replay, recovery writes or native probes, and adds no
+journal format change, public API, regrant or #151 behavior.
+
 The private [credential rotation workflow](../../../internal/sharing/rotation.go)
 connects an established named grant to a newer SMB credential for the same
 account. It requires fresh, specific authority and the original handle bound to
@@ -437,7 +450,7 @@ The comparison requires denial for all old sessions and handles, a disabled
 credential, effective root ACL denial, preserved tree, two-client denials and
 unrelated service continuity. Missing or invalid proof reports zero `removalRun`
 and possible exposure, separately from the historical disposition. It performs no
-replay, writes, mapping re-enumeration or native probes and adds no public API,
+replay, writes or native probes and adds no public API,
 regrant or #151 behavior. Native checks remain held and end-to-end testing remains
 deferred to final integration.
 
