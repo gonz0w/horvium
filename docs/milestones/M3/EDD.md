@@ -159,20 +159,25 @@ pending under #150.
 
 The private [local selection integration](../../../internal/sharing/local.go)
 accepts exact public account and dedicated group names and an enrolled target.
-The selection must match an explicit qualified binding. Each observation
-rebuilds the roster from the bounded effective group list and independently
-checks reverse membership in supplied public passwd and group records. A
-separate effective reverse lookup must also confirm the sole dedicated group
-member, including any identities absent from the public files. Group
-references include qualified generations. The public record snapshot must match
-before and after effective lookup, and the existing Samba, privilege, credential
-lifecycle, history and target checks remain required. The resulting observations
-feed the journaled permission workflow and are refreshed at its rechecks.
+The selection must match an explicit qualified binding. Each observation uses a
+complete, local, revisioned [membership inventory](../../../internal/sharing/membership.go)
+of supplied resolved users, group references and supplementary UID/GID pairs.
+It rejects aliases, duplicate IDs, dangling or duplicate edges and any extra
+dedicated-group member, including a primary or supplementary member absent from
+the public files. The selected user and complete group set must also match
+independent effective lookups and supplied public passwd and group records.
+Synthetic bounds are 256 users, 256 groups and 64 groups per user including the
+primary group. Group references include qualified generations. The public record
+snapshot must match before and after effective lookup, and the existing Samba,
+privilege, credential lifecycle, history and target checks remain required. The
+resulting observations feed the journaled permission workflow and are refreshed
+at its rechecks.
 
 This integration uses supplied sources. It does not collect native records,
 handle secrets, provide a management interface or write ACLs. Trusted native
 acquisition, production authority and storage, and client access and denial
-remain pending under #150.
+remain pending under #150. The inventory changes no journal format and establishes
+no native enumeration or qualification.
 
 The private [established access verification](../../../internal/sharing/access.go)
 connects a completed permission operation to a later observation, including after

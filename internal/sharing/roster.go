@@ -54,6 +54,7 @@ type grantEvidence struct {
 	roles           privilegeSource
 	source          publicSource
 	initialRecords  *recordBaseline
+	members         *membershipInventory
 	effective       identityView
 	binding         observation
 	roster          roster
@@ -125,6 +126,9 @@ func (e grantEvidence) inputs() (grantInputs, bool) {
 		}
 	}
 	slices.SortFunc(groups, func(a, b groupRef) int { return cmp.Compare(a.gid, b.gid) })
+	if e.members != nil && !e.members.matches(s, groups) {
+		return grantInputs{}, false
+	}
 	history, ok := e.history.review(s.user, groups)
 	if !ok {
 		return grantInputs{}, false

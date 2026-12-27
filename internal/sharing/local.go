@@ -8,21 +8,18 @@ type localSelection struct {
 
 type localFacts struct {
 	assignment                      permissionIntent
-	groupRevision                   uint64
+	members                         membershipInventory
 	unique, unprivileged, dedicated bool
-	// The effective reverse lookup includes primary and supplementary
-	// membership, including identities absent from the public files.
-	soleMember     func(groupRef) (account, bool)
-	qualifiedGroup func(groupRef) bool
-	source         publicSource
-	effective      identityView
-	roles          privilegeSource
-	history        idHistory
-	lifecycle      *credentialLifecycle
-	target         targetEvidence
-	inventory      targetInventory
-	profile        aclProfile
-	acl            rootACL
+	qualifiedGroup                  func(groupRef) bool
+	source                          publicSource
+	effective                       identityView
+	roles                           privilegeSource
+	history                         idHistory
+	lifecycle                       *credentialLifecycle
+	target                          targetEvidence
+	inventory                       targetInventory
+	profile                         aclProfile
+	acl                             rootACL
 }
 
 type localBackend interface {
@@ -69,7 +66,7 @@ func (p *localPermissions) selectLocal(op uint64, s localSelection) (permissionR
 // previously successful selection is reused.
 func (p localProvider) observe(i permissionIntent) grantEvidence {
 	f, ok := p.collect(i)
-	if !ok || !f.unique || !f.unprivileged || !f.dedicated || f.soleMember == nil || f.assignment != i || f.groupRevision == 0 ||
+	if !ok || !f.unique || !f.unprivileged || !f.dedicated || f.assignment != i ||
 		f.qualifiedGroup == nil || f.effective == nil || f.lifecycle == nil ||
 		f.target.selected != i.target || f.lifecycle.binding.subject != i.user {
 		return grantEvidence{}
@@ -79,61 +76,43 @@ func (p localProvider) observe(i permissionIntent) grantEvidence {
 	if first == nil {
 		return grantEvidence{}
 	}
-	member, ok := f.soleMember(i.group)
-	if !ok || member != i.user {
-		return grantEvidence{}
-	}
-	u, ok := f.effective.userByName(i.user.name)
-	if !ok || u.name != i.user.name || u.uid != i.user.uid || u.generation != i.user.generation ||
-		!u.enabled || !u.fileOnly || u.shell != "/usr/sbin/nologin" || !localID(u.primary) {
+	primary, groups, ok := f.members.project(i.user, i.group)
+	if !ok {
 		return grantEvidence{}
 	}
 	g := membership{group: i.group.name, gid: i.group.gid, groupGeneration: i.group.generation,
-		userGroupsGeneration: f.groupRevision, primaryGID: u.primary, member: member,
+		userGroupsGeneration: f.members.revision, primaryGID: primary, member: i.user,
 		complete: true, dedicated: f.dedicated, userGroupsQualified: true}
-	if u.primary == g.gid {
+	if primary == g.gid {
 		g.primaryCount = 1
 	} else {
 		g.supplementary = true
 		g.supplementaryCount = 1
 	}
-	binding := observation{user: i.user, enabled: u.enabled, fileOnly: u.fileOnly, unique: f.unique, unprivileged: f.unprivileged,
+	binding := observation{user: i.user, enabled: true, fileOnly: true, unique: f.unique, unprivileged: f.unprivileged,
 		group: g, secretBinding: c, acl: f.acl}
-	r, ok := f.localRoster(binding, first.records)
+	r, ok := f.localRoster(binding, first.records, groups)
 	if !ok {
 		return grantEvidence{}
 	}
 	return grantEvidence{target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: f.roles,
-		source: f.source, initialRecords: first, effective: f.effective, binding: binding,
+		source: f.source, initialRecords: first, members: &f.members, effective: f.effective, binding: binding,
 		roster: r, history: f.history, lifecycle: f.lifecycle}
 }
 
-func (f localFacts) localRoster(b observation, records publicRecords) (roster, bool) {
-	ids, ok := f.effective.effectiveGroups(b.user.uid)
-	if !ok || len(ids) == 0 || len(ids) > maxGroups {
-		return roster{}, false
-	}
+func (f localFacts) localRoster(b observation, records publicRecords, groups []groupRef) (roster, bool) {
 	r := roster{principal: b.user}
-	groups := make([]groupRef, 0, len(ids))
-	seen := make(map[uint32]bool, len(ids))
-	// A lookup can reuse its scratch buffer on the very next call.
-	for _, id := range append([]uint32(nil), ids...) {
-		if !localID(id) || seen[id] {
+	for _, g := range groups {
+		if !f.qualifiedGroup(g) {
 			return roster{}, false
 		}
-		seen[id] = true
-		g, ok := f.effective.groupByGID(id)
-		if !ok || g.gid != id || !publicName(g.name) || g.generation == 0 || !f.qualifiedGroup(g) {
-			return roster{}, false
-		}
-		groups = append(groups, g)
-		if id == b.group.primaryGID {
+		if g.gid == b.group.primaryGID {
 			r.primary = g
 		} else {
 			r.supplementary = append(r.supplementary, g)
 		}
 	}
-	if !seen[b.group.primaryGID] || !seen[b.group.gid] || !records.project(b, groups, &r) {
+	if !records.project(b, groups, &r) {
 		return roster{}, false
 	}
 	r.complete = true
