@@ -13,11 +13,15 @@ func separationCase(t *testing.T) (separationFixture, grantEvidence, []loginObse
 	if !ok {
 		t.Fatal("invalid fixture grant")
 	}
-	f := separationFixture{grant: grant, run: 77, managementInstance: 12, managementGeneration: 5,
-		file: loginIdentity{1, 21}, admin: loginIdentity{2, 22}}
-	s := loginScope{run: 77, managementInstance: 12, managementGeneration: 5,
-		fileCredential: e.binding.secretBinding, epoch: serviceEpoch{11, 20, 0}, privilegeRevision: 8}
-	return f, e, []loginObservation{
+	context, rows := loginCase(e)
+	return separationFixture{grant: grant, run: 77, loginContext: context}, e, rows
+}
+
+func loginCase(e grantEvidence) (loginContext, []loginObservation) {
+	context := loginContext{managementInstance: 12, managementGeneration: 5, file: loginIdentity{1, 21}, admin: loginIdentity{2, 22}}
+	s := loginScope{sampleScope: targetScope(e.binding.secretBinding, serviceEpoch{11, 20, 0}),
+		managementInstance: 12, managementGeneration: 5, fileCredential: e.binding.secretBinding}
+	return context, []loginObservation{
 		{s, loginIdentity{1, 21}, smbLogin, authenticatedLogin, 1, 31},
 		{s, loginIdentity{2, 22}, managementLogin, authenticatedLogin, 2, 32},
 		{s, loginIdentity{2, 22}, smbLogin, authenticationRefused, 0, 0},
@@ -141,5 +145,33 @@ func TestLoginGrantRecheck(t *testing.T) {
 	}
 	if !e.lifecycle.begin(7, testTarget(e.lifecycle)) || f.matches(e, rows) {
 		t.Fatal("login evidence survived withdrawal")
+	}
+}
+
+func TestLoginEvidenceAfterNewReview(t *testing.T) {
+	for name, change := range map[string]func(*grantEvidence){
+		"membership": func(e *grantEvidence) { e.addGroup(groupRef{"other", 3003, 11}) },
+		"ACL":        func(e *grantEvidence) { e.binding.acl.generation++ },
+		"inventory":  func(e *grantEvidence) { e.inventory.revision++ },
+		"history":    func(e *grantEvidence) { e.history.revision++ },
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, e, rows := separationCase(t)
+			change(&e)
+			var ok bool
+			f.grant, ok = reviewGrant(e)
+			if !ok {
+				t.Fatal("invalid replacement grant")
+			}
+			if f.matches(e, rows) {
+				t.Fatal("accepted login evidence from the previous grant")
+			}
+			for i := range rows {
+				rows[i].scope.sampleScope = f.grant.sampleScope(f.run)
+			}
+			if !f.matches(e, rows) {
+				t.Fatal("refused refreshed login evidence")
+			}
+		})
 	}
 }

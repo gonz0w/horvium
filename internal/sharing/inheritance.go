@@ -56,6 +56,26 @@ type accessSample struct {
 	complete                                 bool
 }
 
+// Login and filesystem observations share one reviewed identity and target.
+func (g grantReview) sampleScope(run uint64) sampleScope {
+	b := g.binding
+	return sampleScope{
+		use:               g.use,
+		history:           g.history,
+		profile:           b.acl.profile,
+		sourceRevision:    g.sourceRevision,
+		inventoryRevision: g.inventoryRevision,
+		inventoryDigest:   g.inventoryDigest,
+		groupDigest:       g.groupDigest,
+		privilegeRevision: g.privilegeRevision,
+		epoch:             g.epoch,
+		run:               run, location: b.acl.location, poolGUID: b.acl.poolGUID, filesystemGUID: b.acl.filesystemGUID,
+		aclGeneration: b.acl.generation, subject: b.user,
+		group:                groupRef{b.group.group, b.group.gid, b.group.groupGeneration},
+		credentialGeneration: b.secretBinding.generation, userGroupsGeneration: b.group.userGroupsGeneration,
+	}
+}
+
 func (f inheritanceFixture) matches(current grantEvidence, samples []accessSample) bool {
 	const levels = 3 // Root and two generations of child directories.
 	// The sample tree contains files, which cannot exist during preparation.
@@ -70,21 +90,7 @@ func (f inheritanceFixture) matches(current grantEvidence, samples []accessSampl
 		return false
 	}
 	b := f.grant.binding
-	expected := sampleScope{
-		use:               f.grant.use,
-		history:           f.grant.history,
-		profile:           b.acl.profile,
-		sourceRevision:    f.grant.sourceRevision,
-		inventoryRevision: f.grant.inventoryRevision,
-		inventoryDigest:   f.grant.inventoryDigest,
-		groupDigest:       f.grant.groupDigest,
-		privilegeRevision: f.grant.privilegeRevision,
-		epoch:             f.grant.epoch,
-		run:               f.run, location: b.acl.location, poolGUID: b.acl.poolGUID, filesystemGUID: b.acl.filesystemGUID,
-		aclGeneration: b.acl.generation, subject: b.user,
-		group:                groupRef{b.group.group, b.group.gid, b.group.groupGeneration},
-		credentialGeneration: b.secretBinding.generation, userGroupsGeneration: b.group.userGroupsGeneration,
-	}
+	expected := f.grant.sampleScope(f.run)
 
 	// Each directory has exactly one file and at most one directory.
 	// Separate indexes reject both reused objects and duplicate positions.

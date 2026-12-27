@@ -142,10 +142,11 @@ with the correct principals and distinct synthetic session labels. Require expli
 cross-service authentication refusals in both directions with no session or principal.
 Bind all results to one run, the current file identity and credential generation,
 service epoch, privilege revision, and independent management instance and credential
-generation. Require distinct synthetic actor and credential labels. Reject missing,
-duplicate or stale results, guest access, transport errors and reused sessions.
-Recheck the full grant. Reject session substitution during callbacks and accept
-equivalent reordering. These synthetic observations use no secrets, implement no authentication
+generation and the same reviewed sample scope used for ACL evidence. Require
+distinct synthetic actor and credential labels. Reject missing, duplicate, mixed-run
+or stale results, guest access, transport errors and reused sessions. Recheck the full
+grant once. Reject changed observations or session substitution during callbacks and
+accept equivalent reordering. These synthetic observations use no secrets, implement no authentication
 and perform no host, client or service operations. Real separation, trusted acquisition
 and freshness remain pending, as do native and real client access and denial under #150.
 
@@ -307,8 +308,10 @@ covers the SMB-T02 stricter-file subset of M3-SMB-ACCESS-001. Require a valid
 six-object inheritance fixture and a distinct restricted sibling file. Bind supplied
 observations to the review, objects and ACL fingerprints. Check each attempt against the
 expected generation of the file it addresses. For the same authenticated,
-share-allowed grantee and session, require a successful normal sibling read first with
-matching size and digest. Take bounded value copies of all four attempts before grant
+share-allowed grantee and successful SMB file-user session from those four login
+observations, require a successful normal sibling read first with matching size and
+digest. Require the same session for all three restricted-file denials and reject
+management-session substitution, mixed runs and stale grants. Take bounded value copies of all four attempts before grant
 callbacks. Reject subsequent changes, including substituted content or a repaired denial.
 Require explicit filesystem denials of read, write and
 truncate on the restricted file. Reject missing or duplicate evidence, wrong denial causes, transferred
