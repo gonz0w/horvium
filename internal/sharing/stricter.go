@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package sharing
+
+// The fixture owner supplies the target and session independently of the
+// observed results. The restricted file is outside the ordinary six rows.
+type stricterFixture struct {
+	tree                                                 inheritanceFixture
+	session, control, target, controlSize                uint64
+	controlACL, controlContent, targetACL, targetContent [32]byte
+}
+
+type fileResult uint8
+
+const (
+	readSucceeded fileResult = iota + 1
+	filesystemDenied
+)
+
+type fileAttempt struct {
+	scope                       sampleScope
+	session, object             uint64
+	authenticated, shareAllowed bool
+	operation                   rights
+	result                      fileResult
+	transferred                 uint64
+	digest, acl                 [32]byte
+}
+
+type restrictedFile struct {
+	sample accessSample
+	acl    [32]byte
+}
+
+func (f stricterFixture) matches(current grantEvidence, rows []accessSample, before, after restrictedFile, attempts []fileAttempt) bool {
+	if f.session == 0 || f.controlSize == 0 || f.target == 0 ||
+		f.controlACL == [32]byte{} || f.targetACL == [32]byte{} || f.targetACL == f.controlACL ||
+		f.targetContent == [32]byte{} || f.controlContent == [32]byte{} || before != after ||
+		!f.tree.matches(current, rows) {
+		return false
+	}
+
+	var control accessSample
+	for _, row := range rows {
+		if row.id == f.target {
+			return false
+		}
+		if row.id == f.control {
+			control = row
+		}
+	}
+	if control.kind != fileSample || control.content != f.controlContent {
+		return false
+	}
+
+	// Derive the restricted sibling from the verified control. Preserve
+	// parent, owner, scope and completeness. The guest mask denies every
+	// applicable operation, including execution and changes to the ACL.
+	sibling := control
+	sibling.id, sibling.content = f.target, f.targetContent
+	sibling.user, sibling.group, sibling.inherited = 0, 0, 0
+	sibling.checks.grantee = control.checks.guest
+	if before.sample != sibling || before.acl != f.targetACL {
+		return false
+	}
+	return f.matchesAttempts(control.scope, attempts)
+}
+
+// A successful read precedes three distinct denials. Failed authentication,
+// share refusal, transport errors and missing results cannot count as denials.
+func (f stricterFixture) matchesAttempts(scope sampleScope, attempts []fileAttempt) bool {
+	control := fileAttempt{
+		scope: scope, session: f.session, authenticated: true, shareAllowed: true,
+		object: f.control, acl: f.controlACL, operation: readFile, result: readSucceeded,
+		transferred: f.controlSize, digest: f.controlContent,
+	}
+	if len(attempts) != 4 || attempts[0] != control {
+		return false
+	}
+	denied := fileAttempt{
+		scope: scope, session: f.session, authenticated: true, shareAllowed: true,
+		object: f.target, acl: f.targetACL, result: filesystemDenied,
+	}
+	remaining := readFile | writeFile | truncateFile
+	for _, a := range attempts[1:] {
+		switch a.operation {
+		case readFile, writeFile, truncateFile:
+			denied.operation = a.operation
+		default:
+			return false
+		}
+		if a != denied || remaining&a.operation == 0 {
+			return false
+		}
+		remaining &^= a.operation
+	}
+	return remaining == 0
+}
