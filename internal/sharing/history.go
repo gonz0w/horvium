@@ -35,6 +35,7 @@ type historyGenerations struct{ acl, credential, incarnation uint64 }
 // Only completion has an after state. Suspension identifies the recovery
 // actor and the affected grant, without attributing another grant action.
 type historyEntry struct {
+	failure                     suspensionDetail
 	phase                       string
 	action                      localAction
 	operation, actor, revision  uint64
@@ -64,6 +65,9 @@ func (r journalRecord) historyEntry(review permissionReview) historyEntry {
 	case "intent", "rotating", "removing":
 		e.possibleExposure = true
 	case "suspended":
+		if r.Suspension.Detail != nil {
+			e.failure = *r.Suspension.Detail
+		}
 		e.action, e.actor, e.revision = 0, r.Suspension.Actor, r.Suspension.Revision
 		e.possibleExposure = true
 	case "complete":

@@ -152,6 +152,7 @@ type savedRotation struct {
 
 type savedSuspension struct {
 	Actor, Revision, Expires uint64
+	Detail                   *suspensionDetail `json:",omitempty"`
 }
 
 type journalRecord struct {
@@ -229,7 +230,7 @@ func decodeJournal(data string, installation uint64, expected [32]byte) (journal
 // Version 3 also carries the last rotation through permanent removal.
 func (r journalRecord) validFormat() bool {
 	if h := r.Suspension; h != nil {
-		return r.Version == 4 && r.Phase == "suspended" && r.Removal == nil && h.Actor != 0 && h.Revision != 0 && h.Expires > 1
+		return h.Detail.valid(r.Version) && r.Phase == "suspended" && r.Removal == nil && h.Actor != 0 && h.Revision != 0 && h.Expires > 1
 	}
 	switch r.Phase {
 	case "initial", "reserved", "intent", "complete":

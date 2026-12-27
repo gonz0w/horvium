@@ -74,24 +74,40 @@ func (p *localPermissions) establishedGrant(operation uint64, s localSelection) 
 // The run and controls are independent expectations. Derive the tree root
 // and identity from the journal, never from the incoming access samples.
 func (p *localPermissions) verifyAccess(operation uint64, s localSelection, run uint64, control accessControl, collect func() (accessResults, bool)) bool {
+	return p.accessFailure(operation, s, run, control, collect) == ""
+}
+
+func (p *localPermissions) accessFailure(operation uint64, s localSelection, run uint64, control accessControl, collect func() (accessResults, bool)) failedCheck {
 	if run == 0 || collect == nil || !p.mu.TryLock() {
-		return false
+		return failedPreconditions
 	}
 	defer p.mu.Unlock()
 	j, g, ok := p.completedGrant(operation, s)
 	if !ok {
-		return false
+		return failedPreconditions
 	}
 	before := p.observeSelection(j, s)
 	if before.target.current.contents != populatedTree || !g.matches(before) || !j.currentHead() {
-		return false
+		return failedPreconditions
 	}
 	results, ok := collect()
 	if !ok {
-		return false
+		return failedCollection
 	}
 	f := stricterFixture{inheritanceFixture{g, run, g.binding.acl.location.root}, control}
-	return f.matches(p.observeSelection(j, s), results.tree[:], results.before, results.after, results.attempts[:], results.logins[:]) &&
-		results.denied(control, g.sampleScope(run)) && results.exchanged(control) &&
-		results.isolated(control, g.sampleScope(run)) && j.currentHead()
+	if check := f.failure(p.observeSelection(j, s), results.tree[:], results.before, results.after, results.attempts[:], results.logins[:]); check != "" {
+		return check
+	}
+	scope := g.sampleScope(run)
+	switch {
+	case !results.denied(control, scope):
+		return failedDenials
+	case !results.exchanged(control):
+		return failedExchange
+	case !results.isolated(control, scope):
+		return failedIsolation
+	case !j.currentHead():
+		return failedHead
+	}
+	return ""
 }
