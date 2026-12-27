@@ -115,6 +115,20 @@ without clearing the block or replaying an effect. These synthetic cases do not
 qualify actual authorization, persistence, reservations, acquisition, ACL writes
 or native and client behavior. End-to-end tests remain deferred to final integration.
 
+For M3-SMB-ID-001 and M3-SMB-ACCESS-001, exercise the portable permission journal
+as an SMB-T02 subset using a synthetic byte store. Check explicit commissioning,
+canonical bounded versioned records, checksum and installation binding, trusted
+head matching and conditional replacement. Reject missing, malformed, stale and
+foreign records. Reserve the operation before returning the preview, record intent
+before the conditional change and record completion with the observed ACL
+generation. Exercise failure and restart at each publication boundary. After
+restart, reject old approvals, preserve the operation high-water mark, restore an
+unresolved intent for inspection without replay and retain the terminal
+disposition until the next reservation. These tests do not qualify production
+durability, fencing, retained history, trusted observations, authorization or ACL
+writes. Native and client checks remain pending, with end-to-end tests deferred
+until final integration.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits
