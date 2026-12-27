@@ -21,7 +21,7 @@ func newStricterCase(t *testing.T) stricterCase {
 	context, logins := loginCase(e)
 	control := &rows[5]
 	control.content = [32]byte{1}
-	f := stricterFixture{tree: tree, accessControl: accessControl{denial: fixtureDenialControl(), login: context, session: 31, control: control.id, target: 42,
+	f := stricterFixture{tree: tree, accessControl: accessControl{exchange: exchangeControl{peer: 71, files: [2]exchangeFile{{81, 301}, {82, 302}}}, denial: fixtureDenialControl(), login: context, session: 31, control: control.id, target: 42,
 		controlGeneration: control.generation, targetGeneration: 201,
 		controlSize: 7, controlContent: control.content, controlACL: [32]byte{2}, targetACL: [32]byte{3}, targetContent: [32]byte{4}}}
 	target := *control

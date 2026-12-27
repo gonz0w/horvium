@@ -221,6 +221,17 @@ The checks cover established and rotated grants, startup and suspension. They
 handle no secrets, perform no real effects, change no journal format and do not
 qualify clients.
 
+The private [authorized exchange comparison](../../../internal/sharing/exchange.go)
+requires supplied ordered exchanges in both directions across two synthetic client
+contexts with distinct file-user sessions. Each direction uses one disposable file
+in the control parent. The sequence covers create and write, peer reopen and append,
+rename, origin readback, truncate, peer verification and deletion. It checks exact
+deterministic lengths and digests on client and server, names, grant, run, parent
+and object generations, owner and inherited permissions. The comparison covers
+established and rotated grants, startup and suspension. It handles no secrets,
+performs no actual probes, writes or other real effects, changes no journal format
+and does not qualify clients.
+
 The private [permanent withdrawal workflow](../../../internal/sharing/withdrawal.go)
 connects a completed named grant to removal. A fresh, specific authorization,
 the exact original handle and a six-object baseline are required. It conditionally
