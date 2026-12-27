@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package sharing
+
+import "crypto/sha256"
+
+// One complete synthetic run, returned by value. The supplier must reject
+// extra or missing observations and establish run freshness independently.
+type accessResults struct {
+	tree          [6]accessSample
+	before, after restrictedFile
+	attempts      [4]fileAttempt
+	logins        [4]loginObservation
+}
+
+// The owner must still fence the store and supply a trusted head at open.
+// A cached completion alone cannot establish continuity after another writer.
+func (j *permissionJournal) currentHead() bool {
+	data, ok := j.store.read()
+	return ok && len(data) <= maxJournalBytes && sha256.Sum256([]byte(data)) == j.head
+}
+
+// Called under the workflow lock. Only the result generation and lifecycle
+// stage can differ from the projected grant. This never revives approval.
+func (p *localPermissions) completedGrant(operation uint64, s localSelection) (*permissionJournal, grantReview, bool) {
+	j, ok := p.owner.(*permissionJournal)
+	if !ok || j.current.Phase != "complete" || j.current.Operation != operation || !j.currentHead() {
+		return nil, grantReview{}, false
+	}
+	i := j.review.plan.intent
+	if s != (localSelection{i.user.name, i.group.name, i.target}) || !publicName(s.user) || !publicName(s.group) {
+		return nil, grantReview{}, false
+	}
+	g := grantReview(j.review.plan.scope)
+	g.binding.acl.generation = j.current.Result
+	g.use.stage = established
+	return j, g, true
+}
+
+func (p *localPermissions) observeSelection(j *permissionJournal, s localSelection) grantEvidence {
+	i, ok := p.backend.resolve(s)
+	if !ok || i != j.review.plan.intent {
+		return grantEvidence{}
+	}
+	return j.observe(i)
+}
+
+// Check the root even when there are no files to sample. This result
+// describes the observed identity and permissions, never a client login.
+func (p *localPermissions) establishedGrant(operation uint64, s localSelection) (grantReview, bool) {
+	if !p.mu.TryLock() {
+		return grantReview{}, false
+	}
+	defer p.mu.Unlock()
+	j, g, ok := p.completedGrant(operation, s)
+	if !ok || !g.matches(p.observeSelection(j, s)) || !j.currentHead() {
+		return grantReview{}, false
+	}
+	return g, true
+}
+
+// The run and controls are independent expectations. Derive the tree root
+// and identity from the journal, never from the incoming access samples.
+func (p *localPermissions) verifyAccess(operation uint64, s localSelection, run uint64, control accessControl, collect func() (accessResults, bool)) bool {
+	if run == 0 || collect == nil || !p.mu.TryLock() {
+		return false
+	}
+	defer p.mu.Unlock()
+	j, g, ok := p.completedGrant(operation, s)
+	if !ok {
+		return false
+	}
+	before := p.observeSelection(j, s)
+	if before.target.current.contents != populatedTree || !g.matches(before) || !j.currentHead() {
+		return false
+	}
+	results, ok := collect()
+	if !ok {
+		return false
+	}
+	f := stricterFixture{inheritanceFixture{g, run, g.binding.acl.location.root}, control}
+	return f.matches(p.observeSelection(j, s), results.tree[:], results.before, results.after, results.attempts[:], results.logins[:]) && j.currentHead()
+}
