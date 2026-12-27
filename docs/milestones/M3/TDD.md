@@ -260,6 +260,17 @@ withdrawal or rotation and report completed removal as history only. Retain newe
 records on rollback. These synthetic tests do not establish actual containment,
 #151 behavior, production persistence, authorization or native/client behavior.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+populated-grant reconciliation and startup as an SMB-T02/T04/T07/T08 subset.
+Supply separate fresh run controls and bounded evidence for the exact installation,
+grant and head under live recovery authority. Check inheritance, login separation,
+the control read and stricter-file denial, including a rotated grant. Require grant
+and head rechecks and the verified run in the report. Preserve empty-tree checks
+and suspend an unverifiable populated grant without automatic clearance. Exercise
+strictly increasing runs within a live operator and retain independent freshness
+across restart as a trusted input. These synthetic tests perform no real login or
+probe and establish no public interface, native acquisition or journal change.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits

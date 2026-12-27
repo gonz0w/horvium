@@ -126,13 +126,13 @@ func (g *operatorGuard) removalAuthority(r removalRequest) (permissionAuthority,
 // This owner exclusively holds its local workflow. Serialize review and
 // consumption as well as the lower-level workflow calls.
 type localOperator struct {
-	mu             sync.Mutex
-	guard          *operatorGuard
-	local          *localPermissions
-	pending        *pendingAction
-	last           uint64
-	reopenRequired bool
-	closed         bool
+	mu                  sync.Mutex
+	guard               *operatorGuard
+	local               *localPermissions
+	pending             *pendingAction
+	last, lastAccessRun uint64
+	reopenRequired      bool
+	closed              bool
 }
 
 func openOperator(b operatorBackend, s permissionStore, installation uint64, head [32]byte) (*localOperator, bool) {
