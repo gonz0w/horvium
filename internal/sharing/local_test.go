@@ -4,6 +4,7 @@ package sharing
 import "testing"
 
 type localFixture struct {
+	ids      identifierInventory
 	alterACL func(*aclEvaluation)
 	journalProvider
 	registration permissionIntent
@@ -34,7 +35,7 @@ func (f *localFixture) collect(permissionIntent) (localFacts, bool) {
 	}
 	return localFacts{evaluation: evaluation, assignment: f.registration, members: m, unique: true, unprivileged: true, dedicated: true,
 		qualifiedGroup: func(g groupRef) bool { return g.gid != f.deny },
-		source:         f.source, effective: f.effective, roles: f.roles, history: f.history, lifecycle: f.lifecycle,
+		source:         f.source, effective: f.effective, roles: f.roles, ids: f.ids, lifecycle: f.lifecycle,
 		target: f.target, inventory: f.inventory, profile: f.expectedProfile, acl: f.binding.acl}, true
 }
 
@@ -45,7 +46,7 @@ func localCase() (*localFixture, localSelection) {
 	// No preassembled roster, membership, account flags or credential copy.
 	f.roster = roster{}
 	f.binding = observation{acl: f.binding.acl}
-	return &localFixture{journalProvider: journalProvider{f, s}, registration: i, members: membershipFixture(), revision: revision},
+	return &localFixture{journalProvider: journalProvider{f, s}, registration: i, ids: fixtureIdentifiers(), members: membershipFixture(), revision: revision},
 		localSelection{"reader", "files", i.target}
 }
 
@@ -121,7 +122,7 @@ func TestLocalSelectionRefusals(t *testing.T) {
 		"missing samba": func(f *localFixture, _ *localSelection) { delete(f.effective.(*testDirectory).sids, testSID) },
 		"privileged":    func(f *localFixture, _ *localSelection) { f.roles.(*privilegeSnapshot).rows[0].granted = hostAdmin },
 		"withdrawn":     func(f *localFixture, _ *localSelection) { f.lifecycle.phase = withdrawing },
-		"history":       func(f *localFixture, _ *localSelection) { f.history.complete = false },
+		"history":       func(f *localFixture, _ *localSelection) { f.ids.complete = false },
 		"target":        func(f *localFixture, _ *localSelection) { f.target.current.contents = populatedTree },
 		"between reads": func(f *localFixture, _ *localSelection) {
 			f.effective = lookupHook{f.effective, func() { f.records().passwd += "# changed\n" }}

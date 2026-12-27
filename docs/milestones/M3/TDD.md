@@ -375,6 +375,19 @@ checks establish no host reads, path authority, production acquisition or
 freshness, and cannot guarantee detection of change-and-restore or stale
 providers. Native and real client access and denial remain required for #150.
 
+For M3-SMB-ID-001, M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise
+the private [identifier quarantine inventory](../../../internal/sharing/quarantine.go)
+as an SMB-T02/T08/T09 subset. Supply a complete scoped exact assignment inventory
+for UID, Samba SID and all GIDs with names and generations, bounded to 66 rows.
+Require separate complete file, ACL and restorable reference sets under the same
+nonzero revision, each bounded to 4096 rows. Require a unique nonzero object token
+per key per source and exact generation. Reject retired, repeated, stale, missing,
+extra, mixed and ambiguous evidence. Rebuild before and after callbacks and cover
+preparation, rotation, withdrawal and recovery. Check that the journal records
+presence per source and key without object IDs. These synthetic tests perform no
+live reads or ID release and establish no durable registry, public API, native
+qualification or journal format change.
+
 For M3-SMB-ID-001, exercise the portable synthetic retirement safeguard in
 `internal/sharing/retirement.go` through grant review and inheritance recheck
 as an SMB-T02/T09 subset. Require one row in its own namespace for the UID,

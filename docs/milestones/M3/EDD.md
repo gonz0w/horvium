@@ -450,6 +450,19 @@ restorable reference states through ACL samples, withdrawal and permanent remova
 These supplied synthetic observations cannot detect change-and-restore or
 replacement of the caller's slice headers. This comparison performs no live
 lookup, maintains no durable registry, and grants no release or reuse authority.
+
+The local [identifier quarantine inventory](../../../internal/sharing/quarantine.go)
+replaces supplied retirement summaries with a scoped, complete inventory of exact
+assignments for the UID, Samba SID and all GIDs, including names and generations.
+It accepts at most 66 assignments. Separate complete file, ACL and restorable
+reference sets share one nonzero revision and contain at most 4096 rows each.
+Each source requires a unique nonzero object token per key and the exact generation.
+Retired, repeated, stale, missing, extra, mixed or ambiguous evidence is refused.
+Grant review rebuilds the inventory around provider callbacks during preparation,
+rotation, withdrawal and recovery. The journal retains reference presence per
+source and key. Object tokens remain local to the inspection. This synthetic contract performs no live reads or ID release,
+establishes no durable registry or native qualification, and changes no public API
+or journal format.
 Trusted acquisition, freshness and real native and client qualification remain pending.
 
 The private in-memory [credential lifecycle](../../../internal/sharing/credential.go)

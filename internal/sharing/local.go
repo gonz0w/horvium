@@ -16,7 +16,7 @@ type localFacts struct {
 	source                          publicSource
 	effective                       identityView
 	roles                           privilegeSource
-	history                         idHistory
+	ids                             identifierInventory
 	lifecycle                       *credentialLifecycle
 	target                          targetEvidence
 	inventory                       targetInventory
@@ -74,12 +74,16 @@ func (p localProvider) observe(i permissionIntent) grantEvidence {
 		return grantEvidence{}
 	}
 	c := f.lifecycle.binding
-	first := firstRecords(f.source)
-	if first == nil {
-		return grantEvidence{}
-	}
 	primary, groups, ok := f.members.project(i.user, i.group)
 	if !ok {
+		return grantEvidence{}
+	}
+	history, ok := f.ids.project(i.user, groups)
+	if !ok {
+		return grantEvidence{}
+	}
+	first := firstRecords(f.source)
+	if first == nil {
 		return grantEvidence{}
 	}
 	g := membership{group: i.group.name, gid: i.group.gid, groupGeneration: i.group.generation,
@@ -99,7 +103,7 @@ func (p localProvider) observe(i permissionIntent) grantEvidence {
 	}
 	return grantEvidence{requiredService: f.requiredService, target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: f.roles,
 		source: f.source, initialRecords: first, members: &f.members, effective: f.effective, binding: binding,
-		roster: r, history: f.history, lifecycle: f.lifecycle}
+		roster: r, history: history, ids: &f.ids, lifecycle: f.lifecycle}
 }
 
 func (f localFacts) localRoster(b observation, records publicRecords, groups []groupRef) (roster, bool) {
