@@ -175,8 +175,15 @@ to the current generation. Unknown, mixed or stale references, missing, extra
 or duplicate rows, and changes to any reference state or revision fail
 closed. A change from no references to current references needs a fresh
 review. Row order is immaterial. The existing 64-group bound yields at most
-66 rows. This comparison collects no evidence, maintains no
-durable registry, and grants no release or reuse authority.
+66 rows. After all grant provider callbacks, revalidate the borrowed roster and
+history rows against the reviewed baseline. Reject membership, retirement and
+reference drift even when revisions are unchanged, while accepting equivalent
+row reordering. Bind the reviewed history revision and normalized file, ACL and
+restorable reference states through ACL samples, withdrawal and permanent removal.
+These supplied synthetic observations cannot detect change-and-restore or
+replacement of the caller's slice headers. This comparison performs no live
+lookup, maintains no durable registry, and grants no release or reuse authority.
+Trusted acquisition, freshness and real native and client qualification remain pending.
 
 The private in-memory [credential lifecycle](../../../internal/sharing/credential.go)
 binds an account, credential generation, service identity, instance and operation.

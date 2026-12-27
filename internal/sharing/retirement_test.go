@@ -131,3 +131,84 @@ func TestRetirementSourceBinding(t *testing.T) {
 		t.Fatal("file evidence substituted for ACL evidence")
 	}
 }
+
+func TestIdentityRowsDuringReview(t *testing.T) {
+	for name, change := range map[string]func(*grantEvidence){
+		"retired SID": func(e *grantEvidence) { e.history.records[1].assignment = retiredAssignment },
+		"new group reference": func(e *grantEvidence) {
+			row := &e.history.records[3]
+			row.refs.restorable = references{singleGeneration, row.generation}
+		},
+		"primary user":      func(e *grantEvidence) { e.roster.primaryRecords[0].user.generation++ },
+		"forward group":     func(e *grantEvidence) { e.roster.supplementary[0].generation++ },
+		"unqualified group": func(e *grantEvidence) { e.roster.groups[1].qualified = false },
+		"reverse member":    func(e *grantEvidence) { e.roster.groups[1].supplementary[0].uid++ },
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, last := range []bool{false, true} {
+				e := multiGroup()
+				ran := false
+				mutate := func() { ran = true; change(&e) }
+				if last {
+					p := e.roles.privileges()
+					calls := 0
+					e.roles = roleFunc(func() privilegeSnapshot {
+						calls++
+						if calls == 2 {
+							mutate()
+						}
+						return p
+					})
+				} else {
+					e.effective = lookupHook{e.effective, mutate}
+				}
+				if _, ok := reviewGrant(e); ok || !ran {
+					t.Errorf("missed row change during provider callback (last=%v)", last)
+				}
+			}
+		})
+	}
+}
+
+func TestIdentityReorderDuringReview(t *testing.T) {
+	e := multiGroup()
+	e.effective = lookupHook{e.effective, func() {
+		slices.Reverse(e.roster.supplementary)
+		slices.Reverse(e.roster.groups)
+		slices.Reverse(e.history.records)
+	}}
+	if !matchesGrant(multiGroup(), e) {
+		t.Fatal("rejected equivalent reordered rows")
+	}
+}
+
+func TestHistorySampleScope(t *testing.T) {
+	for name, change := range map[string]func(*idHistory){
+		"revision":   func(h *idHistory) { h.revision++ },
+		"file":       func(h *idHistory) { h.records[0].refs.files = references{singleGeneration, 7} },
+		"ACL":        func(h *idHistory) { h.records[1].refs.acls = references{singleGeneration, 7} },
+		"restorable": func(h *idHistory) { h.records[3].refs.restorable = references{singleGeneration, 9} },
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, e, b, _ := removalCase(t)
+			change(&e.history)
+			var ok bool
+			f.grant, ok = reviewGrant(e)
+			if !ok {
+				t.Fatal("refused fresh grant")
+			}
+			if f.matches(e, b.objects) {
+				t.Fatal("accepted samples from previous ID history")
+			}
+			for i := range b.objects {
+				b.objects[i].scope.history = f.grant.history
+			}
+			if !f.matches(e, b.objects) {
+				t.Fatal("refused refreshed samples")
+			}
+			if e.lifecycle.beginRemoval(7, f, e, b, testTarget(e.lifecycle)) || e.lifecycle.phase != reconcile {
+				t.Fatal("accepted withdrawal target from previous history")
+			}
+		})
+	}
+}
