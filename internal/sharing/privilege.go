@@ -26,6 +26,7 @@ const (
 	managementAccess
 	helperAccess
 	sambaAdmin
+	allPrivileges = hostAdmin | managementAccess | helperAccess | sambaAdmin
 )
 
 // Consume each expected key exactly once. The account and groups have
@@ -40,10 +41,9 @@ func (p privilegeSnapshot) excludesAdmin(user account, groups []groupRef) bool {
 	for _, g := range groups {
 		pending[idKey{gid: g.gid}] = g.generation
 	}
-	const required = hostAdmin | managementAccess | helperAccess | sambaAdmin
 	for _, row := range p.rows {
 		generation, ok := pending[row.key]
-		if !ok || row.generation != generation || row.granted != 0 || row.denied != required {
+		if !ok || row.generation != generation || row.granted != 0 || row.denied != allPrivileges {
 			return false
 		}
 		delete(pending, row.key)

@@ -15,7 +15,7 @@ type localFacts struct {
 	qualifiedGroup                  func(groupRef) bool
 	source                          publicSource
 	effective                       identityView
-	roles                           privilegeSource
+	roles                           func() roleInventory
 	ids                             identifierInventory
 	lifecycle                       *credentialLifecycle
 	target                          targetEvidence
@@ -101,7 +101,7 @@ func (p localProvider) observe(i permissionIntent) grantEvidence {
 	if !ok || !f.evaluation.matches(i, f.members.revision, f.acl, f.lifecycle.epoch()) {
 		return grantEvidence{}
 	}
-	return grantEvidence{requiredService: f.requiredService, target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: f.roles,
+	return grantEvidence{requiredService: f.requiredService, target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: localRoles{f.roles, f.members.revision, f.evaluation.epoch},
 		source: f.source, initialRecords: first, members: &f.members, effective: f.effective, binding: binding,
 		roster: r, history: history, ids: &f.ids, lifecycle: f.lifecycle}
 }

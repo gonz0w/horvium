@@ -347,6 +347,19 @@ do not acquire trusted roles or establish enforcement, credential, host, runtime
 native or client behavior. Real native and client access and denial remain
 required for #150.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-RECOVERY-001 and
+M3-SMB-REVOKE-001, exercise private [role resolution](../../../internal/sharing/roles.go)
+as an SMB-T02/T08/T09 subset. Require complete direct decisions for the UID, SID
+and all GIDs up to 66 principals, with up to 256 versioned roles and 4096 total
+assignments including nested inheritance. Require explicit presence or absence
+of all four privileges on each principal and role. Union direct and inherited
+grants, rejecting administration through any path, cycles, duplicate or stale
+edges, unknown masks and missing coverage. Valid unrelated roles must not grant
+access. Check membership revision, service epoch and privilege revision before
+and after lookups and through preparation, rotation, withdrawal and recovery.
+These synthetic tests do not establish actual role policy, queries, enforcement,
+credentials, native qualification or a journal format change.
+
 For M3-SMB-ID-001, exercise the portable synthetic SMB-T02 credential separation
 comparison in `internal/sharing/separation.go`, separately from grant eligibility.
 Compare four unordered supplied server-side login results for the reviewed file user

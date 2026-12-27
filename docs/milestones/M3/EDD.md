@@ -403,6 +403,19 @@ callbacks. This synthetic comparison acquires no trusted roles and provides no
 enforcement, credentials, host or runtime behavior. Native and real client access
 and denial remain open under #150.
 
+The local [role resolution](../../../internal/sharing/roles.go) replaces supplied
+effective privilege summaries with complete direct decisions for up to 66 reviewed
+principals, covering the UID, SID and all GIDs. It also accepts up to 256 versioned
+roles and 4096 total assignments, including nested inheritance. Every principal
+and role must explicitly state presence or absence of all four privileges. The
+comparison unions direct and inherited grants and refuses administration through
+any path, cycles, duplicate or stale edges, unknown masks and missing coverage.
+Valid unrelated roles do not grant access. Membership revision, service epoch and
+privilege revision are checked before and after lookups and through preparation,
+rotation, withdrawal and recovery. This synthetic comparison implements no actual
+role policy, queries, enforcement or credentials, changes no journal format and
+establishes no native qualification.
+
 The portable synthetic [credential separation comparison](../../../internal/sharing/separation.go)
 is separate from grant eligibility. It compares four unordered supplied server-side
 login results for the reviewed file user and an independent management administrator.
