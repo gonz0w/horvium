@@ -143,12 +143,14 @@ func TestIdentityReviewDrift(t *testing.T) {
 func TestACLLocation(t *testing.T) {
 	moved := grantFixture()
 	moved.binding.acl.location.canonicalPath = "/fixture/moved"
+	moved.refreshMount()
 	if !matchesGrant(moved, moved) || matchesGrant(grantFixture(), moved) {
 		t.Fatal("missed canonical path change")
 	}
 	for _, p := range []string{"", "/", "relative", "//files", "/a//b", "/a/./b", "/a/../b", "/files/", "/a\x00b", "/a\nb", "/bad\xff", "/" + strings.Repeat("x", 4096)} {
 		e := grantFixture()
 		e.binding.acl.location.canonicalPath = p
+		e.refreshMount()
 		if _, ok := reviewGrant(e); ok {
 			t.Fatal("accepted invalid ACL path")
 		}
@@ -156,6 +158,7 @@ func TestACLLocation(t *testing.T) {
 	for _, p := range []string{"/files/team photos/été", "/" + strings.Repeat("x", 4095)} {
 		e := grantFixture()
 		e.binding.acl.location.canonicalPath = p
+		e.refreshMount()
 		if _, ok := reviewGrant(e); !ok {
 			t.Fatal("refused canonical path")
 		}
@@ -171,10 +174,12 @@ func TestACLLocation(t *testing.T) {
 			e := grantFixture()
 			value := field(&e.binding.acl.location)
 			*value++
+			e.refreshMount()
 			if !matchesGrant(e, e) || matchesGrant(grantFixture(), e) {
 				t.Fatal("missed target drift")
 			}
 			*value = 0
+			e.refreshMount()
 			if _, ok := reviewGrant(e); ok {
 				t.Fatal("accepted missing target identity")
 			}

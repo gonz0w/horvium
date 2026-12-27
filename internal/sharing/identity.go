@@ -76,10 +76,13 @@ type aclLocation struct {
 }
 
 func (l aclLocation) valid() bool {
-	const maxPathBytes = 4096 // Synthetic bound only.
-	p := l.canonicalPath
 	return l.mount != 0 && l.mountGeneration != 0 && l.root != 0 && l.rootGeneration != 0 &&
-		l.pathGeneration != 0 && len(p) <= maxPathBytes && path.IsAbs(p) && p != "/" &&
+		l.pathGeneration != 0 && l.canonicalPath != "/" && canonicalAbsolute(l.canonicalPath)
+}
+
+func canonicalAbsolute(p string) bool {
+	const maxPathBytes = 4096 // Synthetic bound only.
+	return len(p) <= maxPathBytes && path.IsAbs(p) &&
 		utf8.ValidString(p) && strings.IndexFunc(p, unicode.IsControl) == -1 && path.Clean(p) == p
 }
 

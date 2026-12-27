@@ -49,7 +49,7 @@ func (t withdrawalTarget) hasScope(c *credentialLifecycle) bool {
 	s := t.scope
 	return s.epoch == c.epoch() && s.subject == c.binding.subject &&
 		s.credentialGeneration == c.binding.generation && s.userGroupsGeneration != 0 &&
-		s.sourceRevision != 0 && s.privilegeRevision != 0 && s.aclGeneration != 0 &&
+		s.inventoryRevision != 0 && s.sourceRevision != 0 && s.privilegeRevision != 0 && s.aclGeneration != 0 &&
 		s.group.generation != 0 && localID(s.group.gid) && len(s.group.name) <= maxNameBytes && resolvedName(s.group.name) &&
 		s.run != 0 && s.poolGUID != 0 && s.filesystemGUID != 0 && s.location.valid() &&
 		s.location.root != t.file && t.fileGeneration != 0
