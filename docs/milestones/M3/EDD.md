@@ -576,6 +576,14 @@ suspension append, and checks head, recovery and history policy, session and cat
 Failure admits no partial set or reports and preserves already published holds.
 It performs no repair or replay. Ordinary head-only owners remain unchanged.
 
+The history-commissioned owner revalidates history at release and retains the
+installation's exact scope, prefix count and digest, and consumed operation and
+access-run numbers across release and later opens. Failed opens cannot erase these
+values. Reopening accepts verified extensions and refuses rollback, rewrite, scope
+substitution and reused numbers. Held and released installations share a limit of
+256, with no eviction. The owner retains no history rows or approvals for reopening.
+This in-process continuity provides no guarantee after process loss.
+
 Completeness, freshness across reopening, fencing and custody remain external.
 This synthetic contract adds no format change, native effect, public API or #151
 behavior. Native checks remain held and E2E remains last.

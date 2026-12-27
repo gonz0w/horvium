@@ -555,6 +555,16 @@ remain unchanged. Completeness, freshness across reopening, fencing and custody
 remain external. These synthetic tests add no format change, native effect, public
 API or #151 behavior. Native checks remain held and E2E remains last.
 
+For the same history-commissioned owner, verify history again at release and retain
+the installation's exact scope, prefix count and digest, and consumed operation and
+access-run numbers across release and later opens. Failed opens must not erase these
+values. Accept verified extensions and refuse rollback, rewrite, scope substitution
+and reused numbers. Cover the combined limit of 256 held and released installations
+without eviction. Verify that no history rows or approvals are retained for reopening
+and that head-only owners remain unchanged. External freshness and fencing remain
+required. These in-process tests provide no process-loss guarantee and do not replace
+held native or final E2E checks.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits
