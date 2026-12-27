@@ -144,17 +144,23 @@ production persistence or fencing, service effects or native/client behavior.
 For M3-SMB-ID-001 and M3-SMB-ACCESS-001, exercise the private local selection
 integration in `internal/sharing/local.go` as an SMB-T02 subset. Select the exact
 account, dedicated group and enrolled target against a qualified binding. Build
-the roster from bounded effective groups and independently check reverse
-membership in supplied public records. Cover the dedicated group as either the
+the roster from a complete local revisioned inventory of supplied resolved users,
+group references and supplementary UID/GID pairs. Independently compare the
+selected user and complete group set with effective lookups and public records.
+Cover synthetic bounds of 256 users, 256 groups and 64 groups per user including
+primary. Reject aliases, duplicate IDs, dangling or duplicate edges and extra
+dedicated-group members, including hidden primary and supplementary members.
+Cover the dedicated group as either the
 primary or a supplementary group, with the selected user as its sole member.
 Require qualified group generations and matching public snapshots around
 effective lookup. Reject stale selections, aliases, extra public or effective
 members, partial sources and inconsistent Samba, privilege, credential, history or target evidence.
-Exercise drift before and after intent recording and during recovery inspection.
+Exercise membership inventory drift before and after intent recording, during
+recovery inspection and during established access checks.
 These tests use supplied observations and do not establish native acquisition,
 production authorization, durable storage, ACL writes or real client behavior.
 Native and client qualification remains pending, with end-to-end testing deferred
-until final integration.
+until final integration. The inventory changes no journal format.
 
 For M3-SMB-ID-001 and M3-SMB-ACCESS-001, exercise the private portable
 [established access verification](../../../internal/sharing/access.go) as an

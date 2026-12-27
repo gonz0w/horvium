@@ -6,6 +6,7 @@ import "testing"
 type localFixture struct {
 	journalProvider
 	registration permissionIntent
+	members      membershipInventory
 	revision     uint64
 	deny         uint32
 	reads        int
@@ -21,8 +22,12 @@ func (f *localFixture) collect(permissionIntent) (localFacts, bool) {
 	if f.during != nil {
 		f.during(f.reads)
 	}
-	return localFacts{assignment: f.registration, groupRevision: f.revision, unique: true, unprivileged: true, dedicated: true,
-		soleMember:     func(g groupRef) (account, bool) { return f.registration.user, !f.extra && g == f.registration.group },
+	m := f.members
+	m.revision = f.revision
+	if f.extra {
+		m.users = append(m.users, resolvedUser{name: "hidden", uid: 1020, primary: 2001, generation: 1})
+	}
+	return localFacts{assignment: f.registration, members: m, unique: true, unprivileged: true, dedicated: true,
 		qualifiedGroup: func(g groupRef) bool { return g.gid != f.deny },
 		source:         f.source, effective: f.effective, roles: f.roles, history: f.history, lifecycle: f.lifecycle,
 		target: f.target, inventory: f.inventory, profile: f.expectedProfile, acl: f.binding.acl}, true
@@ -35,7 +40,7 @@ func localCase() (*localFixture, localSelection) {
 	// No preassembled roster, membership, account flags or credential copy.
 	f.roster = roster{}
 	f.binding = observation{acl: f.binding.acl}
-	return &localFixture{journalProvider: journalProvider{f, s}, registration: i, revision: revision},
+	return &localFixture{journalProvider: journalProvider{f, s}, registration: i, members: membershipFixture(), revision: revision},
 		localSelection{"reader", "files", i.target}
 }
 
@@ -63,6 +68,8 @@ func TestLocalSupplementaryGrant(t *testing.T) {
 	d := f.effective.(*testDirectory)
 	u := d.users["reader"]
 	u.primary = 3001
+	f.members.users[0].primary = 3001
+	f.members.supplementary[0].gid = 2001
 	d.users["reader"], d.uids[1001] = u, u
 	d.members[1001] = []uint32{3002, 2001, 3001}
 	f.records().passwd = "reader:*:1001:3001::/nonexistent:/usr/sbin/nologin\n"
