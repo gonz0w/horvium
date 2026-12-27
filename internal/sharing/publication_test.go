@@ -131,7 +131,7 @@ func TestPublishedOperatorLifecycle(t *testing.T) {
 	} {
 		_, f, s := recoveryCase(t, tc.action)
 		d := directoryFor(f.store)
-		o, ok := new(operationOwner).open(fixtureScope(f), f, d, d.pin)
+		o, ok := commissionedOwner(t).open(fixtureScope(f), f, d, d.pin)
 		if !ok {
 			t.Fatal("open")
 		}
@@ -139,7 +139,7 @@ func TestPublishedOperatorLifecycle(t *testing.T) {
 		if !ok || o.confirm(r) != tc.out || d.events != strings.Repeat("CWSXIFA", tc.count) || d.acks != tc.count || d.opened != d.closed {
 			t.Fatal("publication order", tc.action, d.events)
 		}
-		restart, ok := new(operationOwner).open(fixtureScope(f), f, d, d.pin)
+		restart, ok := commissionedOwner(t).open(fixtureScope(f), f, d, d.pin)
 		if !ok || restart.confirm(r) != accessRefused {
 			t.Fatal("replay")
 		}
@@ -152,7 +152,7 @@ func TestPublishedOperatorLifecycle(t *testing.T) {
 			t.Fatal("suspension")
 		}
 		f.extra = false
-		again, ok := new(operationOwner).open(fixtureScope(f), f, d, d.pin)
+		again, ok := commissionedOwner(t).open(fixtureScope(f), f, d, d.pin)
 		if !ok {
 			t.Fatal("lost hold")
 		}
@@ -269,7 +269,7 @@ func TestUnacknowledgedIntentStopsEffects(t *testing.T) {
 	for _, action := range []localAction{prepareAccess, rotateAccess, removeAccess} {
 		_, f, s := recoveryCase(t, action)
 		d := directoryFor(f.store)
-		o, ok := new(operationOwner).open(fixtureScope(f), f, d, d.pin)
+		o, ok := commissionedOwner(t).open(fixtureScope(f), f, d, d.pin)
 		if !ok {
 			t.Fatal("open")
 		}
@@ -282,10 +282,10 @@ func TestUnacknowledgedIntentStopsEffects(t *testing.T) {
 			t.Fatal("effect after lost intent")
 		}
 		d.fail = ""
-		if _, ok := new(operationOwner).open(fixtureScope(f), f, d, d.pin); ok {
+		if _, ok := commissionedOwner(t).open(fixtureScope(f), f, d, d.pin); ok {
 			t.Fatal("stale pinned head")
 		}
-		if _, ok := new(operationOwner).open(fixtureScope(f), f, d, d.head()); ok {
+		if _, ok := commissionedOwner(t).open(fixtureScope(f), f, d, d.head()); ok {
 			t.Fatal("bypassed independent pin")
 		}
 	}

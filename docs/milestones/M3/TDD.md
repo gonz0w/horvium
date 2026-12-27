@@ -232,6 +232,19 @@ refusal for pending review, uncertain, suspended or unresolved work and stale
 heads. These in-process tests do not establish native fencing, M2 integration or
 restart authority and change no journal format.
 
+For M3-SMB-ID-001, M3-SMB-APPLY-001 and M3-SMB-RECOVERY-001, exercise
+private [startup admission](../../../internal/sharing/startup.go) as an
+SMB-T01/T02/T07/T08 subset. Check a closed zero owner and one-shot startup with
+a complete independently pinned revisioned catalog of up to 256 scopes and
+heads, including an explicit empty catalog. Require exact separate installation
+sources, all reservations before reads, and validation of all journals before
+reconciliation. Require fresh heads and catalog confirmation including updated
+suspension pins before admission. Inject failures across these boundaries and
+verify no partial admission, preservation of already published suspensions,
+per-installation success reports, unresolved and suspended holds, and no replay.
+These synthetic tests do not establish actual catalog completeness, restart
+fencing, production, native or client behavior. The journal format is unchanged.
+
 For M3-SMB-ID-001, M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise
 private [restart reconciliation](../../../internal/sharing/recovery.go) as an
 SMB-T02/T07/T08/T09 subset. Require a supplied live administrative session and
