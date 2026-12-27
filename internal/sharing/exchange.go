@@ -9,8 +9,9 @@ import (
 // Independent synthetic identities for the second file-user session and
 // the two disposable children. The first session supplied the control read.
 type exchangeControl struct {
-	peer  uint64
-	files [2]exchangeFile
+	precision clientPrecision
+	peer      uint64
+	files     [2]exchangeFile
 }
 type exchangeFile struct{ id, generation uint64 }
 type clientLogin struct {
@@ -36,10 +37,11 @@ const (
 )
 
 type exchangeState struct {
-	name   string
-	size   uint64
-	digest [32]byte
-	absent bool
+	modifiedNS uint64
+	name       string
+	size       uint64
+	digest     [32]byte
+	absent     bool
 }
 
 type exchangeStep struct {
@@ -58,7 +60,7 @@ type exchangeStep struct {
 func (r *accessResults) exchanged(c accessControl) bool {
 	x := &r.exchange
 	peer := c.exchange.peer
-	if peer == 0 || peer == c.session || c.exchange.files[0].id == c.exchange.files[1].id {
+	if !c.exchange.precision.valid() || peer == 0 || peer == c.session || c.exchange.files[0].id == c.exchange.files[1].id {
 		return false
 	}
 	var login loginObservation
@@ -98,7 +100,7 @@ func (r *accessResults) exchanged(c accessControl) bool {
 		// permissions and explicit decisions as the verified control file.
 		sibling := control
 		sibling.id, sibling.generation = file.id, file.generation
-		if !x.direction(i, sibling, c.denial.name) {
+		if !x.direction(i, sibling, c.denial.name, c.exchange.precision) {
 			return false
 		}
 	}
@@ -107,7 +109,7 @@ func (r *accessResults) exchanged(c accessControl) bool {
 
 // Compare supplied observations only. The final sample identifies the
 // file immediately before deletion. Both observers must then see absence.
-func (x *exchangeRun) direction(i int, sample accessSample, controlName string) bool {
+func (x *exchangeRun) direction(i int, sample accessSample, controlName string, precision clientPrecision) bool {
 	original := [2]string{"east", "west"}[i]
 	name := "café " + original + ".txt"
 	renamed := "new " + name
@@ -116,6 +118,7 @@ func (x *exchangeRun) direction(i int, sample accessSample, controlName string) 
 	}
 	const suffix = "-peer"
 	body := original
+	var modified uint64
 	for j := range x.traces[i] {
 		a := &x.traces[i][j]
 		op := exchangeOperation(j + 1)
@@ -148,12 +151,22 @@ func (x *exchangeRun) direction(i int, sample accessSample, controlName string) 
 		who := x.logins[actor]
 		sample.content = sha256.Sum256([]byte(body))
 		state := exchangeState{name: name, size: uint64(len(body)), digest: sample.content}
-		if op == deleteClosed {
+		switch op {
+		case createClosed, appendClosed, truncateClosed:
+			if !precision.advances(modified, a.server.modifiedNS) {
+				return false
+			}
+			modified = a.server.modifiedNS
+		case deleteClosed:
 			state = exchangeState{absent: true}
+			modified = 0
 		}
+		state.modifiedNS = modified
+		clientState := state
+		clientState.modifiedNS = precision.visible(modified, actor)
 		if a.operation != op || !a.success || !a.closed || a.client != who.client || a.session != who.login.session ||
 			a.sample != sample || a.transferred != uint64(count) || a.oldNameAbsent != (op == renameClosed || op == deleteClosed) ||
-			a.observed != state || a.server != state {
+			a.observed != clientState || a.server != state {
 			return false
 		}
 	}

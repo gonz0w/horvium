@@ -10,7 +10,7 @@ func fixtureContentionControl() contentionControl {
 	c := contentionControl{deadlineMS: 1000}
 	for i := range c.trials {
 		n := uint64(i)
-		c.trials[i] = trialControl{file: exchangeFile{100 + n, 401 + n}, holder: 200 + 3*n, peer: 201 + 3*n}
+		c.trials[i] = trialControl{request: 501 + 2*n, retry: 502 + 2*n, file: exchangeFile{100 + n, 401 + n}, holder: 200 + 3*n, peer: 201 + 3*n}
 		if i%2 == 1 {
 			c.trials[i].reconnect = 202 + 3*n
 		}
@@ -63,6 +63,36 @@ func fixtureContention(c accessControl, r *accessResults) [8]lockTrial {
 			}
 			if j >= 6 {
 				step.length, step.returned, step.observed = 8, 8, step.server
+			}
+			switch j {
+			case 1:
+				step.request = b.request
+				if b.retry == 0 {
+					step.outcome = waitingLock
+				}
+			case 2:
+				if b.retry == 0 {
+					step.pending = b.request
+				}
+			case 3, 4, 5:
+				step.request = b.retry
+				if b.retry == 0 {
+					step.request = b.request
+				}
+			}
+			step.serverFile = fileMetadata{8, 2345678912}
+			if j >= 4 {
+				step.serverFile.modifiedNS = 5123456789
+			}
+			if j >= 6 {
+				client := 0
+				if who.client == r.exchange.logins[1].client {
+					client = 1
+				}
+				step.clientFile = step.serverFile
+				if q := c.exchange.precision[client]; q > 0 {
+					step.clientFile.modifiedNS = step.serverFile.modifiedNS / q * q
+				}
 			}
 			a.steps[j] = step
 		}

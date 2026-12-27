@@ -11,6 +11,9 @@ type contentionControl struct {
 }
 
 type trialControl struct {
+	// Zero retry reserves a single request through release. An immediate
+	// refusal requires a new request after release.
+	request, retry          uint64
 	file                    exchangeFile
 	holder, peer, reconnect uint64
 }
@@ -27,6 +30,7 @@ type lockOutcome uint8
 const (
 	heldLock lockOutcome = iota + 1
 	rangeConflict
+	waitingLock
 	openConflict
 	releasedLock
 	disconnectedLock
@@ -46,6 +50,8 @@ type lockTrial struct {
 }
 
 type lockStep struct {
+	request, pending                    uint64
+	serverFile, clientFile              fileMetadata
 	client, session, elapsedMS          uint64
 	outcome                             lockOutcome
 	offset, length, committed, returned uint64
@@ -57,7 +63,7 @@ type lockStep struct {
 // credential, inherited sibling permissions and positive login evidence.
 func (r *accessResults) contentionMatches(c accessControl) bool {
 	d := c.contention
-	if d.deadlineMS == 0 || d.deadlineMS > 60000 {
+	if !c.exchange.precision.valid() || d.deadlineMS == 0 || d.deadlineMS > 60000 {
 		return false
 	}
 	files := map[uint64]bool{0: true, c.target: true}
@@ -74,7 +80,18 @@ func (r *accessResults) contentionMatches(c accessControl) bool {
 	}
 	base := r.exchange.traces[0][0].sample
 	base.content = sha256.Sum256([]byte("abcdefgh"))
+	requests := make(map[uint64]bool)
 	for i, b := range d.trials {
+		if b.request == 0 || requests[b.request] {
+			return false
+		}
+		requests[b.request] = true
+		if b.retry != 0 {
+			if requests[b.retry] {
+				return false
+			}
+			requests[b.retry] = true
+		}
 		if files[b.file.id] || b.file.generation == 0 {
 			return false
 		}
@@ -112,7 +129,7 @@ func (r *accessResults) contentionMatches(c accessControl) bool {
 		if i%4 >= 2 {
 			mode = denyWriteOpen
 		}
-		if t.mode != mode || !t.matchesSteps(d.deadlineMS) {
+		if t.mode != mode || !t.matchesSteps(d.deadlineMS, b) || !t.visibleFiles(c.exchange.precision, i/4) {
 			return false
 		}
 	}
@@ -122,7 +139,7 @@ func (r *accessResults) contentionMatches(c accessControl) bool {
 // The holder protects [1,5) and the contender requests [3,7). A deny-write
 // open instead protects the entire file. Only after release may the peer
 // replace bytes [3,7), close and verify the result from both clients.
-func (t *lockTrial) matchesSteps(deadline uint64) bool {
+func (t *lockTrial) matchesSteps(deadline uint64, b trialControl) bool {
 	before, after := t.sample.content, sha256.Sum256([]byte("abcWXYZh"))
 	hold := lockStep{client: t.holder.client, session: t.holder.login.session, outcome: heldLock, server: before, countsObserved: true}
 	conflict := lockStep{client: t.peer.client, session: t.peer.login.session, outcome: openConflict, server: before, countsObserved: true}
@@ -132,6 +149,13 @@ func (t *lockTrial) matchesSteps(deadline uint64) bool {
 	}
 	release, acquire := hold, conflict
 	release.outcome, acquire.outcome = releasedLock, acquiredLock
+	conflict.request = b.request
+	acquire.request = b.retry
+	if b.retry == 0 {
+		conflict.outcome = waitingLock
+		release.pending = b.request
+		acquire.request = b.request
+	}
 	reader := t.holder
 	if t.reconnect.login.session != 0 {
 		release.outcome = disconnectedLock
@@ -139,7 +163,9 @@ func (t *lockTrial) matchesSteps(deadline uint64) bool {
 	}
 	write := lockStep{client: t.peer.client, session: t.peer.login.session, outcome: committedWrite, offset: 3, length: 4, committed: 4, server: after, countsObserved: true}
 	closePeer := lockStep{client: t.peer.client, session: t.peer.login.session, outcome: closedWriter, server: after, countsObserved: true}
+	write.request, closePeer.request = acquire.request, acquire.request
 	read := closePeer
+	read.request = 0
 	read.outcome, read.length, read.returned, read.observed = freshRead, 8, 8, after
 	other := read
 	other.client, other.session = reader.client, reader.login.session
@@ -151,6 +177,8 @@ func (t *lockTrial) matchesSteps(deadline uint64) bool {
 		}
 		elapsed = got.elapsedMS
 		want.elapsedMS = elapsed
+		// File metadata is checked across the whole trace by visibleFiles.
+		want.serverFile, want.clientFile = got.serverFile, got.clientFile
 		if got != want {
 			return false
 		}

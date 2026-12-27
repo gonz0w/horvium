@@ -226,15 +226,29 @@ both authorized client roles, exclusive overlapping byte ranges and deny-write
 opens, normal release and a disconnected holder. Bind unique supplied sessions
 per trial to the same verified file-user login and run. Require a fresh
 authenticated holder reconnect after disconnect and distinct inherited fixture
-files. Check explicit conflict, no committed conflicting writes, bounded elapsed
-time, observed release and successful reacquisition. Compare server content
+files. Require independently supplied request IDs. Check either explicit conflict
+followed by a distinct retry, or a bounded queued request still pending at release
+and acquired afterward with the same ID. Require no committed conflicting writes,
+bounded elapsed time, observed release and successful reacquisition. Compare server content
 with fresh reads by both clients. Reject missing steps, replayed sessions,
 stale credentials, time reversals and deadlines above the 60-second fixture
 limit. Cover established access, rotation, startup, live rechecks,
 authorized-exchange suspension and approval invalidation. Trusted acquisition
-and freshness remain required. This synthetic immediate-conflict subset adds no
+and freshness remain required. This synthetic comparison adds no
 native or client qualification, configuration, lock management, public API,
 journal change or #151 behavior.
+
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and
+M3-SMB-RECOVERY-001, exercise the private
+[visibility comparison](../../../internal/sharing/visibility.go) across
+SMB-T02/T03/T04/T06/T07/T08. Check server size and modification time and client
+reads at independently measured precision per client from one nanosecond to one
+second, truncating timestamps to the applicable quantum. Cover bidirectional
+creation, read, append, rename, truncate and deletion and contention. Require
+stability without writes and distinguishable advances for both clients on spaced
+fixture writes. Cover startup, rotation, live reconciliation, suspension and stale
+approvals. These synthetic tests establish no native or #151 behavior and change
+no journal format.
 
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
 the private [grantee isolation comparison](../../../internal/sharing/isolation.go)

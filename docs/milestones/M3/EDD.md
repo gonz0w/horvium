@@ -238,8 +238,11 @@ client roles exercise exclusive overlapping byte ranges and deny-write opens,
 with normal release and a disconnected holder. Each trial has unique supplied
 sessions bound to the same verified file-user login and run, and a disconnected
 holder requires a fresh authenticated reconnect. Trials use distinct inherited
-fixture files. They require explicit conflict, no committed conflicting writes,
-bounded elapsed time, observed release, successful reacquisition, and exact server
+fixture files. Each trial uses independently supplied request IDs and requires
+either an explicit conflict followed by a distinct retry, or a bounded queued
+request still pending at release and acquired afterward with the same ID. Both
+paths require no committed conflicting writes, bounded elapsed time, observed
+release, successful reacquisition, and exact server
 and client digests on fresh reads. The synthetic holder locks bytes [1, 5)
 and the peer requests [3, 7), or the holder denies writing the whole file.
 After release the peer replaces four bytes, changing `abcdefgh` to `abcWXYZh`,
@@ -249,9 +252,18 @@ trial. This fixture limit sets no production timeout.
 
 The comparison integrates with established access, rotation, startup and live
 rechecks, authorized-exchange suspension and approval invalidation. This synthetic
-immediate-conflict subset requires trusted acquisition and freshness. It adds no
+comparison requires trusted acquisition and freshness. It adds no
 native or client qualification, configuration, lock management, public API,
 journal change or #151 behavior.
+
+The private [visibility comparison](../../../internal/sharing/visibility.go)
+checks server size and modification time and client reads at independently measured
+precision for each client, from one nanosecond to one second. Client timestamps
+are truncated to the applicable quantum. The comparison covers bidirectional
+creation, read, append, rename, truncate and deletion as well as contention. It
+requires stable timestamps without writes and distinguishable advances for both
+clients on spaced fixture writes. These supplied synthetic observations do not
+establish native or #151 behavior and change no journal format.
 
 The private [grantee isolation comparison](../../../internal/sharing/isolation.go)
 requires 64 supplied refusal attempts across both verified file-user sessions.
