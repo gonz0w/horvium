@@ -112,16 +112,20 @@ Samba, history and real client access and denial remain required.
 
 The private in-memory [lookup comparison](../../../internal/sharing/resolution.go)
 requires independent effective lookups to agree with the public records and
-reviewed roster at grant review and rechecks, including inheritance and removal.
-User lookups by name and UID must agree exactly on local name, UID, primary GID
-and nologin shell. Group lookups by name and GID must agree exactly, and the
-complete effective group set must match, including the primary group and at most
+reviewed roster at grant review and rechecks, including inheritance, removal and
+replacement. User lookups by name and UID must agree exactly on local name, UID,
+primary GID, nologin shell, enabled file-only eligibility and account generation.
+Group lookups by name and GID must agree exactly, and the complete effective
+group set must match, including the primary group and at most
 64 groups. Local Samba lookups by name and canonical SID must agree in both
-directions, including UID, service, instance and operation. The lookup provider
-must report ambiguous or nonlocal results as failures. Missing, failed, extra,
+directions, including UID, service, instance, operation, enabled status, the same
+account generation and the current active SMB-only credential generation. A
+refreshed service epoch cannot make an old credential acceptable. The lookup
+provider must report ambiguous or nonlocal results as failures. Missing, failed, extra,
 duplicate, stale or inconsistent observations fail closed. Existing credential
 and history checks remain required. This contract supplies no production lookup
-provider and establishes no acquisition, freshness, native behavior or client access.
+provider and establishes no trusted acquisition or freshness, credential separation
+in practice, native behavior or real client access and denial.
 
 The private synthetic [privilege comparison](../../../internal/sharing/privilege.go)
 requires a separate complete, nonzero revisioned projection before and after

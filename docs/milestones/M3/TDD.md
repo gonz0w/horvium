@@ -101,16 +101,21 @@ secrets and establish no acquisition, freshness, NSS, Samba, history, native or
 real client access and denial. Those gates remain open.
 
 For M3-SMB-ID-001, exercise the private in-memory lookup contract in
-`internal/sharing/resolution.go` as an SMB-T02 subset. Check exact local user
-name, UID, primary GID and nologin shell through both name and UID lookups.
-Verify each group name and GID in both directions and check the complete
-effective group set, including the primary group, bounded to 64. Check local Samba name
-and canonical SID in both directions, including UID and service epoch, against
-the public records and reviewed roster. At grant review and rechecks including
-inheritance and removal, reject missing, failed, ambiguous, extra, duplicate,
-stale or inconsistent observations. Retain credential and history checks.
-In-memory providers establish no production lookup, acquisition, freshness,
-native behavior or real client access and denial. #150 remains open.
+`internal/sharing/resolution.go` as an SMB-T02/T08 subset. Check exact local user
+name, UID, primary GID, nologin shell, enabled file-only eligibility and account
+generation through both name and UID lookups.
+Verify group names and GIDs in both directions. Compare the complete effective
+group set, including the primary group, up to 64 groups. Resolve the local
+Samba name and canonical SID in both directions. Require the reviewed UID,
+account generation and service epoch, an enabled account and the current
+active SMB-only credential generation. Vary each lookup separately and both
+together at grant review and during inheritance, removal and replacement.
+Reject missing, failed, ambiguous, extra, duplicate, stale or inconsistent
+results. Refreshing the service epoch alone must leave the old credential
+ineligible. Retain credential and history checks.
+In-memory observations establish no production lookup, trusted acquisition or
+freshness, credential separation in practice, native behavior or real client
+access and denial. #150 remains open.
 
 For M3-SMB-ID-001, exercise administrator substitution in the synthetic
 `internal/sharing/privilege.go` SMB-T02 subset. Require separate complete,
