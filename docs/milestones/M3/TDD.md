@@ -219,6 +219,19 @@ outcomes. These synthetic tests do not qualify M1 write authority, public
 interfaces, #151 configuration, service effects, durable storage or native and
 client behavior.
 
+For M3-SMB-ID-001, M3-SMB-APPLY-001 and M3-SMB-RECOVERY-001, exercise
+the private [shared reservation owner](../../../internal/sharing/reservations.go)
+as an SMB-T01/T02/T08 subset. Test atomic reservation of installation, service,
+filesystem GUID, names, UID, GID and SID before the supplied directory opens.
+Cover case-folded names within their namespaces, exact commissioned intent and
+service binding, conflicting and disjoint operators, the 256-claim limit and
+concurrent races. Keep
+the reservation through cancellation, preparation, rotation, removal and
+reconciliation. Exercise explicit release and stale operator rejection, including
+refusal for pending review, uncertain, suspended or unresolved work and stale
+heads. These in-process tests do not establish native fencing, M2 integration or
+restart authority and change no journal format.
+
 For M3-SMB-ID-001, M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise
 private [restart reconciliation](../../../internal/sharing/recovery.go) as an
 SMB-T02/T07/T08/T09 subset. Require a supplied live administrative session and

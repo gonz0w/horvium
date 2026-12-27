@@ -90,6 +90,9 @@ func (o *localOperator) reconcile() (recoveryReport, bool) {
 		return recoveryReport{}, false
 	}
 	defer o.mu.Unlock()
+	if o.closed {
+		return recoveryReport{}, false
+	}
 	b, ok := o.guard.operatorBackend.(recoverySource)
 	if !ok {
 		return recoveryReport{}, false

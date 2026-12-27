@@ -71,6 +71,7 @@ type pendingAction struct {
 type operatorGuard struct {
 	operatorBackend
 	active *pendingAction
+	claim  *operationClaim
 }
 
 func (g *operatorGuard) check(a permissionAuthority, now uint64) (permissionAuthority, uint64) {
@@ -87,6 +88,17 @@ func (g *operatorGuard) check(a permissionAuthority, now uint64) (permissionAuth
 	return a, now
 }
 
+func (g *operatorGuard) resolve(s localSelection) (permissionIntent, bool) {
+	if g.claim != nil {
+		i := g.claim.scope.intent
+		if s != (localSelection{i.user.name, i.group.name, i.target}) {
+			return permissionIntent{}, false
+		}
+	}
+	i, ok := g.operatorBackend.resolve(s)
+	return i, ok && (g.claim == nil || i == g.claim.scope.intent)
+}
+
 // Preparation rechecks the pinned intent directly. Also require that
 // the operator's original names still resolve to that same assignment.
 func (g *operatorGuard) collect(i permissionIntent) (localFacts, bool) {
@@ -94,7 +106,11 @@ func (g *operatorGuard) collect(i permissionIntent) (localFacts, bool) {
 	if got, ok := g.resolve(selection); !ok || got != i {
 		return localFacts{}, false
 	}
-	return g.operatorBackend.collect(i)
+	f, ok := g.operatorBackend.collect(i)
+	if g.claim != nil {
+		f.requiredService = g.claim.scope.service
+	}
+	return f, ok
 }
 
 func (g *operatorGuard) authority(i permissionIntent) (permissionAuthority, uint64) {
@@ -116,6 +132,7 @@ type localOperator struct {
 	pending        *pendingAction
 	last           uint64
 	reopenRequired bool
+	closed         bool
 }
 
 func openOperator(b operatorBackend, s permissionStore, installation uint64, head [32]byte) (*localOperator, bool) {
@@ -135,7 +152,7 @@ func (o *localOperator) review(action localAction, op uint64, s localSelection) 
 		return operatorReview{}, false
 	}
 	defer o.mu.Unlock()
-	if op <= o.last || !publicName(s.user) || !publicName(s.group) || s.target.poolGUID == 0 || s.target.filesystemGUID == 0 || s.target.revision == 0 {
+	if o.closed || op <= o.last || !publicName(s.user) || !publicName(s.group) || s.target.poolGUID == 0 || s.target.filesystemGUID == 0 || s.target.revision == 0 {
 		return operatorReview{}, false
 	}
 	session := o.guard.liveSession()

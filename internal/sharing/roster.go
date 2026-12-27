@@ -48,6 +48,7 @@ type roster struct {
 }
 
 type grantEvidence struct {
+	requiredService uint64
 	target          targetEvidence
 	expectedProfile aclProfile
 	inventory       targetInventory
@@ -94,6 +95,9 @@ func (e grantEvidence) inputs() (grantInputs, bool) {
 	// Require a one-to-one match by both name and GID. Consume each
 	// forward entry exactly once, including the primary group.
 	result := grantInputs{use: targetUse{e.target.selected.revision, e.target.stage}, binding: s, epoch: e.lifecycle.epoch()}
+	if e.requiredService != 0 && result.epoch.service != e.requiredService {
+		return grantInputs{}, false
+	}
 	groups := result.groups[:len(r.groups)]
 	groups[0] = r.primary
 	copy(groups[1:], r.supplementary)
