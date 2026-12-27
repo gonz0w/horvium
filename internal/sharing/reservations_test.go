@@ -22,7 +22,7 @@ func TestSharedReservationsConflicts(t *testing.T) {
 	b.intent.user.sid.rid++
 	b.intent.group.name = "other"
 	b.intent.group.gid++
-	var owner operationOwner
+	owner := commissionedOwner(t)
 	first := owner.acquire(a)
 	if first == nil {
 		t.Fatal("initial reservation")
@@ -64,7 +64,7 @@ func TestSharedReservationsLifecycle(t *testing.T) {
 	for action, want := range map[localAction]operatorOutcome{prepareAccess: accessPrepared, rotateAccess: accessRotated, removeAccess: accessRemoved} {
 		_, f, s := recoveryCase(t, action)
 		d := directoryFor(f.store)
-		var owner operationOwner
+		owner := commissionedOwner(t)
 		scope := fixtureScope(f)
 		open := func() (*localOperator, bool) { return owner.open(scope, f, d, d.pin) }
 		o, ok := open()
@@ -114,7 +114,7 @@ func TestSharedReservationsLifecycle(t *testing.T) {
 func TestSharedReservationsRace(t *testing.T) {
 	_, f, s := recoveryCase(t, prepareAccess)
 	d := directoryFor(f.store)
-	var owner operationOwner
+	owner := commissionedOwner(t)
 	scope := fixtureScope(f)
 	start := make(chan struct{})
 	results := make(chan *localOperator)
@@ -144,7 +144,7 @@ func TestSharedReservationsBinding(t *testing.T) {
 	for _, action := range []localAction{prepareAccess, rotateAccess, removeAccess} {
 		_, f, s := recoveryCase(t, action)
 		d := directoryFor(f.store)
-		var owner operationOwner
+		owner := commissionedOwner(t)
 		scope := fixtureScope(f)
 		for _, change := range []func(*operationScope){
 			func(x *operationScope) { x.service++ },
@@ -173,7 +173,7 @@ func TestSharedReservationsHold(t *testing.T) {
 	for _, mode := range []string{"lost ack", "suspended", "stale", "intent"} {
 		_, f, s := recoveryCase(t, rotateAccess)
 		d := directoryFor(f.store)
-		var owner operationOwner
+		owner := commissionedOwner(t)
 		scope := fixtureScope(f)
 		o, ok := owner.open(scope, f, d, d.pin)
 		if !ok {
@@ -218,7 +218,7 @@ func TestSharedReservationsIndependentOpen(t *testing.T) {
 	_, f, s := recoveryCase(t, prepareAccess)
 	a := fixtureScope(f)
 	d := directoryFor(f.store)
-	var owner operationOwner
+	owner := commissionedOwner(t)
 	first, ok := owner.open(a, f, d, d.pin)
 	if !ok {
 		t.Fatal("open")
@@ -246,7 +246,7 @@ func TestSharedReservationsIndependentOpen(t *testing.T) {
 func TestSharedReservationsCapacity(t *testing.T) {
 	_, f, _ := recoveryCase(t, prepareAccess)
 	s := fixtureScope(f)
-	var owner operationOwner
+	owner := commissionedOwner(t)
 	var first *operationClaim
 	for n := range 257 {
 		s.intent.user.name = fmt.Sprintf("u%d", n)

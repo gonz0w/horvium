@@ -263,6 +263,20 @@ operator and refuses pending reviews, uncertain, suspended or unresolved work,
 or a stale head. This in-process contract changes no journal format and supplies
 no native fencing, M2 integration or restart authority.
 
+The private [startup admission](../../../internal/sharing/startup.go) begins with
+a closed owner and makes one attempt to restore the catalog. A complete,
+independently pinned, revisioned catalog supplies up to 256 scopes and heads,
+including an explicit empty catalog. Separate installation sources must match
+the catalog exactly. Startup reserves every scope before reading and validates
+every journal before reconciliation. Admission requires fresh heads and catalog
+confirmation, including any updated suspension pins.
+
+Failure admits no partial set and preserves any suspensions already published.
+Success supplies per-installation reports, retains unresolved and suspended holds
+and never replays an operation. The contract changes no journal format. Actual
+catalog completeness and restart fencing remain trusted inputs, and production,
+native and client behavior remain unqualified.
+
 The private [restart reconciliation](../../../internal/sharing/recovery.go) uses
 a supplied live administrative session and a separate recovery decision bound
 to the installation and operation. It reports historical status separately

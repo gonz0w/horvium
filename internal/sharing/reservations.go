@@ -28,11 +28,15 @@ func (s operationScope) conflicts(t operationScope) bool {
 		a.group.gid == b.group.gid || strings.EqualFold(a.group.name, b.group.name)
 }
 
-// All cooperating operators must share this owner. The bounded table is
-// process-local. It cannot fence external writers or reconstruct holds.
+const maxOperators = 256
+
+// All cooperating operators must share this owner. Startup rebuilds the
+// table from supplied records. It cannot fence external writers.
+
 type operationOwner struct {
-	mu   sync.Mutex
-	held map[*operationClaim]struct{}
+	started, ready bool
+	mu             sync.Mutex
+	held           map[*operationClaim]struct{}
 }
 
 type operationClaim struct {
@@ -48,7 +52,13 @@ func (o *operationOwner) acquire(s operationScope) *operationClaim {
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	const maxOperators = 256
+	if !o.ready {
+		return nil
+	}
+	return o.reserveLocked(s)
+}
+
+func (o *operationOwner) reserveLocked(s operationScope) *operationClaim {
 	if len(o.held) >= maxOperators {
 		return nil
 	}
@@ -79,14 +89,21 @@ func (o *operationOwner) open(s operationScope, b operatorBackend, d journalDire
 	if c == nil {
 		return nil, false
 	}
-	op, ok := openOperator(b, newPublicationStore(d, s.installation, head), s.installation, head)
+	op, ok := c.open(b, d, head)
 	if !ok {
 		c.drop()
+	}
+	return op, ok
+}
+
+func (c *operationClaim) open(b operatorBackend, d journalDirectory, head [32]byte) (*localOperator, bool) {
+	s := c.scope
+	op, ok := openOperator(b, newPublicationStore(d, s.installation, head), s.installation, head)
+	if !ok {
 		return nil, false
 	}
 	j := op.local.journal
 	if j.current.Phase != "initial" && (j.review.plan.intent != s.intent || j.review.plan.scope.epoch.service != s.service) {
-		c.drop()
 		return nil, false
 	}
 	op.guard.claim = c
