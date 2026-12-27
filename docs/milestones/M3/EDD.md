@@ -161,6 +161,21 @@ handle secrets, provide a management interface or write ACLs. Trusted native
 acquisition, production authority and storage, and client access and denial
 remain pending under #150.
 
+The private [established access verification](../../../internal/sharing/access.go)
+connects a completed permission operation to a later observation, including after
+restart. It checks the current supplied journal head and the exact named selection,
+then rebuilds the established grant. An empty filesystem can receive a grant-only
+recheck. For a populated filesystem, the supplied run combines the existing
+inheritance and login separation comparisons with a successful control-file read
+and explicit filesystem denials for a restricted sibling in the same file-user
+session. A fresh grant after the run must still match. Partial, stale, mixed or
+drifting evidence is refused.
+
+These checks consume supplied synthetic observations. They do not acquire authority,
+read the host, write permissions or operate a service. Trusted acquisition,
+production authority and storage, native ACL behavior and real client access and
+denial remain pending under #150.
+
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and
 supplementary group list against independently collected primary account records

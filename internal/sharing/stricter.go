@@ -4,8 +4,13 @@ package sharing
 // The fixture owner supplies the target and session independently of the
 // observed results. The restricted file is outside the ordinary six rows.
 type stricterFixture struct {
-	login                                                loginContext
-	tree                                                 inheritanceFixture
+	tree inheritanceFixture
+	accessControl
+}
+
+type accessControl struct {
+	login loginContext
+
 	controlGeneration, targetGeneration                  uint64
 	session, control, target, controlSize                uint64
 	controlACL, controlContent, targetACL, targetContent [32]byte

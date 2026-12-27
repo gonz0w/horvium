@@ -144,6 +144,21 @@ production authorization, durable storage, ACL writes or real client behavior.
 Native and client qualification remains pending, with end-to-end testing deferred
 until final integration.
 
+For M3-SMB-ID-001 and M3-SMB-ACCESS-001, exercise the private portable
+[established access verification](../../../internal/sharing/access.go) as an
+SMB-T02/T04 subset. Bind a completed permission operation and current journal
+head to the exact named selection, including after restart. Rebuild the established
+grant and accept an empty filesystem for grant-only rechecking. For a populated
+filesystem, require the existing inheritance and login separation comparisons,
+a successful control read and explicit restricted-file denials in the same
+file-user session. Recheck the grant after the supplied run. Cover changed and
+unchanged permission preparations and reject incomplete, stale, mixed or drifting
+observations, mismatched selection and uncompleted operations. Verify that the
+comparison performs no replay or writes. These synthetic tests do not qualify
+trusted acquisition, authorization, production persistence, native ACL behavior
+or real client access and denial. End-to-end testing remains deferred to final
+integration.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits
