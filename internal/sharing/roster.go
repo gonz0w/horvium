@@ -46,14 +46,15 @@ type roster struct {
 }
 
 type grantEvidence struct {
-	inventory targetInventory
-	roles     privilegeSource
-	source    publicSource
-	effective identityView
-	binding   observation
-	roster    roster
-	history   idHistory
-	lifecycle *credentialLifecycle
+	expectedProfile aclProfile
+	inventory       targetInventory
+	roles           privilegeSource
+	source          publicSource
+	effective       identityView
+	binding         observation
+	roster          roster
+	history         idHistory
+	lifecycle       *credentialLifecycle
 }
 
 // grantReview owns its group values. The caller may reuse the input slices
@@ -70,7 +71,8 @@ type grantReview struct {
 func reviewGrant(e grantEvidence) (grantReview, bool) {
 	s, r := e.binding, e.roster
 	if len(s.user.name) > maxNameBytes || len(s.group.group) > maxNameBytes ||
-		!s.qualified() || !e.lifecycle.eligible(s.secretBinding) || !r.complete || r.principal != s.user ||
+		!s.qualified() || s.acl.profile != e.expectedProfile ||
+		!e.lifecycle.eligible(s.secretBinding) || !r.complete || r.principal != s.user ||
 		len(r.supplementary) >= maxGroups || len(r.groups) != 1+len(r.supplementary) ||
 		len(r.primary.name) > maxNameBytes || len(r.primaryRecords) != 1 ||
 		r.primaryRecords[0] != (primaryRecord{s.user, r.primary}) ||

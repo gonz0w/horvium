@@ -6,6 +6,10 @@ import (
 	"testing"
 )
 
+func fixtureProfile() aclProfile {
+	return aclProfile{revision: 3, aclType: "nfsv4", mode: "fixture-mode", inheritance: "fixture-inherit"}
+}
+
 func fixtureLocation() aclLocation {
 	return aclLocation{mount: 41, mountGeneration: 42, root: 10, rootGeneration: 101, canonicalPath: "/fixture/files", pathGeneration: 43}
 }
@@ -22,7 +26,7 @@ func syntheticGrant() observation {
 		group: membership{group: "files", gid: 2001, groupGeneration: 5, userGroupsGeneration: 3,
 			primaryGID: 2001, primaryCount: 1, member: a, complete: true, dedicated: true, userGroupsQualified: true},
 		secretBinding: credential{subject: a, generation: 2, active: true, smbOnly: true},
-		acl: rootACL{location: fixtureLocation(), poolGUID: 31, filesystemGUID: 32, generation: 6, groupGID: 2001,
+		acl: rootACL{profile: fixtureProfile(), location: fixtureLocation(), poolGUID: 31, filesystemGUID: 32, generation: 6, groupGID: 2001,
 			root:       listDir | traverse | createFile | createDir | removeChild | renameChild,
 			childDirs:  listDir | traverse | createFile | createDir | removeChild | renameChild,
 			childFiles: readFile | writeFile | truncateFile | basicAttributes,
@@ -199,5 +203,64 @@ func TestCreateAndRemoveDoNotProveRename(t *testing.T) {
 		if _, ok := reviewGrant(e); ok {
 			t.Errorf("accepted directory without rename permission (inherited=%v)", inherited)
 		}
+	}
+}
+
+func TestACLProfile(t *testing.T) {
+	for name, change := range map[string]func(*aclProfile){
+		"missing":     func(p *aclProfile) { *p = aclProfile{} },
+		"revision":    func(p *aclProfile) { p.revision = 0 },
+		"type":        func(p *aclProfile) { p.aclType = "posix" },
+		"mode":        func(p *aclProfile) { p.mode = "" },
+		"inheritance": func(p *aclProfile) { p.inheritance = "" },
+		"overlong":    func(p *aclProfile) { p.mode = strings.Repeat("m", 65) },
+		"padded":      func(p *aclProfile) { p.inheritance = " value" },
+		"case":        func(p *aclProfile) { p.mode = "Mode" },
+		"control":     func(p *aclProfile) { p.mode = "a\x00b" },
+		"non-ASCII":   func(p *aclProfile) { p.inheritance = "é" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := grantFixture()
+			change(&e.binding.acl.profile)
+			e.expectedProfile = e.binding.acl.profile
+			if _, ok := reviewGrant(e); ok {
+				t.Fatal("accepted matching invalid profiles")
+			}
+		})
+	}
+}
+
+func TestACLProfileDrift(t *testing.T) {
+	for name, change := range map[string]func(*aclProfile){
+		"mode":        func(p *aclProfile) { p.mode = strings.Repeat("m", 64) },
+		"inheritance": func(p *aclProfile) { p.inheritance = "other_2" },
+		"revision":    func(p *aclProfile) { p.revision++ },
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, e, b, _ := removalCase(t)
+			change(&e.binding.acl.profile)
+			if _, ok := reviewGrant(e); ok {
+				t.Fatal("accepted unexpected profile")
+			}
+			e.expectedProfile = e.binding.acl.profile
+			if f.grant.matches(e) {
+				t.Fatal("stale grant survived profile change")
+			}
+			var ok bool
+			f.grant, ok = reviewGrant(e)
+			if !ok || f.matches(e, b.objects) {
+				t.Fatal("expected fresh grant with stale samples")
+			}
+			for i := range b.objects {
+				b.objects[i].scope.profile = e.expectedProfile
+			}
+			b.acl = e.binding.acl
+			if !f.matches(e, b.objects) {
+				t.Fatal("rejected refreshed samples")
+			}
+			if e.lifecycle.beginRemoval(7, f, e, b, testTarget(e.lifecycle)) {
+				t.Fatal("accepted old withdrawal profile")
+			}
+		})
 	}
 }

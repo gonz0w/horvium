@@ -87,9 +87,34 @@ func canonicalAbsolute(p string) bool {
 		utf8.ValidString(p) && strings.IndexFunc(p, unicode.IsControl) == -1 && path.Clean(p) == p
 }
 
+// The fixture owner supplies the expected profile separately from the
+// observed root. Mode and inheritance are opaque normalized labels.
+type aclProfile struct {
+	revision                   uint64
+	aclType, mode, inheritance string
+}
+
+func (p aclProfile) valid() bool {
+	return p.revision != 0 && p.aclType == "nfsv4" &&
+		validProfileLabel(p.mode) && validProfileLabel(p.inheritance)
+}
+
+func validProfileLabel(label string) bool {
+	if len(label) == 0 || len(label) > 64 {
+		return false
+	}
+	for _, c := range label {
+		if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' || c == '_') {
+			return false
+		}
+	}
+	return true
+}
+
 // Effective non-recovery rights, including projected inheritance. The native
 // collector must refuse unsupported ACL semantics and unrepresented grants.
 type rootACL struct {
+	profile                                     aclProfile
 	location                                    aclLocation
 	poolGUID, filesystemGUID, generation        uint64
 	ownerUID, groupGID                          uint32
@@ -143,7 +168,7 @@ func (g membership) onlyMember(u account) bool {
 }
 
 func (a rootACL) permitsGroup(gid uint32) bool {
-	return a.location.valid() && a.complete && a.qualifiedNFSv4 && a.creatorRestricted &&
+	return a.location.valid() && a.complete && a.profile.valid() && a.qualifiedNFSv4 && a.creatorRestricted &&
 		a.poolGUID != 0 && a.filesystemGUID != 0 && a.generation != 0 &&
 		a.ownerUID == 0 && a.groupGID == gid && a.other == 0 &&
 		a.root == dirRights && a.childDirs == dirRights && a.childFiles == fileRights

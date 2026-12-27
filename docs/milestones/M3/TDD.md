@@ -195,6 +195,17 @@ A cannot change the ACL, transfer ownership, grant B access, remove the share
 root or follow a link to the sibling sentinel. Check snapshot and alternate
 stream restrictions. Verify the sentinel and unrelated export independently.
 
+For the portable synthetic SMB-T02/T04 subset of M3-SMB-ACCESS-001, compare
+an observed ACL profile with an independent expected profile. Require exact
+type `nfsv4`, a nonzero profile revision, and mode handling and inheritance
+values each containing 1–64 bytes of lowercase ASCII letters, digits, hyphen
+or underscore. Treat both values as opaque. Reject absent, malformed and
+mismatched evidence. Check profile binding across grant rechecks, ACL
+observations, withdrawal and permanent removal. Keep the independent
+qualification flag and effective rights mandatory. These checks select and map
+no native values and do not qualify a native profile. Trusted acquisition and
+real native and client access and denial remain pending under #150.
+
 The portable synthetic [inheritance comparison](../../../internal/sharing/inheritance.go)
 covers parts of SMB-T01, SMB-T02, SMB-T04 and SMB-T09 for M3-SMB-SCOPE-001,
 M3-SMB-ID-001 and M3-SMB-ACCESS-001. Recheck membership and compare rights for
