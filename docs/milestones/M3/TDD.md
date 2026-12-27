@@ -206,6 +206,18 @@ disclosure or changes. Cover established and rotated grants, startup and suspens
 These synthetic tests handle no secrets, perform no real effects, change no journal
 format and do not qualify clients.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+the private [authorized exchange comparison](../../../internal/sharing/exchange.go)
+as an SMB-T02/T03/T04/T07/T08 subset. Require supplied ordered exchanges in both
+directions across two synthetic client contexts with distinct file-user sessions
+and one disposable file per direction in the control parent. Check create and
+write, peer reopen and append, rename, origin readback, truncate, peer verification
+and deletion. Require exact deterministic lengths and digests on client and server,
+names, grant, run, parent and object generations, owner and inherited permissions.
+Cover established and rotated grants, startup and suspension. These synthetic
+tests handle no secrets, perform no actual probes, writes or other real effects,
+change no journal format and do not qualify clients.
+
 For M3-SMB-ID-001 and M3-SMB-REVOKE-001, exercise the private portable
 [permanent withdrawal workflow](../../../internal/sharing/withdrawal.go) as an
 SMB-T04/T08/T09 subset. Bind a completed named grant to fresh, specific

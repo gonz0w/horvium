@@ -34,8 +34,10 @@ func completedLocal(t *testing.T, change bool) (*localPermissions, *localFixture
 }
 
 func (c stricterCase) results() (accessResults, bool) {
-	return accessResults{fixtureDenials(c.f.accessControl, c.before.sample.scope), [6]accessSample(c.rows), c.before, c.after,
-		[4]fileAttempt(c.attempts), [4]loginObservation(c.logins)}, true
+	r := accessResults{denials: fixtureDenials(c.f.accessControl, c.before.sample.scope), tree: [6]accessSample(c.rows), before: c.before, after: c.after,
+		attempts: [4]fileAttempt(c.attempts), logins: [4]loginObservation(c.logins)}
+	r.exchange = fixtureExchange(c.f.accessControl, &r)
+	return r, true
 }
 
 func TestEstablishedLocalAccess(t *testing.T) {
