@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package sharing
 
-import "strings"
+import (
+	"crypto/sha256"
+	"encoding/binary"
+	"slices"
+	"strings"
+)
 
 // Supplied, normalized evidence only. The owner must include effective
 // exports across protocols, excluding only the exact owned export.
@@ -58,10 +63,53 @@ func (v targetInventory) isolated(a rootACL) bool {
 		return false
 	}
 	for _, x := range v.otherExports {
-		if x.poolGUID == 0 || x.filesystemGUID == 0 || !canonicalAbsolute(x.path) ||
+		if x.poolGUID == 0 || x.filesystemGUID == 0 || !canonicalAbsolute(x.path) || !v.backs(x) ||
 			x.filesystemGUID == a.filesystemGUID || containsPath(x.path, l.canonicalPath) || containsPath(l.canonicalPath, x.path) {
 			return false
 		}
 	}
 	return true
+}
+
+// A nested mount shadows its ancestors, regardless of inventory order.
+func (v targetInventory) backs(x exportRecord) bool {
+	var best mountRecord
+	for _, m := range v.mounts {
+		if len(m.path) > len(best.path) && containsPath(m.path, x.path) {
+			best = m
+		}
+	}
+	return best.mount != 0 && best.poolGUID == x.poolGUID && best.filesystemGUID == x.filesystemGUID
+}
+
+// Digest validated rows without retaining or reordering the supplier's slices.
+// Mount paths are unique and equal export paths have identical backing.
+// The grant binds the revision separately.
+func (v targetInventory) digest() [32]byte {
+	mounts, exports := slices.Clone(v.mounts), slices.Clone(v.otherExports)
+	slices.SortFunc(mounts, func(a, b mountRecord) int { return strings.Compare(a.path, b.path) })
+	slices.SortFunc(exports, func(a, b exportRecord) int { return strings.Compare(a.path, b.path) })
+	h := sha256.New()
+	put := func(n uint64) {
+		var buf [8]byte
+		binary.BigEndian.PutUint64(buf[:], n)
+		h.Write(buf[:])
+	}
+	backing := func(pool, fs uint64, path string) {
+		put(pool)
+		put(fs)
+		put(uint64(len(path)))
+		h.Write([]byte(path))
+	}
+	put(uint64(len(mounts)))
+	for _, m := range mounts {
+		put(m.mount)
+		put(m.generation)
+		backing(m.poolGUID, m.filesystemGUID, m.path)
+	}
+	put(uint64(len(exports)))
+	for _, x := range exports {
+		backing(x.poolGUID, x.filesystemGUID, x.path)
+	}
+	return [32]byte(h.Sum(nil))
 }

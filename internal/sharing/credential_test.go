@@ -6,7 +6,7 @@ import "testing"
 func targetScope(b credential, epoch serviceEpoch) sampleScope {
 	return sampleScope{
 		epoch: epoch, subject: b.subject, credentialGeneration: b.generation,
-		sourceRevision: 1, privilegeRevision: 8, inventoryRevision: 9, userGroupsGeneration: 3,
+		sourceRevision: 1, privilegeRevision: 8, inventoryRevision: 9, inventoryDigest: grantFixture().inventory.digest(), userGroupsGeneration: 3,
 		run: 77, location: fixtureLocation(), poolGUID: 31, filesystemGUID: 32, aclGeneration: 6,
 		group: groupRef{"files", 2001, 5},
 	}
@@ -348,6 +348,7 @@ func TestWithdrawalTarget(t *testing.T) {
 		"missing run":                 func(v *withdrawalTarget) { v.scope.run = 0 },
 		"missing filesystem":          func(v *withdrawalTarget) { v.scope.filesystemGUID = 0 },
 		"missing group":               func(v *withdrawalTarget) { v.scope.group = groupRef{} },
+		"missing inventory digest":    func(v *withdrawalTarget) { v.scope.inventoryDigest = [32]byte{} },
 		"missing inventory":           func(v *withdrawalTarget) { v.scope.inventoryRevision = 0 },
 		"stale role evidence":         func(v *withdrawalTarget) { v.scope.privilegeRevision = 0 },
 		"different scoped user":       func(v *withdrawalTarget) { v.scope.subject.uid++ },

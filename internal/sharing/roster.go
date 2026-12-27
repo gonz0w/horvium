@@ -60,6 +60,7 @@ type grantEvidence struct {
 // after review without silently changing the comparison baseline.
 type grantReview struct {
 	sourceRevision, privilegeRevision, inventoryRevision uint64
+	inventoryDigest                                      [32]byte
 	binding                                              observation
 	groups                                               [maxGroups]groupRef
 	history                                              retirementReview
@@ -118,9 +119,10 @@ func reviewGrant(e grantEvidence) (grantReview, bool) {
 		return grantReview{}, false
 	}
 	result.history = history
-	if e.roles == nil {
+	if e.roles == nil || !e.inventory.isolated(s.acl) {
 		return grantReview{}, false
 	}
+	result.inventoryDigest = e.inventory.digest()
 	before := e.roles.privileges()
 	if !before.excludesAdmin(s.user, groups) {
 		return grantReview{}, false
@@ -134,7 +136,8 @@ func reviewGrant(e grantEvidence) (grantReview, bool) {
 		return grantReview{}, false
 	}
 	// All provider callbacks must precede the final live credential check.
-	if !c.eligible(s.secretBinding) || c.epoch() != result.epoch || !e.inventory.isolated(s.acl) {
+	if !c.eligible(s.secretBinding) || c.epoch() != result.epoch ||
+		!e.inventory.isolated(s.acl) || result.inventoryDigest != e.inventory.digest() {
 		return grantReview{}, false
 	}
 	result.privilegeRevision = before.revision
