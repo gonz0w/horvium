@@ -293,6 +293,22 @@ handles. Retain these records for compatible recovery on rollback. These synthet
 tests do not qualify production persistence, actual service effects, credential
 rotation, native behavior or real client access and denial.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
+M3-SMB-REVOKE-001 and M3-SMB-RECOVERY-001, exercise the private
+[removal access comparison](../../../internal/sharing/removal_access.go) as an
+SMB-T02/T03/T04/T08/T09 subset. Bind two clients, retired and outsider identities,
+independent outsider sessions and an unrelated service to the reviewed removal.
+Require fresh supplied denial matrices after retirement, after restart and after ACL
+removal. Each matrix has 24 connect, list, known-file read and write denials across
+the retired user, anonymous access and outsider on both clients. Distinguish
+authentication refusal from authenticated outsider rejection. Require zero disclosure
+and writes, unchanged preservation evidence and unrelated service continuity. Reject
+missing, replayed or mixed results and retain old-session and handle coverage. Recheck
+authority and head, leaving failures uncertain. Cover approval, rotation followed by
+removal, restart and history. Historical records do not prove these later checks.
+These synthetic tests use no secrets, perform no real probes or service effects and
+add no public API, journal change or #151 behavior.
+
 For M3-SMB-ID-001 and M3-SMB-REVOKE-001, exercise the private portable
 [credential rotation workflow](../../../internal/sharing/rotation.go) as an
 SMB-T02/T08/T09 subset. Bind fresh, specific authority and the original handle

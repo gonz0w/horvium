@@ -46,8 +46,12 @@ type denialAttempt struct {
 	before, after                denialState
 }
 
+func denialFileName(name string) bool {
+	return !(len(name) == 0 || len(name) > 255 || name == "." || name == ".." || strings.ContainsAny(name, ":/\\\x00"))
+}
+
 func (d denialControl) valid(c accessControl, logins [4]loginObservation) bool {
-	if d.namespace == [32]byte{} || len(d.name) == 0 || len(d.name) > 255 || d.name == "." || d.name == ".." || strings.ContainsAny(d.name, ":/\\\x00") ||
+	if d.namespace == [32]byte{} || !denialFileName(d.name) ||
 		d.outsider.actor == 0 || d.outsider.actor == c.login.file.actor || d.outsider.actor == c.login.admin.actor {
 		return false
 	}
@@ -82,23 +86,39 @@ func (r *accessResults) denied(c accessControl, scope sampleScope) bool {
 	if !d.valid(c, r.logins) {
 		return false
 	}
+	expected := denialExpectations{clients: d.clients, outsider: d.outsider, refused: loginIdentity{c.login.file.actor, d.wrongLabel},
+		controlSession: c.session, file: exchangeFile{c.control, c.controlGeneration}, name: d.name,
+		state: denialState{d.namespace, c.controlContent, c.controlACL}}
+	return expected.matches(scope, &r.denials)
+}
+
+// The caller validates independent identities and session controls. During
+// removal the retired presentation replaces the wrong-secret control.
+type denialExpectations struct {
+	clients           [2]denialClient
+	outsider, refused loginIdentity
+	controlSession    uint64
+	file              exchangeFile
+	name              string
+	state             denialState
+}
+
+func (d denialExpectations) matches(scope sampleScope, rows *[24]denialAttempt) bool {
 	type key struct {
 		client   uint64
 		identity loginIdentity
 		op       denialOperation
 	}
-	seen := make(map[key]bool, len(r.denials))
-	state := denialState{d.namespace, c.controlContent, c.controlACL}
-	wrong := loginIdentity{c.login.file.actor, d.wrongLabel}
-	for i := range r.denials {
-		a := &r.denials[i]
+	seen := make(map[key]bool, len(rows))
+	for i := range rows {
+		a := &rows[i]
 		client := d.clients[0]
 		if a.client != client.id {
 			client = d.clients[1]
 		}
 		k := key{a.client, a.presented, a.operation}
-		if a.client != client.id || seen[k] || a.scope != scope || a.controlSession != c.session ||
-			!a.countsObserved || a.entries != 0 || a.returned != 0 || a.committed != 0 || a.before != state || a.after != state {
+		if a.client != client.id || seen[k] || a.scope != scope || a.controlSession != d.controlSession ||
+			!a.countsObserved || a.entries != 0 || a.returned != 0 || a.committed != 0 || a.before != d.state || a.after != d.state {
 			return false
 		}
 		seen[k] = true
@@ -107,7 +127,7 @@ func (r *accessResults) denied(c accessControl, scope sampleScope) bool {
 			if a.login != authenticatedLogin || a.principal != d.outsider.actor || a.session != client.session || a.reason != accessRejected {
 				return false
 			}
-		case loginIdentity{}, wrong:
+		case loginIdentity{}, d.refused:
 			if a.login != authenticationRefused || a.principal != 0 || a.session != 0 || a.reason != loginRejected {
 				return false
 			}
@@ -120,7 +140,7 @@ func (r *accessResults) denied(c accessControl, scope sampleScope) bool {
 				return false
 			}
 		case denyRead, denyWrite:
-			if a.object != c.control || a.generation != c.controlGeneration || a.name != d.name {
+			if a.object != d.file.id || a.generation != d.file.generation || a.name != d.name {
 				return false
 			}
 		default:

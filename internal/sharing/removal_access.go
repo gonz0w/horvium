@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package sharing
+
+import "slices"
+
+// Supplied nonsecret identifiers. Each client authenticates the outsider
+// in a new session at each checkpoint. The file is the reviewed handle's
+// exact entry in the independently pinned preservation inventory.
+type removalAccessControl struct {
+	retired, outsider    loginIdentity
+	clients              [2]uint64
+	sessions             [3][2]uint64
+	service, incarnation uint64
+	file                 preservedObject
+}
+
+type serviceCheck struct {
+	scope                        sampleScope
+	client, service, incarnation uint64
+	digest                       [32]byte
+	healthy                      bool
+}
+
+type removalAccessSample struct {
+	stage      credentialPhase
+	binding    credential
+	continuity [2]serviceCheck
+	attempts   [24]denialAttempt
+}
+
+func (c *removalAccessControl) valid(t withdrawalTarget, tree preservationTree) bool {
+	if c.retired.actor == 0 || c.outsider.actor == 0 || c.retired.actor == c.outsider.actor ||
+		c.retired.credentialLabel == 0 || c.outsider.credentialLabel == 0 || c.retired.credentialLabel == c.outsider.credentialLabel ||
+		c.clients[0] == 0 || c.clients[1] == 0 || c.clients[0] == c.clients[1] ||
+		c.service == 0 || c.service == t.scope.epoch.service || c.incarnation == 0 ||
+		!denialFileName(c.file.name) || c.file.kind != fileSample || c.file.id != t.file || c.file.generation != t.fileGeneration ||
+		c.file.content != t.content || !slices.Contains(tree.rows, c.file) {
+		return false
+	}
+	used := map[uint64]bool{0: true, t.session: true, t.reconnectSession: true}
+	for _, pair := range c.sessions {
+		for _, id := range pair {
+			if used[id] {
+				return false
+			}
+			used[id] = true
+		}
+	}
+	return true
+}
+
+// Called after the withdrawal trace has verified the old service, restart
+// and session inventory. The final ACL scope is checked by finishRemoval.
+// No positive session for the retired credential is permitted.
+func (v *removalResults) accessVerified(r *removalRequest, old *activityBaseline) bool {
+	c := &r.access
+	disabled := r.target.binding
+	disabled.active = false
+	state := denialState{r.baseline.controls.namespace, c.file.content, c.file.acl}
+	scopes := [3]sampleScope{v.activity[3].scope, v.activity[4].scope, v.scope}
+	for i, stage := range [...]credentialPhase{denialVerified, restartVerified, grantRemoved} {
+		a := &v.access[i]
+		if a.stage != stage || a.binding != disabled {
+			return false
+		}
+		var clients [2]denialClient
+		for j, id := range c.clients {
+			session := c.sessions[i][j]
+			if _, reused := old.sessions[session]; reused {
+				return false
+			}
+			clients[j] = denialClient{id, session}
+			want := serviceCheck{scopes[i], id, c.service, c.incarnation, r.baseline.controls.unrelated, true}
+			if a.continuity[j] != want {
+				return false
+			}
+		}
+		expected := denialExpectations{clients: clients, outsider: c.outsider, refused: c.retired,
+			file: exchangeFile{c.file.id, c.file.generation}, name: c.file.name, state: state}
+		if !expected.matches(scopes[i], &a.attempts) {
+			return false
+		}
+	}
+	return true
+}
