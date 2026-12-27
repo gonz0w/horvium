@@ -165,6 +165,7 @@ func TestRemovalPostconditions(t *testing.T) {
 		"child decision drift":           func(r *removalEvidence) { r.after.objects[1].checks.guest.allowed |= readFile },
 		"stale roles":                    func(r *removalEvidence) { r.denialScope.privilegeRevision++ },
 		"stale public records":           func(r *removalEvidence) { r.denialScope.sourceRevision++ },
+		"changed inventory":              func(r *removalEvidence) { r.denialScope.inventoryDigest[0]++ },
 		"stale inventory":                func(r *removalEvidence) { r.denialScope.inventoryRevision++ },
 		"different root":                 func(r *removalEvidence) { r.denialScope.location.root++ },
 		"pre-change denial":              func(r *removalEvidence) { r.denialScope.aclGeneration-- },
@@ -230,8 +231,10 @@ func TestRemovalForeignHandle(t *testing.T) {
 			e.refreshMount()
 			b.acl = e.binding.acl
 			f.grant.binding.acl = b.acl
+			f.grant.inventoryDigest = e.inventory.digest()
 			for i := range b.objects {
 				scope := &b.objects[i].scope
+				scope.inventoryDigest = f.grant.inventoryDigest
 				scope.run = f.run
 				scope.filesystemGUID = b.acl.filesystemGUID
 				scope.poolGUID = b.acl.poolGUID

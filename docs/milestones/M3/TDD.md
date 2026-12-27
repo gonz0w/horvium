@@ -230,9 +230,14 @@ with at most 256 rows each. Require exactly one selected mount matching the
 target path, mount ID and generation, pool and filesystem. Reject missing,
 ambiguous, substituted, nested or alternate mounts, and other exports on the
 same filesystem or at equal, ancestor or descendant paths. Exclude only the
-exact owned export. Accept unordered rows and unrelated siblings. Bind the
-inventory revision to rechecks, ACL and withdrawal evidence. These are synthetic
-comparisons. Real collection, alias resolution, mount safety, host and service
+exact owned export. Resolve each supplied export to the deepest component-boundary
+mount and require matching pool and filesystem. Reject missing or contradictory
+backing. Accept unordered rows and unrelated siblings. Bind an order-independent
+SHA-256 inventory digest and revision around lookup callbacks and to grant
+rechecks, ACL and withdrawal evidence. Reject drift without a revision bump and
+retain no unrelated inventory rows in the reviewed grant. These synthetic
+comparisons do not guarantee freshness.
+Real collection, alias resolution, mount safety, host and service
 behavior, runtime and native or client access and denial remain open under #150.
 
 The in-memory synthetic [stricter-file comparison](../../../internal/sharing/stricter.go)

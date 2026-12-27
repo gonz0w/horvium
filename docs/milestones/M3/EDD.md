@@ -220,9 +220,14 @@ effective exports across protocols, bounded to 256 rows each. Exactly one
 selected mount must match the ACL target's path, mount ID and generation, pool
 and filesystem. Missing, ambiguous, substituted, nested or alternate mounts
 fail. Other exports on the same filesystem or at equal, ancestor or descendant
-paths fail. The supplier excludes only the exact owned export. Unordered rows
-and unrelated siblings are allowed. The inventory revision binds rechecks, ACL and withdrawal
-evidence. The supplier must resolve aliases and advance the revision on changes.
+paths fail. Each supplied export must resolve to the deepest component-boundary
+mount, with matching pool and filesystem. Missing or contradictory backing fails.
+The supplier excludes only the exact owned export. Unordered rows and unrelated
+siblings are allowed. An order-independent SHA-256 inventory digest and revision
+bind lookup callbacks, grant rechecks, ACL and withdrawal evidence. Drift fails
+even without a revision bump. The reviewed grant retains no unrelated inventory
+rows. The supplier must resolve aliases and advance the revision on changes.
+This comparison does not guarantee freshness.
 Trusted collection, alias resolution, mount safety and real native and client
 access and denial remain open under #150.
 
