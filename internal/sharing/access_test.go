@@ -67,9 +67,14 @@ func TestEstablishedContinuity(t *testing.T) {
 		"new root ACL":     func(f *localFixture, _ *localSelection) { f.binding.acl.generation++ },
 		"membership":       func(f *localFixture, _ *localSelection) { f.revision++ },
 		"extra member":     func(f *localFixture, _ *localSelection) { f.extra = true },
-		"history":          func(f *localFixture, _ *localSelection) { f.history.revision++ },
-		"withdrawal":       func(f *localFixture, _ *localSelection) { f.lifecycle.phase = withdrawing },
-		"journal":          func(f *localFixture, _ *localSelection) { f.store.data = initialJournal(42) },
+		"history": func(f *localFixture, _ *localSelection) {
+			f.ids.revision++
+			f.ids.files.revision++
+			f.ids.acls.revision++
+			f.ids.restorable.revision++
+		},
+		"withdrawal": func(f *localFixture, _ *localSelection) { f.lifecycle.phase = withdrawing },
+		"journal":    func(f *localFixture, _ *localSelection) { f.store.data = initialJournal(42) },
 	} {
 		t.Run(name, func(t *testing.T) {
 			p, f, s := completedLocal(t, true)

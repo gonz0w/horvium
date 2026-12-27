@@ -60,6 +60,7 @@ type grantEvidence struct {
 	binding         observation
 	roster          roster
 	history         idHistory
+	ids             *identifierInventory
 	lifecycle       *credentialLifecycle
 }
 
@@ -136,6 +137,14 @@ func (e grantEvidence) inputs() (grantInputs, bool) {
 	history, ok := e.history.review(s.user, groups)
 	if !ok {
 		return grantInputs{}, false
+	}
+	// Local observations carry the original enumerations as well as the
+	// projection taken before the first provider callback.
+	if e.ids != nil {
+		fresh, ok := e.ids.review(s.user, groups)
+		if !ok || fresh != history {
+			return grantInputs{}, false
+		}
 	}
 	result.history = history
 	result.groupDigest = assignmentDigest(r.primary.gid, groups)
