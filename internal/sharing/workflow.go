@@ -18,11 +18,16 @@ type permissionReview struct {
 // in its independent journal. A false acknowledgement is ambiguous.
 // change must conditionally update only the group rights while authority,
 // the held root and the reviewed preconditions still match.
-type permissionOwner interface {
+type permissionProvider interface {
 	authority(permissionIntent) (permissionAuthority, uint64)
 	observe(permissionIntent) grantEvidence
-	record(permissionReview) bool
 	change(permissionReview) bool
+}
+
+type permissionOwner interface {
+	permissionProvider
+	reserve(permissionReview) bool
+	record(permissionReview) bool
 	finish(permissionReview, uint64) bool
 }
 
@@ -80,7 +85,17 @@ func (w *permissionWorkflow) preview(operation uint64, i permissionIntent) (perm
 	if !ok || !w.authorized(r) {
 		return permissionReview{}, false
 	}
-	w.pending, w.last = r, operation
+	// A lost reservation acknowledgement invalidates even the old preview.
+	w.pending = permissionReview{}
+	if !w.owner.reserve(r) {
+		w.owner = nil // Require reopening from a trusted current head.
+		return permissionReview{}, false
+	}
+	w.last = operation
+	if !w.authorized(r) {
+		return permissionReview{}, false
+	}
+	w.pending = r
 	return r, true
 }
 

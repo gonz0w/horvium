@@ -27,6 +27,7 @@ func (f *permissionFixture) observe(permissionIntent) grantEvidence {
 	f.steps += "O"
 	return f.grantEvidence
 }
+func (f *permissionFixture) reserve(permissionReview) bool { return true }
 func (f *permissionFixture) record(r permissionReview) bool {
 	f.steps += "I"
 	f.intent = r

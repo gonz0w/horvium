@@ -123,6 +123,27 @@ reservations, trusted acquisition or a production ACL writer. Native and client
 qualification remain pending under #150. End-to-end tests are deferred until
 final integration.
 
+The private permission journal in
+[`journal.go`](../../../internal/sharing/journal.go) and
+[`journal_record.go`](../../../internal/sharing/journal_record.go) connects
+that workflow to a supplied byte store. A single bounded, canonical, versioned
+JSON record contains a checksum and is bound to the installation and an
+independently supplied head digest. Publication uses conditional replacement.
+Only an explicitly commissioned initial record can start a journal. Missing,
+malformed, stale or foreign records refuse opening.
+
+The journal reserves an operation before returning a preview, records intent
+before a conditional permission change and records completion with the observed
+ACL generation. Restart invalidates approvals and retains the operation high-water
+mark. An unresolved intent is restored for inspection only and is never replayed.
+The current terminal disposition remains available until the next reservation.
+
+This portable journal is exercised with a synthetic byte store. Its owner must
+supply a trusted head, durable storage, fencing, retained history, fresh
+observations, authorization and the ACL writer. A checksum detects record damage
+and does not establish authority or durable publication. Native and client
+qualification remain pending under #150.
+
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and
 supplementary group list against independently collected primary account records
