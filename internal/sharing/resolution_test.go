@@ -11,8 +11,8 @@ import (
 type testDirectory struct {
 	users    map[string]resolvedUser
 	uids     map[uint32]resolvedUser
-	groups   map[string]resolvedGroup
-	gids     map[uint32]resolvedGroup
+	groups   map[string]groupRef
+	gids     map[uint32]groupRef
 	members  map[uint32][]uint32
 	smbNames map[string]resolvedSamba
 	sids     map[string]resolvedSamba
@@ -24,11 +24,11 @@ func (d *testDirectory) effectiveGroups(k uint32) ([]uint32, bool) {
 	v, ok := d.members[k]
 	return v, ok
 }
-func (d *testDirectory) groupByName(k string) (resolvedGroup, bool) {
+func (d *testDirectory) groupByName(k string) (groupRef, bool) {
 	v, ok := d.groups[k]
 	return v, ok
 }
-func (d *testDirectory) groupByGID(k uint32) (resolvedGroup, bool) { v, ok := d.gids[k]; return v, ok }
+func (d *testDirectory) groupByGID(k uint32) (groupRef, bool) { v, ok := d.gids[k]; return v, ok }
 func (d *testDirectory) sambaByName(k string) (resolvedSamba, bool) {
 	v, ok := d.smbNames[k]
 	return v, ok
@@ -42,14 +42,14 @@ func directoryFixture() *testDirectory {
 		name: "reader", uid: 1001, primary: 2001, shell: "/usr/sbin/nologin",
 		generation: 7, enabled: true, fileOnly: true,
 	}
-	g := resolvedGroup{"files", 2001}
+	g := groupRef{"files", 2001, 5}
 	s := resolvedSamba{
 		name: "reader", uid: 1001, sid: testSID, epoch: serviceEpoch{11, 20, 0},
 		accountGeneration: 7, credentialGeneration: 2, enabled: true, credentialActive: true, smbOnly: true,
 	}
 	return &testDirectory{
 		users: map[string]resolvedUser{"reader": u}, uids: map[uint32]resolvedUser{1001: u},
-		groups: map[string]resolvedGroup{"files": g}, gids: map[uint32]resolvedGroup{2001: g},
+		groups: map[string]groupRef{"files": g}, gids: map[uint32]groupRef{2001: g},
 		members:  map[uint32][]uint32{1001: {2001}},
 		smbNames: map[string]resolvedSamba{"reader": s}, sids: map[string]resolvedSamba{testSID: s},
 	}
@@ -92,15 +92,17 @@ func TestResolutionRefusal(t *testing.T) {
 			u.shell = "/bin/sh"
 			d.users["reader"], d.uids[1001] = u, u
 		},
-		"no group list":       func(d *testDirectory) { delete(d.members, 1001) },
-		"missing primary":     func(d *testDirectory) { d.members[1001] = []uint32{3001, 3002} },
-		"extra":               func(d *testDirectory) { d.members[1001] = append(d.members[1001], 0) },
-		"duplicate":           func(d *testDirectory) { d.members[1001][1] = 3002 },
-		"oversize":            func(d *testDirectory) { d.members[1001] = make([]uint32, maxGroups+1) },
+		"no group list":         func(d *testDirectory) { delete(d.members, 1001) },
+		"missing primary":       func(d *testDirectory) { d.members[1001] = []uint32{3001, 3002} },
+		"extra":                 func(d *testDirectory) { d.members[1001] = append(d.members[1001], 0) },
+		"duplicate":             func(d *testDirectory) { d.members[1001][1] = 3002 },
+		"oversize":              func(d *testDirectory) { d.members[1001] = make([]uint32, maxGroups+1) },
+		"stale primary by name": func(d *testDirectory) { d.groups["files"] = groupRef{"files", 2001, 4} },
+		"missing supplementary generation by GID": func(d *testDirectory) { d.gids[3001] = groupRef{"archive", 3001, 0} },
 		"unknown group":       func(d *testDirectory) { delete(d.groups, "archive") },
 		"unknown GID":         func(d *testDirectory) { delete(d.gids, 2001) },
-		"supplementary alias": func(d *testDirectory) { d.gids[3002] = resolvedGroup{"other", 3002} },
-		"remapped group":      func(d *testDirectory) { d.groups["files"] = resolvedGroup{"files", 0} },
+		"supplementary alias": func(d *testDirectory) { d.gids[3002] = groupRef{"other", 3002, 10} },
+		"remapped group":      func(d *testDirectory) { d.groups["files"] = groupRef{"files", 0, 5} },
 		"no Samba account":    func(d *testDirectory) { delete(d.smbNames, "reader") },
 		"no SID":              func(d *testDirectory) { delete(d.sids, testSID) },
 		"SID alias":           func(d *testDirectory) { s := d.sids[testSID]; s.name = "other"; d.sids[testSID] = s },

@@ -4,7 +4,7 @@ package sharing
 import "testing"
 
 func targetScope(b credential, epoch serviceEpoch) sampleScope {
-	return sampleScope{profile: fixtureProfile(),
+	return sampleScope{profile: fixtureProfile(), groupDigest: fixtureGroupDigest(),
 		epoch: epoch, subject: b.subject, credentialGeneration: b.generation,
 		sourceRevision: 1, privilegeRevision: 8, inventoryRevision: 9, inventoryDigest: grantFixture().inventory.digest(), userGroupsGeneration: 3,
 		run: 77, location: fixtureLocation(), poolGUID: 31, filesystemGUID: 32, aclGeneration: 6,
@@ -320,6 +320,7 @@ func TestWithdrawalProof(t *testing.T) {
 		"other file":              func(o *withdrawalObservation) { o.target.file++ },
 		"swapped baseline":        func(o *withdrawalObservation) { o.target.content[0]++; o.denial.content = o.target.content },
 		"changed file generation": func(o *withdrawalObservation) { o.target.fileGeneration++ },
+		"other group set":         func(o *withdrawalObservation) { o.target.scope.groupDigest[0]++ },
 		"other ACL profile":       func(o *withdrawalObservation) { o.target.scope.profile.inheritance = "other" },
 		"other filesystem":        func(o *withdrawalObservation) { o.target.scope.filesystemGUID++ },
 		"new origin":              func(o *withdrawalObservation) { o.target.scope.epoch.incarnation++ },
@@ -348,6 +349,7 @@ func TestWithdrawalTarget(t *testing.T) {
 		"file is root":                func(v *withdrawalTarget) { v.file = v.scope.location.root },
 		"missing run":                 func(v *withdrawalTarget) { v.scope.run = 0 },
 		"missing filesystem":          func(v *withdrawalTarget) { v.scope.filesystemGUID = 0 },
+		"missing assignments":         func(v *withdrawalTarget) { v.scope.groupDigest = [32]byte{} },
 		"missing group":               func(v *withdrawalTarget) { v.scope.group = groupRef{} },
 		"missing ACL profile":         func(v *withdrawalTarget) { v.scope.profile = aclProfile{} },
 		"missing inventory digest":    func(v *withdrawalTarget) { v.scope.inventoryDigest = [32]byte{} },

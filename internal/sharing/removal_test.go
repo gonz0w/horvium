@@ -167,6 +167,7 @@ func TestRemovalPostconditions(t *testing.T) {
 		"child decision drift":           func(r *removalEvidence) { r.after.objects[1].checks.guest.allowed |= readFile },
 		"stale roles":                    func(r *removalEvidence) { r.denialScope.privilegeRevision++ },
 		"stale public records":           func(r *removalEvidence) { r.denialScope.sourceRevision++ },
+		"changed group set":              func(r *removalEvidence) { r.denialScope.groupDigest[0]++ },
 		"changed inventory":              func(r *removalEvidence) { r.denialScope.inventoryDigest[0]++ },
 		"changed ACL mode":               func(r *removalEvidence) { r.after.acl.profile.mode = "other" },
 		"stale ACL profile":              func(r *removalEvidence) { r.denialScope.profile.revision++ },

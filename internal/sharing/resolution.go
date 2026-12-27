@@ -10,8 +10,8 @@ type identityView interface {
 	userByName(string) (resolvedUser, bool)
 	userByUID(uint32) (resolvedUser, bool)
 	effectiveGroups(uint32) ([]uint32, bool)
-	groupByName(string) (resolvedGroup, bool)
-	groupByGID(uint32) (resolvedGroup, bool)
+	groupByName(string) (groupRef, bool)
+	groupByGID(uint32) (groupRef, bool)
 	sambaByName(string) (resolvedSamba, bool)
 	sambaBySID(string) (resolvedSamba, bool)
 }
@@ -22,11 +22,6 @@ type resolvedUser struct {
 	shell             string
 	generation        uint64
 	enabled, fileOnly bool
-}
-
-type resolvedGroup struct {
-	name string
-	gid  uint32
 }
 
 // Metadata only. An instance restart is not evidence that a replacement
@@ -75,11 +70,10 @@ func matchesResolution(view identityView, s observation, groups []groupRef, epoc
 		if !members[g.gid] {
 			return false
 		}
-		group := resolvedGroup{g.name, g.gid}
-		if got, ok := view.groupByName(g.name); !ok || got != group {
+		if got, ok := view.groupByName(g.name); !ok || got != g {
 			return false
 		}
-		if got, ok := view.groupByGID(g.gid); !ok || got != group {
+		if got, ok := view.groupByGID(g.gid); !ok || got != g {
 			return false
 		}
 	}
