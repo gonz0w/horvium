@@ -12,14 +12,16 @@ type stricterCase struct {
 	rows          []accessSample
 	before, after restrictedFile
 	attempts      []fileAttempt
+	logins        []loginObservation
 }
 
 func newStricterCase(t *testing.T) stricterCase {
 	t.Helper()
 	tree, e, rows := inheritanceCase(t)
+	context, logins := loginCase(e)
 	control := &rows[5]
 	control.content = [32]byte{1}
-	f := stricterFixture{tree: tree, session: 9, control: control.id, target: 42,
+	f := stricterFixture{login: context, tree: tree, session: 31, control: control.id, target: 42,
 		controlGeneration: control.generation, targetGeneration: 201,
 		controlSize: 7, controlContent: control.content, controlACL: [32]byte{2}, targetACL: [32]byte{3}, targetContent: [32]byte{4}}
 	target := *control
@@ -36,11 +38,11 @@ func newStricterCase(t *testing.T) stricterCase {
 		a.operation = op
 		attempts = append(attempts, a)
 	}
-	return stricterCase{f, e, rows, before, before, attempts}
+	return stricterCase{f, e, rows, before, before, attempts, logins}
 }
 
 func (c stricterCase) matches() bool {
-	return c.f.matches(c.e, c.rows, c.before, c.after, c.attempts)
+	return c.f.matches(c.e, c.rows, c.before, c.after, c.attempts, c.logins)
 }
 
 func TestStricterFile(t *testing.T) {
@@ -176,5 +178,52 @@ func TestStricterAttemptsDuringReview(t *testing.T) {
 	c.e.effective = lookupHook{c.e.effective, func() { slices.Reverse(c.rows); slices.Reverse(c.attempts[1:]) }}
 	if !c.matches() {
 		t.Fatal("refused equivalent reordered samples or denials")
+	}
+}
+
+func TestStricterLoginSession(t *testing.T) {
+	for name, change := range map[string]func(*stricterCase){
+		"another SMB session": func(c *stricterCase) { c.logins[0].session = 33 },
+		"management session": func(c *stricterCase) {
+			c.f.session = 32
+			for i := range c.attempts {
+				c.attempts[i].session = 32
+			}
+		},
+		"another run": func(c *stricterCase) {
+			for i := range c.logins {
+				c.logins[i].scope.run++
+			}
+		},
+		"missing refusals": func(c *stricterCase) { c.logins = c.logins[:2] },
+		"guest":            func(c *stricterCase) { c.logins[0].result = guestLogin },
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := newStricterCase(t)
+			change(&c)
+			if c.matches() {
+				t.Fatal("accepted file evidence without matching login")
+			}
+		})
+	}
+}
+
+func TestStricterLoginRecheck(t *testing.T) {
+	c := newStricterCase(t)
+	calls := 0
+	c.e.effective = lookupHook{c.e.effective, func() {
+		calls++
+		slices.Reverse(c.logins)
+		slices.Reverse(c.rows)
+		slices.Reverse(c.attempts[1:])
+	}}
+	if !c.matches() || calls != 1 {
+		t.Fatal("expected a single review with equivalent reordering")
+	}
+	c = newStricterCase(t)
+	c.logins[0].session = 99
+	c.e.effective = lookupHook{c.e.effective, func() { c.logins[0].session = c.f.session }}
+	if c.matches() {
+		t.Fatal("accepted login repaired during grant recheck")
 	}
 }

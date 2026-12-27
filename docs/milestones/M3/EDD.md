@@ -162,9 +162,11 @@ must fail SMB authentication and file credentials must fail management
 authentication. Neither refusal may produce a session or principal. Bind every result to one run, the current
 file identity and credential generation, service epoch, privilege revision, and the
 independent management instance and credential generation. Actor and credential
-labels must be distinct. Reject missing, duplicate or stale results.
+labels must be distinct. Bind the four results to the same reviewed sample scope
+used for ACL evidence. Reject missing, duplicate, mixed-run or stale results.
 Guest access, transport errors and reused sessions fail the comparison.
-Recheck the full grant and reject results changed during callbacks. This comparison uses no secrets,
+Recheck the full grant once and reject observations changed during callbacks, while
+accepting equivalent reordering. This comparison uses no secrets,
 implements no authentication and performs no host, client or service operation.
 Real separation, trusted acquisition and freshness remain pending under #150.
 
@@ -296,7 +298,9 @@ access and denial remain open under #150.
 The private in-memory synthetic [stricter-file comparison](../../../internal/sharing/stricter.go)
 requires that valid six-object inheritance fixture and a distinct restricted sibling
 file. Supplied observations bind the review, objects and ACL fingerprints to the
-same authenticated, share-allowed grantee and session. Each attempt must match
+successful SMB file-user session from the four login observations. The normal read
+and all three restricted-file denials must use that same authenticated, share-allowed
+grantee and session, never the management session. Each attempt must match
 the generation of the file it addresses. A normal sibling read must
 succeed first with the matching size and content digest. The comparison takes bounded
 value copies of all four attempts before grant callbacks and rejects changes afterward,

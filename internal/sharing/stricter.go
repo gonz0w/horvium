@@ -4,6 +4,7 @@ package sharing
 // The fixture owner supplies the target and session independently of the
 // observed results. The restricted file is outside the ordinary six rows.
 type stricterFixture struct {
+	login                                                loginContext
 	tree                                                 inheritanceFixture
 	controlGeneration, targetGeneration                  uint64
 	session, control, target, controlSize                uint64
@@ -32,15 +33,21 @@ type restrictedFile struct {
 	acl    [32]byte
 }
 
-func (f stricterFixture) matches(current grantEvidence, rows []accessSample, before, after restrictedFile, attempts []fileAttempt) bool {
-	if f.session == 0 || f.controlSize == 0 || f.target == 0 || f.targetGeneration == 0 ||
+func (f stricterFixture) matches(current grantEvidence, rows []accessSample, before, after restrictedFile, attempts []fileAttempt, logins []loginObservation) bool {
+	if !f.login.valid() || f.session == 0 || f.controlSize == 0 || f.target == 0 || f.targetGeneration == 0 ||
 		f.controlACL == [32]byte{} || f.targetACL == [32]byte{} || f.targetACL == f.controlACL ||
 		f.targetContent == [32]byte{} || f.controlContent == [32]byte{} || before != after ||
-		len(attempts) != 4 {
+		len(attempts) != 4 || len(logins) != 4 {
 		return false
 	}
 	baseline := [4]fileAttempt(attempts)
+	loginBaseline := [4]loginObservation(logins)
 	if !f.tree.matches(current, rows) {
+		return false
+	}
+
+	separation := separationFixture{loginContext: f.login, grant: f.tree.grant, run: f.tree.run}
+	if separation.fileSession(loginBaseline, logins) != f.session {
 		return false
 	}
 
