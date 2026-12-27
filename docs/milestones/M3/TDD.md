@@ -402,9 +402,24 @@ drift or unverifiable completion, revoke pending review and conditionally persis
 a version 5 `suspended` hold retaining the original review and any rotation.
 Exercise publication ambiguity, independent head checking, local intervention
 and reopening without automatic clearance. Warn of possible exposure for pending
-withdrawal or rotation and report completed removal as history only. Retain newer
+withdrawal or rotation and retain the blocked historical removal disposition. Retain newer
 records on rollback. These synthetic tests do not establish actual containment,
 #151 behavior, production persistence, authorization or native/client behavior.
+
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
+M3-SMB-REVOKE-001 and M3-SMB-RECOVERY-001, exercise private
+[removal recovery](../../../internal/sharing/removal_recovery.go) as an
+SMB-T02/T03/T04/T07/T08/T09 subset at restart and live reconciliation. Supply
+the original request and isolated activity independently, with separate authority,
+exact head, operation and selection. Require a run greater than removal and the
+last live check, with freshness across reopening supplied externally. Require new
+outsider sessions distinct from original and old activity sessions, denial for all
+old sessions and handles, a disabled credential, effective root ACL denial, preserved
+tree, two-client denials and unrelated service continuity. Missing or invalid proof
+must report zero `removalRun` and possible exposure while preserving the blocked
+historical disposition. Verify no replay, writes, mapping re-enumeration, native
+probes, public API, regrant or #151 behavior. Native checks remain held and
+end-to-end testing remains deferred to final integration.
 
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
 private [suspension diagnostics](../../../internal/sharing/suspension.go) as an

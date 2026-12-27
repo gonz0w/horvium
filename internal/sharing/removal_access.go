@@ -56,30 +56,37 @@ func (v *removalResults) accessVerified(r *removalRequest, old *activityBaseline
 	c := &r.access
 	disabled := r.target.binding
 	disabled.active = false
-	state := denialState{r.baseline.controls.namespace, c.file.content, c.file.acl}
 	scopes := [3]sampleScope{v.activity[3].scope, v.activity[4].scope, v.scope}
 	for i, stage := range [...]credentialPhase{denialVerified, restartVerified, grantRemoved} {
-		a := &v.access[i]
-		if a.stage != stage || a.binding != disabled {
+		if !v.access[i].matches(stage, disabled, scopes[i], r, c.sessions[i], old) {
 			return false
 		}
-		var clients [2]denialClient
-		for j, id := range c.clients {
-			session := c.sessions[i][j]
-			if _, reused := old.sessions[session]; reused {
-				return false
-			}
-			clients[j] = denialClient{id, session}
-			want := serviceCheck{scopes[i], id, c.service, c.incarnation, r.baseline.controls.unrelated, true}
-			if a.continuity[j] != want {
-				return false
-			}
-		}
-		expected := denialExpectations{clients: clients, outsider: c.outsider, refused: c.retired,
-			file: exchangeFile{c.file.id, c.file.generation}, name: c.file.name, state: state}
-		if !expected.matches(scopes[i], &a.attempts) {
+	}
+	return true
+}
+
+func (a *removalAccessSample) matches(stage credentialPhase, disabled credential, scope sampleScope, r *removalRequest, sessions [2]uint64, old *activityBaseline) bool {
+	c := &r.access
+	state := denialState{r.baseline.controls.namespace, c.file.content, c.file.acl}
+	if a.stage != stage || a.binding != disabled {
+		return false
+	}
+	var clients [2]denialClient
+	for j, id := range c.clients {
+		session := sessions[j]
+		if _, reused := old.sessions[session]; reused {
 			return false
 		}
+		clients[j] = denialClient{id, session}
+		want := serviceCheck{scope, id, c.service, c.incarnation, r.baseline.controls.unrelated, true}
+		if a.continuity[j] != want {
+			return false
+		}
+	}
+	expected := denialExpectations{clients: clients, outsider: c.outsider, refused: c.retired,
+		file: exchangeFile{c.file.id, c.file.generation}, name: c.file.name, state: state}
+	if !expected.matches(scope, &a.attempts) {
+		return false
 	}
 	return true
 }

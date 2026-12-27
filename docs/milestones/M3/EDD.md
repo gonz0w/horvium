@@ -424,8 +424,22 @@ from fresh identity and ACL observations. An initial or reserved record
 provides no reusable approval after restart. Interrupted preparation can be
 inspected as prior, desired or unknown without attributing an effect or replaying
 it. Completed preparation and established or rotated grants receive fresh checks.
-Pending withdrawal or rotation produces a possible exposure warning. Completed
-removal is reported as history only.
+Pending withdrawal or rotation produces a possible exposure warning. A completed
+removal retains a separate blocked historical disposition.
+
+The private [removal recovery comparison](../../../internal/sharing/removal_recovery.go)
+checks supplied fresh evidence at restart and live reconciliation. It requires an
+independently supplied original request and isolated activity, separate authority,
+exact head, operation and selection, and a run greater than both the removal run
+and the last live check. Freshness across reopening remains an external obligation.
+New outsider sessions must differ from the original and old activity sessions.
+The comparison requires denial for all old sessions and handles, a disabled
+credential, effective root ACL denial, preserved tree, two-client denials and
+unrelated service continuity. Missing or invalid proof reports zero `removalRun`
+and possible exposure, separately from the historical disposition. It performs no
+replay, writes, mapping re-enumeration or native probes and adds no public API,
+regrant or #151 behavior. Native checks remain held and end-to-end testing remains
+deferred to final integration.
 
 For a populated grant, reconciliation and startup also use the established access
 verification with separate supplied fresh run controls and bounded evidence for

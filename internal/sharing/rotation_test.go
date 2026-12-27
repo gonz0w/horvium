@@ -171,6 +171,13 @@ func TestLocalRotation(t *testing.T) {
 	if status, _ := readRemoval(b.store, 42, b.store.head(), 11, 12); status != removalComplete {
 		t.Fatal("missing removal")
 	}
+	f := &recoveryFixture{
+		operatorFixture: &operatorFixture{rotationFixture: b, session: operatorSession{b.decision.actor, 12, true}},
+		policy:          permissionAuthority{b.decision.actor, 33, 50},
+	}
+	if got, ok := f.restart(t).reconcile(); !ok || got.removalRun != r.run+1 || got.operation != 12 || got.possibleExposure {
+		t.Fatal("missing fresh removal after rotation", got)
+	}
 	if _, ok := b.open(t).establishedGrant(11, r.selection); ok {
 		t.Fatal("restored removed credential")
 	}
