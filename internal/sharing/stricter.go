@@ -36,7 +36,11 @@ func (f stricterFixture) matches(current grantEvidence, rows []accessSample, bef
 	if f.session == 0 || f.controlSize == 0 || f.target == 0 || f.targetGeneration == 0 ||
 		f.controlACL == [32]byte{} || f.targetACL == [32]byte{} || f.targetACL == f.controlACL ||
 		f.targetContent == [32]byte{} || f.controlContent == [32]byte{} || before != after ||
-		!f.tree.matches(current, rows) {
+		len(attempts) != 4 {
+		return false
+	}
+	baseline := [4]fileAttempt(attempts)
+	if !f.tree.matches(current, rows) {
 		return false
 	}
 
@@ -63,7 +67,9 @@ func (f stricterFixture) matches(current grantEvidence, rows []accessSample, bef
 	if before.sample != sibling || before.acl != f.targetACL {
 		return false
 	}
-	return f.matchesAttempts(control.scope, attempts)
+	// Both observations must match the same control and exact denial set.
+	// The successful read stays first, but the three denials may reorder.
+	return f.matchesAttempts(control.scope, baseline[:]) && f.matchesAttempts(control.scope, attempts)
 }
 
 // A successful read precedes three distinct denials. Failed authentication,

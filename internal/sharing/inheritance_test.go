@@ -292,3 +292,35 @@ func TestDirectoryRenameDecisions(t *testing.T) {
 		rows[i] = row
 	}
 }
+
+func TestACLSamplesDuringReview(t *testing.T) {
+	for name, change := range map[string]func([]accessSample){
+		"substituted file": func(rows []accessSample) { rows[1].id++ },
+		"new generation":   func(rows []accessSample) { rows[1].generation++ },
+		"changed content":  func(rows []accessSample) { rows[1].content[0]++ },
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, e, rows := inheritanceCase(t)
+			view := e.effective
+			ran := false
+			e.effective = lookupHook{view, func() { ran = true; change(rows) }}
+			if f.matches(e, rows) || !ran {
+				t.Error("missed ACL sample substitution during lookup")
+			}
+			e.effective = view
+			if !f.matches(e, rows) {
+				t.Fatal("replacement must be valid in isolation")
+			}
+		})
+	}
+}
+
+func TestACLRepairedDuringReview(t *testing.T) {
+	f, e, rows := inheritanceCase(t)
+	original := rows[3]
+	rows[3] = rows[1]
+	e.effective = lookupHook{e.effective, func() { rows[3] = original }}
+	if f.matches(e, rows) {
+		t.Fatal("accepted repaired duplicate")
+	}
+}

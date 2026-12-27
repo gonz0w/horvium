@@ -226,7 +226,11 @@ held root ID and path, each with its own generation.
 Require a lexical canonical absolute non-root UTF-8 path without controls and
 with a synthetic maximum of 4096 bytes. Reject missing bindings, noncanonical
 paths, same-ID root replacement, mismatched parent generations and drift across
-grant, inheritance, stricter-file and removal rechecks. Accept unordered evidence.
+grant, inheritance, stricter-file and removal rechecks. Take bounded value copies
+of the six supplied ACL samples before grant callbacks and reject subsequent changes,
+including substitution with another valid object. Accept equivalent sample and denial
+reordering. These observations cannot detect change-and-restore or replacement of the
+caller’s slice headers.
 These supplied observations do not resolve paths or operate on a filesystem or
 host. Trusted acquisition, symlink and mount safety remain pending.
 Require exact object kinds, unique IDs, nonzero object generations and parent links,
@@ -288,8 +292,10 @@ covers the SMB-T02 stricter-file subset of M3-SMB-ACCESS-001. Require a valid
 six-object inheritance fixture and a distinct restricted sibling file. Bind supplied
 observations to the review, objects and ACL fingerprints. Check each attempt against the
 expected generation of the file it addresses. For the same authenticated,
-share-allowed grantee and session, require a successful normal sibling read with
-matching size and digest. Require explicit filesystem denials of read, write and
+share-allowed grantee and session, require a successful normal sibling read first with
+matching size and digest. Take bounded value copies of all four attempts before grant
+callbacks. Reject subsequent changes, including substituted content or a repaired denial.
+Require explicit filesystem denials of read, write and
 truncate on the restricted file. Reject missing or duplicate evidence, wrong denial causes, transferred
 data on denial, stale identities, and changed content or ACL fingerprints. Ordinary
 inheritance remains required. Native and real client acceptance remain open.
@@ -341,7 +347,8 @@ accounts. A previously downloaded copy cannot be recalled.
 The synthetic [permanent removal comparison](../../../internal/sharing/removal.go)
 covers an SMB-T04/T08/T09 subset for M3-SMB-REVOKE-001, separately from
 credential rotation. Bind the full grant, original handle scope and reviewed
-six-object fixture baseline. Require exact original handle scope at removal and
+six-object fixture baseline. Reject an altered baseline across grant callbacks and
+hold withdrawal for reconciliation. Require exact original handle scope at removal and
 preserve all six object generations.
 Require #516 denial through restart and fresh denial after removal. Compare the
 same dataset and root under a newer ACL revision. The root grant and projected

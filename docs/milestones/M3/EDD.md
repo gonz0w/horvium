@@ -223,7 +223,11 @@ generation, held root ID and generation, and path and path generation. The
 path is lexical, canonical and absolute, non-root, valid UTF-8 without controls,
 and at most 4096 bytes in this synthetic contract. Missing bindings, a same-ID
 root replacement, mismatched parent generations or drift at grant, inheritance,
-stricter-file or removal rechecks fail. Evidence may arrive unordered.
+stricter-file or removal rechecks fail. The comparison takes bounded value copies
+of the six supplied ACL samples before grant callbacks and rejects changed samples
+afterward, including a substituted valid object. Equivalent sample and denial
+reordering is accepted. These observations cannot detect change-and-restore or
+replacement of the caller’s slice headers.
 Object kinds, unique IDs, nonzero object generations and parent links must match.
 A generation tracks object identity independently of content changes. UID 0
 owns the root directory and the user owns the children. Children must inherit
@@ -279,16 +283,19 @@ requires that valid six-object inheritance fixture and a distinct restricted sib
 file. Supplied observations bind the review, objects and ACL fingerprints to the
 same authenticated, share-allowed grantee and session. Each attempt must match
 the generation of the file it addresses. A normal sibling read must
-succeed with the matching size and content digest. Read, write and truncate on the restricted
+succeed first with the matching size and content digest. The comparison takes bounded
+value copies of all four attempts before grant callbacks and rejects changes afterward,
+including substituted content or a repaired denial. Read, write and truncate on the restricted
 file must each be explicitly denied by the filesystem, with no data transferred.
 Missing, duplicate or stale evidence, other denial causes, and changed content or
 ACL fingerprints fail. This comparison does not relax ordinary inheritance or
-establish native or client behavior.
+establish trusted acquisition, freshness, native or client behavior.
 
 The private synthetic [permanent removal comparison](../../../internal/sharing/removal.go)
 is separate from credential rotation. It binds the full grant and reviewed
 six-object fixture baseline, including all six object generations and the original
-handle scope. It requires the lifecycle denial through restart,
+handle scope. It rejects an altered baseline across grant callbacks and retains the
+existing withdrawal reconciliation. It requires the lifecycle denial through restart,
 then fresh post-removal denial and a newer ACL revision for the same dataset and
 root. The root grant and its projected inheritance must be removed, with full
 root denial bound to the reviewed public identity revision. Descendant object

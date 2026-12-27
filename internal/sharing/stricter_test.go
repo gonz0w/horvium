@@ -149,3 +149,32 @@ func TestRestrictedSibling(t *testing.T) {
 		})
 	}
 }
+
+func TestStricterAttemptsDuringReview(t *testing.T) {
+	for name, change := range map[string]func([]fileAttempt){
+		"control last":     func(a []fileAttempt) { slices.Reverse(a) },
+		"data returned":    func(a []fileAttempt) { a[1].transferred++ },
+		"missing denial":   func(a []fileAttempt) { a[2].result = 0 },
+		"duplicate denial": func(a []fileAttempt) { a[2] = a[1] },
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := newStricterCase(t)
+			good := slices.Clone(c.attempts)
+			change(c.attempts)
+			c.e.effective = lookupHook{c.e.effective, func() { copy(c.attempts, good) }}
+			if c.matches() {
+				t.Fatal("accepted repaired file attempts")
+			}
+			c = newStricterCase(t)
+			c.e.effective = lookupHook{c.e.effective, func() { change(c.attempts) }}
+			if c.matches() {
+				t.Fatal("accepted altered file attempts")
+			}
+		})
+	}
+	c := newStricterCase(t)
+	c.e.effective = lookupHook{c.e.effective, func() { slices.Reverse(c.rows); slices.Reverse(c.attempts[1:]) }}
+	if !c.matches() {
+		t.Fatal("refused equivalent reordered samples or denials")
+	}
+}
