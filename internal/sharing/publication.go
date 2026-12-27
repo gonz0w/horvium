@@ -44,12 +44,6 @@ func newPublicationStore(d journalDirectory, installation uint64, head [32]byte)
 	return &publicationStore{dir: d, installation: installation, head: head}
 }
 
-// Open commissioned state only. Missing or unreadable bytes never create
-// a new installation. A fresh owner needs an independently trusted head.
-func openStoredOperator(b operatorBackend, d journalDirectory, installation uint64, head [32]byte) (*localOperator, bool) {
-	return openOperator(b, newPublicationStore(d, installation, head), installation, head)
-}
-
 func (s *publicationStore) fenced() bool {
 	return s.dir != nil && s.installation != 0 && s.dir.fenced(s.installation, s.head)
 }

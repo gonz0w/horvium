@@ -7,6 +7,7 @@ type localSelection struct {
 }
 
 type localFacts struct {
+	requiredService                 uint64
 	assignment                      permissionIntent
 	members                         membershipInventory
 	unique, unprivileged, dedicated bool
@@ -95,7 +96,7 @@ func (p localProvider) observe(i permissionIntent) grantEvidence {
 	if !ok {
 		return grantEvidence{}
 	}
-	return grantEvidence{target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: f.roles,
+	return grantEvidence{requiredService: f.requiredService, target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: f.roles,
 		source: f.source, initialRecords: first, members: &f.members, effective: f.effective, binding: binding,
 		roster: r, history: f.history, lifecycle: f.lifecycle}
 }

@@ -247,6 +247,22 @@ synthetic flow handles no secrets and provides no public interface, M1 write
 authority, #151 configuration, service effects or durable storage. Native and
 client qualification remain pending under #150.
 
+The private [shared reservation owner](../../../internal/sharing/reservations.go)
+atomically reserves the installation, service, filesystem GUID, user and group
+names, UID, GID and SID before opening the supplied directory. User and group
+names are case-folded within their respective namespaces. The reservation requires
+the exact commissioned intent and service binding. All cooperating operators
+share a single table with a synthetic limit of 256 simultaneous claims.
+Disjoint operators can proceed independently. Failed admission releases only
+the provisional claim. The trusted owner must restore existing holds before
+admitting new work after a process restart.
+
+The owner holds the reservation for the operator lifetime through cancellation,
+preparation, rotation, removal and reconciliation. Explicit release retires the
+operator and refuses pending reviews, uncertain, suspended or unresolved work,
+or a stale head. This in-process contract changes no journal format and supplies
+no native fencing, M2 integration or restart authority.
+
 The private [restart reconciliation](../../../internal/sharing/recovery.go) uses
 a supplied live administrative session and a separate recovery decision bound
 to the installation and operation. It reports historical status separately
