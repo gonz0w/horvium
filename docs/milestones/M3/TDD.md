@@ -159,6 +159,20 @@ trusted acquisition, authorization, production persistence, native ACL behavior
 or real client access and denial. End-to-end testing remains deferred to final
 integration.
 
+For M3-SMB-ID-001 and M3-SMB-REVOKE-001, exercise the private portable
+[permanent withdrawal workflow](../../../internal/sharing/withdrawal.go) as an
+SMB-T04/T08/T09 subset. Bind a completed named grant to fresh, specific
+authorization, the original handle and a six-object baseline. Require conditional
+removal intent before accepting ordered isolation, closure, retirement and denial
+observations through restart. Require fresh denial at a newer root ACL generation
+and preserved descendants. Reject missing, stale, reordered, mismatched or
+ambiguous evidence and hold for reconciliation. Exercise restart and publication
+failures. Check that version 1 records remain compatible and version 2 `removing`
+and `removed` records block replay and regrant after reopening, without storing
+handles. Retain these records for compatible recovery on rollback. These synthetic
+tests do not qualify production persistence, actual service effects, credential
+rotation, native behavior or real client access and denial.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits

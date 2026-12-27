@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package sharing
+
+// The trusted owner supplies the exact approved baseline and handle by
+// value. Neither permission preparation nor file login authorizes removal.
+type removalRequest struct {
+	selection                   localSelection
+	preparation, operation, run uint64
+	target                      withdrawalTarget
+	baseline                    removalReview
+}
+
+type removalResults struct {
+	steps  [5]withdrawalObservation
+	after  removalReview
+	denial withdrawalObservation
+	scope  sampleScope
+}
+
+// Synthetic inputs only. The owner must serialize the lifecycle and journal,
+// reject truncated or surplus observations and establish freshness.
+type removalSource interface {
+	removalAuthority(removalRequest) (permissionAuthority, uint64)
+	withdrawal(removalRequest) (removalResults, bool)
+}
+
+type removalOutcome uint8
+
+const (
+	removalRefused removalOutcome = iota
+	removalUncertain
+	removalComplete
+)
+
+func (p *localPermissions) removalDecision(b removalSource, r removalRequest) permissionAuthority {
+	a, now := b.removalAuthority(r)
+	if now == 0 || now < p.clock {
+		return permissionAuthority{}
+	}
+	p.clock = now
+	if a.actor == 0 || a.revision == 0 || now >= a.expires {
+		return permissionAuthority{}
+	}
+	return a
+}
+
+func (r removalReview) snapshot() removalSnapshot {
+	return removalSnapshot{r.acl, r.objects[:], r.controls}
+}
+
+// Validate on a private copy so a rejected request cannot disturb an
+// active credential. Rebuild the baseline again after publishing intent.
+func (p *localPermissions) removalBaseline(j *permissionJournal, g grantReview, r removalRequest) (*credentialLifecycle, credentialLifecycle, bool) {
+	e := p.observeSelection(j, r.selection)
+	live := e.lifecycle
+	if live == nil {
+		return nil, credentialLifecycle{}, false
+	}
+	original := *live
+	staged := original
+	e.lifecycle = &staged
+	tree := inheritanceFixture{g, r.run, g.binding.acl.location.root}
+	ok := staged.beginRemoval(r.operation, tree, e, r.baseline.snapshot(), r.target)
+	return live, staged, ok && *live == original
+}
+
+func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
+	if !p.mu.TryLock() {
+		return removalRefused
+	}
+	defer p.mu.Unlock()
+	b, ok := p.backend.(removalSource)
+	if !ok || r.operation <= r.preparation {
+		return removalRefused
+	}
+	j, g, ok := p.completedGrant(r.preparation, r.selection)
+	if !ok {
+		return removalRefused
+	}
+	a := p.removalDecision(b, r)
+	if a == (permissionAuthority{}) {
+		return removalRefused
+	}
+	live, _, valid := p.removalBaseline(j, g, r)
+	if !valid || p.removalDecision(b, r) != a {
+		return removalRefused
+	}
+
+	// A lost intent acknowledgement may have retired this owner. Never
+	// allow it to use the old completion again, even on interruption.
+	p.owner = nil
+	m := savedRemoval{Operation: r.operation, Run: r.run, Actor: a.actor, Revision: a.revision, Expires: a.expires}
+	next := j.current
+	next.Version, next.Phase, next.Removal = 2, "removing", &m
+	if !j.replaceRecord(next, j.review) {
+		return removalUncertain
+	}
+
+	current, staged, valid := p.removalBaseline(j, g, r)
+	if !valid || current != live {
+		return removalUncertain
+	}
+	original := *live
+	if !j.currentHead() || p.removalDecision(b, r) != a || *live != original {
+		return removalUncertain
+	}
+	*live = staged
+	results, ok := b.withdrawal(r)
+	if !ok || *live != staged || staged.removal == nil || *staged.removal != r.baseline {
+		live.hold()
+		return removalUncertain
+	}
+	for _, step := range results.steps {
+		if !live.observe(step) {
+			return removalUncertain
+		}
+	}
+	end := removalEvidence{results.after.snapshot(), results.denial, results.scope}
+	if !live.finishRemoval(end) {
+		return removalUncertain
+	}
+	finished := *live
+	if p.removalDecision(b, r) != a || *live != finished || *live.removal != r.baseline {
+		live.hold()
+		return removalUncertain
+	}
+	m.Generation, m.Incarnation = results.after.acl.generation, live.incarnation
+	next.Phase = "removed"
+	if !j.replaceRecord(next, j.review) {
+		return removalUncertain
+	}
+	return removalComplete
+}
+
+// Historical disposition only. A pending or unknown removal must be
+// reconciled independently, never resumed by replaying observations.
+func readRemoval(store permissionStore, installation uint64, head [32]byte, preparation, operation uint64) (removalOutcome, uint64) {
+	if store == nil {
+		return removalUncertain, 0
+	}
+	data, ok := store.read()
+	if !ok {
+		return removalUncertain, 0
+	}
+	record, _, valid := decodeJournal(data, installation, head)
+	if !valid || record.Phase != "removed" || record.Operation != preparation || record.Removal.Operation != operation {
+		return removalUncertain, 0
+	}
+	return removalComplete, record.Removal.Generation
+}

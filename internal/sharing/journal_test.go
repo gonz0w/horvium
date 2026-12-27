@@ -187,7 +187,7 @@ func TestJournalRefusesCorruption(t *testing.T) {
 		t.Fatal("preview")
 	}
 	v := saveReview(r)
-	record := journalRecord{1, 42, 1, "intent", &v, 0}
+	record := journalRecord{Version: 1, Installation: 42, Operation: 1, Phase: "intent", Review: &v}
 	valid := encodeJournal(record)
 	reject := func(data string) {
 		t.Helper()

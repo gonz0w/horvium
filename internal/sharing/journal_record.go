@@ -139,11 +139,17 @@ func (v savedReview) restore(op uint64) (permissionReview, bool) {
 
 const maxJournalBytes = 192 << 10 // Synthetic bound including JSON escaping.
 
+type savedRemoval struct {
+	Operation, Run, Actor, Revision, Expires uint64
+	Generation, Incarnation                  uint64
+}
+
 type journalRecord struct {
 	Version, Installation, Operation uint64
 	Phase                            string
 	Review                           *savedReview
 	Result                           uint64
+	Removal                          *savedRemoval `json:",omitempty"`
 }
 
 type journalEnvelope struct {
@@ -166,11 +172,18 @@ func encodeJournal(r journalRecord) string {
 func decodeJournal(data string, installation uint64, expected [32]byte) (journalRecord, permissionReview, bool) {
 	var env journalEnvelope
 	if installation == 0 || len(data) == 0 || len(data) > maxJournalBytes || sha256.Sum256([]byte(data)) != expected ||
-		json.Unmarshal([]byte(data), &env) != nil || env.Record.Version != 1 || env.Record.Installation != installation ||
+		json.Unmarshal([]byte(data), &env) != nil || env.Record.Installation != installation ||
 		encodeJournal(env.Record) != data {
 		return journalRecord{}, permissionReview{}, false
 	}
 	r := env.Record
+	if r.Version == 2 {
+		if r.Removal == nil || (r.Phase != "removing" && r.Phase != "removed") {
+			return journalRecord{}, permissionReview{}, false
+		}
+	} else if r.Version != 1 || r.Removal != nil || r.Phase == "removing" || r.Phase == "removed" {
+		return journalRecord{}, permissionReview{}, false
+	}
 	if r.Phase == "initial" {
 		return r, permissionReview{}, r.Operation == 0 && r.Review == nil && r.Result == 0
 	}
@@ -184,8 +197,16 @@ func decodeJournal(data string, installation uint64, expected [32]byte) (journal
 	switch r.Phase {
 	case "reserved", "intent":
 		ok = r.Result == 0
-	case "complete":
+	case "complete", "removing", "removed":
 		ok = r.Result == r.Review.Before && !r.Review.Change || r.Result > r.Review.Before && r.Review.Change
+		if m := r.Removal; m != nil {
+			ok = ok && m.Operation > r.Operation && m.Operation > r.Review.ServiceOperation && m.Run != 0 && m.Actor != 0 && m.Revision != 0 && m.Expires != 0
+			if r.Phase == "removing" {
+				ok = ok && m.Generation == 0 && m.Incarnation == 0
+			} else {
+				ok = ok && m.Generation > r.Result && m.Incarnation > r.Review.Incarnation
+			}
+		}
 	default:
 		ok = false
 	}

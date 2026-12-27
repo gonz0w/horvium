@@ -176,6 +176,26 @@ read the host, write permissions or operate a service. Trusted acquisition,
 production authority and storage, native ACL behavior and real client access and
 denial remain pending under #150.
 
+The private [permanent withdrawal workflow](../../../internal/sharing/withdrawal.go)
+connects a completed named grant to removal. A fresh, specific authorization,
+the exact original handle and a six-object baseline are required. It conditionally
+records removal intent before accepting supplied observations in order for
+isolation, closure, credential retirement and denial through restart. Removal
+requires a fresh denial at a newer root ACL generation and unchanged descendants.
+Ambiguity requires reconciliation.
+
+Version 1 journal records remain unchanged. Version 2 adds only the `removing`
+and `removed` states, retaining the original completed review, removal operation,
+actor, authorization revision and expiry, run, and terminal ACL generation and
+service incarnation. It stores no handles. Both states block replay and regrant,
+including after reopening. Retain the records for compatible recovery when
+withdrawing this source change.
+
+This workflow compares supplied synthetic observations and performs no service
+effects, credential rotation or native/client execution. Production persistence,
+trusted authorization and acquisition, actual revocation and real client denial
+remain pending under #150.
+
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and
 supplementary group list against independently collected primary account records
