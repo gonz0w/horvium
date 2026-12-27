@@ -258,3 +258,19 @@ func TestRemovalForeignHandle(t *testing.T) {
 		})
 	}
 }
+
+func TestRemovalBaselineDuringReview(t *testing.T) {
+	f, e, b, _ := removalCase(t)
+	p := e.roles.privileges()
+	calls := 0
+	e.roles = roleFunc(func() privilegeSnapshot {
+		calls++
+		if calls == 2 {
+			b.objects[3].content[0]++
+		}
+		return p
+	})
+	if e.lifecycle.beginRemoval(7, f, e, b, testTarget(e.lifecycle)) || calls != 2 || e.lifecycle.phase != reconcile || e.lifecycle.removal != nil {
+		t.Fatal("failed to hold changed removal baseline after final callback")
+	}
+}

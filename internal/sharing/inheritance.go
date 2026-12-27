@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package sharing
 
+import "slices"
+
 // The fixture owner supplies the expected run and root independently of
 // the samples. Neither identifier establishes freshness on its own.
 type inheritanceFixture struct {
@@ -58,7 +60,13 @@ func (f inheritanceFixture) matches(current grantEvidence, samples []accessSampl
 	const levels = 3 // Root and two generations of child directories.
 	// The sample tree contains files, which cannot exist during preparation.
 	if current.target.stage != established || current.target.current.contents != populatedTree ||
-		len(samples) != 2*levels || f.run == 0 || f.root == 0 || !f.grant.matches(current) {
+		len(samples) != 2*levels || f.run == 0 || f.root == 0 {
+		return false
+	}
+	// Providers may share the caller's backing array. Copy the bounded
+	// values before the first callback, including object and content evidence.
+	baseline := [2 * levels]accessSample(samples)
+	if !f.grant.matches(current) {
 		return false
 	}
 	b := f.grant.binding
@@ -89,8 +97,10 @@ func (f inheritanceFixture) matches(current grantEvidence, samples []accessSampl
 	for i := range samples {
 		s := &samples[i]
 		pos := position{s.parent, s.kind}
-		if s.scope != expected || s.id == 0 || s.generation == 0 || generations[s.id] != 0 || children[pos] != 0 ||
-			!s.matchesProfile(b) {
+		// Both sets have six rows. Each distinct current ID must match a
+		// whole original row, so a duplicate cannot hide a missing sample.
+		if s.id == 0 || s.generation == 0 || generations[s.id] != 0 || children[pos] != 0 ||
+			s.scope != expected || !s.matchesProfile(b) || !slices.Contains(baseline[:], *s) {
 			return false
 		}
 		generations[s.id] = s.generation
