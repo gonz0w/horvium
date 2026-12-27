@@ -48,6 +48,7 @@ type roster struct {
 }
 
 type grantEvidence struct {
+	mappings        *mappingCheck
 	requiredService uint64
 	target          targetEvidence
 	expectedProfile aclProfile
@@ -131,7 +132,7 @@ func (e grantEvidence) inputs() (grantInputs, bool) {
 		}
 	}
 	slices.SortFunc(groups, func(a, b groupRef) int { return cmp.Compare(a.gid, b.gid) })
-	if e.members != nil && !e.members.matches(s, groups) {
+	if e.members != nil && (!e.members.matches(s, groups) || !e.mappings.unchanged(*e.members, s.secretBinding, result.epoch)) {
 		return grantInputs{}, false
 	}
 	history, ok := e.history.review(s.user, groups)

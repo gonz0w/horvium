@@ -334,6 +334,21 @@ In-memory observations establish no production lookup, trusted acquisition or
 freshness, credential separation in practice, native behavior or real client
 access and denial. #150 remains open.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-RECOVERY-001 and
+M3-SMB-REVOKE-001, exercise the private
+[Samba mapping inventory](../../../internal/sharing/mappings.go) as an
+SMB-T02/T08/T09 subset. Require complete local mappings with enabled states and
+a separate complete active credential metadata set, each bounded to 256 rows.
+Check unique case-folded names, UIDs, local SIDs and nonsecret synthetic
+credential labels, with exact membership name, UID and generation. Require one
+active SMB-only credential for each enabled mapping and none for disabled
+mappings. Bind the selected lifecycle, membership revision and service epoch.
+Recheck the same ordered snapshot around callbacks and cover preparation,
+established access, rotation, recovery and withdrawal. Treat labels as unique
+within a snapshot without claiming continuity across observations. These
+synthetic tests establish no actual credential or policy, queries, enforcement,
+native qualification or journal format change.
+
 For M3-SMB-ID-001, exercise administrator substitution in the synthetic
 `internal/sharing/privilege.go` SMB-T02 subset. Require separate complete,
 nonzero revisioned privilege projections before and after identity lookup for

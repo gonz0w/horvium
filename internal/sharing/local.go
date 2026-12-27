@@ -7,6 +7,7 @@ type localSelection struct {
 }
 
 type localFacts struct {
+	mappings                        smbInventory
 	evaluation                      aclEvaluation
 	requiredService                 uint64
 	assignment                      permissionIntent
@@ -78,6 +79,10 @@ func (p localProvider) observe(i permissionIntent) grantEvidence {
 	if !ok {
 		return grantEvidence{}
 	}
+	if !f.mappings.matches(f.members, c, f.lifecycle.epoch()) {
+		return grantEvidence{}
+	}
+	mappings := f.mappings.capture()
 	history, ok := f.ids.project(i.user, groups)
 	if !ok {
 		return grantEvidence{}
@@ -102,7 +107,7 @@ func (p localProvider) observe(i permissionIntent) grantEvidence {
 		return grantEvidence{}
 	}
 	return grantEvidence{requiredService: f.requiredService, target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: localRoles{f.roles, f.members.revision, f.evaluation.epoch},
-		source: f.source, initialRecords: first, members: &f.members, effective: f.effective, binding: binding,
+		source: f.source, initialRecords: first, members: &f.members, mappings: mappings, effective: f.effective, binding: binding,
 		roster: r, history: history, ids: &f.ids, lifecycle: f.lifecycle}
 }
 

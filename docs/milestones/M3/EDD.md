@@ -391,6 +391,21 @@ and history checks remain required. This contract supplies no production lookup
 provider and establishes no trusted acquisition or freshness, credential separation
 in practice, native behavior or real client access and denial.
 
+The private [Samba mapping inventory](../../../internal/sharing/mappings.go)
+compares complete supplied local account mappings and enabled states with a
+separate complete set of active credential metadata. Each set has a synthetic
+limit of 256 rows. Credential labels are unique nonsecret synthetic values.
+Mappings require unique case-folded names, UIDs and local SIDs, and exact
+membership name, UID and generation. Every enabled mapping has one active
+SMB-only credential and a disabled mapping has none. The selected lifecycle,
+membership revision and service epoch must match. The same ordered snapshot is
+rechecked around callbacks. Labels distinguish credentials within a snapshot and
+do not establish continuity across observations.
+
+This comparison applies through preparation, established access, rotation,
+recovery and withdrawal. It implements no actual credential or policy, query or
+enforcement, changes no journal format and establishes no native qualification.
+
 The private synthetic [privilege comparison](../../../internal/sharing/privilege.go)
 requires a separate complete, nonzero revisioned projection before and after
 identity lookup. It covers the reviewed UID, Samba SID and every primary and
