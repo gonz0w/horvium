@@ -311,6 +311,22 @@ effects, credential rotation or native/client execution. Production persistence,
 trusted authorization and acquisition, actual revocation and real client denial
 remain pending under #150.
 
+The private [removal access comparison](../../../internal/sharing/removal_access.go)
+binds two clients, retired and outsider identities, independent outsider sessions
+and an unrelated service to the reviewed removal. It requires three fresh supplied
+denial matrices after retirement, after restart and after ACL removal. Each matrix
+has 24 connect, list, known-file read and write denials across the retired user,
+anonymous access and outsider on both clients. It distinguishes authentication
+refusal from rejection of an authenticated outsider and requires zero disclosure
+and writes, unchanged preservation evidence and unrelated service continuity.
+Missing, replayed or mixed results fail. Existing old-session and handle coverage
+remains required. Authority and head are rechecked, and failure remains uncertain.
+The comparison covers approval, rotation followed by removal, restart and history.
+Historical records remain history and do not prove these later checks.
+
+These synthetic observations contain no secrets, perform no real probes or service
+effects and add no public API, journal change or #151 behavior.
+
 The private [credential rotation workflow](../../../internal/sharing/rotation.go)
 connects an established named grant to a newer SMB credential for the same
 account. It requires fresh, specific authority and the original handle bound to

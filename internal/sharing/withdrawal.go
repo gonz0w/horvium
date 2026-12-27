@@ -4,6 +4,7 @@ package sharing
 // The trusted owner supplies the exact approved baseline and handle by
 // value. Neither permission preparation nor file login authorizes removal.
 type removalRequest struct {
+	access                      removalAccessControl
 	treeDigest                  [32]byte
 	selection                   localSelection
 	preparation, operation, run uint64
@@ -12,6 +13,7 @@ type removalRequest struct {
 }
 
 type removalResults struct {
+	access           [3]removalAccessSample
 	finalDisposition mappingDisposition
 	tree             preservationTree
 	evaluation       aclEvaluation
@@ -67,7 +69,7 @@ func (p *localPermissions) removalBaseline(j *permissionJournal, g grantReview, 
 	// Collect before rebuilding membership. Check the borrowed inventory
 	// on both sides of the grant callbacks against the same approved digest.
 	inventory := source.preservation(r)
-	if !inventory.matches(r.target.scope, r.treeDigest, r.baseline, nil) {
+	if !inventory.matches(r.target.scope, r.treeDigest, r.baseline, nil) || !r.access.valid(r.target, inventory) {
 		return nil, credentialLifecycle{}, false
 	}
 	e := p.observeSelection(j, r.selection)
@@ -134,7 +136,7 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 		return removalUncertain
 	}
 	baseline := live.withdraw(results.withdrawalTrace, bindings)
-	if !baseline.matches(results.finalActivity, grantRemoved, results.scope) ||
+	if !baseline.matches(results.finalActivity, grantRemoved, results.scope) || !results.accessVerified(&r, baseline) ||
 		!bindings.checkStep(results.finalDisposition, grantRemoved, results.scope, r.target.binding) || !results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {
 		live.hold()
 		return removalUncertain
@@ -148,7 +150,10 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 		return removalUncertain
 	}
 	finished := *live
-	if p.removalDecision(b, r) != a || *live != finished || *live.removal != r.baseline {
+	if p.removalDecision(b, r) != a || !j.currentHead() || *live != finished || *live.removal != r.baseline ||
+		!baseline.matches(results.finalActivity, grantRemoved, results.scope) ||
+		!bindings.checkStep(results.finalDisposition, grantRemoved, results.scope, r.target.binding) ||
+		!results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {
 		live.hold()
 		return removalUncertain
 	}
