@@ -15,7 +15,7 @@ type accessFixture struct {
 func (f *recoveryFixture) accessControls(k recoveryKey) (recoveryControls, bool) {
 	f.checks.controls++
 	f.checks.run++
-	c := recoveryControls{k, f.checks.run, f.checks.sample.f.accessControl}
+	c := recoveryControls{key: k, run: f.checks.run, control: f.checks.sample.f.accessControl}
 	if f.checks.adjust != nil {
 		f.checks.adjust(&c)
 	}
@@ -25,7 +25,7 @@ func (f *recoveryFixture) accessControls(k recoveryKey) (recoveryControls, bool)
 func (f *recoveryFixture) accessSamples(k recoveryKey, run uint64) (recoverySamples, bool) {
 	f.checks.reads++
 	data := f.checks.sample.scopedResults(f.lifecycle, run)
-	v := recoverySamples{k, run, data}
+	v := recoverySamples{key: k, run: run, results: data}
 	if f.checks.during != nil {
 		f.checks.during(&v)
 	}

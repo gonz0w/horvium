@@ -461,6 +461,22 @@ strictly increasing runs within a live operator and retain independent freshness
 across restart as a trusted input. These synthetic tests perform no real login or
 probe and establish no public interface or native acquisition.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and
+M3-SMB-RECOVERY-001, exercise the private
+[continuity comparison](../../../internal/sharing/continuity.go) as an
+SMB-T02/T03/T07/T08 subset. Independently request it through supplied controls
+for populated-grant recovery. Require ordered healthy baseline, management down,
+management restarted, helper down and helper restarted observations. For both
+clients check uncached control reads through existing sessions and open handles,
+fresh authenticated connections and reads, wrong-secret login denial, and unchanged
+scope, permissions, file and unrelated service. Keep ordinary access checks required
+without claiming an outage test. Require full fresh run authority and head checks,
+cover startup and live reconciliation including rotation, and report a separate
+`continuityRun` only on success. Missing requested, unsolicited or contradictory
+evidence must trigger the existing sample-collection hold without replay. These
+synthetic tests perform no actual outage, service action or probe, add no public API,
+format change or #151 behavior, and do not replace held native and final E2E checks.
+
 For M3-SMB-ID-001, M3-SMB-APPLY-001, M3-SMB-RECOVERY-001 and
 M3-SMB-REVOKE-001, exercise the private read-only
 [permission history](../../../internal/sharing/history.go) as an
