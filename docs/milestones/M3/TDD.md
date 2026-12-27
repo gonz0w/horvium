@@ -220,6 +220,22 @@ change no journal format and do not qualify clients.
 
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and
 M3-SMB-RECOVERY-001, exercise the private
+[nested-directory comparison](../../../internal/sharing/nested.go) as an
+SMB-T02/T03/T04/T07/T08 subset. Have each synthetic authorized client create
+two directory levels rooted at the verified share. Check distinct object IDs,
+parent generations, owner, effective and inherited permissions, and client,
+session and grant bindings. Require the peer to rename the inner directory and
+the creator to look it up, with exact names containing spaces and non-ASCII
+characters, safe destination and prior-name absence. Require a complete file
+exchange in the renamed child using the existing byte and precision checks, then
+bottom-up empty-directory removal and verified absence. Preserve ordinary exchange,
+isolation and contention checks. Cover rotation, live reconciliation, startup,
+holds and approval invalidation. These synthetic tests perform no actual file
+operations or client/service changes and add no public API, journal change,
+clearance or #151 behavior.
+
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and
+M3-SMB-RECOVERY-001, exercise the private
 [contention comparison](../../../internal/sharing/contention.go) as an
 SMB-T02/T03/T04/T06/T07/T08 subset. Require eight independent trials covering
 both authorized client roles, exclusive overlapping byte ranges and deny-write
