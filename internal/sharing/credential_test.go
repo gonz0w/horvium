@@ -84,6 +84,19 @@ func TestCredentialWithdrawal(t *testing.T) {
 	}
 	e.binding.secretBinding = next
 	e.refreshService()
+	// The service has restarted, but the directory still has the old
+	// credential. A new grant must wait for both mappings to catch up.
+	if _, ok := reviewGrant(e); ok {
+		t.Fatal("accepted replacement with only the service epoch refreshed")
+	}
+	d := e.effective.(*testDirectory)
+	updated := d.smbNames["reader"]
+	updated.credentialGeneration = next.generation
+	d.smbNames["reader"] = updated
+	if _, ok := reviewGrant(e); ok {
+		t.Fatal("accepted replacement before SID lookup caught up")
+	}
+	d.sids[testSID] = updated
 	if !matchesGrant(e, e) || f.grant.matches(e) || f.matches(e, rows) {
 		t.Fatal("fresh review required")
 	}
@@ -232,6 +245,14 @@ func TestCredentialRestartBinding(t *testing.T) {
 		t.Fatal("replacement refused")
 	}
 	e.refreshService()
+	d := e.effective.(*testDirectory)
+	updated := d.sids[testSID]
+	updated.credentialGeneration = e.binding.secretBinding.generation
+	d.sids[testSID] = updated
+	if _, ok := reviewGrant(e); ok {
+		t.Fatal("accepted replacement before name lookup caught up")
+	}
+	d.smbNames["reader"] = updated
 	grant, ok := reviewGrant(e)
 	if !ok {
 		t.Fatal("new review refused")

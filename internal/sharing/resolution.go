@@ -17,9 +17,11 @@ type identityView interface {
 }
 
 type resolvedUser struct {
-	name         string
-	uid, primary uint32
-	shell        string
+	name              string
+	uid, primary      uint32
+	shell             string
+	generation        uint64
+	enabled, fileOnly bool
 }
 
 type resolvedGroup struct {
@@ -27,11 +29,15 @@ type resolvedGroup struct {
 	gid  uint32
 }
 
+// Metadata only. An instance restart is not evidence that a replacement
+// credential has reached either lookup index.
 type resolvedSamba struct {
-	name  string
-	uid   uint32
-	sid   string
-	epoch serviceEpoch
+	name                                    string
+	uid                                     uint32
+	sid                                     string
+	epoch                                   serviceEpoch
+	accountGeneration, credentialGeneration uint64
+	enabled, credentialActive, smbOnly      bool
 }
 
 // Compare the validated public-file projection with independent effective
@@ -41,7 +47,10 @@ func matchesResolution(view identityView, s observation, groups []groupRef, epoc
 		return false
 	}
 	u := s.user
-	want := resolvedUser{u.name, u.uid, s.group.primaryGID, "/usr/sbin/nologin"}
+	want := resolvedUser{
+		name: u.name, uid: u.uid, primary: s.group.primaryGID, shell: "/usr/sbin/nologin",
+		generation: u.generation, enabled: true, fileOnly: true,
+	}
 	if got, ok := view.userByName(u.name); !ok || got != want {
 		return false
 	}
@@ -79,7 +88,11 @@ func matchesResolution(view identityView, s observation, groups []groupRef, epoc
 	// Never use an unverified forward result as the reverse lookup key.
 	d := u.sid.domain
 	sid := fmt.Sprintf("S-1-5-21-%d-%d-%d-%d", d[0], d[1], d[2], u.sid.rid)
-	samba := resolvedSamba{u.name, u.uid, sid, epoch}
+	samba := resolvedSamba{
+		name: u.name, uid: u.uid, sid: sid, epoch: epoch,
+		accountGeneration: u.generation, credentialGeneration: s.secretBinding.generation,
+		enabled: true, credentialActive: true, smbOnly: true,
+	}
 	if got, ok := view.sambaByName(u.name); !ok || got != samba {
 		return false
 	}

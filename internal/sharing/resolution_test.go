@@ -38,9 +38,15 @@ func (d *testDirectory) sambaBySID(k string) (resolvedSamba, bool) { v, ok := d.
 const testSID = "S-1-5-21-1-2-3-1101"
 
 func directoryFixture() *testDirectory {
-	u := resolvedUser{"reader", 1001, 2001, "/usr/sbin/nologin"}
+	u := resolvedUser{
+		name: "reader", uid: 1001, primary: 2001, shell: "/usr/sbin/nologin",
+		generation: 7, enabled: true, fileOnly: true,
+	}
 	g := resolvedGroup{"files", 2001}
-	s := resolvedSamba{"reader", 1001, testSID, serviceEpoch{11, 20, 0}}
+	s := resolvedSamba{
+		name: "reader", uid: 1001, sid: testSID, epoch: serviceEpoch{11, 20, 0},
+		accountGeneration: 7, credentialGeneration: 2, enabled: true, credentialActive: true, smbOnly: true,
+	}
 	return &testDirectory{
 		users: map[string]resolvedUser{"reader": u}, uids: map[uint32]resolvedUser{1001: u},
 		groups: map[string]resolvedGroup{"files": g}, gids: map[uint32]resolvedGroup{2001: g},
@@ -150,5 +156,43 @@ func TestResolutionIncomplete(t *testing.T) {
 	e.effective = incompleteGroups{e.effective}
 	if _, ok := reviewGrant(e); ok {
 		t.Fatal("failed lookup accepted despite incomplete status")
+	}
+}
+
+// Summary eligibility and the credential owner still report a valid grant.
+// Even two agreeing lookups must independently match the reviewed binding.
+func TestResolutionEligibility(t *testing.T) {
+	for name, change := range map[string]func(*resolvedUser, *resolvedSamba){
+		"disabled local user":    func(u *resolvedUser, _ *resolvedSamba) { u.enabled = false },
+		"not file only":          func(u *resolvedUser, _ *resolvedSamba) { u.fileOnly = false },
+		"local reassignment":     func(u *resolvedUser, _ *resolvedSamba) { u.generation++ },
+		"disabled Samba user":    func(_ *resolvedUser, s *resolvedSamba) { s.enabled = false },
+		"Samba reassignment":     func(_ *resolvedUser, s *resolvedSamba) { s.accountGeneration++ },
+		"inactive credential":    func(_ *resolvedUser, s *resolvedSamba) { s.credentialActive = false },
+		"unscoped credential":    func(_ *resolvedUser, s *resolvedSamba) { s.smbOnly = false },
+		"unknown credential":     func(_ *resolvedUser, s *resolvedSamba) { s.credentialGeneration = 0 },
+		"unreviewed replacement": func(_ *resolvedUser, s *resolvedSamba) { s.credentialGeneration++ },
+		"matching reassignment":  func(u *resolvedUser, s *resolvedSamba) { u.generation++; s.accountGeneration++ },
+	} {
+		for _, direction := range []string{"forward", "reverse", "both"} {
+			t.Run(name+"/"+direction, func(t *testing.T) {
+				f, e, before, _ := removalCase(t)
+				d := e.effective.(*testDirectory)
+				u, s := d.users["reader"], d.smbNames["reader"]
+				change(&u, &s)
+				if direction != "reverse" {
+					d.users["reader"], d.smbNames["reader"] = u, s
+				}
+				if direction != "forward" {
+					d.uids[1001], d.sids[testSID] = u, s
+				}
+				if _, ok := reviewGrant(e); ok || f.matches(e, before.objects) {
+					t.Fatal("accepted ineligible effective account or credential")
+				}
+				if e.lifecycle.beginRemoval(7, f, e, before) || e.lifecycle.phase != reconcile {
+					t.Fatal("accepted stale baseline for removal")
+				}
+			})
+		}
 	}
 }
