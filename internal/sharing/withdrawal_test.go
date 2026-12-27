@@ -53,10 +53,11 @@ func removalWorkflowCase(t *testing.T) (*localPermissions, *removalBackend) {
 	}
 	b := &removalBackend{localFixture: f, request: request, decision: permissionAuthority{5, 12, 40}, available: true,
 		evidence: removalResults{
-			evaluation: fixtureEvaluation(f.registration, f.revision, end.after.acl, end.denialScope.epoch),
-			steps:      steps, after: removalReview{end.after.acl, [6]accessSample(end.after.objects), end.after.controls},
+			evaluation:      fixtureEvaluation(f.registration, f.revision, end.after.acl, end.denialScope.epoch),
+			withdrawalTrace: withdrawalTrace{steps: steps}, after: removalReview{end.after.acl, [6]accessSample(end.after.objects), end.after.controls},
 			denial: end.denial, scope: end.denialScope,
 		}}
+	b.evidence.populateActivity()
 	return b.reopen(t), b
 }
 

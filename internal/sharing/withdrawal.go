@@ -12,10 +12,11 @@ type removalRequest struct {
 
 type removalResults struct {
 	evaluation aclEvaluation
-	steps      [5]withdrawalObservation
-	after      removalReview
-	denial     withdrawalObservation
-	scope      sampleScope
+	withdrawalTrace
+	finalActivity withdrawalActivity
+	after         removalReview
+	denial        withdrawalObservation
+	scope         sampleScope
 }
 
 // Synthetic inputs only. The owner must serialize the lifecycle and journal,
@@ -117,10 +118,10 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 		live.hold()
 		return removalUncertain
 	}
-	for _, step := range results.steps {
-		if !live.observe(step) {
-			return removalUncertain
-		}
+	baseline := live.withdraw(results.withdrawalTrace)
+	if !baseline.matches(results.finalActivity, grantRemoved, results.scope) {
+		live.hold()
+		return removalUncertain
 	}
 	if !results.evaluation.matches(j.review.plan.intent, g.binding.group.userGroupsGeneration, results.after.acl, live.epoch()) {
 		live.hold()

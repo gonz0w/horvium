@@ -13,7 +13,7 @@ type rotationRequest struct {
 // steps. Replacement reports refreshed lookup metadata, never a secret.
 type rotationSource interface {
 	rotationAuthority(rotationRequest) (permissionAuthority, uint64)
-	retirement(rotationRequest) ([5]withdrawalObservation, bool)
+	retirement(rotationRequest) (withdrawalTrace, bool)
 	replacement(rotationRequest) bool
 }
 
@@ -91,14 +91,12 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 		}
 	}()
 	started := *live
-	steps, ok := b.retirement(r)
+	trace, ok := b.retirement(r)
 	if !ok || *live != started {
 		return rotationUncertain
 	}
-	for _, step := range steps {
-		if !live.observe(step) {
-			return rotationUncertain
-		}
+	if live.withdraw(trace) == nil {
+		return rotationUncertain
 	}
 	retiredState := *live
 	if live.phase != restartVerified || !j.currentHead() || decision() != a || *live != retiredState ||

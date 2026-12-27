@@ -459,6 +459,20 @@ requires a separate ACL comparison. Trusted first assignment, persistence,
 actual #151 withdrawal and denial, native and client behavior, ACL retirement and
 real credentials remain outside this synthetic subset.
 
+For M3-SMB-ID-001, M3-SMB-REVOKE-001 and M3-SMB-RECOVERY-001, exercise
+the local [withdrawal activity comparison](../../../internal/sharing/activity.go)
+as an SMB-T02/T08/T09 subset. Require complete supplied old-credential activity
+at isolation, drain, retirement, denial and restart, and after ACL withdrawal
+for permanent removal. Cover up to 256 sessions including the original and pending
+reconnect, and 1024 handles including the original writable handle. Require
+unique synthetic IDs, exact coverage in any order, session links, file generation
+and unchanged content. From drain require explicit closure. From denial require
+reconnect denial for each session and zero-byte uncached read and write denial for
+each handle. Bind scope, operation, service incarnation and stage, leaving failure
+uncertain pending reconciliation. These synthetic tests perform no service effects
+or acquisition, use no credentials, change no journal format and establish no
+native qualification.
+
 **SMB-T03 · Exchange and deny (T3–T4).** From Finder as A, create a nested
 directory and a file with deterministic bytes. Close it, reopen on Linux,
 compare length and digest, append, rename and read back from Finder. Reverse
