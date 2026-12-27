@@ -141,15 +141,13 @@ func (f inheritanceFixture) matches(current grantEvidence, samples []accessSampl
 // Every applicable operation must have exactly one outcome. Compare with
 // the object's effective rights, independently of service reachability.
 func (s *accessSample) decisionsMatch() bool {
-	operations := editACL | transferOwnership | delegateAccess
+	object := aclDirectory
 	if s.kind == fileSample {
-		operations |= fileRights | executeFile
-	} else {
-		operations |= dirRights
-		if s.parent == 0 {
-			operations |= removeRoot
-		}
+		object = aclFile
+	} else if s.parent == 0 {
+		object = aclRoot
 	}
+	operations := object.operations()
 	denyAll := decisions{denied: operations}
 	return s.checks == (aclDecisions{
 		grantee: decisions{allowed: s.user, denied: operations &^ s.user},

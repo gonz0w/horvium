@@ -154,6 +154,7 @@ func TestLocalRotation(t *testing.T) {
 		b.evidence.after.objects[i].scope = scope
 		b.evidence.scope = scope
 	}
+	b.evidence.evaluation.epoch = b.evidence.scope.epoch
 	b.evidence.denial = b.evidence.steps[4]
 	b.evidence.denial.stage = grantRemoved
 	if p.removeLocal(*r) != removalComplete {

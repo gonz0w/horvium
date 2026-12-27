@@ -104,6 +104,20 @@ qualification flag and effective rights remain mandatory. This comparison does
 not select or map native values or qualify a native profile. Trusted acquisition
 and real native and client access and denial remain pending under #150.
 
+The private [effective ACL comparison](../../../internal/sharing/effective_acl.go)
+requires 108 supplied decisions, each for one operation. The four principals
+are the grantee including creator rights, the dedicated group, guest and outsider. Each
+principal has decisions for ten root, nine projected-directory and eight
+projected-file operations. The evidence binds the exact assignment, membership
+revision, service epoch, profile, held location and ACL generation. It rebuilds and
+checks rights and rejects omissions, duplicates, unknown decisions and extra grants.
+
+The comparison applies during preparation, confirmation, rotation, recovery and
+removal. After withdrawal it requires full denial on the root and prospective
+children while preserving existing descendants. These synthetic decisions do not
+translate native ACEs, probe files, provide a public interface, change the journal
+or qualify native and client behavior.
+
 The private [permission workflow](../../../internal/sharing/workflow.go) brings
 this preview into a single-owner first-use sequence. One pending review binds
 explicit intent and operation number to an actor, authorization revision and a

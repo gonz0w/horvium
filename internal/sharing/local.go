@@ -7,6 +7,7 @@ type localSelection struct {
 }
 
 type localFacts struct {
+	evaluation                      aclEvaluation
 	requiredService                 uint64
 	assignment                      permissionIntent
 	members                         membershipInventory
@@ -93,7 +94,7 @@ func (p localProvider) observe(i permissionIntent) grantEvidence {
 	binding := observation{user: i.user, enabled: true, fileOnly: true, unique: f.unique, unprivileged: f.unprivileged,
 		group: g, secretBinding: c, acl: f.acl}
 	r, ok := f.localRoster(binding, first.records, groups)
-	if !ok {
+	if !ok || !f.evaluation.matches(i, f.members.revision, f.acl, f.lifecycle.epoch()) {
 		return grantEvidence{}
 	}
 	return grantEvidence{requiredService: f.requiredService, target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: f.roles,
