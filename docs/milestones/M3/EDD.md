@@ -70,6 +70,24 @@ safety from a mode string alone.
 
 ### Portable identity comparison
 
+The private [permission planner](../../../internal/sharing/plan.go) previews
+root ACL preparation for an explicitly selected account, dedicated group and
+enrolled filesystem. The selected identities and enrollment must match the
+supplied grant evidence. Preparation requires the selected filesystem to be
+empty and the complete, qualified root to be owned by root, assigned to the
+dedicated group, creator-restricted and free of other rights. The root and
+projected child rights must either all be zero or already match the complete
+profile. Partial or unexpected rights are refused.
+
+The preview records the observed and desired rights and distinguishes a grant
+from an unchanged profile. Before use, a fresh plan must match the preview.
+An independent postcondition review must match the complete reviewed scope.
+A changed grant requires a strictly newer ACL generation, while an unchanged
+profile requires the same generation. Existing grant review retains its full
+requirements. The planner consumes supplied observations and performs no ACL
+write, authority check, service operation or native/client execution. Trusted
+acquisition, real permissions and client access and denial remain pending.
+
 The [private comparison](../../../internal/sharing/identity.go) checks two
 normalized snapshots for exact equality and requires the profile above.
 It accepts one membership entry across both sources. Duplicate entries,

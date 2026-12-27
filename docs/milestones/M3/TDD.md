@@ -87,6 +87,19 @@ does not establish native identity or ACL behavior,
 client access or denial. Those real native/client checks remain required for
 #150 acceptance.
 
+For M3-SMB-ID-001 and M3-SMB-ACCESS-001, exercise the private portable
+[permission planner](../../../internal/sharing/plan.go) using supplied
+observations. Require explicit matching account, group and enrollment, a
+preparing empty filesystem and a complete qualified root with the dedicated
+group and no other rights. Accept an entirely ungranted root and an already
+matching profile, showing the before and desired rights and whether a grant is
+needed. Reject partial or unexpected rights and mismatched scope. Replan from
+fresh evidence and refuse drift before use. Independently review the supplied
+postconditions against the complete scope. Require a strictly newer ACL
+generation for a grant and the same generation for an unchanged profile.
+Keep the existing grant checks mandatory. These tests do not perform native
+ACL writes, establish trusted observations or demonstrate real client access.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits
