@@ -112,6 +112,18 @@ stale or inconsistent observations. Retain credential and history checks.
 In-memory providers establish no production lookup, acquisition, freshness,
 native behavior or real client access and denial. #150 remains open.
 
+For M3-SMB-ID-001, exercise `internal/sharing/snapshot.go` with supplied
+memory-backed `ReaderAt` pairs as a portable SMB-T02/T08 subset. Require an
+explicit complete revision, exact sizes up to 1 MiB per source, exact-length
+reads and EOF. Compare fresh paired observations before and after effective
+resolution, and bind the revision across review and rechecks. Reject truncated
+records, growth and changed bytes. Recheck the live service epoch and credential
+after callbacks. Withdrawal during lookup or the final read must invalidate
+the decision. These
+checks establish no host reads, path authority, production acquisition or
+freshness, and cannot guarantee detection of change-and-restore or stale
+providers. Native and real client access and denial remain required for #150.
+
 For M3-SMB-ID-001, exercise the portable synthetic retirement safeguard in
 `internal/sharing/retirement.go` through grant review and inheritance recheck
 as an SMB-T02/T09 subset. Require one row in its own namespace for the UID,

@@ -123,6 +123,17 @@ duplicate, stale or inconsistent observations fail closed. Existing credential
 and history checks remain required. This contract supplies no production lookup
 provider and establishes no acquisition, freshness, native behavior or client access.
 
+The private [snapshot reader](../../../internal/sharing/snapshot.go) takes supplied
+memory-backed `ReaderAt` pairs at grant review and rechecks. Each source requires
+an explicit complete revision and exact size of at most 1 MiB. Reads require the
+declared length and EOF. Paired observations before and after effective
+resolution must agree byte for byte. The source revision is bound across review and rechecks.
+After the final reader callback, the live service epoch and credential are checked
+again, so withdrawal during lookup invalidates the decision. This does not read
+host files or establish path authority, production acquisition or freshness. It
+cannot detect change-and-restore between observations or guarantee a provider is
+not stale. Native and real client access and denial remain open.
+
 The private [retirement comparison](../../../internal/sharing/retirement.go) is part
 of grant review and the inheritance recheck. It requires one normalized row
 for the UID, Samba SID and each reviewed GID, including supplementary groups,
