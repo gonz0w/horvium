@@ -176,6 +176,11 @@ func validPublication(installation uint64, previous, head [32]byte, prior, next 
 	if !ok {
 		return false
 	}
+	return validTransition(a, old, b, fresh)
+}
+
+// Both records must already have passed canonical decoding for the same installation.
+func validTransition(a journalRecord, old permissionReview, b journalRecord, fresh permissionReview) bool {
 	if b.Phase == "reserved" {
 		return (a.Phase == "initial" || a.Phase == "reserved" || a.Phase == "complete") && b.Operation > a.Operation
 	}
