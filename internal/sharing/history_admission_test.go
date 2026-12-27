@@ -198,3 +198,63 @@ func TestHistoryAdmissionPrefix(t *testing.T) {
 		t.Fatal("accepted rewritten history")
 	}
 }
+
+type changingHeadDirectory struct {
+	*historyDirectoryFixture
+	change func()
+}
+
+func (d *changingHeadDirectory) fenced(id uint64, h [32]byte) bool {
+	if d.change != nil {
+		d.change()
+		d.change = nil
+	}
+	return d.historyDirectoryFixture.fenced(id, h)
+}
+
+func TestHistoryAdmissionFinalRead(t *testing.T) {
+	for _, laterOpen := range []bool{false, true} {
+		f, c, _ := historyCatalog(t, rotateAccess)
+		d := &changingHeadDirectory{historyDirectoryFixture: f.dir}
+		d.duringRead = func(i int) {
+			if i == len(d.rows) {
+				d.change = func() { f.session.session++ }
+			}
+		}
+		owner := operationOwner{requireHistory: laterOpen}
+		if owner.start(emptyCatalog(), nil).blocked {
+			t.Fatal("commission")
+		}
+		op, ok := owner.open(c.pins[0].scope, f, d, d.pin)
+		if laterOpen {
+			if ok || op != nil {
+				t.Fatal("admitted after session changed")
+			}
+		} else {
+			if !ok {
+				t.Fatal("setup")
+			}
+			if rows, ok := op.permissionHistory(); ok || rows != nil {
+				t.Error("disclosed after session changed")
+			}
+		}
+	}
+}
+func TestCatalogAdmissionFinalRead(t *testing.T) {
+	f, c, src := historyCatalog(t, rotateAccess)
+	d := &changingHeadDirectory{historyDirectoryFixture: f.dir}
+	src[0].directory = d
+	pin := c.pinned
+	calls := 0
+	c.pinned = func(rev uint64, pins []installationPin) bool {
+		calls++
+		if calls == 2 {
+			d.change = func() { f.session.session++ }
+		}
+		return pin(rev, pins)
+	}
+	owner := new(operationOwner)
+	if got := owner.start(c, src); !got.blocked || got.installations != nil || owner.ready {
+		t.Fatal("released reports after session changed")
+	}
+}

@@ -121,7 +121,7 @@ func (o *localOperator) checkedHistory(session operatorSession, p historyPermit)
 	}
 	authorized := func() bool { return o.historyDecision(session) == p }
 	rows, ok := readHistory(dir, o.guard.claim.scope, j.head, p, o.historyPin, authorized)
-	if !ok || !authorized() || !j.currentHead() {
+	if !ok || !j.currentHead() || !authorized() {
 		return nil, false
 	}
 	return rows, true

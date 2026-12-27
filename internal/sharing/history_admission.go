@@ -39,11 +39,14 @@ func (o *localOperator) finishHistory(session operatorSession, before [32]byte) 
 }
 
 func (o *localOperator) admissionCurrent(p recoveryPermit, pin installationPin) bool {
+	if !o.atPin(pin) {
+		return false
+	}
 	if o.historyPin.count != 0 && o.historyDecision(p.session) != o.historyPin {
 		o.requireReopen()
 		return false
 	}
-	return o.recoveryPermit() == p && o.atPin(pin)
+	return o.recoveryPermit() == p
 }
 
 // Caller excludes all operators and has checked the initial catalog.
