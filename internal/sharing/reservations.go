@@ -136,7 +136,8 @@ func (o *operationOwner) open(s operationScope, b operatorBackend, d journalDire
 	return op, ok
 }
 
-func (c *operationClaim) open(b operatorBackend, d journalDirectory, head [32]byte, verifyHistory bool) (*localOperator, bool) {
+// Bind a private reader without publishing an operator or restoring approval.
+func (c *operationClaim) bind(b operatorBackend, d journalDirectory, head [32]byte) (*localOperator, bool) {
 	s := c.scope
 	op, ok := openOperator(b, newPublicationStore(d, s.installation, head), s.installation, head)
 	if !ok {
@@ -147,8 +148,16 @@ func (c *operationClaim) open(b operatorBackend, d journalDirectory, head [32]by
 		return nil, false
 	}
 	op.guard.claim = c
+	op.historyPin = historyPermit{count: c.prior.count, digest: c.prior.digest}
+	return op, true
+}
+
+func (c *operationClaim) open(b operatorBackend, d journalDirectory, head [32]byte, verifyHistory bool) (*localOperator, bool) {
+	op, ok := c.bind(b, d, head)
+	if !ok {
+		return nil, false
+	}
 	if verifyHistory {
-		op.historyPin = historyPermit{count: c.prior.count, digest: c.prior.digest}
 		session := op.guard.liveSession()
 		permit := op.historyDecision(session)
 		rows, ok := op.checkedHistory(session, permit)

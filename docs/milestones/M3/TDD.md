@@ -565,6 +565,18 @@ and that head-only owners remain unchanged. External freshness and fencing remai
 required. These in-process tests provide no process-loss guarantee and do not replace
 held native or final E2E checks.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+the private [catalog history view](../../../internal/sharing/catalog_history.go)
+as an SMB-T02/T07/T08 subset. Under a history-commissioned owner, request a detached
+view across every active and released installation, using supplied released sources
+only for released installations. Require exact scopes, catalog and heads, a shared
+live administrator session and independent history permits. Exclude concurrent
+changes and verify inputs again after the catalog callback. On success retain
+verified prefixes including released extensions without reactivation and preserve
+pending reviews. On failure disclose no partial result and advance no partial
+checkpoints. Verify no reconciliation or journal mutation and no native,
+process-loss or #151 claim.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits

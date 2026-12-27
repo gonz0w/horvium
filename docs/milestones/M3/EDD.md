@@ -588,6 +588,18 @@ Completeness, freshness across reopening, fencing and custody remain external.
 This synthetic contract adds no format change, native effect, public API or #151
 behavior. Native checks remain held and E2E remains last.
 
+The private [catalog history view](../../../internal/sharing/catalog_history.go)
+provides a detached, all-or-none permission history for every active and released
+installation under a history-commissioned owner. Released installations use only
+supplied released sources. The view requires exact scopes, catalog and heads, a
+shared live administrator session and independent history permits. It excludes
+concurrent changes and verifies the inputs again after the catalog callback.
+Successful reads retain verified prefixes, including released extensions, without
+reactivating an installation. Failure advances no partial checkpoints and discloses
+no partial result. Successful reads preserve pending reviews. The view performs no
+reconciliation or journal mutation and establishes no native, process-loss or #151
+behavior.
+
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and
 supplementary group list against independently collected primary account records
