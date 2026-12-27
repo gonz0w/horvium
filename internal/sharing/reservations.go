@@ -38,9 +38,37 @@ type operationOwner struct {
 	started, ready, checking bool
 	mu                       sync.Mutex
 	held                     map[*operationClaim]*localOperator
+	released                 map[uint64]releaseCheckpoint
+}
+
+// Keep only continuity facts, never a session, policy, or borrowed provider.
+// Under the table lock each slot belongs to a claim or to released, never both.
+type releaseCheckpoint struct {
+	scope               operationScope
+	count               int
+	digest              [32]byte
+	last, lastAccessRun uint64
+}
+
+// History entries omit commissioning. A later completion of an existing
+// reservation is distinct from starting a new action with a consumed number.
+func (p releaseCheckpoint) accepts(rows []historyEntry) bool {
+	if p.count == 0 {
+		return true
+	}
+	for _, r := range rows[p.count-1:] {
+		switch r.phase {
+		case "reserved", "rotating", "removing":
+			if r.operation <= p.last {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 type operationClaim struct {
+	prior releaseCheckpoint
 	owner *operationOwner
 	scope operationScope
 }
@@ -60,7 +88,8 @@ func (o *operationOwner) acquire(s operationScope) *operationClaim {
 }
 
 func (o *operationOwner) reserveLocked(s operationScope) *operationClaim {
-	if len(o.held) >= maxOperators {
+	prior, known := o.released[s.installation]
+	if known && prior.scope != s || !known && len(o.held)+len(o.released) >= maxOperators {
 		return nil
 	}
 	for c := range o.held {
@@ -71,7 +100,8 @@ func (o *operationOwner) reserveLocked(s operationScope) *operationClaim {
 	if o.held == nil {
 		o.held = make(map[*operationClaim]*localOperator)
 	}
-	c := &operationClaim{o, s}
+	c := &operationClaim{owner: o, scope: s, prior: prior}
+	delete(o.released, s.installation)
 	o.held[c] = nil // Opening. A live pass cannot omit a provisional claim.
 	return c
 }
@@ -79,6 +109,15 @@ func (o *operationOwner) reserveLocked(s operationScope) *operationClaim {
 func (c *operationClaim) drop() {
 	c.owner.mu.Lock()
 	defer c.owner.mu.Unlock()
+	if _, held := c.owner.held[c]; !held {
+		return
+	}
+	if c.prior.count != 0 {
+		if c.owner.released == nil {
+			c.owner.released = make(map[uint64]releaseCheckpoint)
+		}
+		c.owner.released[c.scope.installation] = c.prior
+	}
 	delete(c.owner.held, c)
 }
 
@@ -108,8 +147,17 @@ func (c *operationClaim) open(b operatorBackend, d journalDirectory, head [32]by
 		return nil, false
 	}
 	op.guard.claim = c
-	if verifyHistory && !op.admitHistory(op.guard.liveSession()) {
-		return nil, false
+	if verifyHistory {
+		op.historyPin = historyPermit{count: c.prior.count, digest: c.prior.digest}
+		session := op.guard.liveSession()
+		permit := op.historyDecision(session)
+		rows, ok := op.checkedHistory(session, permit)
+		if !ok || !c.prior.accepts(rows) {
+			return nil, false
+		}
+		op.historyPin = permit
+		op.last = max(op.last, c.prior.last)
+		op.lastAccessRun = c.prior.lastAccessRun
 	}
 	c.owner.mu.Lock()
 	c.owner.held[c] = op
@@ -139,7 +187,12 @@ func (o *localOperator) release() bool {
 	default:
 		return false
 	}
-	if !j.currentHead() {
+	if c.owner.requireHistory {
+		if !o.admitHistory(o.guard.liveSession()) {
+			return false
+		}
+		c.prior = releaseCheckpoint{scope: c.scope, count: o.historyPin.count, digest: o.historyPin.digest, last: o.last, lastAccessRun: o.lastAccessRun}
+	} else if !j.currentHead() {
 		o.requireReopen()
 		return false
 	}
