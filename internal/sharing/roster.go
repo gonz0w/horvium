@@ -59,18 +59,23 @@ type grantEvidence struct {
 	lifecycle       *credentialLifecycle
 }
 
-// grantReview owns its group values. The caller may reuse the input slices
-// after review without silently changing the comparison baseline.
 type grantReview struct {
-	sourceRevision, privilegeRevision, inventoryRevision uint64
-	inventoryDigest, groupDigest                         [32]byte
-	binding                                              observation
-	groups                                               [maxGroups]groupRef
-	history                                              retirementReview
-	epoch                                                serviceEpoch
+	grantInputs
+	sourceRevision, privilegeRevision uint64
 }
 
-func reviewGrant(e grantEvidence) (grantReview, bool) {
+// Only comparable values survive. Rebuild this snapshot without invoking
+// providers so the last callback cannot change borrowed rows unnoticed.
+type grantInputs struct {
+	inventoryRevision            uint64
+	inventoryDigest, groupDigest [32]byte
+	binding                      observation
+	groups                       [maxGroups]groupRef
+	history                      retirementReview
+	epoch                        serviceEpoch
+}
+
+func (e grantEvidence) inputs() (grantInputs, bool) {
 	s, r := e.binding, e.roster
 	if len(s.user.name) > maxNameBytes || len(s.group.group) > maxNameBytes ||
 		!s.qualified() || s.acl.profile != e.expectedProfile ||
@@ -79,13 +84,12 @@ func reviewGrant(e grantEvidence) (grantReview, bool) {
 		len(r.primary.name) > maxNameBytes || len(r.primaryRecords) != 1 ||
 		r.primaryRecords[0] != (primaryRecord{s.user, r.primary}) ||
 		r.primary.gid != s.group.primaryGID {
-		return grantReview{}, false
+		return grantInputs{}, false
 	}
 
 	// Require a one-to-one match by both name and GID. Consume each
 	// forward entry exactly once, including the primary group.
-	c := e.lifecycle
-	result := grantReview{binding: s, epoch: c.epoch()}
+	result := grantInputs{binding: s, epoch: e.lifecycle.epoch()}
 	groups := result.groups[:len(r.groups)]
 	groups[0] = r.primary
 	copy(groups[1:], r.supplementary)
@@ -94,61 +98,67 @@ func reviewGrant(e grantEvidence) (grantReview, bool) {
 	for _, g := range groups {
 		if len(g.name) > maxNameBytes || !resolvedName(g.name) || !localID(g.gid) ||
 			g.generation == 0 || names[g.name] || pending[g.gid].generation != 0 {
-			return grantReview{}, false
+			return grantInputs{}, false
 		}
 		names[g.name] = true
 		pending[g.gid] = g
 	}
 	dedicated := groupRef{s.group.group, s.group.gid, s.group.groupGeneration}
 	if pending[dedicated.gid] != dedicated {
-		return grantReview{}, false
+		return grantInputs{}, false
 	}
 	for _, row := range r.groups {
 		g, ok := pending[row.group.gid]
 		if !ok || g != row.group || !row.qualified {
-			return grantReview{}, false
+			return grantInputs{}, false
 		}
 		delete(pending, g.gid)
 		if g == r.primary {
 			if len(row.supplementary) != 0 {
-				return grantReview{}, false
+				return grantInputs{}, false
 			}
 		} else if len(row.supplementary) != 1 || row.supplementary[0] != s.user {
-			return grantReview{}, false
+			return grantInputs{}, false
 		}
 	}
 	slices.SortFunc(groups, func(a, b groupRef) int { return cmp.Compare(a.gid, b.gid) })
 	history, ok := e.history.review(s.user, groups)
 	if !ok {
-		return grantReview{}, false
+		return grantInputs{}, false
 	}
 	result.history = history
 	result.groupDigest = assignmentDigest(r.primary.gid, groups)
-	if e.roles == nil || !e.inventory.isolated(s.acl) {
-		return grantReview{}, false
+	if !e.inventory.isolated(s.acl) {
+		return grantInputs{}, false
 	}
 	result.inventoryDigest = e.inventory.digest()
-	before := e.roles.privileges()
-	if !before.excludesAdmin(s.user, groups) {
+	result.inventoryRevision = e.inventory.revision
+	return result, true
+}
+
+func reviewGrant(e grantEvidence) (grantReview, bool) {
+	baseline, ok := e.inputs()
+	if !ok || e.roles == nil {
 		return grantReview{}, false
 	}
-	revision, ok := e.checkSnapshot(groups, result.epoch)
+	groups := baseline.groups[:len(e.roster.groups)]
+	before := e.roles.privileges()
+	if !before.excludesAdmin(baseline.binding.user, groups) {
+		return grantReview{}, false
+	}
+	revision, ok := e.checkSnapshot(groups, baseline.epoch)
 	if !ok {
 		return grantReview{}, false
 	}
 	after := e.roles.privileges()
-	if after.revision != before.revision || !after.excludesAdmin(s.user, groups) {
+	if after.revision != before.revision || !after.excludesAdmin(baseline.binding.user, groups) {
 		return grantReview{}, false
 	}
-	// All provider callbacks must precede the final live credential check.
-	if !c.eligible(s.secretBinding) || c.epoch() != result.epoch ||
-		!e.inventory.isolated(s.acl) || result.inventoryDigest != e.inventory.digest() {
+	current, ok := e.inputs()
+	if !ok || current != baseline {
 		return grantReview{}, false
 	}
-	result.privilegeRevision = before.revision
-	result.sourceRevision = revision
-	result.inventoryRevision = e.inventory.revision
-	return result, true
+	return grantReview{grantInputs: baseline, sourceRevision: revision, privilegeRevision: before.revision}, true
 }
 
 func (reviewed grantReview) matches(current grantEvidence) bool {
