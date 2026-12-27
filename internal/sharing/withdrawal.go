@@ -4,6 +4,7 @@ package sharing
 // The trusted owner supplies the exact approved baseline and handle by
 // value. Neither permission preparation nor file login authorizes removal.
 type removalRequest struct {
+	treeDigest                  [32]byte
 	selection                   localSelection
 	preparation, operation, run uint64
 	target                      withdrawalTarget
@@ -11,6 +12,7 @@ type removalRequest struct {
 }
 
 type removalResults struct {
+	tree       preservationTree
 	evaluation aclEvaluation
 	withdrawalTrace
 	finalActivity withdrawalActivity
@@ -22,6 +24,7 @@ type removalResults struct {
 // Synthetic inputs only. The owner must serialize the lifecycle and journal,
 // reject truncated or surplus observations and establish freshness.
 type removalSource interface {
+	preservation(removalRequest) preservationTree
 	removalAuthority(removalRequest) (permissionAuthority, uint64)
 	withdrawal(removalRequest) (removalResults, bool)
 }
@@ -56,6 +59,16 @@ func (r removalReview) snapshot() removalSnapshot {
 // Validate on a private copy so a rejected request cannot disturb an
 // active credential. Rebuild the baseline again after publishing intent.
 func (p *localPermissions) removalBaseline(j *permissionJournal, g grantReview, r removalRequest) (*credentialLifecycle, credentialLifecycle, bool) {
+	source, available := p.backend.(removalSource)
+	if !available {
+		return nil, credentialLifecycle{}, false
+	}
+	// Collect before rebuilding membership. Check the borrowed inventory
+	// on both sides of the grant callbacks against the same approved digest.
+	inventory := source.preservation(r)
+	if !inventory.matches(r.target.scope, r.treeDigest, r.baseline, nil) {
+		return nil, credentialLifecycle{}, false
+	}
 	e := p.observeSelection(j, r.selection)
 	live := e.lifecycle
 	if live == nil {
@@ -66,7 +79,7 @@ func (p *localPermissions) removalBaseline(j *permissionJournal, g grantReview, 
 	e.lifecycle = &staged
 	tree := inheritanceFixture{g, r.run, g.binding.acl.location.root}
 	ok := staged.beginRemoval(r.operation, tree, e, r.baseline.snapshot(), r.target)
-	return live, staged, ok && *live == original
+	return live, staged, ok && *live == original && inventory.matches(r.target.scope, r.treeDigest, r.baseline, nil)
 }
 
 func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
@@ -119,7 +132,7 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 		return removalUncertain
 	}
 	baseline := live.withdraw(results.withdrawalTrace)
-	if !baseline.matches(results.finalActivity, grantRemoved, results.scope) {
+	if !baseline.matches(results.finalActivity, grantRemoved, results.scope) || !results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {
 		live.hold()
 		return removalUncertain
 	}
