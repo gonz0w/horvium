@@ -150,13 +150,18 @@ type savedRotation struct {
 	Generation, Incarnation                  uint64
 }
 
+type savedSuspension struct {
+	Actor, Revision, Expires uint64
+}
+
 type journalRecord struct {
 	Version, Installation, Operation uint64
 	Phase                            string
 	Review                           *savedReview
 	Result                           uint64
-	Removal                          *savedRemoval  `json:",omitempty"`
-	Rotation                         *savedRotation `json:",omitempty"`
+	Removal                          *savedRemoval    `json:",omitempty"`
+	Rotation                         *savedRotation   `json:",omitempty"`
+	Suspension                       *savedSuspension `json:",omitempty"`
 }
 
 type journalEnvelope struct {
@@ -200,7 +205,7 @@ func decodeJournal(data string, installation uint64, expected [32]byte) (journal
 	switch r.Phase {
 	case "reserved", "intent":
 		ok = r.Result == 0
-	case "complete", "removing", "removed", "rotating", "rotated":
+	case "complete", "removing", "removed", "rotating", "rotated", "suspended":
 		ok = r.Result == r.Review.Before && !r.Review.Change || r.Result > r.Review.Before && r.Review.Change
 		incarnation := r.Review.Incarnation
 		if x := r.Rotation; x != nil {
@@ -223,6 +228,9 @@ func decodeJournal(data string, installation uint64, expected [32]byte) (journal
 
 // Version 3 also carries the last rotation through permanent removal.
 func (r journalRecord) validFormat() bool {
+	if h := r.Suspension; h != nil {
+		return r.Version == 4 && r.Phase == "suspended" && r.Removal == nil && h.Actor != 0 && h.Revision != 0 && h.Expires > 1
+	}
 	switch r.Phase {
 	case "initial", "reserved", "intent", "complete":
 		return r.Version == 1 && r.Rotation == nil && r.Removal == nil

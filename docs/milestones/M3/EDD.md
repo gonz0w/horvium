@@ -229,6 +229,24 @@ synthetic flow handles no secrets and provides no public interface, M1 write
 authority, #151 configuration, service effects or durable storage. Native and
 client qualification remain pending under #150.
 
+The private [restart reconciliation](../../../internal/sharing/recovery.go) uses
+a supplied live administrative session and a separate recovery decision bound
+to the installation and operation. It reports historical status separately
+from fresh identity and ACL observations. An initial or reserved record
+provides no reusable approval after restart. Interrupted preparation can be
+inspected as prior, desired or unknown without attributing an effect or replaying
+it. Completed preparation and established or rotated grants receive fresh checks.
+Pending withdrawal or rotation produces a possible exposure warning. Completed
+removal is reported as history only.
+
+If a completed grant has drifted or cannot be verified, reconciliation revokes any
+pending review and conditionally records a version 4 `suspended` hold preserving
+the original review and any rotation. The hold has no automatic clearance, even
+after restart. An unacknowledged hold requires an independent head check and
+local intervention. Retain newer records for compatible recovery on rollback.
+These supplied synthetic observations establish no actual containment, #151
+behavior, production persistence, authorization, native or client qualification.
+
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and
 supplementary group list against independently collected primary account records

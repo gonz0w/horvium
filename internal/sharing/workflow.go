@@ -46,6 +46,7 @@ const (
 type permissionWorkflow struct {
 	mu                  sync.Mutex
 	owner               permissionOwner
+	journal             *permissionJournal // Retain inspection access when mutation is disabled.
 	last, clock         uint64
 	pending, unresolved permissionReview
 }

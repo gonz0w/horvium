@@ -30,6 +30,11 @@ func (p *localPermissions) completedGrant(operation uint64, s localSelection) (*
 	if s != (localSelection{i.user.name, i.group.name, i.target}) || !publicName(s.user) || !publicName(s.group) {
 		return nil, grantReview{}, false
 	}
+	return j, j.establishedBinding(), true
+}
+
+// A journal projection is only an expectation for fresh comparison.
+func (j *permissionJournal) establishedBinding() grantReview {
 	g := grantReview(j.review.plan.scope)
 	g.binding.acl.generation = j.current.Result
 	g.use.stage = established
@@ -38,7 +43,7 @@ func (p *localPermissions) completedGrant(operation uint64, s localSelection) (*
 		g.epoch.operation = x.Operation
 		g.epoch.incarnation = x.Incarnation
 	}
-	return j, g, true
+	return g
 }
 
 func (p *localPermissions) observeSelection(j *permissionJournal, s localSelection) grantEvidence {
