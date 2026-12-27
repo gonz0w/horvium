@@ -307,12 +307,25 @@ After restart, reject reusable approval for initial and reserved records. Inspec
 interrupted preparation as prior, desired or unknown without attribution or
 replay. Recheck completed preparation and established or rotated grants. On
 drift or unverifiable completion, revoke pending review and conditionally persist
-a version 4 `suspended` hold retaining the original review and any rotation.
+a version 5 `suspended` hold retaining the original review and any rotation.
 Exercise publication ambiguity, independent head checking, local intervention
 and reopening without automatic clearance. Warn of possible exposure for pending
 withdrawal or rotation and report completed removal as history only. Retain newer
 records on rollback. These synthetic tests do not establish actual containment,
 #151 behavior, production persistence, authorization or native/client behavior.
+
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+private [suspension diagnostics](../../../internal/sharing/suspension.go) as an
+SMB-T02/T03/T04/T07/T08 subset. Preserve canonical version 1–4 records without
+migration and report the reason unavailable for legacy suspended records. Require
+new holds to record the first failed check as a closed code for grant, access
+controls, access preconditions, sample collection, inheritance and grant recheck,
+login separation, restricted file, denials, exchange, isolation or final head.
+Record an attempted run only after accepting fresh controls. Through reconciliation,
+startup and authorized history, distinguish the historical failed check from the
+live finding and verified access run. Check no automatic clearance or extra probes,
+raw messages, secrets, real effects or public interface. Preserve newer holds on
+rollback with a compatible reader and no downgrade.
 
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
 populated-grant reconciliation and startup as an SMB-T02/T04/T07/T08 subset.

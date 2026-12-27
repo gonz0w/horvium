@@ -349,14 +349,25 @@ A suspended record permits only the existing grant comparison. It reports no
 verified access run and does not collect login or file observations again.
 
 If a completed grant has drifted or cannot be verified, reconciliation revokes any
-pending review and conditionally records a version 4 `suspended` hold preserving
+pending review and conditionally records a version 5 `suspended` hold preserving
 the original review and any rotation. The hold has no automatic clearance, even
 after restart. An unacknowledged hold requires an independent head check and
-local intervention. Retain newer records for compatible recovery on rollback.
+local intervention. Versions 1–4 remain readable in their canonical bytes without
+migration. A legacy suspended record has no available failure reason. Retain newer
+holds on rollback with a compatible reader and do not downgrade them.
 These supplied synthetic observations establish no actual containment, #151
 behavior, production persistence, authorization, native or client qualification.
 They perform no real login or probe, expose no public interface and change no
 journal format.
+
+Private [suspension diagnostics](../../../internal/sharing/suspension.go) record
+the first failed check using a closed code for grant, access controls, access
+preconditions, sample collection, inheritance and grant recheck, login separation,
+restricted file, denials, exchange, isolation or final head. An attempted run is
+recorded only after accepting fresh controls. Reconciliation, startup and authorized
+history distinguish this historical failed check from the live finding and a
+verified access run. Diagnostics perform no extra probes and expose no raw messages,
+secrets or public interface. They perform no real effects and do not clear a hold.
 
 The private [permission history](../../../internal/sharing/history.go) provides
 an authorized read-only view from the initial record through the current pinned

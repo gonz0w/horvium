@@ -43,34 +43,41 @@ type restrictedFile struct {
 }
 
 func (f stricterFixture) matches(current grantEvidence, rows []accessSample, before, after restrictedFile, attempts []fileAttempt, logins []loginObservation) bool {
-	if !f.login.valid() || f.session == 0 || f.controlSize == 0 || f.target == 0 || f.targetGeneration == 0 ||
+	return f.failure(current, rows, before, after, attempts, logins) == ""
+}
+
+func (f stricterFixture) failure(current grantEvidence, rows []accessSample, before, after restrictedFile, attempts []fileAttempt, logins []loginObservation) failedCheck {
+	if !f.login.valid() || f.session == 0 || len(logins) != 4 {
+		return failedLogin
+	}
+	if f.controlSize == 0 || f.target == 0 || f.targetGeneration == 0 ||
 		f.controlACL == [32]byte{} || f.targetACL == [32]byte{} || f.targetACL == f.controlACL ||
 		f.targetContent == [32]byte{} || f.controlContent == [32]byte{} || before != after ||
-		len(attempts) != 4 || len(logins) != 4 {
-		return false
+		len(attempts) != 4 {
+		return failedRestricted
 	}
 	baseline := [4]fileAttempt(attempts)
 	loginBaseline := [4]loginObservation(logins)
 	if !f.tree.matches(current, rows) {
-		return false
+		return failedInheritance
 	}
 
 	separation := separationFixture{loginContext: f.login, grant: f.tree.grant, run: f.tree.run}
 	if separation.fileSession(loginBaseline, logins) != f.session {
-		return false
+		return failedLogin
 	}
 
 	var control accessSample
 	for _, row := range rows {
 		if row.id == f.target {
-			return false
+			return failedRestricted
 		}
 		if row.id == f.control {
 			control = row
 		}
 	}
 	if control.kind != fileSample || control.generation != f.controlGeneration || control.content != f.controlContent {
-		return false
+		return failedRestricted
 	}
 
 	// Derive the restricted sibling from the verified control. Preserve
@@ -81,11 +88,14 @@ func (f stricterFixture) matches(current grantEvidence, rows []accessSample, bef
 	sibling.user, sibling.group, sibling.inherited = 0, 0, 0
 	sibling.checks.grantee = control.checks.guest
 	if before.sample != sibling || before.acl != f.targetACL {
-		return false
+		return failedRestricted
 	}
 	// Both observations must match the same control and exact denial set.
 	// The successful read stays first, but the three denials may reorder.
-	return f.matchesAttempts(control.scope, baseline[:]) && f.matchesAttempts(control.scope, attempts)
+	if !f.matchesAttempts(control.scope, baseline[:]) || !f.matchesAttempts(control.scope, attempts) {
+		return failedRestricted
+	}
+	return ""
 }
 
 // A successful read precedes three distinct denials. Failed authentication,

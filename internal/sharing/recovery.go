@@ -11,6 +11,7 @@ type recoverySource interface {
 // describe the fresh comparison. No finding proves actual client access,
 // isolation, or which operation produced the observed state.
 type recoveryReport struct {
+	failure                                                  suspensionDetail
 	accessRun                                                uint64 // Zero unless this reconciliation verified populated access.
 	phase                                                    string
 	action                                                   localAction
@@ -44,6 +45,9 @@ func (j *permissionJournal) history() recoveryReport {
 	}
 	if h := r.Suspension; h != nil {
 		report.suspendedBy = h.Actor
+		if h.Detail != nil {
+			report.failure = *h.Detail
+		}
 	}
 	switch r.Phase {
 	case "intent", "rotating", "removing", "suspended":
@@ -79,16 +83,16 @@ type recoveryAccessSource interface {
 	accessSamples(recoveryKey, uint64) (recoverySamples, bool)
 }
 
-func (o *localOperator) checkAccess(r recoveryReport, authorized func() bool) uint64 {
+func (o *localOperator) checkAccess(r recoveryReport, authorized func() bool) (uint64, suspensionDetail) {
 	j := o.local.journal
 	source, ok := o.guard.operatorBackend.(recoveryAccessSource)
 	if !ok || !authorized() || !j.currentHead() {
-		return 0
+		return 0, suspensionDetail{Check: failedControls}
 	}
 	key := recoveryKey{j.current.Installation, r.operation, j.head, r.selection}
 	c, ok := source.accessControls(key)
 	if !authorized() || !ok || c.key != key || c.run <= o.lastAccessRun {
-		return 0
+		return 0, suspensionDetail{Check: failedControls}
 	}
 	// Consume even a failed run. A later observation must be independent.
 	o.lastAccessRun = c.run
@@ -99,10 +103,10 @@ func (o *localOperator) checkAccess(r recoveryReport, authorized func() bool) ui
 		v, ok := source.accessSamples(key, c.run)
 		return v.results, authorized() && ok && v.key == key && v.run == c.run
 	}
-	if !o.local.verifyAccess(r.operation, r.selection, c.run, c.control, collect) {
-		return 0
+	if check := o.local.accessFailure(r.operation, r.selection, c.run, c.control, collect); check != "" {
+		return 0, suspensionDetail{check, c.run}
 	}
-	return c.run
+	return c.run, suspensionDetail{}
 }
 
 func (j *permissionJournal) compareGrant() (permissionFinding, targetStage, treeContents) {
@@ -171,15 +175,19 @@ func (o *localOperator) reconcile() (recoveryReport, bool) {
 	}
 	report.pendingReview = o.pending != nil && o.pending.session == session
 	suspend := false
+	var failure suspensionDetail
 	switch report.phase {
 	case "intent":
 		report.finding = o.local.inspect(report.operation)
 	case "complete", "rotated", "suspended":
 		var contents treeContents
 		report.finding, report.stage, contents = j.compareGrant()
+		if report.finding == permissionUnknown {
+			failure.Check = failedGrant
+		}
 		if contents == populatedTree && report.phase != "suspended" {
 			valid := true
-			report.accessRun = o.checkAccess(report, func() bool {
+			report.accessRun, failure = o.checkAccess(report, func() bool {
 				valid = valid && decision() == a
 				return valid
 			})
@@ -208,8 +216,8 @@ func (o *localOperator) reconcile() (recoveryReport, bool) {
 	}
 	if suspend {
 		next := j.current
-		next.Version, next.Phase = 4, "suspended"
-		next.Suspension = &savedSuspension{a.actor, a.revision, a.expires}
+		next.Version, next.Phase = 5, "suspended"
+		next.Suspension = &savedSuspension{Actor: a.actor, Revision: a.revision, Expires: a.expires, Detail: &failure}
 		if !j.replaceRecord(next, j.review) || !j.currentHead() {
 			return o.requireReopen(), true
 		}
