@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package sharing
 
+import "slices"
+
 // The owner supplies independent nonsecret expectations and a complete
 // inventory at isolation. The journal identifies the affected grant,
 // not the current rights or the cause of suspension.
@@ -75,20 +77,28 @@ func (v *containmentSamples) matches(c *containmentControls, old *activityBaseli
 			return false
 		}
 	}
-	// Each dimension has a closed set of values. Exactly 48 unique
-	// combinations exhaust both clients, families, identities and operations.
+	return c.refusals(v.attempts[:], []loginIdentity{c.grantee, c.outsider, {}})
+}
+
+// The caller supplies distinct identities. Each must have exactly one
+// refusal per client, address family and operation.
+func (c *containmentControls) refusals(rows []containmentAttempt, identities []loginIdentity) bool {
+	if len(rows) != 2*2*4*len(identities) {
+		return false
+	}
+	t := c.target
 	type attemptKey struct {
 		client   uint64
 		family   uint8
 		identity loginIdentity
 		op       denialOperation
 	}
-	seen := make(map[attemptKey]bool, len(v.attempts))
-	for i := range v.attempts {
-		a := &v.attempts[i]
+	seen := make(map[attemptKey]bool, len(rows))
+	for i := range rows {
+		a := &rows[i]
 		k := attemptKey{a.client, a.family, a.presented, a.operation}
 		if seen[k] || a.scope != t.scope || (a.client != c.clients[0] && a.client != c.clients[1]) ||
-			(a.family != 4 && a.family != 6) || (a.presented != c.grantee && a.presented != c.outsider && a.presented != (loginIdentity{})) ||
+			(a.family != 4 && a.family != 6) || !slices.Contains(identities, a.presented) ||
 			!a.blocked || !a.corroborated || !a.countsObserved || a.entries != 0 || a.returned != 0 || a.committed != 0 ||
 			a.before != c.state || a.after != c.state {
 			return false
@@ -119,7 +129,7 @@ func (o *localOperator) inspectContainment() (recoveryReport, bool) {
 	}
 	defer o.mu.Unlock()
 	j := o.local.journal
-	if j.current.Phase != "suspended" {
+	if j.current.Phase != "suspended" && j.current.Phase != "rotating" && j.current.Phase != "removing" {
 		return recoveryReport{}, false
 	}
 	permit := o.recoveryPermit()
@@ -130,6 +140,9 @@ func (o *localOperator) inspectContainment() (recoveryReport, bool) {
 		return o.requireReopen(), true
 	}
 	report := j.history()
+	if report.phase != "suspended" {
+		return o.inspectInterrupted(report, permit)
+	}
 	src, ok := o.guard.operatorBackend.(containmentSource)
 	if !ok {
 		return report, true

@@ -102,8 +102,12 @@ func (v *interruptedSamples) consistent(p *identityPins, g grantReview) bool {
 // Optional evidence for an unresolved intent. All paths retain the
 // warning and block. The owner must fence sources and runs across restart.
 func (o *localOperator) checkInterrupted(r recoveryReport, permit recoveryPermit) (recoveryReport, bool) {
-	src, ok := o.guard.operatorBackend.(interruptedSource)
-	if !ok {
+	src, _ := o.guard.operatorBackend.(interruptedSource)
+	return o.compareInterrupted(r, permit, src)
+}
+
+func (o *localOperator) compareInterrupted(r recoveryReport, permit recoveryPermit, src interruptedSource) (recoveryReport, bool) {
+	if src == nil {
 		return r, true
 	}
 	j := o.local.journal
