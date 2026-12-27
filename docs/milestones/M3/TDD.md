@@ -129,6 +129,18 @@ durability, fencing, retained history, trusted observations, authorization or AC
 writes. Native and client checks remain pending, with end-to-end tests deferred
 until final integration.
 
+For M3-SMB-ID-001, M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise
+the private [journal publication contract](../../../internal/sharing/publication.go)
+as an SMB-T02/T08/T09 subset using in-memory providers. Check the supplied
+exclusive fence, independently pinned installation and head, bounded reads and
+canonical transition validation. Exercise exclusive staging, file sync and close,
+predecessor and fence rechecks, conditional installation, directory sync, exact
+readback and independent head acknowledgement. Inject failures at publication
+boundaries and verify that a failed owner retires without replay or reset, while
+ambiguous installation remains for reconciliation. Exercise the operator
+lifecycle including suspension. These tests use no real files and do not qualify
+production persistence or fencing, service effects or native/client behavior.
+
 For M3-SMB-ID-001 and M3-SMB-ACCESS-001, exercise the private local selection
 integration in `internal/sharing/local.go` as an SMB-T02 subset. Select the exact
 account, dedicated group and enrolled target against a qualified binding. Build

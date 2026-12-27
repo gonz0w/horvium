@@ -144,6 +144,19 @@ observations, authorization and the ACL writer. A checksum detects record damage
 and does not establish authority or durable publication. Native and client
 qualification remain pending under #150.
 
+The private [journal publication contract](../../../internal/sharing/publication.go)
+uses a supplied exclusive fenced directory and independently pinned installation
+and head. It bounds reads and validates canonical transitions before creating an
+exclusive stage. Publication requires file sync and close, predecessor and fence
+rechecks, conditional installation, directory sync, exact readback and an
+independent head acknowledgement. A failed owner retires without replay or reset.
+An ambiguous installation is retained for reconciliation.
+
+The contract changes no journal wire format and is exercised with in-memory
+providers. It creates no real files and changes no M2 namespace. Production
+persistence and fencing, service effects and native/client qualification remain
+pending under #150.
+
 The private [local selection integration](../../../internal/sharing/local.go)
 accepts exact public account and dedicated group names and an enrolled target.
 The selection must match an explicit qualified binding. Each observation
