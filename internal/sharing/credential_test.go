@@ -4,7 +4,8 @@ package sharing
 import "testing"
 
 func targetScope(b credential, epoch serviceEpoch) sampleScope {
-	return sampleScope{history: retirementReview{revision: 1}, profile: fixtureProfile(), groupDigest: fixtureGroupDigest(),
+	return sampleScope{use: targetUse{12, established},
+		history: retirementReview{revision: 1}, profile: fixtureProfile(), groupDigest: fixtureGroupDigest(),
 		epoch: epoch, subject: b.subject, credentialGeneration: b.generation,
 		sourceRevision: 1, privilegeRevision: 8, inventoryRevision: 9, inventoryDigest: grantFixture().inventory.digest(), userGroupsGeneration: 3,
 		run: 77, location: fixtureLocation(), poolGUID: 31, filesystemGUID: 32, aclGeneration: 6,
@@ -320,6 +321,7 @@ func TestWithdrawalProof(t *testing.T) {
 		"other file":              func(o *withdrawalObservation) { o.target.file++ },
 		"swapped baseline":        func(o *withdrawalObservation) { o.target.content[0]++; o.denial.content = o.target.content },
 		"changed file generation": func(o *withdrawalObservation) { o.target.fileGeneration++ },
+		"different enrollment":    func(o *withdrawalObservation) { o.target.scope.use.revision++ },
 		"changed history":         func(o *withdrawalObservation) { o.target.scope.history.sources[1].acls = true },
 		"other group set":         func(o *withdrawalObservation) { o.target.scope.groupDigest[0]++ },
 		"other ACL profile":       func(o *withdrawalObservation) { o.target.scope.profile.inheritance = "other" },
@@ -350,6 +352,8 @@ func TestWithdrawalTarget(t *testing.T) {
 		"file is root":                func(v *withdrawalTarget) { v.file = v.scope.location.root },
 		"missing run":                 func(v *withdrawalTarget) { v.scope.run = 0 },
 		"missing filesystem":          func(v *withdrawalTarget) { v.scope.filesystemGUID = 0 },
+		"preparation":                 func(v *withdrawalTarget) { v.scope.use.stage = preparing },
+		"missing enrollment":          func(v *withdrawalTarget) { v.scope.use.revision = 0 },
 		"missing history":             func(v *withdrawalTarget) { v.scope.history.revision = 0 },
 		"missing assignments":         func(v *withdrawalTarget) { v.scope.groupDigest = [32]byte{} },
 		"missing group":               func(v *withdrawalTarget) { v.scope.group = groupRef{} },

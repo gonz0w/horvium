@@ -167,6 +167,8 @@ func TestRemovalPostconditions(t *testing.T) {
 		"child decision drift":           func(r *removalEvidence) { r.after.objects[1].checks.guest.allowed |= readFile },
 		"stale roles":                    func(r *removalEvidence) { r.denialScope.privilegeRevision++ },
 		"stale public records":           func(r *removalEvidence) { r.denialScope.sourceRevision++ },
+		"changed enrollment":             func(r *removalEvidence) { r.denialScope.use.revision++ },
+		"wrong stage":                    func(r *removalEvidence) { r.after.objects[2].scope.use.stage = preparing },
 		"stale history":                  func(r *removalEvidence) { r.denialScope.history.revision++ },
 		"changed references":             func(r *removalEvidence) { r.after.objects[2].scope.history.sources[0].files = true },
 		"changed group set":              func(r *removalEvidence) { r.denialScope.groupDigest[0]++ },

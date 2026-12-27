@@ -9,6 +9,7 @@ type inheritanceFixture struct {
 }
 
 type sampleScope struct {
+	use                                                  targetUse
 	history                                              retirementReview
 	profile                                              aclProfile
 	sourceRevision, privilegeRevision, inventoryRevision uint64
@@ -55,11 +56,14 @@ type accessSample struct {
 
 func (f inheritanceFixture) matches(current grantEvidence, samples []accessSample) bool {
 	const levels = 3 // Root and two generations of child directories.
-	if len(samples) != 2*levels || f.run == 0 || f.root == 0 || !f.grant.matches(current) {
+	// The sample tree contains files, which cannot exist during preparation.
+	if current.target.stage != established || current.target.current.contents != populatedTree ||
+		len(samples) != 2*levels || f.run == 0 || f.root == 0 || !f.grant.matches(current) {
 		return false
 	}
 	b := f.grant.binding
 	expected := sampleScope{
+		use:               f.grant.use,
 		history:           f.grant.history,
 		profile:           b.acl.profile,
 		sourceRevision:    f.grant.sourceRevision,
