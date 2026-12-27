@@ -18,6 +18,7 @@ func fixtureDisposition(o withdrawalObservation, scope sampleScope) mappingDispo
 
 func includeOther(b *removalBackend) {
 	addOther(b.localFixture)
+	b.supplyIdentities()
 	for i := range b.evidence.dispositions {
 		h := &b.evidence.dispositions[i].inventory
 		b.adjustMappings(h)

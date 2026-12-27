@@ -220,7 +220,7 @@ func (o *localOperator) reviewEstablished(p *pendingAction, action localAction, 
 		if !ok || r.selection != s || r.operation != op || r.preparation != l.last || l.removalDecision(o.guard, r) == (permissionAuthority{}) {
 			return grantReview{}, false
 		}
-		_, _, valid := l.removalBaseline(j, g, r, new(retirementBindings))
+		_, _, valid := l.removalBaseline(j, g, r, new(identityPins))
 		if !valid || !j.currentHead() || l.removalDecision(o.guard, r) == (permissionAuthority{}) {
 			return grantReview{}, false
 		}

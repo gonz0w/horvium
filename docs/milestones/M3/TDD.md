@@ -309,6 +309,22 @@ removal, restart and history. Historical records do not prove these later checks
 These synthetic tests use no secrets, perform no real probes or service effects and
 add no public API, journal change or #151 behavior.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-REVOKE-001 and
+M3-SMB-RECOVERY-001, exercise the private
+[removal identity comparison](../../../internal/sharing/removal_identities.go)
+as an SMB-T02/T08/T09 subset. Pin complete local membership and SMB mapping
+baselines from the first grant check at removal and independently supply original
+controls at recovery. Require order-independent identical users, groups and edges,
+including unrelated entries, fresh identifier quarantine matching reviewed history,
+and exclusion of direct and inherited privileges. Require the selected mapping
+disabled with no active credential and unchanged unrelated mappings and active
+bindings. Treat labels as snapshot-local. Check final removal and after final
+callbacks, restart and live reconciliation, including after rotation. Uncertainty
+must block completion or warn of possible exposure. These synthetic tests perform
+no replay, recovery writes or native probes and add no journal format change,
+public API, regrant or #151 behavior. Native checks remain held and end-to-end
+testing remains deferred to final integration.
+
 For M3-SMB-ID-001 and M3-SMB-REVOKE-001, exercise the private portable
 [credential rotation workflow](../../../internal/sharing/rotation.go) as an
 SMB-T02/T08/T09 subset. Bind fresh, specific authority and the original handle
@@ -417,7 +433,7 @@ outsider sessions distinct from original and old activity sessions, denial for a
 old sessions and handles, a disabled credential, effective root ACL denial, preserved
 tree, two-client denials and unrelated service continuity. Missing or invalid proof
 must report zero `removalRun` and possible exposure while preserving the blocked
-historical disposition. Verify no replay, writes, mapping re-enumeration, native
+historical disposition. Verify no replay, writes, native
 probes, public API, regrant or #151 behavior. Native checks remain held and
 end-to-end testing remains deferred to final integration.
 
