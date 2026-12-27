@@ -232,6 +232,27 @@ established and rotated grants, startup and suspension. It handles no secrets,
 performs no actual probes, writes or other real effects, changes no journal format
 and does not qualify clients.
 
+The private [contention comparison](../../../internal/sharing/contention.go)
+adds eight independent trials to populated access verification. Both authorized
+client roles exercise exclusive overlapping byte ranges and deny-write opens,
+with normal release and a disconnected holder. Each trial has unique supplied
+sessions bound to the same verified file-user login and run, and a disconnected
+holder requires a fresh authenticated reconnect. Trials use distinct inherited
+fixture files. They require explicit conflict, no committed conflicting writes,
+bounded elapsed time, observed release, successful reacquisition, and exact server
+and client digests on fresh reads. The synthetic holder locks bytes [1, 5)
+and the peer requests [3, 7), or the holder denies writing the whole file.
+After release the peer replaces four bytes, changing `abcdefgh` to `abcWXYZh`,
+then closes the file. The eight observations use strictly increasing positive
+elapsed milliseconds through the supplied deadline, capped at 60 seconds per
+trial. This fixture limit sets no production timeout.
+
+The comparison integrates with established access, rotation, startup and live
+rechecks, authorized-exchange suspension and approval invalidation. This synthetic
+immediate-conflict subset requires trusted acquisition and freshness. It adds no
+native or client qualification, configuration, lock management, public API,
+journal change or #151 behavior.
+
 The private [grantee isolation comparison](../../../internal/sharing/isolation.go)
 requires 64 supplied refusal attempts across both verified file-user sessions.
 Each session must show denial of ACL edits, ownership transfer and delegation to

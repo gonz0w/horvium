@@ -44,6 +44,7 @@ func (f *recoveryFixture) accessSamples(k recoveryKey, run uint64) (recoverySamp
 		data.logins[i].scope.fileCredential = f.lifecycle.binding
 	}
 	data.exchange = fixtureExchange(f.checks.sample.f.accessControl, &data)
+	data.contention = fixtureContention(f.checks.sample.f.accessControl, &data)
 	data.isolation = fixtureIsolation(f.checks.sample.f.accessControl, &data)
 	v := recoverySamples{k, run, data}
 	if f.checks.during != nil {

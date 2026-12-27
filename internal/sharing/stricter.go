@@ -9,10 +9,11 @@ type stricterFixture struct {
 }
 
 type accessControl struct {
-	isolation isolationControl
-	exchange  exchangeControl
-	denial    denialControl
-	login     loginContext
+	contention contentionControl
+	isolation  isolationControl
+	exchange   exchangeControl
+	denial     denialControl
+	login      loginContext
 
 	controlGeneration, targetGeneration                  uint64
 	session, control, target, controlSize                uint64
