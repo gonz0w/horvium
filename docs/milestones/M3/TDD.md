@@ -196,12 +196,18 @@ root or follow a link to the sibling sentinel. Check snapshot and alternate
 stream restrictions. Verify the sentinel and unrelated export independently.
 
 The portable synthetic [inheritance comparison](../../../internal/sharing/inheritance.go)
-covers a subset of SMB-T02 and SMB-T04 for M3-SMB-ID-001 and
-M3-SMB-ACCESS-001. Recheck the grant
-with fresh membership, then compare normalized effective rights for
+covers parts of SMB-T01, SMB-T02, SMB-T04 and SMB-T09 for M3-SMB-SCOPE-001,
+M3-SMB-ID-001 and M3-SMB-ACCESS-001. Recheck membership and compare rights for
 the root, two nested directories and one file under each directory. Bind the
 expected run, root, pool and filesystem, ACL generation, account, group and
-reviewed public identity revision.
+reviewed public identity revision. Bind the root ACL to the supplied mount ID,
+held root ID and path, each with its own generation.
+Require a lexical canonical absolute non-root UTF-8 path without controls and
+with a synthetic maximum of 4096 bytes. Reject missing bindings, noncanonical
+paths, same-ID root replacement, mismatched parent generations and drift across
+grant, inheritance, stricter-file and removal rechecks. Accept unordered evidence.
+These supplied observations do not resolve paths or operate on a filesystem or
+host. Trusted acquisition, symlink and mount safety remain pending.
 Require exact object kinds, unique IDs, nonzero object generations and parent links,
 root ownership of the root and user ownership of children. Require inherited dedicated-group rights
 on children and exact effective user rights. For each grantee, guest and outsider,

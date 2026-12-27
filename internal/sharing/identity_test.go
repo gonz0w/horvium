@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package sharing
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
+
+func fixtureLocation() aclLocation {
+	return aclLocation{mount: 41, mountGeneration: 42, root: 10, rootGeneration: 101, canonicalPath: "/fixture/files", pathGeneration: 43}
+}
 
 // Compare just the profile in these unit tests. Production checks use reviewGrant.
 func matchesReview(reviewed, current observation) bool {
@@ -15,7 +22,7 @@ func syntheticGrant() observation {
 		group: membership{group: "files", gid: 2001, groupGeneration: 5, userGroupsGeneration: 3,
 			primaryGID: 2001, primaryCount: 1, member: a, complete: true, dedicated: true, userGroupsQualified: true},
 		secretBinding: credential{subject: a, generation: 2, active: true, smbOnly: true},
-		acl: rootACL{poolGUID: 31, filesystemGUID: 32, generation: 6, groupGID: 2001,
+		acl: rootACL{location: fixtureLocation(), poolGUID: 31, filesystemGUID: 32, generation: 6, groupGID: 2001,
 			root:       listDir | traverse | createFile | createDir | removeChild,
 			childDirs:  listDir | traverse | createFile | createDir | removeChild,
 			childFiles: readFile | writeFile | truncateFile | basicAttributes,
@@ -128,6 +135,48 @@ func TestIdentityReviewDrift(t *testing.T) {
 			current.secretBinding.subject = current.user
 			if !matchesReview(current, current) || matchesReview(prior, current) {
 				t.Fatal("failed to distinguish a fresh review from a stale one")
+			}
+		})
+	}
+}
+
+func TestACLLocation(t *testing.T) {
+	moved := grantFixture()
+	moved.binding.acl.location.canonicalPath = "/fixture/moved"
+	if !matchesGrant(moved, moved) || matchesGrant(grantFixture(), moved) {
+		t.Fatal("missed canonical path change")
+	}
+	for _, p := range []string{"", "/", "relative", "//files", "/a//b", "/a/./b", "/a/../b", "/files/", "/a\x00b", "/a\nb", "/bad\xff", "/" + strings.Repeat("x", 4096)} {
+		e := grantFixture()
+		e.binding.acl.location.canonicalPath = p
+		if _, ok := reviewGrant(e); ok {
+			t.Fatal("accepted invalid ACL path")
+		}
+	}
+	for _, p := range []string{"/files/team photos/été", "/" + strings.Repeat("x", 4095)} {
+		e := grantFixture()
+		e.binding.acl.location.canonicalPath = p
+		if _, ok := reviewGrant(e); !ok {
+			t.Fatal("refused canonical path")
+		}
+	}
+	for name, field := range map[string]func(*aclLocation) *uint64{
+		"mount":            func(l *aclLocation) *uint64 { return &l.mount },
+		"mount generation": func(l *aclLocation) *uint64 { return &l.mountGeneration },
+		"held root":        func(l *aclLocation) *uint64 { return &l.root },
+		"root generation":  func(l *aclLocation) *uint64 { return &l.rootGeneration },
+		"path generation":  func(l *aclLocation) *uint64 { return &l.pathGeneration },
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := grantFixture()
+			value := field(&e.binding.acl.location)
+			*value++
+			if !matchesGrant(e, e) || matchesGrant(grantFixture(), e) {
+				t.Fatal("missed target drift")
+			}
+			*value = 0
+			if _, ok := reviewGrant(e); ok {
+				t.Fatal("accepted missing target identity")
 			}
 		})
 	}

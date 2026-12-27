@@ -9,12 +9,13 @@ type inheritanceFixture struct {
 }
 
 type sampleScope struct {
-	sourceRevision, privilegeRevision                  uint64
-	epoch                                              serviceEpoch
-	run, root, poolGUID, filesystemGUID, aclGeneration uint64
-	subject                                            account
-	group                                              groupRef
-	credentialGeneration, userGroupsGeneration         uint64
+	sourceRevision, privilegeRevision            uint64
+	epoch                                        serviceEpoch
+	location                                     aclLocation
+	run, poolGUID, filesystemGUID, aclGeneration uint64
+	subject                                      account
+	group                                        groupRef
+	credentialGeneration, userGroupsGeneration   uint64
 }
 
 type sampleKind uint8
@@ -39,14 +40,14 @@ type aclDecisions struct {
 // user includes any additional creator/owner powers. other covers all
 // non-recovery principals outside the approved binding.
 type accessSample struct {
-	checks                               aclDecisions
-	content                              [32]byte // Required for files in the removal fixture.
-	scope                                sampleScope
-	id, parent, generation               uint64
-	kind                                 sampleKind
-	ownerUID                             uint32
-	user, group, inherited, guest, other rights
-	complete                             bool
+	checks                                   aclDecisions
+	content                                  [32]byte // Required for files in the removal fixture.
+	scope                                    sampleScope
+	id, parent, generation, parentGeneration uint64
+	kind                                     sampleKind
+	ownerUID                                 uint32
+	user, group, inherited, guest, other     rights
+	complete                                 bool
 }
 
 func (f inheritanceFixture) matches(current grantEvidence, samples []accessSample) bool {
@@ -59,7 +60,7 @@ func (f inheritanceFixture) matches(current grantEvidence, samples []accessSampl
 		sourceRevision:    f.grant.sourceRevision,
 		privilegeRevision: f.grant.privilegeRevision,
 		epoch:             f.grant.epoch,
-		run:               f.run, root: f.root, poolGUID: b.acl.poolGUID, filesystemGUID: b.acl.filesystemGUID,
+		run:               f.run, location: b.acl.location, poolGUID: b.acl.poolGUID, filesystemGUID: b.acl.filesystemGUID,
 		aclGeneration: b.acl.generation, subject: b.user,
 		group:                groupRef{b.group.group, b.group.gid, b.group.groupGeneration},
 		credentialGeneration: b.secretBinding.generation, userGroupsGeneration: b.group.userGroupsGeneration,
@@ -71,17 +72,28 @@ func (f inheritanceFixture) matches(current grantEvidence, samples []accessSampl
 		parent uint64
 		kind   sampleKind
 	}
-	seen := make(map[uint64]bool, len(samples))
+	generations := make(map[uint64]uint64, len(samples))
 	children := make(map[position]uint64, len(samples))
 	for i := range samples {
 		s := &samples[i]
 		pos := position{s.parent, s.kind}
-		if s.scope != expected || s.id == 0 || s.generation == 0 || seen[s.id] || children[pos] != 0 ||
+		if s.scope != expected || s.id == 0 || s.generation == 0 || generations[s.id] != 0 || children[pos] != 0 ||
 			!s.matchesProfile(b) {
 			return false
 		}
-		seen[s.id] = true
+		generations[s.id] = s.generation
 		children[pos] = s.id
+	}
+	// Resolve parent links only after indexing the unordered samples.
+	for i := range samples {
+		s := &samples[i]
+		if s.parent == 0 {
+			if s.parentGeneration != 0 || s.id != expected.location.root || s.generation != expected.location.rootGeneration {
+				return false
+			}
+		} else if s.parentGeneration == 0 || generations[s.parent] != s.parentGeneration {
+			return false
+		}
 	}
 	// Walking from the anchored root also rules out disconnected cycles.
 	// Six distinct expected positions account for every input record.

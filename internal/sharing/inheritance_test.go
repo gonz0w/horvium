@@ -15,7 +15,7 @@ func inheritanceCase(t *testing.T) (inheritanceFixture, grantEvidence, []accessS
 	}
 	f := inheritanceFixture{grant: grant, run: 77, root: 10}
 	scope := sampleScope{sourceRevision: 1, privilegeRevision: 8, epoch: serviceEpoch{service: 11, incarnation: 20},
-		run: 77, root: 10, poolGUID: 31, filesystemGUID: 32, aclGeneration: 6,
+		run: 77, location: fixtureLocation(), poolGUID: 31, filesystemGUID: 32, aclGeneration: 6,
 		subject: e.binding.user, group: groupRef{"files", 2001, 5}, credentialGeneration: 2, userGroupsGeneration: 3}
 	const control = editACL | transferOwnership | delegateAccess
 	rootDenied := decisions{denied: dirRights | control | removeRoot}
@@ -28,13 +28,14 @@ func inheritanceCase(t *testing.T) (inheritanceFixture, grantEvidence, []accessS
 	file := accessSample{
 		checks: aclDecisions{decisions{fileRights, control | executeFile}, fileDenied, fileDenied},
 		scope:  scope, kind: fileSample, complete: true, ownerUID: 1001,
-		id: 11, generation: 102, parent: 10, user: fileRights, group: fileRights, inherited: fileRights}
+		id: 11, generation: 102, parent: 10, parentGeneration: 101, user: fileRights, group: fileRights, inherited: fileRights}
 	rows := []accessSample{dir, file}
 	for _, id := range []uint64{20, 30} {
 		dir.checks = aclDecisions{decisions{dirRights, control}, dirDenied, dirDenied}
-		dir.parent, dir.id = dir.id, id
+		dir.parent, dir.parentGeneration = dir.id, dir.generation
+		dir.id, dir.generation = id, id+100
 		dir.ownerUID, dir.inherited = 1001, dirRights
-		file.parent, file.id = id, id+1
+		file.parent, file.parentGeneration, file.id = id, dir.generation, id+1
 		rows = append(rows, dir, file)
 	}
 	return f, e, rows
@@ -121,7 +122,10 @@ func TestInheritanceScope(t *testing.T) {
 		"incarnation":        func(s *sampleScope) { s.epoch.incarnation++ },
 		"operation":          func(s *sampleScope) { s.epoch.operation++ },
 		"run":                func(s *sampleScope) { s.run++ },
-		"root":               func(s *sampleScope) { s.root++ },
+		"mount":              func(s *sampleScope) { s.location.mount++ },
+		"path":               func(s *sampleScope) { s.location.canonicalPath = "/fixture/other" },
+		"root generation":    func(s *sampleScope) { s.location.rootGeneration++ },
+		"root":               func(s *sampleScope) { s.location.root++ },
 		"pool":               func(s *sampleScope) { s.poolGUID++ },
 		"filesystem":         func(s *sampleScope) { s.filesystemGUID++ },
 		"ACL":                func(s *sampleScope) { s.aclGeneration++ },
@@ -219,5 +223,46 @@ func TestReviewedRevisionForACL(t *testing.T) {
 	}
 	if !f.matches(e, rows) {
 		t.Fatal("rejected refreshed observations")
+	}
+}
+
+func TestReplacedACLRoot(t *testing.T) {
+	f, e, before, _ := removalCase(t)
+	if !f.matches(e, before.objects) {
+		t.Fatal("invalid baseline")
+	}
+	before.objects[0].generation++
+	// Keep all direct parent links coherent with the substituted root.
+	for i := range before.objects {
+		if before.objects[i].parent == f.root {
+			before.objects[i].parentGeneration++
+		}
+	}
+	if f.matches(e, before.objects) {
+		t.Error("accepted replaced root in inheritance check")
+	}
+	if e.lifecycle.beginRemoval(7, f, e, before, testTarget(e.lifecycle)) {
+		t.Error("accepted replaced root for removal")
+	}
+	c := newStricterCase(t)
+	c.rows[0].generation++
+	if c.matches() {
+		t.Error("accepted replaced root in stricter-file check")
+	}
+}
+
+func TestParentGeneration(t *testing.T) {
+	f, e, rows := inheritanceCase(t)
+	slices.Reverse(rows)
+	for i := range rows {
+		original := rows[i].parentGeneration
+		rows[i].parentGeneration++
+		if f.matches(e, rows) {
+			t.Fatalf("accepted wrong parent generation at row %d", i)
+		}
+		rows[i].parentGeneration = original
+	}
+	if !f.matches(e, rows) {
+		t.Fatal("rejected restored links")
 	}
 }
