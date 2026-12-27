@@ -9,6 +9,7 @@ import (
 
 func TestReadmissionRollback(t *testing.T) {
 	f, c, src := historyCatalog(t, prepareAccess)
+	f.autoPin = true
 	owner := operationOwner{requireHistory: true}
 	scope := c.pins[0].scope
 	open := func() (*localOperator, bool) { return owner.open(scope, f, f.dir, f.dir.pin) }
