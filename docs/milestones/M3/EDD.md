@@ -498,6 +498,24 @@ native effect, grants no clearance and adds no journal change, public API or #15
 behavior. Native checks remain held and end-to-end testing remains deferred to
 final integration.
 
+The private [interrupted containment inspection](../../../internal/sharing/interrupted_containment.go)
+extends the explicit inspection to `rotating` and `removing` intents. It requires
+the same fresh interrupted identity and ACL comparison, authority, head and run,
+plus independently supplied original isolated activity and tree digest controls.
+It checks complete old session and handle closure, reconnect, read and write
+denials, and isolation refusals across two clients and IPv4 and IPv6 for connect,
+list, read and write. Subjects are the original grantee, outsider and anonymous,
+with the proposed credential also included for rotation. This yields 64 attempts
+for rotation and 48 for removal. Evidence binds the current scope, observed epoch
+and ACL, tree ownership, content and child ACLs, known file, every handle and the
+unrelated service.
+
+Only a full match reports a separate `containmentRun`. Ordinary reconciliation
+does not collect containment evidence. Findings remain blocked with possible
+exposure and attribute no effect. The synthetic inspection performs no recovery
+writes, replay, clearance or native/network action and adds no format change,
+public API or #151 behavior. Native checks remain held and E2E remains last.
+
 The private [continuity comparison](../../../internal/sharing/continuity.go) can
 be independently requested through supplied controls during populated-grant
 recovery. It checks five ordered observations: healthy baseline, management down,

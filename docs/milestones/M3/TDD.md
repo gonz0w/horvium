@@ -482,6 +482,24 @@ probe a suspended grant. These synthetic tests perform no actual containment,
 network or native effect, grant no clearance and add no journal change, public API
 or #151 behavior. Native checks remain held and E2E remains last.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
+M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise private
+[interrupted containment inspection](../../../internal/sharing/interrupted_containment.go)
+as an SMB-T02/T03/T07/T08/T09 subset. Extend explicit containment inspection to
+`rotating` and `removing` intents using the same fresh interrupted identity and ACL
+comparison, authority, head and run. Supply original isolated activity and tree
+digest controls independently. Require complete old session and handle closure,
+reconnect, read and write denials, and two-client IPv4 and IPv6 isolation refusals
+for connect, list, read and write. Cover original grantee, outsider and anonymous,
+plus the proposed credential for rotation, yielding 64 attempts for rotation and
+48 for removal. Bind the current scope including observed epoch and ACL, tree
+ownership, content and child ACLs, known file, every handle and unrelated service.
+Only a full match reports a separate `containmentRun`. Routine reconciliation
+collects no containment evidence. Findings remain blocked with possible exposure
+without attribution, recovery writes, replay, clearance, format change,
+native/network action, public API or #151 behavior. Native checks remain held and
+E2E remains last.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
 populated-grant reconciliation and startup as an SMB-T02/T04/T07/T08 subset.
 Supply separate fresh run controls and bounded evidence for the exact installation,

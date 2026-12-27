@@ -39,8 +39,15 @@ func (f *containmentFixture) containmentControls(k recoveryKey) (containmentCont
 func (f *containmentFixture) containmentSamples(k recoveryKey, run uint64) (containmentSamples, bool) {
 	f.reads++
 	c := f.baselineFor(k, run)
-	s := c.target.scope
-	v := containmentSamples{key: k, run: run, activity: fixtureActivity(withdrawalObservation{target: c.target, stage: denialVerified, service: s.epoch.service, incarnation: s.epoch.incarnation, operation: s.epoch.operation, sessionsClosed: true, handlesClosed: true, reconnectDenied: true})}
+	v := fixtureContainment(c, c.target.scope)
+	if f.duringCheck != nil {
+		f.duringCheck(&v)
+	}
+	return v, true
+}
+
+func fixtureContainment(c containmentControls, s sampleScope) containmentSamples {
+	v := containmentSamples{key: c.key, run: c.run, activity: fixtureActivity(withdrawalObservation{target: c.target, stage: denialVerified, service: s.epoch.service, incarnation: s.epoch.incarnation, operation: s.epoch.operation, sessionsClosed: true, handlesClosed: true, reconnectDenied: true})}
 	n := 0
 	for j, id := range c.clients {
 		v.services[j] = serviceCheck{s, id, c.service, c.incarnation, c.unrelated, true}
@@ -59,10 +66,8 @@ func (f *containmentFixture) containmentSamples(k recoveryKey, run uint64) (cont
 	}
 	slices.Reverse(v.attempts[:])
 	slices.Reverse(v.activity.handles)
-	if f.duringCheck != nil {
-		f.duringCheck(&v)
-	}
-	return v, true
+	v.activity.scope = s
+	return v
 }
 
 func (f *containmentFixture) openInspection(t *testing.T) *localOperator {
