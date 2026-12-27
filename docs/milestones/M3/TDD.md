@@ -169,14 +169,20 @@ root or follow a link to the sibling sentinel. Check snapshot and alternate
 stream restrictions. Verify the sentinel and unrelated export independently.
 
 The portable synthetic [inheritance comparison](../../../internal/sharing/inheritance.go)
-covers a subset of SMB-T02 and SMB-T04 for M3-SMB-ACCESS-001. Recheck the grant
+covers a subset of SMB-T02 and SMB-T04 for M3-SMB-ID-001 and
+M3-SMB-ACCESS-001. Recheck the grant
 with fresh membership, then compare normalized effective rights for
 the root, two nested directories and one file under each directory. Bind the
-expected run, root, pool and filesystem, ACL generation, account and group.
+expected run, root, pool and filesystem, ACL generation, account, group and
+reviewed public identity revision.
 Require exact object kinds, unique IDs and parent links, root ownership of the
 root and user ownership of children. Require inherited dedicated-group rights
-on children and exact effective user rights. Reject guest or other access,
-delegation and file execution. Shuffle the six records and require the same
+on children and exact effective user rights. For each grantee, guest and outsider,
+require separate explicit allowed and denied masks matching normalized filesystem
+rights. Cover directory or file rights, ACL edits, ownership transfer and delegation,
+plus root removal on the root or execution on files. Require denial of guest and
+outsider access, delegation and file execution. Reject omissions, conflicts and
+extra decisions. Shuffle the six records and require the same
 result. Reject omitted objects, repeated IDs, disconnected cycles, mixed
 runs and uniformly stale observations. Group access does not imply an owning
 GID. The comparison cannot authorize a grant or establish native ACL behavior.
@@ -232,7 +238,9 @@ covers an SMB-T04/T08/T09 subset for M3-SMB-REVOKE-001, separately from
 credential rotation. Bind the full grant and reviewed six-object fixture baseline.
 Require #516 denial through restart and fresh denial after removal. Compare the
 same dataset and root under a newer ACL revision. The root grant and projected
-inheritance must be exactly removed, while child ACLs, ownership, topology,
+inheritance must be exactly removed. Require full root denial bound to the reviewed
+public identity revision and unchanged descendant object ACL decisions, without
+inferring reachability through the root. Child ACLs, ownership, topology,
 supplied file digests and unrelated controls remain unchanged. Reject partial,
 mixed and replayed observations and replacement. Removal cannot release IDs. Do not
 recursively rewrite children. This synthetic comparison performs no native

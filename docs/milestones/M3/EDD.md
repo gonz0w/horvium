@@ -171,19 +171,26 @@ The private [inheritance comparison](../../../internal/sharing/inheritance.go)
 rechecks the grant with fresh membership and compares normalized effective rights
 for a synthetic root, two nested directories and one file under each directory
 (six records). It binds the expected run, root, pool and filesystem, ACL
-generation, account, group, credential and membership revisions.
+generation, account, group, credential, membership and reviewed public identity
+revisions.
 Object kinds, unique IDs and parent links must match. UID 0 owns the root
 directory and the user owns the children. Children must inherit
 dedicated-group rights and have exactly the expected effective user rights.
-Guest or other access, delegation and file execution are rejected. Dedicated-group
-access does not imply that the group owns the objects.
+Each grantee, guest and outsider has separate explicit allowed and denied masks
+matching normalized filesystem rights. Applicable operations include directory or
+file rights, ACL edits, ownership transfer and delegation, plus root removal on
+the root or execution on files. Guest and outsider access, delegation and file
+execution must be denied. Omitted, conflicting or extra decisions fail.
+Dedicated-group access does not imply that the group owns the objects.
 
 The private synthetic [permanent removal comparison](../../../internal/sharing/removal.go)
 is separate from credential rotation. It binds the full grant and reviewed
 six-object fixture baseline. It requires the lifecycle denial through restart,
 then fresh post-removal denial and a newer ACL revision for the same dataset and
-root. The root grant and its projected inheritance must be removed. Existing
-child ACLs, ownership, topology, supplied file digests and unrelated controls
+root. The root grant and its projected inheritance must be removed, with full
+root denial bound to the reviewed public identity revision. Descendant object
+ACL decisions remain unchanged. Reachability through the root is a separate check.
+Existing child ACLs, ownership, topology, supplied file digests and unrelated controls
 must remain unchanged. Supplied fingerprints cover the namespace, existing
 child ACLs, each file and unrelated identities and services. The producer
 must establish completeness and freshness. No recursive rewrite occurs. Partial, mixed or

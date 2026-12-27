@@ -56,6 +56,11 @@ const (
 	writeFile
 	truncateFile
 	basicAttributes
+	editACL
+	transferOwnership
+	delegateAccess
+	removeRoot
+	executeFile
 )
 const dirRights = listDir | traverse | createFile | createDir | removeChild
 const fileRights = readFile | writeFile | truncateFile | basicAttributes
