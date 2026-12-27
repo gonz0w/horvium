@@ -11,6 +11,7 @@ type recoverySource interface {
 // describe the fresh comparison. No finding proves actual client access,
 // isolation, or which operation produced the observed state.
 type recoveryReport struct {
+	containmentRun                                           uint64 // Explicit inspection only. Never clears a suspension.
 	continuityRun                                            uint64 // Only for an independently requested outage comparison.
 	failure                                                  suspensionDetail
 	removalRun                                               uint64 // Separate from the terminal journal disposition.

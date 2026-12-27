@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package sharing
+
+// The owner supplies independent nonsecret expectations and a complete
+// inventory at isolation. The journal identifies the affected grant,
+// not the current rights or the cause of suspension.
+type containmentControls struct {
+	key                  recoveryKey
+	run                  uint64
+	target               withdrawalTarget
+	original             withdrawalActivity
+	clients              [2]uint64
+	grantee, outsider    loginIdentity
+	name                 string
+	state                denialState
+	service, incarnation uint64
+	unrelated            [32]byte
+}
+
+// A refusal at the isolation boundary requires independent corroboration.
+// An unreachable client or a failed login alone cannot establish it.
+type containmentAttempt struct {
+	scope                                 sampleScope
+	client                                uint64
+	family                                uint8
+	presented                             loginIdentity
+	operation                             denialOperation
+	object, generation                    uint64
+	name                                  string
+	blocked, corroborated, countsObserved bool
+	entries, returned, committed          uint64
+	before, after                         denialState
+}
+
+type containmentSamples struct {
+	key      recoveryKey
+	run      uint64
+	activity withdrawalActivity
+	services [2]serviceCheck
+	attempts [48]containmentAttempt
+}
+
+type containmentSource interface {
+	containmentControls(recoveryKey) (containmentControls, bool)
+	containmentSamples(recoveryKey, uint64) (containmentSamples, bool)
+}
+
+func (c *containmentControls) baseline(g grantReview) *activityBaseline {
+	t := c.target
+	if t.scope != g.sampleScope(c.run) || t.binding != g.binding.secretBinding ||
+		!t.writable || !t.reconnectPending || t.file == 0 || t.fileGeneration == 0 || t.content == [32]byte{} ||
+		!denialFileName(c.name) || c.state.content != t.content || c.state.namespace == [32]byte{} || c.state.acl == [32]byte{} {
+		return nil
+	}
+	if c.clients[0] == 0 || c.clients[1] == 0 || c.clients[0] == c.clients[1] ||
+		c.grantee.actor == 0 || c.outsider.actor == 0 || c.grantee.actor == c.outsider.actor ||
+		c.grantee.credentialLabel == 0 || c.outsider.credentialLabel == 0 || c.grantee.credentialLabel == c.outsider.credentialLabel ||
+		c.service == 0 || c.service == g.epoch.service || c.incarnation == 0 || c.unrelated == [32]byte{} {
+		return nil
+	}
+	old := c.original.baseline(t, nil)
+	if !old.matches(c.original, isolated, t.scope) {
+		return nil
+	}
+	return old
+}
+
+func (v *containmentSamples) matches(c *containmentControls, old *activityBaseline) bool {
+	t := c.target
+	if v.key != c.key || v.run != c.run || !old.matches(v.activity, denialVerified, t.scope) {
+		return false
+	}
+	for i, id := range c.clients {
+		if v.services[i] != (serviceCheck{t.scope, id, c.service, c.incarnation, c.unrelated, true}) {
+			return false
+		}
+	}
+	// Each dimension has a closed set of values. Exactly 48 unique
+	// combinations exhaust both clients, families, identities and operations.
+	type attemptKey struct {
+		client   uint64
+		family   uint8
+		identity loginIdentity
+		op       denialOperation
+	}
+	seen := make(map[attemptKey]bool, len(v.attempts))
+	for i := range v.attempts {
+		a := &v.attempts[i]
+		k := attemptKey{a.client, a.family, a.presented, a.operation}
+		if seen[k] || a.scope != t.scope || (a.client != c.clients[0] && a.client != c.clients[1]) ||
+			(a.family != 4 && a.family != 6) || (a.presented != c.grantee && a.presented != c.outsider && a.presented != (loginIdentity{})) ||
+			!a.blocked || !a.corroborated || !a.countsObserved || a.entries != 0 || a.returned != 0 || a.committed != 0 ||
+			a.before != c.state || a.after != c.state {
+			return false
+		}
+		seen[k] = true
+		switch a.operation {
+		case denyConnect, denyList:
+			if a.object != t.scope.location.root || a.generation != t.scope.location.rootGeneration || a.name != "" {
+				return false
+			}
+		case denyRead, denyWrite:
+			if a.object != t.file || a.generation != t.fileGeneration || a.name != c.name {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// Separate from routine reconciliation. This consumes supplied evidence
+// without probing, publishing or removing the exposure warning. The owner
+// must independently prevent replay across process loss.
+func (o *localOperator) inspectContainment() (recoveryReport, bool) {
+	if !o.mu.TryLock() {
+		return recoveryReport{}, false
+	}
+	defer o.mu.Unlock()
+	j := o.local.journal
+	if j.current.Phase != "suspended" {
+		return recoveryReport{}, false
+	}
+	permit := o.recoveryPermit()
+	if permit == (recoveryPermit{}) {
+		return recoveryReport{}, false
+	}
+	if o.reopenRequired || !j.currentHead() {
+		return o.requireReopen(), true
+	}
+	report := j.history()
+	src, ok := o.guard.operatorBackend.(containmentSource)
+	if !ok {
+		return report, true
+	}
+	key := recoveryKey{j.current.Installation, report.operation, j.head, report.selection}
+	c, ok := src.containmentControls(key)
+	// Capture the borrowed inventory before any further owner callback.
+	var old *activityBaseline
+	if ok && c.key == key && c.run > report.failure.Run && c.run > o.lastAccessRun {
+		o.lastAccessRun = c.run
+		old = c.baseline(j.establishedBinding())
+	}
+	if o.recoveryPermit() != permit {
+		return recoveryReport{}, false
+	}
+	if !j.currentHead() {
+		return o.requireReopen(), true
+	}
+	if old == nil {
+		return report, true
+	}
+	v, ok := src.containmentSamples(key, c.run)
+	if o.recoveryPermit() != permit {
+		return recoveryReport{}, false
+	}
+	if !j.currentHead() {
+		return o.requireReopen(), true
+	}
+	if ok && v.matches(&c, old) {
+		report.containmentRun = c.run
+	}
+	return report, true
+}

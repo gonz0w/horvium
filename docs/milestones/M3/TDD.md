@@ -450,6 +450,22 @@ live finding and verified access run. Check no automatic clearance or extra prob
 raw messages, secrets, real effects or public interface. Preserve newer holds on
 rollback with a compatible reader and no downgrade.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and
+M3-SMB-RECOVERY-001, exercise the separate read-only
+[containment inspection](../../../internal/sharing/containment.go) as an
+SMB-T02/T03/T07/T08/T09 subset. Require recovery authority, exact head, operation,
+selection and installation, and a run newer than the saved failure and last live
+run, with freshness across restart supplied externally. Check the complete isolated
+session and handle baseline and closed dispositions, reconnect and uncached
+read/write denial. Across both clients and IPv4 and IPv6, require explicit isolation
+refusals for grantee, outsider and anonymous connect, list and known-file read/write,
+zero entries or bytes, unchanged namespace, file and ACL, and a healthy unrelated
+service. Report a separate `containmentRun` only on success, retaining diagnosis,
+blocked status and possible exposure even then. Routine reconciliation must not
+probe a suspended grant. These synthetic tests perform no actual containment,
+network or native effect, grant no clearance and add no journal change, public API
+or #151 behavior. Native checks remain held and E2E remains last.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
 populated-grant reconciliation and startup as an SMB-T02/T04/T07/T08 subset.
 Supply separate fresh run controls and bounded evidence for the exact installation,

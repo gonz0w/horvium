@@ -462,8 +462,24 @@ including after rotation. It rechecks the grant and head and reports the verifie
 run. Empty-tree checks remain available. An unverifiable populated grant is
 suspended without automatic clearance. Runs increase strictly within a live
 operator. Independent freshness after reopening remains a trusted input.
-A suspended record permits only the existing grant comparison. It reports no
-verified access run and does not collect login or file observations again.
+Routine reconciliation of a suspended record permits only the existing grant
+comparison. It reports no verified access run and does not collect login or file
+observations again.
+
+The separate read-only [containment inspection](../../../internal/sharing/containment.go)
+accepts supplied evidence for a suspended grant under recovery authority. It binds
+the exact head, operation, selection and installation to a run newer than the saved
+failure and last live run. Freshness across restart remains external. It checks a
+complete isolated session and handle baseline, closed dispositions, reconnect and
+uncached read/write denials. Across both clients and IPv4 and IPv6, it requires
+explicit isolation refusals for grantee, outsider and anonymous connect, list and
+known-file read/write, with zero entries or bytes. Namespace, file and ACL remain
+unchanged and an unrelated service remains healthy. A separate `containmentRun`
+is reported only on success. Diagnosis, blocked status and possible exposure remain
+even then. This synthetic inspection performs no actual containment, network or
+native effect, grants no clearance and adds no journal change, public API or #151
+behavior. Native checks remain held and end-to-end testing remains deferred to
+final integration.
 
 The private [continuity comparison](../../../internal/sharing/continuity.go) can
 be independently requested through supplied controls during populated-grant
