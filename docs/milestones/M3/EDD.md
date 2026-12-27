@@ -214,6 +214,18 @@ the root or execution on files. Guest and outsider access, delegation and file
 execution must be denied. Omitted, conflicting or extra decisions fail.
 Dedicated-group access does not imply that the group owns the objects.
 
+The portable synthetic [overlap comparison](../../../internal/sharing/overlap.go)
+uses a separate complete, revisioned inventory of supplied mounts and other
+effective exports across protocols, bounded to 256 rows each. Exactly one
+selected mount must match the ACL target's path, mount ID and generation, pool
+and filesystem. Missing, ambiguous, substituted, nested or alternate mounts
+fail. Other exports on the same filesystem or at equal, ancestor or descendant
+paths fail. The supplier excludes only the exact owned export. Unordered rows
+and unrelated siblings are allowed. The inventory revision binds rechecks, ACL and withdrawal
+evidence. The supplier must resolve aliases and advance the revision on changes.
+Trusted collection, alias resolution, mount safety and real native and client
+access and denial remain open under #150.
+
 The private in-memory synthetic [stricter-file comparison](../../../internal/sharing/stricter.go)
 requires that valid six-object inheritance fixture and a distinct restricted sibling
 file. Supplied observations bind the review, objects and ACL fingerprints to the

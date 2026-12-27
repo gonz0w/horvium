@@ -165,6 +165,7 @@ func TestRemovalPostconditions(t *testing.T) {
 		"child decision drift":           func(r *removalEvidence) { r.after.objects[1].checks.guest.allowed |= readFile },
 		"stale roles":                    func(r *removalEvidence) { r.denialScope.privilegeRevision++ },
 		"stale public records":           func(r *removalEvidence) { r.denialScope.sourceRevision++ },
+		"stale inventory":                func(r *removalEvidence) { r.denialScope.inventoryRevision++ },
 		"different root":                 func(r *removalEvidence) { r.denialScope.location.root++ },
 		"pre-change denial":              func(r *removalEvidence) { r.denialScope.aclGeneration-- },
 		"restart replay":                 func(r *removalEvidence) { r.denial.stage = restartVerified },
@@ -226,6 +227,7 @@ func TestRemovalForeignHandle(t *testing.T) {
 			case "ACL":
 				e.binding.acl.generation++
 			}
+			e.refreshMount()
 			b.acl = e.binding.acl
 			f.grant.binding.acl = b.acl
 			for i := range b.objects {

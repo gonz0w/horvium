@@ -46,6 +46,7 @@ type roster struct {
 }
 
 type grantEvidence struct {
+	inventory targetInventory
 	roles     privilegeSource
 	source    publicSource
 	effective identityView
@@ -58,11 +59,11 @@ type grantEvidence struct {
 // grantReview owns its group values. The caller may reuse the input slices
 // after review without silently changing the comparison baseline.
 type grantReview struct {
-	sourceRevision, privilegeRevision uint64
-	binding                           observation
-	groups                            [maxGroups]groupRef
-	history                           retirementReview
-	epoch                             serviceEpoch
+	sourceRevision, privilegeRevision, inventoryRevision uint64
+	binding                                              observation
+	groups                                               [maxGroups]groupRef
+	history                                              retirementReview
+	epoch                                                serviceEpoch
 }
 
 func reviewGrant(e grantEvidence) (grantReview, bool) {
@@ -133,11 +134,12 @@ func reviewGrant(e grantEvidence) (grantReview, bool) {
 		return grantReview{}, false
 	}
 	// All provider callbacks must precede the final live credential check.
-	if !c.eligible(s.secretBinding) || c.epoch() != result.epoch {
+	if !c.eligible(s.secretBinding) || c.epoch() != result.epoch || !e.inventory.isolated(s.acl) {
 		return grantReview{}, false
 	}
 	result.privilegeRevision = before.revision
 	result.sourceRevision = revision
+	result.inventoryRevision = e.inventory.revision
 	return result, true
 }
 

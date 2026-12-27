@@ -14,7 +14,7 @@ func inheritanceCase(t *testing.T) (inheritanceFixture, grantEvidence, []accessS
 		t.Fatal("fixture grant rejected")
 	}
 	f := inheritanceFixture{grant: grant, run: 77, root: 10}
-	scope := sampleScope{sourceRevision: 1, privilegeRevision: 8, epoch: serviceEpoch{service: 11, incarnation: 20},
+	scope := sampleScope{sourceRevision: 1, privilegeRevision: 8, inventoryRevision: 9, epoch: serviceEpoch{service: 11, incarnation: 20},
 		run: 77, location: fixtureLocation(), poolGUID: 31, filesystemGUID: 32, aclGeneration: 6,
 		subject: e.binding.user, group: groupRef{"files", 2001, 5}, credentialGeneration: 2, userGroupsGeneration: 3}
 	const control = editACL | transferOwnership | delegateAccess
@@ -133,6 +133,7 @@ func TestInheritanceScope(t *testing.T) {
 		"SID":                func(s *sampleScope) { s.subject.sid.rid++ },
 		"dedicated group":    func(s *sampleScope) { s.group.generation++ },
 		"credential":         func(s *sampleScope) { s.credentialGeneration++ },
+		"mount inventory":    func(s *sampleScope) { s.inventoryRevision++ },
 		"privilege revision": func(s *sampleScope) { s.privilegeRevision++ },
 		"identity revision":  func(s *sampleScope) { s.sourceRevision++ },
 		"membership":         func(s *sampleScope) { s.userGroupsGeneration++ },

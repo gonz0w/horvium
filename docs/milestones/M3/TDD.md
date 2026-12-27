@@ -223,6 +223,18 @@ cannot authorize a grant or establish native ACL behavior.
 Real native and client
 access and denial remain required for #150.
 
+The portable synthetic [overlap comparison](../../../internal/sharing/overlap.go)
+covers SMB-T01/T02 for M3-SMB-SCOPE-001. Supply a separate complete,
+revisioned inventory of mounts and other effective exports across protocols,
+with at most 256 rows each. Require exactly one selected mount matching the
+target path, mount ID and generation, pool and filesystem. Reject missing,
+ambiguous, substituted, nested or alternate mounts, and other exports on the
+same filesystem or at equal, ancestor or descendant paths. Exclude only the
+exact owned export. Accept unordered rows and unrelated siblings. Bind the
+inventory revision to rechecks, ACL and withdrawal evidence. These are synthetic
+comparisons. Real collection, alias resolution, mount safety, host and service
+behavior, runtime and native or client access and denial remain open under #150.
+
 The in-memory synthetic [stricter-file comparison](../../../internal/sharing/stricter.go)
 covers the SMB-T02 stricter-file subset of M3-SMB-ACCESS-001. Require a valid
 six-object inheritance fixture and a distinct restricted sibling file. Bind supplied
