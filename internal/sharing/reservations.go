@@ -34,9 +34,9 @@ const maxOperators = 256
 // table from supplied records. It cannot fence external writers.
 
 type operationOwner struct {
-	started, ready bool
-	mu             sync.Mutex
-	held           map[*operationClaim]struct{}
+	started, ready, checking bool
+	mu                       sync.Mutex
+	held                     map[*operationClaim]*localOperator
 }
 
 type operationClaim struct {
@@ -52,7 +52,7 @@ func (o *operationOwner) acquire(s operationScope) *operationClaim {
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	if !o.ready {
+	if !o.ready || o.checking {
 		return nil
 	}
 	return o.reserveLocked(s)
@@ -68,10 +68,10 @@ func (o *operationOwner) reserveLocked(s operationScope) *operationClaim {
 		}
 	}
 	if o.held == nil {
-		o.held = make(map[*operationClaim]struct{})
+		o.held = make(map[*operationClaim]*localOperator)
 	}
 	c := &operationClaim{o, s}
-	o.held[c] = struct{}{}
+	o.held[c] = nil // Opening. A live pass cannot omit a provisional claim.
 	return c
 }
 
@@ -107,6 +107,9 @@ func (c *operationClaim) open(b operatorBackend, d journalDirectory, head [32]by
 		return nil, false
 	}
 	op.guard.claim = c
+	c.owner.mu.Lock()
+	c.owner.held[c] = op
+	c.owner.mu.Unlock()
 	return op, true
 }
 
