@@ -143,6 +143,8 @@ func TestRemovalPostconditions(t *testing.T) {
 		"root owner":                     func(r *removalEvidence) { r.after.acl.ownerUID++ },
 		"old ACL":                        func(r *removalEvidence) { r.after.acl.generation-- },
 		"dataset":                        func(r *removalEvidence) { r.after.acl.filesystemGUID++ },
+		"missing root rename denial":     func(r *removalEvidence) { r.after.objects[0].checks.grantee.denied &^= renameChild },
+		"changed child rename":           func(r *removalEvidence) { r.after.objects[2].checks.grantee.allowed &^= renameChild },
 		"root access":                    func(r *removalEvidence) { r.after.acl.root = traverse },
 		"directory inheritance":          func(r *removalEvidence) { r.after.acl.childDirs = listDir },
 		"file inheritance":               func(r *removalEvidence) { r.after.acl.childFiles = readFile },

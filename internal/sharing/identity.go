@@ -62,8 +62,9 @@ const (
 	delegateAccess
 	removeRoot
 	executeFile
+	renameChild // Effective rename within this directory, independent of create and remove.
 )
-const dirRights = listDir | traverse | createFile | createDir | removeChild
+const dirRights = listDir | traverse | createFile | createDir | removeChild | renameChild
 const fileRights = readFile | writeFile | truncateFile | basicAttributes
 
 // The owner supplies the held directory and mount identities. Lexical

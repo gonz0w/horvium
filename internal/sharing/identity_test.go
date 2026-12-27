@@ -23,8 +23,8 @@ func syntheticGrant() observation {
 			primaryGID: 2001, primaryCount: 1, member: a, complete: true, dedicated: true, userGroupsQualified: true},
 		secretBinding: credential{subject: a, generation: 2, active: true, smbOnly: true},
 		acl: rootACL{location: fixtureLocation(), poolGUID: 31, filesystemGUID: 32, generation: 6, groupGID: 2001,
-			root:       listDir | traverse | createFile | createDir | removeChild,
-			childDirs:  listDir | traverse | createFile | createDir | removeChild,
+			root:       listDir | traverse | createFile | createDir | removeChild | renameChild,
+			childDirs:  listDir | traverse | createFile | createDir | removeChild | renameChild,
 			childFiles: readFile | writeFile | truncateFile | basicAttributes,
 			complete:   true, qualifiedNFSv4: true, creatorRestricted: true},
 	}
@@ -184,5 +184,20 @@ func TestACLLocation(t *testing.T) {
 				t.Fatal("accepted missing target identity")
 			}
 		})
+	}
+}
+
+func TestCreateAndRemoveDoNotProveRename(t *testing.T) {
+	const partial = listDir | traverse | createFile | createDir | removeChild
+	for _, inherited := range []bool{false, true} {
+		e := multiGroup()
+		if inherited {
+			e.binding.acl.childDirs = partial
+		} else {
+			e.binding.acl.root = partial
+		}
+		if _, ok := reviewGrant(e); ok {
+			t.Errorf("accepted directory without rename permission (inherited=%v)", inherited)
+		}
 	}
 }

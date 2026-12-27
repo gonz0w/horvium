@@ -210,8 +210,13 @@ dedicated-group rights and have exactly the expected effective user rights.
 Each grantee, guest and outsider has separate explicit allowed and denied masks
 matching normalized filesystem rights. Applicable operations include directory or
 file rights, ACL edits, ownership transfer and delegation, plus root removal on
-the root or execution on files. Guest and outsider access, delegation and file
-execution must be denied. Omitted, conflicting or extra decisions fail.
+the root or execution on files. The normalized `renameChild` decision covers
+renaming a child within its directory independently of create and remove. It is
+required on the root and inherited directories, with explicit grantee allowance
+and denials for both guest and outsider. It does not apply to files. The
+comparison maps no native ACL bit and performs no rename. Guest and outsider
+access, delegation and file execution must be denied. Omitted, conflicting or
+extra decisions fail.
 Dedicated-group access does not imply that the group owns the objects.
 
 The portable synthetic [overlap comparison](../../../internal/sharing/overlap.go)
@@ -249,7 +254,8 @@ handle scope. It requires the lifecycle denial through restart,
 then fresh post-removal denial and a newer ACL revision for the same dataset and
 root. The root grant and its projected inheritance must be removed, with full
 root denial bound to the reviewed public identity revision. Descendant object
-ACL decisions remain unchanged. Reachability through the root is a separate check.
+ACL decisions remain unchanged. Root denial includes `renameChild` after permanent
+removal. Reachability through the root is a separate check.
 The original handle scope must match exactly at removal. Existing object generations,
 child ACLs, ownership, topology, supplied file digests and unrelated controls
 must remain unchanged. Supplied fingerprints cover the namespace, existing
