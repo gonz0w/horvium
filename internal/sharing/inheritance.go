@@ -42,7 +42,7 @@ type accessSample struct {
 	checks                               aclDecisions
 	content                              [32]byte // Required for files in the removal fixture.
 	scope                                sampleScope
-	id, parent                           uint64
+	id, parent, generation               uint64
 	kind                                 sampleKind
 	ownerUID                             uint32
 	user, group, inherited, guest, other rights
@@ -76,7 +76,7 @@ func (f inheritanceFixture) matches(current grantEvidence, samples []accessSampl
 	for i := range samples {
 		s := &samples[i]
 		pos := position{s.parent, s.kind}
-		if s.scope != expected || s.id == 0 || seen[s.id] || children[pos] != 0 ||
+		if s.scope != expected || s.id == 0 || s.generation == 0 || seen[s.id] || children[pos] != 0 ||
 			!s.matchesProfile(b) {
 			return false
 		}

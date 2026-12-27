@@ -38,7 +38,8 @@ func (c *credentialLifecycle) beginRemoval(operation uint64, f inheritanceFixtur
 	}
 	matched := false
 	for _, row := range before.objects {
-		if row.id == target.file && row.kind == fileSample && row.content == target.content {
+		if row.id == target.file && row.kind == fileSample && row.content == target.content &&
+			row.generation == target.fileGeneration && row.scope == target.scope {
 			matched = true
 		}
 		if (row.kind == fileSample) != (row.content != [32]byte{}) {

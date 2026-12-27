@@ -5,6 +5,7 @@ package sharing
 // observed results. The restricted file is outside the ordinary six rows.
 type stricterFixture struct {
 	tree                                                 inheritanceFixture
+	controlGeneration, targetGeneration                  uint64
 	session, control, target, controlSize                uint64
 	controlACL, controlContent, targetACL, targetContent [32]byte
 }
@@ -18,7 +19,7 @@ const (
 
 type fileAttempt struct {
 	scope                       sampleScope
-	session, object             uint64
+	session, object, generation uint64
 	authenticated, shareAllowed bool
 	operation                   rights
 	result                      fileResult
@@ -32,7 +33,7 @@ type restrictedFile struct {
 }
 
 func (f stricterFixture) matches(current grantEvidence, rows []accessSample, before, after restrictedFile, attempts []fileAttempt) bool {
-	if f.session == 0 || f.controlSize == 0 || f.target == 0 ||
+	if f.session == 0 || f.controlSize == 0 || f.target == 0 || f.targetGeneration == 0 ||
 		f.controlACL == [32]byte{} || f.targetACL == [32]byte{} || f.targetACL == f.controlACL ||
 		f.targetContent == [32]byte{} || f.controlContent == [32]byte{} || before != after ||
 		!f.tree.matches(current, rows) {
@@ -48,7 +49,7 @@ func (f stricterFixture) matches(current grantEvidence, rows []accessSample, bef
 			control = row
 		}
 	}
-	if control.kind != fileSample || control.content != f.controlContent {
+	if control.kind != fileSample || control.generation != f.controlGeneration || control.content != f.controlContent {
 		return false
 	}
 
@@ -56,7 +57,7 @@ func (f stricterFixture) matches(current grantEvidence, rows []accessSample, bef
 	// parent, owner, scope and completeness. The guest mask denies every
 	// applicable operation, including execution and changes to the ACL.
 	sibling := control
-	sibling.id, sibling.content = f.target, f.targetContent
+	sibling.id, sibling.generation, sibling.content = f.target, f.targetGeneration, f.targetContent
 	sibling.user, sibling.group, sibling.inherited = 0, 0, 0
 	sibling.checks.grantee = control.checks.guest
 	if before.sample != sibling || before.acl != f.targetACL {
@@ -70,7 +71,7 @@ func (f stricterFixture) matches(current grantEvidence, rows []accessSample, bef
 func (f stricterFixture) matchesAttempts(scope sampleScope, attempts []fileAttempt) bool {
 	control := fileAttempt{
 		scope: scope, session: f.session, authenticated: true, shareAllowed: true,
-		object: f.control, acl: f.controlACL, operation: readFile, result: readSucceeded,
+		object: f.control, generation: f.controlGeneration, acl: f.controlACL, operation: readFile, result: readSucceeded,
 		transferred: f.controlSize, digest: f.controlContent,
 	}
 	if len(attempts) != 4 || attempts[0] != control {
@@ -78,7 +79,7 @@ func (f stricterFixture) matchesAttempts(scope sampleScope, attempts []fileAttem
 	}
 	denied := fileAttempt{
 		scope: scope, session: f.session, authenticated: true, shareAllowed: true,
-		object: f.target, acl: f.targetACL, result: filesystemDenied,
+		object: f.target, generation: f.targetGeneration, acl: f.targetACL, result: filesystemDenied,
 	}
 	remaining := readFile | writeFile | truncateFile
 	for _, a := range attempts[1:] {
