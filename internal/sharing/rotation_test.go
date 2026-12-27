@@ -159,6 +159,7 @@ func TestLocalRotation(t *testing.T) {
 	b.evidence.denial = b.evidence.steps[4]
 	b.evidence.denial.stage = grantRemoved
 	b.evidence.populateActivity()
+	b.pinTree(t)
 	if p.removeLocal(*r) != removalComplete {
 		t.Fatal("removal after rotation")
 	}

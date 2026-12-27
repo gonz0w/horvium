@@ -635,6 +635,19 @@ replayed observations fail closed. Removal grants no replacement or identifier
 reuse authority. This comparison performs no native credential, ACL or service
 action, provides no persistence and establishes no support.
 
+The local [removal preservation inventory](../../../internal/sharing/preservation.go)
+checks a complete supplied rooted synthetic tree of up to 4096 objects. It requires
+unique object IDs and sibling names, regular files and directories, exact parent
+generations, owner UID and GID, names, file content and descendant ACL fingerprints.
+The removal request pins an order-independent digest. The inventory is compared
+before removal at preview, confirmation and after intent, then after removal in a
+fresh scope. It cross-checks the six samples and all withdrawn handles. Descendants
+must remain unchanged while the root ACL is checked separately. Drift before intent
+refuses removal. Drift after intent leaves the outcome uncertain.
+
+This synthetic comparison performs no native traversal, acquisition or service
+effect, changes no journal format and establishes no support claim.
+
 A future trusted collector must establish freshness, unique local resolution,
 complete group enumeration in both directions, ID reuse history, credential
 scope and effective rights including inheritance. It must reject unrepresentable

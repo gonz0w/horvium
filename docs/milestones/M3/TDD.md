@@ -648,6 +648,19 @@ recursively rewrite children. This synthetic comparison performs no native
 credential, ACL or service action, provides no persistence and establishes no
 support. Real native and client access and denial remain open for #150.
 
+For M3-SMB-ID-001, M3-SMB-REVOKE-001 and M3-SMB-RECOVERY-001, exercise
+the local [removal preservation inventory](../../../internal/sharing/preservation.go)
+as an SMB-T02/T08/T09 subset. Supply a complete rooted synthetic inventory of at
+most 4096 regular files and directories. Require unique IDs and sibling names,
+exact parent generations, owner UID and GID, names, file content and descendant
+ACL fingerprints. Pin an order-independent digest in the removal request and
+compare it at preview, confirmation, after intent and after removal in a fresh
+scope. Cross-check all six samples and withdrawn handles, preserve descendants and
+check the root ACL separately. Verify that drift before intent refuses removal and
+drift after intent leaves the outcome uncertain. These tests perform no native
+traversal, acquisition or service effect and establish no journal format change or
+support claim.
+
 ## Receipt and stopping rule
 
 For each authorized case record signed source and suite revisions, exact host

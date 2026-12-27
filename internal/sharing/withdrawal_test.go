@@ -7,6 +7,8 @@ import (
 )
 
 type removalBackend struct {
+	before     preservationTree
+	adjustTree func(*preservationTree)
 	*localFixture
 	request   removalRequest
 	decision  permissionAuthority
@@ -58,6 +60,7 @@ func removalWorkflowCase(t *testing.T) (*localPermissions, *removalBackend) {
 			denial: end.denial, scope: end.denialScope,
 		}}
 	b.evidence.populateActivity()
+	b.pinTree(t)
 	return b.reopen(t), b
 }
 
