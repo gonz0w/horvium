@@ -72,6 +72,10 @@ func firstRecords(source publicSource) *recordBaseline {
 // serialized owner must still supply current, trusted sources. Two reads
 // cannot detect a change that is undone between observations.
 func (e grantEvidence) checkSnapshot(groups []groupRef, epoch serviceEpoch) (uint64, bool) {
+	return e.mappingSnapshot(groups, epoch, true)
+}
+
+func (e grantEvidence) mappingSnapshot(groups []groupRef, epoch serviceEpoch, active bool) (uint64, bool) {
 	if e.source == nil {
 		return 0, false
 	}
@@ -79,7 +83,7 @@ func (e grantEvidence) checkSnapshot(groups []groupRef, epoch serviceEpoch) (uin
 	if first == nil {
 		first = firstRecords(e.source)
 	}
-	if first == nil || !first.records.matches(e.binding, groups) || !matchesResolution(e.effective, e.binding, groups, epoch) {
+	if first == nil || !first.records.matches(e.binding, groups) || !matchesResolution(e.effective, e.binding, groups, epoch, active) {
 		return 0, false
 	}
 	last := e.source.snapshot()

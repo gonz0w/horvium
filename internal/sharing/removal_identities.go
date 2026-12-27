@@ -89,11 +89,15 @@ func (p *identityPins) preserved(x removalIdentities, scope sampleScope, g grant
 	if !p.sameMembers(x.members) || !p.checkStep(x.finalDisposition, grantRemoved, scope, g.binding.secretBinding) {
 		return false
 	}
-	history, ok := x.ids.review(g.binding.user, p.groups)
+	return p.sameAuthority(x.ids, x.roles, scope, g)
+}
+
+func (p *identityPins) sameAuthority(ids identifierInventory, roles roleInventory, scope sampleScope, g grantReview) bool {
+	history, ok := ids.review(g.binding.user, p.groups)
 	if !ok || history != g.history {
 		return false
 	}
-	roles := localRoles{func() roleInventory { return x.roles }, scope.userGroupsGeneration, scope.epoch}
-	privileges := roles.privileges()
+	source := localRoles{func() roleInventory { return roles }, scope.userGroupsGeneration, scope.epoch}
+	privileges := source.privileges()
 	return privileges.revision == g.privilegeRevision && privileges.excludesAdmin(g.binding.user, p.groups)
 }
