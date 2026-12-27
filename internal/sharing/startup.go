@@ -97,29 +97,26 @@ func (o *operationOwner) start(c startupCatalog, sources []installationSource) s
 	ops := make([]*localOperator, len(pins))
 	for i, p := range pins {
 		s := byID[p.scope.installation]
-		op, ok := claims[i].open(s.backend, s.directory, p.head)
+		op, ok := claims[i].open(s.backend, s.directory, p.head, false)
 		if !ok {
 			return failed
 		}
 		ops[i] = op
 	}
-	result := startupResult{installations: make(map[uint64]restoredInstallation, len(pins))}
-	for i, op := range ops {
-		report, ok := op.reconcile()
-		if !ok || report.reopenRequired {
-			return failed
-		}
-		pins[i].head = op.local.journal.head
-		result.installations[pins[i].scope.installation] = restoredInstallation{op, report}
-		result.possibleExposure = result.possibleExposure || report.possibleExposure
+	// Operators are still private. Hold their locks through the same
+	// catalog comparison used by a live owner.
+	for _, op := range ops {
+		op.mu.Lock()
+		defer op.mu.Unlock()
 	}
-	if !c.pinned(c.revision, slices.Clone(pins)) {
+	pass := o.compareCatalog(c, pins, ops)
+	if pass.blocked {
 		return failed
 	}
-	for _, op := range ops {
-		if !op.local.journal.currentHead() {
-			return failed
-		}
+	result := startupResult{possibleExposure: pass.possibleExposure, installations: make(map[uint64]restoredInstallation, len(pins))}
+	for i, op := range ops {
+		id := pins[i].scope.installation
+		result.installations[id] = restoredInstallation{op, pass.reports[id]}
 	}
 	o.mu.Lock()
 	o.ready = true

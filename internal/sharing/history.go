@@ -91,42 +91,43 @@ func (o *localOperator) permissionHistory() ([]historyEntry, bool) {
 	if o.closed || o.reopenRequired || o.guard.claim == nil {
 		return nil, false
 	}
+	session := o.guard.liveSession()
+	p := o.historyDecision(session)
+	return o.checkedHistory(session, p)
+}
+
+func (o *localOperator) historyDecision(session operatorSession) historyPermit {
+	source, ok := o.guard.operatorBackend.(historyAuthoritySource)
+	if !ok || !session.administrator || session.actor == 0 || session.session == 0 || o.guard.liveSession() != session {
+		return historyPermit{}
+	}
+	j := o.local.journal
+	p, now := source.historyAuthority(j.current.Installation, j.head)
+	if p.policy.actor != session.actor || o.local.validDecision(p.policy, now) != p.policy || o.guard.liveSession() != session {
+		return historyPermit{}
+	}
+	return p
+}
+
+func (o *localOperator) checkedHistory(session operatorSession, p historyPermit) ([]historyEntry, bool) {
 	j := o.local.journal
 	store, ok := j.store.(*publicationStore)
-	if !ok {
+	if !ok || p.count < 1 || p.count > maxHistoryRecords || p.count < o.historyPin.count {
 		return nil, false
 	}
 	dir, ok := store.dir.(retainedDirectory)
-	if !ok {
+	if !ok || !j.currentHead() {
 		return nil, false
 	}
-	source, ok := o.guard.operatorBackend.(historyAuthoritySource)
-	if !ok {
-		return nil, false
-	}
-	session := o.guard.liveSession()
-	if !session.administrator || session.actor == 0 || session.session == 0 {
-		return nil, false
-	}
-	decision := func() historyPermit {
-		p, now := source.historyAuthority(j.current.Installation, j.head)
-		if p.policy.actor != session.actor || o.local.validDecision(p.policy, now) != p.policy || o.guard.liveSession() != session {
-			return historyPermit{}
-		}
-		return p
-	}
-	p := decision()
-	if p.count < 1 || p.count > maxHistoryRecords || !j.currentHead() {
-		return nil, false
-	}
-	rows, ok := readHistory(dir, o.guard.claim.scope, j.head, p, func() bool { return decision() == p })
-	if !ok || !j.currentHead() || decision() != p {
+	authorized := func() bool { return o.historyDecision(session) == p }
+	rows, ok := readHistory(dir, o.guard.claim.scope, j.head, p, o.historyPin, authorized)
+	if !ok || !j.currentHead() || !authorized() {
 		return nil, false
 	}
 	return rows, true
 }
 
-func readHistory(dir retainedDirectory, scope operationScope, head [32]byte, p historyPermit, authorized func() bool) ([]historyEntry, bool) {
+func readHistory(dir retainedDirectory, scope operationScope, head [32]byte, p, prefix historyPermit, authorized func() bool) ([]historyEntry, bool) {
 	entries := make([]historyEntry, 0, p.count-1)
 	digest := sha256.New()
 	var prior journalRecord
@@ -155,6 +156,9 @@ func readHistory(dir retainedDirectory, scope operationScope, head [32]byte, p h
 		}
 		h := sha256.Sum256([]byte(data))
 		digest.Write(h[:])
+		if i+1 == prefix.count && [32]byte(digest.Sum(nil)) != prefix.digest {
+			return nil, false
+		}
 		r, review, ok := decodeJournal(data, scope.installation, h)
 		if !ok || i == p.count-1 && h != head {
 			return nil, false

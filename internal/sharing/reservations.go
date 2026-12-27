@@ -34,6 +34,7 @@ const maxOperators = 256
 // table from supplied records. It cannot fence external writers.
 
 type operationOwner struct {
+	requireHistory           bool // Fixed at commissioning, including later opens.
 	started, ready, checking bool
 	mu                       sync.Mutex
 	held                     map[*operationClaim]*localOperator
@@ -89,14 +90,14 @@ func (o *operationOwner) open(s operationScope, b operatorBackend, d journalDire
 	if c == nil {
 		return nil, false
 	}
-	op, ok := c.open(b, d, head)
+	op, ok := c.open(b, d, head, o.requireHistory)
 	if !ok {
 		c.drop()
 	}
 	return op, ok
 }
 
-func (c *operationClaim) open(b operatorBackend, d journalDirectory, head [32]byte) (*localOperator, bool) {
+func (c *operationClaim) open(b operatorBackend, d journalDirectory, head [32]byte, verifyHistory bool) (*localOperator, bool) {
 	s := c.scope
 	op, ok := openOperator(b, newPublicationStore(d, s.installation, head), s.installation, head)
 	if !ok {
@@ -107,6 +108,9 @@ func (c *operationClaim) open(b operatorBackend, d journalDirectory, head [32]by
 		return nil, false
 	}
 	op.guard.claim = c
+	if verifyHistory && !op.admitHistory(op.guard.liveSession()) {
+		return nil, false
+	}
 	c.owner.mu.Lock()
 	c.owner.held[c] = op
 	c.owner.mu.Unlock()
