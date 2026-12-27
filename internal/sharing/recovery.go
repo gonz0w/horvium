@@ -11,6 +11,7 @@ type recoverySource interface {
 // describe the fresh comparison. No finding proves actual client access,
 // isolation, or which operation produced the observed state.
 type recoveryReport struct {
+	continuityRun                                            uint64 // Only for an independently requested outage comparison.
 	failure                                                  suspensionDetail
 	removalRun                                               uint64 // Separate from the terminal journal disposition.
 	accessRun                                                uint64 // Zero unless this reconciliation verified populated access.
@@ -68,15 +69,17 @@ type recoveryKey struct {
 }
 
 type recoveryControls struct {
-	key     recoveryKey
-	run     uint64
-	control accessControl
+	continuity continuityControl
+	key        recoveryKey
+	run        uint64
+	control    accessControl
 }
 
 type recoverySamples struct {
-	key     recoveryKey
-	run     uint64
-	results accessResults
+	continuity continuityTrace
+	key        recoveryKey
+	run        uint64
+	results    accessResults
 }
 
 type recoveryAccessSource interface {
@@ -84,16 +87,16 @@ type recoveryAccessSource interface {
 	accessSamples(recoveryKey, uint64) (recoverySamples, bool)
 }
 
-func (o *localOperator) checkAccess(r recoveryReport, authorized func() bool) (uint64, suspensionDetail) {
+func (o *localOperator) checkAccess(r *recoveryReport, authorized func() bool) suspensionDetail {
 	j := o.local.journal
 	source, ok := o.guard.operatorBackend.(recoveryAccessSource)
 	if !ok || !authorized() || !j.currentHead() {
-		return 0, suspensionDetail{Check: failedControls}
+		return suspensionDetail{Check: failedControls}
 	}
 	key := recoveryKey{j.current.Installation, r.operation, j.head, r.selection}
 	c, ok := source.accessControls(key)
 	if !authorized() || !ok || c.key != key || c.run <= o.lastAccessRun {
-		return 0, suspensionDetail{Check: failedControls}
+		return suspensionDetail{Check: failedControls}
 	}
 	// Consume even a failed run. A later observation must be independent.
 	o.lastAccessRun = c.run
@@ -102,12 +105,17 @@ func (o *localOperator) checkAccess(r recoveryReport, authorized func() bool) (u
 			return accessResults{}, false
 		}
 		v, ok := source.accessSamples(key, c.run)
-		return v.results, authorized() && ok && v.key == key && v.run == c.run
+		return v.results, authorized() && ok && v.key == key && v.run == c.run &&
+			v.continuity.matches(c.continuity, c.control, j.establishedBinding(), c.run, &v.results)
 	}
 	if check := o.local.accessFailure(r.operation, r.selection, c.run, c.control, collect); check != "" {
-		return 0, suspensionDetail{check, c.run}
+		return suspensionDetail{check, c.run}
 	}
-	return c.run, suspensionDetail{}
+	r.accessRun = c.run
+	if c.continuity.requested {
+		r.continuityRun = c.run
+	}
+	return suspensionDetail{}
 }
 
 func (j *permissionJournal) compareGrant() (permissionFinding, targetStage, treeContents) {
@@ -199,7 +207,7 @@ func (o *localOperator) reconcileLocked(permit recoveryPermit) (recoveryReport, 
 		}
 		if contents == populatedTree && report.phase != "suspended" {
 			valid := true
-			report.accessRun, failure = o.checkAccess(report, func() bool {
+			failure = o.checkAccess(&report, func() bool {
 				valid = valid && o.recoveryPermit() == permit
 				return valid
 			})

@@ -465,6 +465,22 @@ operator. Independent freshness after reopening remains a trusted input.
 A suspended record permits only the existing grant comparison. It reports no
 verified access run and does not collect login or file observations again.
 
+The private [continuity comparison](../../../internal/sharing/continuity.go) can
+be independently requested through supplied controls during populated-grant
+recovery. It checks five ordered observations: healthy baseline, management down,
+management restarted, helper down and helper restarted. For both clients it requires
+uncached control reads through existing sessions and open handles, fresh authenticated
+connections and reads, wrong-secret login denial, and unchanged scope, permissions,
+file and unrelated service. Ordinary access checks remain required and alone make
+no outage claim. With full fresh run authority and head checks, startup and live
+reconciliation include rotated grants. A separate `continuityRun` is reported only
+on success. Missing requested, unsolicited or contradictory evidence triggers the
+existing sample-collection hold without replay.
+
+This synthetic comparison performs no actual outage, service action or probe, and
+adds no public API, format change or #151 behavior. Native checks remain held and
+end-to-end testing remains deferred to final integration.
+
 If a completed grant has drifted or cannot be verified, reconciliation revokes any
 pending review and conditionally records a version 5 `suspended` hold preserving
 the original review and any rotation. The hold has no automatic clearance, even
