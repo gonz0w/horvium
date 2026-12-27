@@ -9,7 +9,7 @@ type inheritanceFixture struct {
 }
 
 type sampleScope struct {
-	sourceRevision                                     uint64
+	sourceRevision, privilegeRevision                  uint64
 	epoch                                              serviceEpoch
 	run, root, poolGUID, filesystemGUID, aclGeneration uint64
 	subject                                            account
@@ -56,9 +56,10 @@ func (f inheritanceFixture) matches(current grantEvidence, samples []accessSampl
 	}
 	b := f.grant.binding
 	expected := sampleScope{
-		sourceRevision: f.grant.sourceRevision,
-		epoch:          f.grant.epoch,
-		run:            f.run, root: f.root, poolGUID: b.acl.poolGUID, filesystemGUID: b.acl.filesystemGUID,
+		sourceRevision:    f.grant.sourceRevision,
+		privilegeRevision: f.grant.privilegeRevision,
+		epoch:             f.grant.epoch,
+		run:               f.run, root: f.root, poolGUID: b.acl.poolGUID, filesystemGUID: b.acl.filesystemGUID,
 		aclGeneration: b.acl.generation, subject: b.user,
 		group:                groupRef{b.group.group, b.group.gid, b.group.groupGeneration},
 		credentialGeneration: b.secretBinding.generation, userGroupsGeneration: b.group.userGroupsGeneration,

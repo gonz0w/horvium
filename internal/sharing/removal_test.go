@@ -158,6 +158,7 @@ func TestRemovalPostconditions(t *testing.T) {
 		"different run":                  func(r *removalEvidence) { r.after.objects[1].scope.run++ },
 		"missing root denial":            func(r *removalEvidence) { r.after.objects[0].checks.grantee.denied &^= traverse },
 		"child decision drift":           func(r *removalEvidence) { r.after.objects[1].checks.guest.allowed |= readFile },
+		"stale roles":                    func(r *removalEvidence) { r.denialScope.privilegeRevision++ },
 		"stale public records":           func(r *removalEvidence) { r.denialScope.sourceRevision++ },
 		"different root":                 func(r *removalEvidence) { r.denialScope.root++ },
 		"pre-change denial":              func(r *removalEvidence) { r.denialScope.aclGeneration-- },

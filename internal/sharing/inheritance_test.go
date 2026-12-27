@@ -14,7 +14,7 @@ func inheritanceCase(t *testing.T) (inheritanceFixture, grantEvidence, []accessS
 		t.Fatal("fixture grant rejected")
 	}
 	f := inheritanceFixture{grant: grant, run: 77, root: 10}
-	scope := sampleScope{sourceRevision: 1, epoch: serviceEpoch{service: 11, incarnation: 20},
+	scope := sampleScope{sourceRevision: 1, privilegeRevision: 8, epoch: serviceEpoch{service: 11, incarnation: 20},
 		run: 77, root: 10, poolGUID: 31, filesystemGUID: 32, aclGeneration: 6,
 		subject: e.binding.user, group: groupRef{"files", 2001, 5}, credentialGeneration: 2, userGroupsGeneration: 3}
 	const control = editACL | transferOwnership | delegateAccess
@@ -116,20 +116,21 @@ func TestInheritanceRights(t *testing.T) {
 
 func TestInheritanceScope(t *testing.T) {
 	for name, change := range map[string]func(*sampleScope){
-		"service":           func(s *sampleScope) { s.epoch.service++ },
-		"incarnation":       func(s *sampleScope) { s.epoch.incarnation++ },
-		"operation":         func(s *sampleScope) { s.epoch.operation++ },
-		"run":               func(s *sampleScope) { s.run++ },
-		"root":              func(s *sampleScope) { s.root++ },
-		"pool":              func(s *sampleScope) { s.poolGUID++ },
-		"filesystem":        func(s *sampleScope) { s.filesystemGUID++ },
-		"ACL":               func(s *sampleScope) { s.aclGeneration++ },
-		"creator":           func(s *sampleScope) { s.subject.generation++ },
-		"SID":               func(s *sampleScope) { s.subject.sid.rid++ },
-		"dedicated group":   func(s *sampleScope) { s.group.generation++ },
-		"credential":        func(s *sampleScope) { s.credentialGeneration++ },
-		"identity revision": func(s *sampleScope) { s.sourceRevision++ },
-		"membership":        func(s *sampleScope) { s.userGroupsGeneration++ },
+		"service":            func(s *sampleScope) { s.epoch.service++ },
+		"incarnation":        func(s *sampleScope) { s.epoch.incarnation++ },
+		"operation":          func(s *sampleScope) { s.epoch.operation++ },
+		"run":                func(s *sampleScope) { s.run++ },
+		"root":               func(s *sampleScope) { s.root++ },
+		"pool":               func(s *sampleScope) { s.poolGUID++ },
+		"filesystem":         func(s *sampleScope) { s.filesystemGUID++ },
+		"ACL":                func(s *sampleScope) { s.aclGeneration++ },
+		"creator":            func(s *sampleScope) { s.subject.generation++ },
+		"SID":                func(s *sampleScope) { s.subject.sid.rid++ },
+		"dedicated group":    func(s *sampleScope) { s.group.generation++ },
+		"credential":         func(s *sampleScope) { s.credentialGeneration++ },
+		"privilege revision": func(s *sampleScope) { s.privilegeRevision++ },
+		"identity revision":  func(s *sampleScope) { s.sourceRevision++ },
+		"membership":         func(s *sampleScope) { s.userGroupsGeneration++ },
 	} {
 		t.Run(name, func(t *testing.T) {
 			f, e, r := inheritanceCase(t)

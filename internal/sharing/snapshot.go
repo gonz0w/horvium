@@ -69,12 +69,5 @@ func (e grantEvidence) checkSnapshot(groups []groupRef, epoch serviceEpoch) (uin
 	if !ok || before != after {
 		return 0, false
 	}
-
-	// Providers can invalidate a previously eligible grant. No more
-	// callbacks may run after checking the current owner state.
-	c := e.lifecycle
-	if !c.eligible(e.binding.secretBinding) || c.epoch() != epoch {
-		return 0, false
-	}
 	return first.revision, true
 }

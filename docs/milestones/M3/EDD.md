@@ -123,12 +123,24 @@ duplicate, stale or inconsistent observations fail closed. Existing credential
 and history checks remain required. This contract supplies no production lookup
 provider and establishes no acquisition, freshness, native behavior or client access.
 
+The private synthetic [privilege comparison](../../../internal/sharing/privilege.go)
+requires a separate complete, nonzero revisioned projection before and after
+identity lookup. It covers the reviewed UID, Samba SID and every primary and
+supplementary GID, each bound to its assignment generation. For every key it
+requires explicit absence of host administration, management, privileged helper
+and Samba administration authority. Drift and omitted, duplicate, unknown or
+stale decisions fail closed even when summary flags appear safe. Bind the revision
+to grant rechecks, ACL and denial samples, and check the live credential after
+callbacks. This synthetic comparison acquires no trusted roles and provides no
+enforcement, credentials, host or runtime behavior. Native and real client access
+and denial remain open under #150.
+
 The private [snapshot reader](../../../internal/sharing/snapshot.go) takes supplied
 memory-backed `ReaderAt` pairs at grant review and rechecks. Each source requires
 an explicit complete revision and exact size of at most 1 MiB. Reads require the
 declared length and EOF. Paired observations before and after effective
 resolution must agree byte for byte. The source revision is bound across review and rechecks.
-After the final reader callback, the live service epoch and credential are checked
+After the final provider callback, the live service epoch and credential are checked
 again, so withdrawal during lookup invalidates the decision. This does not read
 host files or establish path authority, production acquisition or freshness. It
 cannot detect change-and-restore between observations or guarantee a provider is
