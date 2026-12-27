@@ -2,6 +2,8 @@
 package sharing
 
 type rotationRequest struct {
+	control               accessControl
+	retiredLabel          uint64
 	selection             localSelection
 	grant, operation, run uint64
 	target                withdrawalTarget
@@ -15,6 +17,7 @@ type rotationSource interface {
 	rotationAuthority(rotationRequest) (permissionAuthority, uint64)
 	retirement(rotationRequest) (withdrawalTrace, bool)
 	replacement(rotationRequest) bool
+	cutover(rotationRequest) (cutoverProof, bool)
 }
 
 type rotationOutcome uint8
@@ -27,7 +30,7 @@ const (
 
 func (r rotationRequest) matches(g grantReview) bool {
 	old := g.binding.secretBinding
-	return r.operation > r.grant && r.operation > g.epoch.operation && r.run != 0 &&
+	return r.validControls() && r.operation > r.grant && r.operation > g.epoch.operation && r.run != 0 &&
 		r.target.scope == g.sampleScope(r.run) && r.target.binding == old &&
 		r.next.subject == old.subject && r.next.generation > old.generation && r.next.active && r.next.smbOnly
 }
@@ -96,7 +99,8 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 	if !ok || *live != started {
 		return rotationUncertain
 	}
-	if live.withdraw(trace, bindings) == nil {
+	baseline := live.withdraw(trace, bindings)
+	if baseline == nil {
 		return rotationUncertain
 	}
 	retiredState := *live
@@ -112,6 +116,21 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 	g.epoch = live.epoch()
 	e := p.observeSelection(j, r.selection)
 	if e.lifecycle != live || e.target.current.contents != populatedTree || !g.matches(e) || !bindings.checkGrant(e) || decision() != a || *live != successor {
+		return rotationUncertain
+	}
+	// Compare both sides of the change while the same intent and action
+	// authority still apply. Never publish success on mapping evidence alone.
+	if !j.currentHead() {
+		return rotationUncertain
+	}
+	proof, ok := b.cutover(r)
+	scope := g.sampleScope(r.run)
+	if !ok || *live != successor || decision() != a || !j.currentHead() || !proof.deniesOld(&r, scope, baseline) {
+		return rotationUncertain
+	}
+	e = p.observeSelection(j, r.selection)
+	if e.lifecycle != live || proof.access.failure(g, r.run, r.control, e) != "" || !bindings.checkGrant(e) ||
+		!j.currentHead() || decision() != a || *live != successor || !baseline.matches(proof.activity, restartVerified, scope) {
 		return rotationUncertain
 	}
 	x.Incarnation = live.incarnation
