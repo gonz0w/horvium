@@ -31,9 +31,11 @@ func fixtureActivity(o withdrawalObservation) withdrawalActivity {
 func (r *removalResults) populateActivity() {
 	for i, o := range r.steps {
 		r.activity[i] = fixtureActivity(o)
+		r.dispositions[i] = fixtureDisposition(o, r.activity[i].scope)
 	}
 	r.finalActivity = fixtureActivity(r.denial)
 	r.finalActivity.scope = r.scope
+	r.finalDisposition = fixtureDisposition(r.denial, r.scope)
 }
 
 func TestWithdrawalActivityCoverage(t *testing.T) {

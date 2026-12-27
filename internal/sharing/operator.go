@@ -211,7 +211,7 @@ func (o *localOperator) reviewEstablished(p *pendingAction, action localAction, 
 			return grantReview{}, false
 		}
 		decision := func() permissionAuthority { return l.validDecision(o.guard.rotationAuthority(r)) }
-		if decision() == (permissionAuthority{}) || l.rotationBaseline(j, g, r) == nil || !j.currentHead() || decision() == (permissionAuthority{}) {
+		if decision() == (permissionAuthority{}) || l.rotationBaseline(j, g, r, new(retirementBindings)) == nil || !j.currentHead() || decision() == (permissionAuthority{}) {
 			return grantReview{}, false
 		}
 		p.rotate = r
@@ -220,7 +220,7 @@ func (o *localOperator) reviewEstablished(p *pendingAction, action localAction, 
 		if !ok || r.selection != s || r.operation != op || r.preparation != l.last || l.removalDecision(o.guard, r) == (permissionAuthority{}) {
 			return grantReview{}, false
 		}
-		_, _, valid := l.removalBaseline(j, g, r)
+		_, _, valid := l.removalBaseline(j, g, r, new(retirementBindings))
 		if !valid || !j.currentHead() || l.removalDecision(o.guard, r) == (permissionAuthority{}) {
 			return grantReview{}, false
 		}

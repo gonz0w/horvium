@@ -406,6 +406,21 @@ This comparison applies through preparation, established access, rotation,
 recovery and withdrawal. It implements no actual credential or policy, query or
 enforcement, changes no journal format and establishes no native qualification.
 
+The private [mapping retirement comparison](../../../internal/sharing/mapping_retirement.go)
+checks complete supplied SMB mappings and active credential metadata for local
+rotation and permanent removal. It compares confirmation and the post-intent
+recheck, isolation, drain, retirement, denial, restart and final removal or fresh
+successor. The original mapping remains enabled through drain, then remains disabled
+without an active credential from retirement through restart and final removal.
+After rotation only the approved successor is active. Unrelated mappings and
+credential metadata remain unchanged. Rows may reorder, and nonsecret labels are
+unique within each snapshot without implying continuity between snapshots.
+
+Evidence binds stage, scope, membership revision and service epoch. Failure after
+intent remains uncertain and cannot authorize premature replacement. This synthetic
+comparison handles no secrets, performs no real queries or effects, changes no
+journal format and establishes no native qualification.
+
 The private synthetic [privilege comparison](../../../internal/sharing/privilege.go)
 requires a separate complete, nonzero revisioned projection before and after
 identity lookup. It covers the reviewed UID, Samba SID and every primary and
