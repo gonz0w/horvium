@@ -53,6 +53,7 @@ type grantEvidence struct {
 	inventory       targetInventory
 	roles           privilegeSource
 	source          publicSource
+	initialRecords  *recordBaseline
 	effective       identityView
 	binding         observation
 	roster          roster

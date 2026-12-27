@@ -144,6 +144,23 @@ observations, authorization and the ACL writer. A checksum detects record damage
 and does not establish authority or durable publication. Native and client
 qualification remain pending under #150.
 
+The private [local selection integration](../../../internal/sharing/local.go)
+accepts exact public account and dedicated group names and an enrolled target.
+The selection must match an explicit qualified binding. Each observation
+rebuilds the roster from the bounded effective group list and independently
+checks reverse membership in supplied public passwd and group records. A
+separate effective reverse lookup must also confirm the sole dedicated group
+member, including any identities absent from the public files. Group
+references include qualified generations. The public record snapshot must match
+before and after effective lookup, and the existing Samba, privilege, credential
+lifecycle, history and target checks remain required. The resulting observations
+feed the journaled permission workflow and are refreshed at its rechecks.
+
+This integration uses supplied sources. It does not collect native records,
+handle secrets, provide a management interface or write ACLs. Trusted native
+acquisition, production authority and storage, and client access and denial
+remain pending under #150.
+
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and
 supplementary group list against independently collected primary account records
