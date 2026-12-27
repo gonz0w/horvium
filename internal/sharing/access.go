@@ -19,11 +19,11 @@ func (j *permissionJournal) currentHead() bool {
 	return ok && len(data) <= maxJournalBytes && sha256.Sum256([]byte(data)) == j.head
 }
 
-// Called under the workflow lock. Only the result generation and lifecycle
-// stage can differ from the projected grant. This never revives approval.
+// Called under the workflow lock. Apply only journaled changes to
+// the established grant. This never revives approval.
 func (p *localPermissions) completedGrant(operation uint64, s localSelection) (*permissionJournal, grantReview, bool) {
 	j, ok := p.owner.(*permissionJournal)
-	if !ok || j.current.Phase != "complete" || j.current.Operation != operation || !j.currentHead() {
+	if !ok || (j.current.Phase != "complete" && j.current.Phase != "rotated") || j.current.grantOperation() != operation || !j.currentHead() {
 		return nil, grantReview{}, false
 	}
 	i := j.review.plan.intent
@@ -33,6 +33,11 @@ func (p *localPermissions) completedGrant(operation uint64, s localSelection) (*
 	g := grantReview(j.review.plan.scope)
 	g.binding.acl.generation = j.current.Result
 	g.use.stage = established
+	if x := j.current.Rotation; x != nil {
+		g.binding.secretBinding.generation = x.Generation
+		g.epoch.operation = x.Operation
+		g.epoch.incarnation = x.Incarnation
+	}
 	return j, g, true
 }
 

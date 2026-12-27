@@ -144,12 +144,19 @@ type savedRemoval struct {
 	Generation, Incarnation                  uint64
 }
 
+type savedRotation struct {
+	Prior, PriorGeneration, PriorIncarnation uint64
+	Operation, Run, Actor, Revision, Expires uint64
+	Generation, Incarnation                  uint64
+}
+
 type journalRecord struct {
 	Version, Installation, Operation uint64
 	Phase                            string
 	Review                           *savedReview
 	Result                           uint64
-	Removal                          *savedRemoval `json:",omitempty"`
+	Removal                          *savedRemoval  `json:",omitempty"`
+	Rotation                         *savedRotation `json:",omitempty"`
 }
 
 type journalEnvelope struct {
@@ -177,11 +184,7 @@ func decodeJournal(data string, installation uint64, expected [32]byte) (journal
 		return journalRecord{}, permissionReview{}, false
 	}
 	r := env.Record
-	if r.Version == 2 {
-		if r.Removal == nil || (r.Phase != "removing" && r.Phase != "removed") {
-			return journalRecord{}, permissionReview{}, false
-		}
-	} else if r.Version != 1 || r.Removal != nil || r.Phase == "removing" || r.Phase == "removed" {
+	if !r.validFormat() {
 		return journalRecord{}, permissionReview{}, false
 	}
 	if r.Phase == "initial" {
@@ -197,18 +200,65 @@ func decodeJournal(data string, installation uint64, expected [32]byte) (journal
 	switch r.Phase {
 	case "reserved", "intent":
 		ok = r.Result == 0
-	case "complete", "removing", "removed":
+	case "complete", "removing", "removed", "rotating", "rotated":
 		ok = r.Result == r.Review.Before && !r.Review.Change || r.Result > r.Review.Before && r.Review.Change
+		incarnation := r.Review.Incarnation
+		if x := r.Rotation; x != nil {
+			ok = ok && x.valid(r)
+			incarnation = x.Incarnation
+		}
 		if m := r.Removal; m != nil {
-			ok = ok && m.Operation > r.Operation && m.Operation > r.Review.ServiceOperation && m.Run != 0 && m.Actor != 0 && m.Revision != 0 && m.Expires != 0
+			ok = ok && m.Operation > r.grantOperation() && m.Operation > r.Review.ServiceOperation && m.Run != 0 && m.Actor != 0 && m.Revision != 0 && m.Expires != 0
 			if r.Phase == "removing" {
 				ok = ok && m.Generation == 0 && m.Incarnation == 0
 			} else {
-				ok = ok && m.Generation > r.Result && m.Incarnation > r.Review.Incarnation
+				ok = ok && m.Generation > r.Result && m.Incarnation > incarnation
 			}
 		}
 	default:
 		ok = false
 	}
 	return r, review, ok
+}
+
+// Version 3 also carries the last rotation through permanent removal.
+func (r journalRecord) validFormat() bool {
+	switch r.Phase {
+	case "initial", "reserved", "intent", "complete":
+		return r.Version == 1 && r.Rotation == nil && r.Removal == nil
+	case "rotating", "rotated":
+		return r.Version == 3 && r.Rotation != nil && r.Removal == nil
+	case "removing", "removed":
+		return r.Removal != nil && ((r.Version == 2 && r.Rotation == nil) || (r.Version == 3 && r.Rotation != nil))
+	default:
+		return false
+	}
+}
+
+// Keep a bounded predecessor summary rather than a growing chain.
+// The pinned head and fenced owner remain responsible for continuity.
+func (x savedRotation) valid(r journalRecord) bool {
+	v := r.Review
+	if x.Operation <= x.Prior || x.Operation <= v.ServiceOperation || x.Generation <= x.PriorGeneration ||
+		x.Run == 0 || x.Actor == 0 || x.Revision == 0 || x.Expires <= 1 {
+		return false
+	}
+	if x.Prior == r.Operation {
+		if x.PriorGeneration != v.CredentialGeneration || x.PriorIncarnation != v.Incarnation {
+			return false
+		}
+	} else if x.Prior <= r.Operation || x.Prior <= v.ServiceOperation || x.PriorGeneration <= v.CredentialGeneration || x.PriorIncarnation <= v.Incarnation {
+		return false
+	}
+	if r.Phase == "rotating" {
+		return x.Incarnation == 0
+	}
+	return x.Incarnation > x.PriorIncarnation
+}
+
+func (r journalRecord) grantOperation() uint64 {
+	if r.Rotation != nil {
+		return r.Rotation.Operation
+	}
+	return r.Operation
 }
