@@ -146,30 +146,39 @@ func (o *localOperator) reconcile() (recoveryReport, bool) {
 		return recoveryReport{}, false
 	}
 	defer o.mu.Unlock()
-	if o.closed {
-		return recoveryReport{}, false
-	}
+	return o.reconcileLocked(o.recoveryPermit())
+}
+
+type recoveryPermit struct {
+	session operatorSession
+	policy  permissionAuthority
+}
+
+func (o *localOperator) recoveryPermit() recoveryPermit {
 	b, ok := o.guard.operatorBackend.(recoverySource)
-	if !ok {
-		return recoveryReport{}, false
+	if !ok || o.closed {
+		return recoveryPermit{}
 	}
 	session := o.guard.liveSession()
 	if !session.administrator || session.actor == 0 || session.session == 0 {
-		return recoveryReport{}, false
+		return recoveryPermit{}
 	}
 	j := o.local.journal
-	report := j.history()
-	decision := func() permissionAuthority {
-		a := o.local.validDecision(b.recoveryAuthority(j.current.Installation, report.operation))
-		if a.actor != session.actor || o.guard.liveSession() != session {
-			return permissionAuthority{}
-		}
-		return a
+	a := o.local.validDecision(b.recoveryAuthority(j.current.Installation, j.history().operation))
+	if a.actor != session.actor || o.guard.liveSession() != session {
+		return recoveryPermit{}
 	}
-	a := decision()
-	if a == (permissionAuthority{}) {
+	return recoveryPermit{session, a}
+}
+
+// Caller holds the operator lock and has just checked the supplied permit.
+func (o *localOperator) reconcileLocked(permit recoveryPermit) (recoveryReport, bool) {
+	if permit == (recoveryPermit{}) {
 		return recoveryReport{}, false
 	}
+	session, a := permit.session, permit.policy
+	j := o.local.journal
+	report := j.history()
 	if o.reopenRequired || !j.currentHead() || (!report.blocked && (o.local.owner == nil || o.local.unresolved.operation != 0)) {
 		return o.requireReopen(), true
 	}
@@ -188,7 +197,7 @@ func (o *localOperator) reconcile() (recoveryReport, bool) {
 		if contents == populatedTree && report.phase != "suspended" {
 			valid := true
 			report.accessRun, failure = o.checkAccess(report, func() bool {
-				valid = valid && decision() == a
+				valid = valid && o.recoveryPermit() == permit
 				return valid
 			})
 			if !valid {
@@ -208,7 +217,7 @@ func (o *localOperator) reconcile() (recoveryReport, bool) {
 	if !j.currentHead() {
 		return o.requireReopen(), true
 	}
-	if decision() != a {
+	if o.recoveryPermit() != permit {
 		if suspend {
 			o.requireReopen()
 		}
@@ -221,7 +230,7 @@ func (o *localOperator) reconcile() (recoveryReport, bool) {
 		if !j.replaceRecord(next, j.review) || !j.currentHead() {
 			return o.requireReopen(), true
 		}
-		if decision() != a {
+		if o.recoveryPermit() != permit {
 			return recoveryReport{}, false
 		}
 		report = j.history()

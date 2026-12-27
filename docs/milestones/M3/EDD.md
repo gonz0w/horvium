@@ -327,6 +327,19 @@ and never replays an operation. The contract changes no journal format. Actual
 catalog completeness and restart fencing remain trusted inputs, and production,
 native and client behavior remain unqualified.
 
+The private [live owner recheck](../../../internal/sharing/live.go) lets a running
+owner reconcile its complete active set without restart against a supplied complete
+pinned catalog of up to 256 entries. It excludes opens and takes nonblocking locks
+on all operators before callbacks. It checks scope, head, session and recovery
+policy before the pass and again before releasing reports. It reuses single-operator
+reconciliation and retains protective holds and invalidations even if a later
+check fails. A pass returns all reports or none. A failed pass is blocked and warns
+of possible exposure.
+
+External fencing, freshness and trusted acquisition remain required. This synthetic
+contract adds no service effects, clearance, public API, format, scheduler or #151
+behavior.
+
 The private [restart reconciliation](../../../internal/sharing/recovery.go) uses
 a supplied live administrative session and a separate recovery decision bound
 to the installation and operation. It reports historical status separately

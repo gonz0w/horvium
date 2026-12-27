@@ -299,6 +299,19 @@ per-installation success reports, unresolved and suspended holds, and no replay.
 These synthetic tests do not establish actual catalog completeness, restart
 fencing, production, native or client behavior. The journal format is unchanged.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+the private [live owner recheck](../../../internal/sharing/live.go) as an
+SMB-T02/T04/T07/T08 subset. Recheck the complete active set against a supplied
+complete pinned catalog of up to 256 entries without restart. Exclude opens and
+require nonblocking locks on all operators before callbacks. Check scope, head,
+session and recovery policy before the pass and before releasing reports. Reuse
+single-operator reconciliation and preserve protective holds and invalidations
+after late failures. Return all reports or none, with a blocked result and possible
+exposure warning on failure. Cover startup, later opens and releases, contention,
+reentry, catalog and policy drift, and stale approvals. External fencing, freshness
+and trusted acquisition remain required. These synthetic tests add no service
+effects, clearance, public API, format, scheduler or #151 behavior.
+
 For M3-SMB-ID-001, M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise
 private [restart reconciliation](../../../internal/sharing/recovery.go) as an
 SMB-T02/T07/T08/T09 subset. Require a supplied live administrative session and
