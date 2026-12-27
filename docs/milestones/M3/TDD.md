@@ -104,9 +104,13 @@ For M3-SMB-ID-001, exercise the private in-memory lookup contract in
 `internal/sharing/resolution.go` as an SMB-T02/T08 subset. Check exact local user
 name, UID, primary GID, nologin shell, enabled file-only eligibility and account
 generation through both name and UID lookups.
-Verify group names and GIDs in both directions. Compare the complete effective
-group set, including the primary group, up to 64 groups. Resolve the local
-Samba name and canonical SID in both directions. Require the reviewed UID,
+Require group lookups by name and GID to match each reviewed name, GID and
+assignment generation. Compare the complete effective group set, including the
+primary group, up to 64 groups. Bind the primary GID and complete GID-sorted set
+of group names, GIDs and assignment generations by SHA-256 digest to ACL,
+withdrawal and removal evidence. Reject stale evidence even when the membership
+revision is unchanged. Reordering groups must preserve the digest and decision.
+Resolve the local Samba name and canonical SID in both directions. Require the reviewed UID,
 account generation and service epoch, an enabled account and the current
 active SMB-only credential generation. Vary each lookup separately and both
 together at grant review and during inheritance, removal and replacement.

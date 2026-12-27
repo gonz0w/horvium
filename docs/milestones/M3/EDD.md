@@ -125,10 +125,14 @@ requires independent effective lookups to agree with the public records and
 reviewed roster at grant review and rechecks, including inheritance, removal and
 replacement. User lookups by name and UID must agree exactly on local name, UID,
 primary GID, nologin shell, enabled file-only eligibility and account generation.
-Group lookups by name and GID must agree exactly, and the complete effective
-group set must match, including the primary group and at most
-64 groups. Local Samba lookups by name and canonical SID must agree in both
-directions, including UID, service, instance, operation, enabled status, the same
+Group lookups by name and GID must each match the reviewed name, GID and
+assignment generation. The complete effective group set must match, including
+the primary group and at most 64 groups. An order-independent SHA-256 digest
+binds the primary GID and the complete GID-sorted set of group names, GIDs and
+assignment generations to ACL, withdrawal and removal evidence. Stale evidence
+fails even when the membership revision is unchanged.
+Local Samba lookups by name and canonical SID must agree in both directions,
+including UID, service, instance, operation, enabled status, the same
 account generation and the current active SMB-only credential generation. A
 refreshed service epoch cannot make an old credential acceptable. The lookup
 provider must report ambiguous or nonlocal results as failures. Missing, failed, extra,

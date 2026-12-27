@@ -8,6 +8,10 @@ import (
 	"testing"
 )
 
+func fixtureGroupDigest() [32]byte {
+	return assignmentDigest(2001, []groupRef{{"files", 2001, 5}, {"archive", 3001, 9}, {"photos", 3002, 10}})
+}
+
 func grantFixture() grantEvidence {
 	s := syntheticGrant()
 	primary := groupRef{s.group.group, s.group.gid, s.group.groupGeneration}
@@ -34,7 +38,7 @@ func (e *grantEvidence) addGroup(g groupRef) {
 	roles := e.roles.(*privilegeSnapshot)
 	roles.rows = append(roles.rows, deniedRow(idKey{gid: g.gid}, g.generation))
 	d := e.effective.(*testDirectory)
-	d.groups[g.name] = resolvedGroup{g.name, g.gid}
+	d.groups[g.name] = g
 	d.gids[g.gid] = d.groups[g.name]
 	d.members[1001] = append(d.members[1001], g.gid)
 	e.records().group += fmt.Sprintf("%s:*:%d:%s\n", g.name, g.gid, e.binding.user.name)
@@ -138,6 +142,8 @@ func TestRosterBinding(t *testing.T) {
 	b.history.records[3].generation++
 	b.roles.(*privilegeSnapshot).rows[3].generation++
 	b.roster.supplementary[0] = b.roster.groups[1].group
+	d := b.effective.(*testDirectory)
+	d.groups["archive"], d.gids[3001] = b.roster.supplementary[0], b.roster.supplementary[0]
 	if !matchesGrant(b, b) || matchesGrant(a, b) {
 		t.Fatal("missed unrelated group replacement with unchanged summary")
 	}
@@ -176,7 +182,7 @@ func TestRosterLimits(t *testing.T) {
 	e.roster.groups[1].group.name = strings.Repeat("x", maxNameBytes)
 	e.records().group = strings.Replace(e.records().group, "group1:", e.roster.groups[1].group.name+":", 1)
 	name := e.roster.groups[1].group.name
-	d.groups[name] = resolvedGroup{name, 4001}
+	d.groups[name] = groupRef{name, 4001, 1}
 	d.gids[4001] = d.groups[name]
 	e.roster.supplementary[0] = e.roster.groups[1].group
 	if !matchesGrant(e, e) {
@@ -190,7 +196,7 @@ func TestRosterLimits(t *testing.T) {
 	}
 	e.records().group = strings.Replace(e.records().group, e.roster.groups[1].group.name+":", "ok:", 1)
 	e.roster.groups[1].group.name = "ok"
-	d.groups["ok"] = resolvedGroup{"ok", 4001}
+	d.groups["ok"] = groupRef{"ok", 4001, 1}
 	d.gids[4001] = d.groups["ok"]
 	e.roster.supplementary[0] = e.roster.groups[1].group
 	e.addGroup(groupRef{"extra", 5000, 1})
@@ -236,6 +242,56 @@ func TestRosterAccountNameLimit(t *testing.T) {
 		e.records().passwd = strings.Replace(e.records().passwd, "reader", u.name, 1)
 		if matchesGrant(e, e) != (size == maxNameBytes) {
 			t.Fatalf("unexpected result for %d bytes", size)
+		}
+	}
+}
+
+// The roster, privileges and history can all advance while the effective
+// directory still reports the previous assignment of the same name and GID.
+func TestGroupAssignmentLookup(t *testing.T) {
+	e := multiGroup()
+	e.roster.groups[1].group.generation++
+	e.history.records[3].generation++
+	e.roles.(*privilegeSnapshot).rows[3].generation++
+	e.roster.supplementary[0] = e.roster.groups[1].group
+	if _, ok := reviewGrant(e); ok {
+		t.Fatal("accepted stale group lookup indexes")
+	}
+}
+
+func TestGroupAssignmentScope(t *testing.T) {
+	f, e, b, _ := removalCase(t)
+	e.addGroup(groupRef{"other", 3003, 11})
+	var ok bool
+	f.grant, ok = reviewGrant(e)
+	if !ok {
+		t.Fatal("refused fresh grant")
+	}
+	if f.matches(e, b.objects) {
+		t.Fatal("accepted ACL samples from a different group set")
+	}
+	for i := range b.objects {
+		b.objects[i].scope.groupDigest = f.grant.groupDigest
+	}
+	slices.Reverse(e.roster.supplementary)
+	if !f.matches(e, b.objects) {
+		t.Fatal("rejected refreshed samples after group reorder")
+	}
+	if e.lifecycle.beginRemoval(7, f, e, b, testTarget(e.lifecycle)) {
+		t.Fatal("accepted stale group evidence for removal")
+	}
+}
+
+func TestAssignmentDigest(t *testing.T) {
+	groups := []groupRef{{"files", 2001, 5}, {"archive", 3001, 9}}
+	want := assignmentDigest(2001, groups)
+	if assignmentDigest(3001, groups) == want {
+		t.Fatal("primary role lost")
+	}
+	for _, other := range []groupRef{{"other", 3001, 9}, {"archive", 3002, 9}, {"archive", 3001, 10}} {
+		groups[1] = other
+		if assignmentDigest(2001, groups) == want {
+			t.Fatal("group substitution missed")
 		}
 	}
 }

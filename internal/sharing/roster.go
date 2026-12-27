@@ -3,6 +3,8 @@ package sharing
 
 import (
 	"cmp"
+	"crypto/sha256"
+	"encoding/binary"
 	"slices"
 )
 
@@ -61,7 +63,7 @@ type grantEvidence struct {
 // after review without silently changing the comparison baseline.
 type grantReview struct {
 	sourceRevision, privilegeRevision, inventoryRevision uint64
-	inventoryDigest                                      [32]byte
+	inventoryDigest, groupDigest                         [32]byte
 	binding                                              observation
 	groups                                               [maxGroups]groupRef
 	history                                              retirementReview
@@ -121,6 +123,7 @@ func reviewGrant(e grantEvidence) (grantReview, bool) {
 		return grantReview{}, false
 	}
 	result.history = history
+	result.groupDigest = assignmentDigest(r.primary.gid, groups)
 	if e.roles == nil || !e.inventory.isolated(s.acl) {
 		return grantReview{}, false
 	}
@@ -151,4 +154,22 @@ func reviewGrant(e grantEvidence) (grantReview, bool) {
 func (reviewed grantReview) matches(current grantEvidence) bool {
 	fresh, ok := reviewGrant(current)
 	return ok && reviewed == fresh
+}
+
+// The grant supplies validated groups sorted by GID. Bind the primary role
+// separately because sorting loses that distinction. Length prefixes keep
+// variable-length names unambiguous without retaining them in every sample.
+func assignmentDigest(primary uint32, groups []groupRef) [32]byte {
+	h := sha256.New()
+	var buf [16]byte
+	binary.BigEndian.PutUint32(buf[:4], primary)
+	h.Write(buf[:4])
+	for _, g := range groups {
+		binary.BigEndian.PutUint32(buf[:4], g.gid)
+		binary.BigEndian.PutUint64(buf[4:12], g.generation)
+		binary.BigEndian.PutUint32(buf[12:], uint32(len(g.name)))
+		h.Write(buf[:])
+		h.Write([]byte(g.name))
+	}
+	return [32]byte(h.Sum(nil))
 }

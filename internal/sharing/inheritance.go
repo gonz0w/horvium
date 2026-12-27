@@ -11,7 +11,7 @@ type inheritanceFixture struct {
 type sampleScope struct {
 	profile                                              aclProfile
 	sourceRevision, privilegeRevision, inventoryRevision uint64
-	inventoryDigest                                      [32]byte
+	inventoryDigest, groupDigest                         [32]byte
 	epoch                                                serviceEpoch
 	location                                             aclLocation
 	run, poolGUID, filesystemGUID, aclGeneration         uint64
@@ -63,6 +63,7 @@ func (f inheritanceFixture) matches(current grantEvidence, samples []accessSampl
 		sourceRevision:    f.grant.sourceRevision,
 		inventoryRevision: f.grant.inventoryRevision,
 		inventoryDigest:   f.grant.inventoryDigest,
+		groupDigest:       f.grant.groupDigest,
 		privilegeRevision: f.grant.privilegeRevision,
 		epoch:             f.grant.epoch,
 		run:               f.run, location: b.acl.location, poolGUID: b.acl.poolGUID, filesystemGUID: b.acl.filesystemGUID,
