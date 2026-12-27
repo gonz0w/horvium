@@ -213,6 +213,22 @@ handle no secrets and perform no real service or ACL effects. Trusted acquisitio
 production persistence and real native/client qualification remain pending under
 #150.
 
+The private [operator review](../../../internal/sharing/operator.go) gives the
+identity portion of preparation, credential rotation and permanent removal a
+common review and confirmation flow. A request names the selection, operation
+and action. The owner supplies the remaining details. The review presents a
+bounded before-and-after summary and identifies session disruption, while binding
+the supplied live administrative session and action authority. One pending
+confirmation belongs to its owner. Cancellation, supersession, concurrent
+submissions, restart and replay are handled without accepting an old confirmation.
+
+The first-use preview still reserves its journal operation. It performs no
+permission effect before confirmation. The existing workflows recheck live
+authority and preserve uncertain outcomes for reconciliation. This private
+synthetic flow handles no secrets and provides no public interface, M1 write
+authority, #151 configuration, service effects or durable storage. Native and
+client qualification remain pending under #150.
+
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and
 supplementary group list against independently collected primary account records
