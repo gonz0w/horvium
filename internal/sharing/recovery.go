@@ -11,6 +11,7 @@ type recoverySource interface {
 // describe the fresh comparison. No finding proves actual client access,
 // isolation, or which operation produced the observed state.
 type recoveryReport struct {
+	interrupted                                              interruptedObservation
 	containmentRun                                           uint64 // Explicit inspection only. Never clears a suspension.
 	continuityRun                                            uint64 // Only for an independently requested outage comparison.
 	failure                                                  suspensionDetail
@@ -196,6 +197,8 @@ func (o *localOperator) reconcileLocked(permit recoveryPermit) (recoveryReport, 
 	suspend := false
 	var failure suspensionDetail
 	switch report.phase {
+	case "rotating", "removing":
+		return o.checkInterrupted(report, permit)
 	case "removed":
 		return o.checkRemoved(report, permit)
 	case "intent":

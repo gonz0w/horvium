@@ -37,7 +37,9 @@ type resolvedSamba struct {
 
 // Compare the validated public-file projection with independent effective
 // lookups. No provider or provider-owned slice survives the review.
-func matchesResolution(view identityView, s observation, groups []groupRef, epoch serviceEpoch) bool {
+// An interrupted change may leave a disabled mapping. Require explicit
+// inactive metadata in both indexes, never a missing lookup.
+func matchesResolution(view identityView, s observation, groups []groupRef, epoch serviceEpoch, active bool) bool {
 	if view == nil || len(groups) == 0 || len(groups) > maxGroups {
 		return false
 	}
@@ -85,7 +87,7 @@ func matchesResolution(view identityView, s observation, groups []groupRef, epoc
 	samba := resolvedSamba{
 		name: u.name, uid: u.uid, sid: sid, epoch: epoch,
 		accountGeneration: u.generation, credentialGeneration: s.secretBinding.generation,
-		enabled: true, credentialActive: true, smbOnly: true,
+		enabled: active, credentialActive: active, smbOnly: true,
 	}
 	if got, ok := view.sambaByName(u.name); !ok || got != samba {
 		return false

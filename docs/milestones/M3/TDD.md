@@ -422,6 +422,22 @@ withdrawal or rotation and retain the blocked historical removal disposition. Re
 records on rollback. These synthetic tests do not establish actual containment,
 #151 behavior, production persistence, authorization or native/client behavior.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-RECOVERY-001 and
+M3-SMB-REVOKE-001, exercise the optional private
+[interrupted-change inspection](../../../internal/sharing/interrupted.go) as an
+SMB-T02/T07/T08/T09 subset at startup and live reconciliation. Distinguish prior
+active binding at the original epoch, disabled mapping with existing ACL, approved
+successor after restart for rotation, and withdrawn root ACL with disabled mapping
+after restart for removal. Require the exact journal key, recovery authority and
+a run above intent and the last live run, with freshness after reopening supplied
+externally. Compare independently supplied pre-change membership and SMB mappings
+with unchanged complete membership and unrelated bindings. Check quarantine,
+privileges, paired public records around effective forward and reverse lookups
+including disabled SMB metadata, service epoch and effective ACL. Missing or mixed
+evidence must be unknown. Every finding remains blocked with possible exposure,
+without attribution, login probes, replay, completion, clearance, journal changes,
+native effects, public API or #151 behavior. Native checks remain held and E2E is last.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
 M3-SMB-REVOKE-001 and M3-SMB-RECOVERY-001, exercise private
 [removal recovery](../../../internal/sharing/removal_recovery.go) as an

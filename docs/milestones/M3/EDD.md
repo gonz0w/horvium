@@ -440,6 +440,23 @@ it. Completed preparation and established or rotated grants receive fresh checks
 Pending withdrawal or rotation produces a possible exposure warning. A completed
 removal retains a separate blocked historical disposition.
 
+The optional private [interrupted-change inspection](../../../internal/sharing/interrupted.go)
+uses supplied evidence for a `rotating` or `removing` operation at startup or live
+reconciliation. It can distinguish the prior active binding at the original epoch,
+a disabled mapping with the existing ACL, an approved successor after restart for
+rotation, or a withdrawn root ACL with a disabled mapping after restart for removal.
+It requires the exact journal key, recovery authority and a run above intent and the
+last live run. Freshness after reopening remains external.
+
+The inspection compares independently supplied pre-change membership and SMB
+mappings with complete current membership and unrelated bindings. It checks
+quarantine, privileges, paired public records around effective forward and reverse
+lookups including disabled SMB metadata, service epoch and effective ACL. Missing or
+mixed evidence is unknown. Every finding is observational and remains blocked with
+possible exposure. It attributes no effect and performs no login probes, replay,
+completion, clearance, journal changes or native effects. It adds no public API or
+#151 behavior. Native checks remain held and E2E remains last.
+
 The private [removal recovery comparison](../../../internal/sharing/removal_recovery.go)
 checks supplied fresh evidence at restart and live reconciliation. It requires an
 independently supplied original request and isolated activity, separate authority,
