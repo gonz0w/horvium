@@ -4,6 +4,7 @@ package sharing
 import "testing"
 
 type localFixture struct {
+	alterACL func(*aclEvaluation)
 	journalProvider
 	registration permissionIntent
 	members      membershipInventory
@@ -27,7 +28,11 @@ func (f *localFixture) collect(permissionIntent) (localFacts, bool) {
 	if f.extra {
 		m.users = append(m.users, resolvedUser{name: "hidden", uid: 1020, primary: 2001, generation: 1})
 	}
-	return localFacts{assignment: f.registration, members: m, unique: true, unprivileged: true, dedicated: true,
+	evaluation := fixtureEvaluation(f.registration, f.revision, f.binding.acl, f.lifecycle.epoch())
+	if f.alterACL != nil {
+		f.alterACL(&evaluation)
+	}
+	return localFacts{evaluation: evaluation, assignment: f.registration, members: m, unique: true, unprivileged: true, dedicated: true,
 		qualifiedGroup: func(g groupRef) bool { return g.gid != f.deny },
 		source:         f.source, effective: f.effective, roles: f.roles, history: f.history, lifecycle: f.lifecycle,
 		target: f.target, inventory: f.inventory, profile: f.expectedProfile, acl: f.binding.acl}, true

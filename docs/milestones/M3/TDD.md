@@ -100,6 +100,21 @@ generation for a grant and the same generation for an unchanged profile.
 Keep the existing grant checks mandatory. These tests do not perform native
 ACL writes, establish trusted observations or demonstrate real client access.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-REVOKE-001 and
+M3-SMB-RECOVERY-001, exercise the private
+[effective ACL comparison](../../../internal/sharing/effective_acl.go) as an
+SMB-T02/T04/T08/T09 subset. Supply 108 normalized single-operation decisions
+for the grantee including creator, dedicated group, guest and outsider across ten
+root, nine projected-directory and eight projected-file operations each. Bind the
+exact assignment, membership revision, service epoch, profile, held location
+and ACL generation.
+Rebuild and compare rights and reject missing, duplicate, unknown and extra
+grants. Cover preparation, confirmation, rotation, recovery and removal. Require
+full denial on the root and prospective children after withdrawal while preserving
+existing descendants. These synthetic tests do not translate native ACEs, probe
+files, establish a public interface, change the journal or qualify native/client
+behavior.
+
 For M3-SMB-ID-001 and M3-SMB-ACCESS-001, exercise the portable
 [permission workflow](../../../internal/sharing/workflow.go) with supplied
 providers as an SMB-T02 subset. Cover a successful change and unchanged profile,
