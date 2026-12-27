@@ -139,7 +139,7 @@ func TestResolutionSID(t *testing.T) {
 func TestResolutionRemoval(t *testing.T) {
 	f, e, b, _ := removalCase(t)
 	delete(e.effective.(*testDirectory).sids, testSID)
-	if e.lifecycle.beginRemoval(7, f, e, b) {
+	if e.lifecycle.beginRemoval(7, f, e, b, testTarget(e.lifecycle)) {
 		t.Fatal("accepted removal baseline with missing SID")
 	}
 }
@@ -189,7 +189,7 @@ func TestResolutionEligibility(t *testing.T) {
 				if _, ok := reviewGrant(e); ok || f.matches(e, before.objects) {
 					t.Fatal("accepted ineligible effective account or credential")
 				}
-				if e.lifecycle.beginRemoval(7, f, e, before) || e.lifecycle.phase != reconcile {
+				if e.lifecycle.beginRemoval(7, f, e, before, testTarget(e.lifecycle)) || e.lifecycle.phase != reconcile {
 					t.Fatal("accepted stale baseline for removal")
 				}
 			})

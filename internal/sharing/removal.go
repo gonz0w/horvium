@@ -27,7 +27,7 @@ type removalReview struct {
 	controls removalControls
 }
 
-func (c *credentialLifecycle) beginRemoval(operation uint64, f inheritanceFixture, current grantEvidence, before removalSnapshot) bool {
+func (c *credentialLifecycle) beginRemoval(operation uint64, f inheritanceFixture, current grantEvidence, before removalSnapshot, target withdrawalTarget) bool {
 	if c == nil {
 		return false
 	}
@@ -36,12 +36,19 @@ func (c *credentialLifecycle) beginRemoval(operation uint64, f inheritanceFixtur
 		before.controls.unrelated == [32]byte{} {
 		return c.hold()
 	}
+	matched := false
 	for _, row := range before.objects {
+		if row.id == target.file && row.kind == fileSample && row.content == target.content {
+			matched = true
+		}
 		if (row.kind == fileSample) != (row.content != [32]byte{}) {
 			return c.hold()
 		}
 	}
-	if !c.begin(operation) {
+	if !matched {
+		return c.hold()
+	}
+	if !c.begin(operation, target) {
 		return false
 	}
 	c.removal = &removalReview{acl: before.acl, controls: before.controls}
@@ -78,7 +85,8 @@ func (c *credentialLifecycle) finishRemoval(e removalEvidence) bool {
 		subject: scope.subject, generation: scope.credentialGeneration, service: scope.epoch.service,
 		incarnation: c.incarnation, operation: c.operation, stage: grantRemoved,
 		blocked: true, sessionsClosed: true, handlesClosed: true, credentialDisabled: true,
-		oldHandleDenied: true, reconnectDenied: true, loginDenied: true,
+		target: c.target, denial: c.target.expectedDenial(),
+		reconnectDenied: true, loginDenied: true,
 	}
 	if e.denialScope != scope || e.denial != denial {
 		return c.hold()

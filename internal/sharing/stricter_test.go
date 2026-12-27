@@ -73,7 +73,7 @@ func TestStricterFile(t *testing.T) {
 		"changed ACL":     func(c *stricterCase) { c.after.acl[0]++ },
 		"changed owner":   func(c *stricterCase) { c.after.sample.ownerUID++ },
 		"bad tree":        func(c *stricterCase) { c.rows[1].group = 0 },
-		"withdrawn":       func(c *stricterCase) { c.e.lifecycle.begin(7) },
+		"withdrawn":       func(c *stricterCase) { c.e.lifecycle.begin(7, testTarget(c.e.lifecycle)) },
 		"missing session": func(c *stricterCase) {
 			c.f.session = 0
 			for i := range c.attempts {

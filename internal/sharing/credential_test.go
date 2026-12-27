@@ -3,15 +3,30 @@ package sharing
 
 import "testing"
 
+func testTarget(c *credentialLifecycle) withdrawalTarget {
+	if c == nil {
+		return withdrawalTarget{}
+	}
+	return withdrawalTarget{
+		binding: c.binding, epoch: c.epoch(), session: 40, handle: 41, reconnectSession: 50,
+		file: 11, writable: true, reconnectPending: true, content: [32]byte{11},
+	}
+}
+
 func withdrawalSteps(e grantEvidence) []withdrawalObservation {
 	b := e.binding.secretBinding
-	o := withdrawalObservation{subject: b.subject, generation: b.generation, service: 11, incarnation: 20, operation: 7, stage: isolated, blocked: true}
+	target := withdrawalTarget{
+		binding: b, epoch: serviceEpoch{11, 20, 0}, session: 40, handle: 41, reconnectSession: 50,
+		file: 11, writable: true, reconnectPending: true, content: [32]byte{11},
+	}
+	o := withdrawalObservation{target: target, subject: b.subject, generation: b.generation, service: 11, incarnation: 20, operation: 7, stage: isolated, blocked: true}
 	steps := []withdrawalObservation{o}
 	o.stage, o.sessionsClosed, o.handlesClosed = drained, true, true
 	steps = append(steps, o)
 	o.stage, o.credentialDisabled = retired, true
 	steps = append(steps, o)
-	o.stage, o.oldHandleDenied, o.reconnectDenied, o.loginDenied = denialVerified, true, true, true
+	o.denial = withdrawalDenial{uncachedReadDenied: true, writeDenied: true, countsObserved: true, content: target.content}
+	o.stage, o.reconnectDenied, o.loginDenied = denialVerified, true, true
 	steps = append(steps, o)
 	o.stage, o.incarnation = restartVerified, 21
 	return append(steps, o)
@@ -59,7 +74,7 @@ func TestCredentialWithdrawal(t *testing.T) {
 	c := e.lifecycle
 	next := e.binding.secretBinding
 	next.generation++
-	if !c.begin(7) {
+	if !c.begin(7, testTarget(c)) {
 		t.Fatal("withdrawal refused")
 	}
 	if f.matches(e, rows) {
@@ -100,7 +115,7 @@ func TestCredentialWithdrawal(t *testing.T) {
 	if !matchesGrant(e, e) || f.grant.matches(e) || f.matches(e, rows) {
 		t.Fatal("fresh review required")
 	}
-	if !c.begin(8) {
+	if !c.begin(8, testTarget(c)) {
 		t.Fatal("next withdrawal refused")
 	}
 	if c.observe(withdrawalSteps(e)[0]) || c.phase != reconcile {
@@ -134,7 +149,7 @@ func TestCredentialEvidence(t *testing.T) {
 	}
 	for i := 3; i < 5; i++ {
 		rejectStep(t, i, func(o *withdrawalObservation) { o.loginDenied = false })
-		rejectStep(t, i, func(o *withdrawalObservation) { o.oldHandleDenied = false })
+		rejectStep(t, i, func(o *withdrawalObservation) { o.denial.uncachedReadDenied = false })
 		rejectStep(t, i, func(o *withdrawalObservation) { o.reconnectDenied = false })
 	}
 	rejectStep(t, 0, func(o *withdrawalObservation) { o.stage = drained; o.sessionsClosed = true; o.handlesClosed = true })
@@ -148,7 +163,7 @@ func rejectStep(t *testing.T, index int, change func(*withdrawalObservation)) {
 	t.Helper()
 	e := multiGroup()
 	c := e.lifecycle
-	if !c.begin(7) {
+	if !c.begin(7, testTarget(c)) {
 		t.Fatal("begin refused")
 	}
 	steps := withdrawalSteps(e)
@@ -172,7 +187,7 @@ func TestCredentialReplacement(t *testing.T) {
 		c := e.lifecycle
 		next := c.binding
 		next.generation++
-		if !c.begin(7) {
+		if !c.begin(7, testTarget(c)) {
 			t.Fatal("begin refused")
 		}
 		for _, o := range withdrawalSteps(e)[:n] {
@@ -195,7 +210,7 @@ func TestCredentialReplacement(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			e := multiGroup()
 			c := e.lifecycle
-			if !c.begin(7) {
+			if !c.begin(7, testTarget(c)) {
 				t.Fatal("begin refused")
 			}
 			for _, o := range withdrawalSteps(e) {
@@ -217,12 +232,12 @@ func TestCredentialOperationOrder(t *testing.T) {
 	for _, operation := range []uint64{0, 6, 7} {
 		e := multiGroup()
 		e.lifecycle.operation = 7
-		if e.lifecycle.begin(operation) || matchesGrant(e, e) {
+		if e.lifecycle.begin(operation, testTarget(e.lifecycle)) || matchesGrant(e, e) {
 			t.Fatal("accepted stale operation")
 		}
 	}
 	e := multiGroup()
-	if !e.lifecycle.begin(7) || e.lifecycle.begin(8) || e.lifecycle.phase != reconcile {
+	if !e.lifecycle.begin(7, testTarget(e.lifecycle)) || e.lifecycle.begin(8, testTarget(e.lifecycle)) || e.lifecycle.phase != reconcile {
 		t.Fatal("overlapping withdrawal")
 	}
 	rejectStep(t, 0, func(o *withdrawalObservation) { o.credentialDisabled = true })
@@ -232,7 +247,7 @@ func TestCredentialOperationOrder(t *testing.T) {
 func TestCredentialRestartBinding(t *testing.T) {
 	f, e, rows := inheritanceCase(t)
 	c := e.lifecycle
-	if !c.begin(7) {
+	if !c.begin(7, testTarget(c)) {
 		t.Fatal("begin refused")
 	}
 	for _, o := range withdrawalSteps(e) {
@@ -271,12 +286,71 @@ func TestCredentialRestartBinding(t *testing.T) {
 	if !f.matches(e, rows) {
 		t.Fatal("fresh inheritance evidence refused")
 	}
-	if !c.begin(8) {
+	if !c.begin(8, testTarget(c)) {
 		t.Fatal("second withdrawal refused")
 	}
 	stale := withdrawalSteps(e)[0]
 	stale.operation = 8
 	if c.observe(stale) || c.phase != reconcile {
 		t.Fatal("accepted prior service instance")
+	}
+}
+
+func TestWithdrawalProof(t *testing.T) {
+	for name, change := range map[string]func(*withdrawalObservation){
+		"unknown counts":        func(o *withdrawalObservation) { o.denial.countsObserved = false },
+		"cached or absent read": func(o *withdrawalObservation) { o.denial.uncachedReadDenied = false },
+		"missing write":         func(o *withdrawalObservation) { o.denial.writeDenied = false },
+		"read returned bytes":   func(o *withdrawalObservation) { o.denial.returnedBytes = 1 },
+		"write committed":       func(o *withdrawalObservation) { o.denial.committedBytes = 1 },
+		"missing digest":        func(o *withdrawalObservation) { o.denial.content = [32]byte{} },
+		"changed digest":        func(o *withdrawalObservation) { o.denial.content[0]++ },
+		"different session":     func(o *withdrawalObservation) { o.target.session++ },
+		"different handle":      func(o *withdrawalObservation) { o.target.handle++ },
+		"other reconnect":       func(o *withdrawalObservation) { o.target.reconnectSession++ },
+		"other file":            func(o *withdrawalObservation) { o.target.file++ },
+		"swapped baseline":      func(o *withdrawalObservation) { o.target.content[0]++; o.denial.content = o.target.content },
+		"new origin":            func(o *withdrawalObservation) { o.target.epoch.incarnation++ },
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, i := range []int{3, 4} {
+				rejectStep(t, i, change)
+			}
+			e, result := removalThrough(t, 5)
+			change(&result.denial)
+			if e.lifecycle.finishRemoval(result) || e.lifecycle.phase != reconcile {
+				t.Fatal("accepted invalid removal proof")
+			}
+		})
+	}
+	for i := 0; i < 3; i++ {
+		rejectStep(t, i, func(o *withdrawalObservation) { o.denial.writeDenied = true })
+		rejectStep(t, i, func(o *withdrawalObservation) { o.target.handle++ })
+	}
+}
+
+func TestWithdrawalTarget(t *testing.T) {
+	for name, change := range map[string]func(*withdrawalTarget){
+		"missing session":      func(v *withdrawalTarget) { v.session = 0 },
+		"same session":         func(v *withdrawalTarget) { v.reconnectSession = v.session },
+		"missing reconnect":    func(v *withdrawalTarget) { v.reconnectSession = 0 },
+		"missing handle":       func(v *withdrawalTarget) { v.handle = 0 },
+		"not writable":         func(v *withdrawalTarget) { v.writable = false },
+		"not pending":          func(v *withdrawalTarget) { v.reconnectPending = false },
+		"missing file":         func(v *withdrawalTarget) { v.file = 0 },
+		"missing digest":       func(v *withdrawalTarget) { v.content = [32]byte{} },
+		"different generation": func(v *withdrawalTarget) { v.binding.generation++ },
+		"different account":    func(v *withdrawalTarget) { v.binding.subject.uid++ },
+		"stale service":        func(v *withdrawalTarget) { v.epoch.incarnation++ },
+		"wrong operation":      func(v *withdrawalTarget) { v.epoch.operation++ },
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := multiGroup().lifecycle
+			target := testTarget(c)
+			change(&target)
+			if c.begin(7, target) || c.phase != reconcile {
+				t.Fatal("accepted invalid withdrawal target")
+			}
+		})
 	}
 }

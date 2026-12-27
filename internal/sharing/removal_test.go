@@ -36,7 +36,7 @@ func removalCase(t *testing.T) (inheritanceFixture, grantEvidence, removalSnapsh
 func removalThrough(t *testing.T, n int) (grantEvidence, removalEvidence) {
 	t.Helper()
 	f, e, before, result := removalCase(t)
-	if !e.lifecycle.beginRemoval(7, f, e, before) {
+	if !e.lifecycle.beginRemoval(7, f, e, before, testTarget(e.lifecycle)) {
 		t.Fatal("rejected valid baseline")
 	}
 	for _, o := range withdrawalSteps(e)[:n] {
@@ -50,7 +50,7 @@ func removalThrough(t *testing.T, n int) (grantEvidence, removalEvidence) {
 func TestRemovalSuccess(t *testing.T) {
 	f, e, before, result := removalCase(t)
 	c := e.lifecycle
-	if !c.beginRemoval(7, f, e, before) {
+	if !c.beginRemoval(7, f, e, before, testTarget(e.lifecycle)) {
 		t.Fatal("valid review refused")
 	}
 	before.objects[1].content[0]++
@@ -90,7 +90,7 @@ func TestRemovalSeparation(t *testing.T) {
 		}
 	}
 	_, e, _, result := removalCase(t)
-	if !e.lifecycle.begin(7) {
+	if !e.lifecycle.begin(7, testTarget(e.lifecycle)) {
 		t.Fatal("rotation refused")
 	}
 	for _, o := range withdrawalSteps(e) {
@@ -119,13 +119,13 @@ func TestRemovalBaseline(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			f, e, b, _ := removalCase(t)
 			change(&e, &b)
-			if e.lifecycle.beginRemoval(7, f, e, b) || matchesGrant(e, e) {
+			if e.lifecycle.beginRemoval(7, f, e, b, testTarget(e.lifecycle)) || matchesGrant(e, e) {
 				t.Fatal("unsafe baseline")
 			}
 		})
 	}
 	f, e, b, _ := removalCase(t)
-	if multiGroup().lifecycle.beginRemoval(7, f, e, b) {
+	if multiGroup().lifecycle.beginRemoval(7, f, e, b, testTarget(e.lifecycle)) {
 		t.Fatal("different owner accepted")
 	}
 }
@@ -166,7 +166,7 @@ func TestRemovalPostconditions(t *testing.T) {
 		"mixed operation":                func(r *removalEvidence) { r.denial.operation++ },
 		"old instance":                   func(r *removalEvidence) { r.denial.incarnation-- },
 		"open session":                   func(r *removalEvidence) { r.denial.sessionsClosed = false },
-		"handle":                         func(r *removalEvidence) { r.denial.oldHandleDenied = false },
+		"handle":                         func(r *removalEvidence) { r.denial.denial.uncachedReadDenied = false },
 		"reconnect":                      func(r *removalEvidence) { r.denial.reconnectDenied = false },
 		"login":                          func(r *removalEvidence) { r.denial.loginDenied = false },
 	} {
@@ -188,7 +188,18 @@ func TestRemovalPostconditions(t *testing.T) {
 func TestRemovalMissingOwner(t *testing.T) {
 	f, e, b, r := removalCase(t)
 	e.lifecycle = nil
-	if e.lifecycle.beginRemoval(7, f, e, b) || e.lifecycle.finishRemoval(r) {
+	if e.lifecycle.beginRemoval(7, f, e, b, testTarget(e.lifecycle)) || e.lifecycle.finishRemoval(r) {
 		t.Fatal("accepted missing owner")
+	}
+}
+
+func TestRemovalTarget(t *testing.T) {
+	for _, id := range []uint64{10, 21, 99} {
+		f, e, b, _ := removalCase(t)
+		v := testTarget(e.lifecycle)
+		v.file = id
+		if e.lifecycle.beginRemoval(7, f, e, b, v) || e.lifecycle.phase != reconcile {
+			t.Fatalf("accepted handle without matching file and digest: %d", id)
+		}
 	}
 }

@@ -166,11 +166,17 @@ durable registry, and grants no release or reuse authority.
 
 The private in-memory [credential lifecycle](../../../internal/sharing/credential.go)
 binds an account, credential generation, service identity, instance and operation.
-Withdrawal immediately blocks eligibility. Ordered evidence must establish
+The portable SMB-T09 withdrawal comparison also binds the supplied pre-withdrawal
+writable handle and original session, a distinct pending reconnect session, service
+epoch, file identity and baseline content digest. Withdrawal immediately blocks
+eligibility. Ordered evidence must establish
 that new access is blocked,
 sessions and handles are closed, the credential is retired, and old handles,
 reconnects and new logins are denied both before and after a distinct service
-restart. Missing, mixed, replayed or out-of-order evidence is rejected. Ambiguous
+restart. At each point, explicit server denial of uncached read, write, reconnect
+and new login must report zero returned and committed bytes and an unchanged
+baseline digest. Permanent removal requires the same denial and digest evidence
+for the reviewed file. Missing, mixed, replayed or out-of-order evidence is rejected. Ambiguous
 transitions remain blocked for reconciliation. Completed retirement grants no
 access. Only a newer credential for the same account can proceed to fresh grant
 review. Old credential-bound review and inheritance checks fail. A separate ACL

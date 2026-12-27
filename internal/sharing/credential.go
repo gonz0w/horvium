@@ -5,6 +5,7 @@ package sharing
 // monotonic operation and incarnation numbers are trusted synthetic inputs.
 // No secret, host action, persistence or recovery authority lives here.
 type credentialLifecycle struct {
+	target                          withdrawalTarget
 	removal                         *removalReview
 	binding                         credential
 	service, incarnation, operation uint64
@@ -25,14 +26,38 @@ const (
 	reconcile
 )
 
+// Original session and file identifiers remain fixed across the restart.
+// The binding contains metadata only, never a credential value.
+type withdrawalTarget struct {
+	binding                                 credential
+	epoch                                   serviceEpoch
+	session, handle, reconnectSession, file uint64
+	writable, reconnectPending              bool
+	content                                 [32]byte
+}
+
+type withdrawalDenial struct {
+	uncachedReadDenied, writeDenied, countsObserved bool
+	returnedBytes, committedBytes                   uint64
+	content                                         [32]byte
+}
+
+func (t withdrawalTarget) expectedDenial() withdrawalDenial {
+	return withdrawalDenial{
+		uncachedReadDenied: true, writeDenied: true, countsObserved: true, content: t.content,
+	}
+}
+
 // Every observation is for the old binding. A missing observation is not
 // a denial. Service-side collection and actual containment belong to #151.
 type withdrawalObservation struct {
+	target                                                     withdrawalTarget
+	denial                                                     withdrawalDenial
 	subject                                                    account
 	generation, service, incarnation, operation                uint64
 	stage                                                      credentialPhase
 	blocked, sessionsClosed, handlesClosed, credentialDisabled bool
-	oldHandleDenied, reconnectDenied, loginDenied              bool
+	reconnectDenied, loginDenied                               bool
 }
 
 // The grant profile independently validates the subject and credential.
@@ -58,10 +83,15 @@ func (c *credentialLifecycle) hold() bool {
 	return false
 }
 
-func (c *credentialLifecycle) begin(operation uint64) bool {
-	if !c.eligible(c.binding) || operation <= c.operation {
+func (c *credentialLifecycle) begin(operation uint64, target withdrawalTarget) bool {
+	if !c.eligible(c.binding) || operation <= c.operation ||
+		target.binding != c.binding || target.epoch != c.epoch() ||
+		!target.writable || !target.reconnectPending || target.handle == 0 ||
+		target.session == 0 || target.reconnectSession == 0 || target.session == target.reconnectSession ||
+		target.file == 0 || target.content == [32]byte{} {
 		return c.hold()
 	}
+	c.target = target
 	c.operation = operation
 	c.phase = withdrawing
 	return true
@@ -69,7 +99,7 @@ func (c *credentialLifecycle) begin(operation uint64) bool {
 
 func (c *credentialLifecycle) observe(o withdrawalObservation) bool {
 	if c.phase < withdrawing || c.phase >= restartVerified || o.stage != c.phase+1 ||
-		o.subject != c.binding.subject || o.generation != c.binding.generation ||
+		o.target != c.target || o.subject != c.binding.subject || o.generation != c.binding.generation ||
 		o.service != c.service || o.operation != c.operation || !o.blocked {
 		return c.hold()
 	}
@@ -77,9 +107,13 @@ func (c *credentialLifecycle) observe(o withdrawalObservation) bool {
 	// cannot substitute for a later observation.
 	closed := o.stage >= drained
 	denied := o.stage >= denialVerified
+	var want withdrawalDenial
+	if denied {
+		want = c.target.expectedDenial()
+	}
 	if o.sessionsClosed != closed || o.handlesClosed != closed ||
 		o.credentialDisabled != (o.stage >= retired) ||
-		o.oldHandleDenied != denied || o.reconnectDenied != denied || o.loginDenied != denied {
+		o.denial != want || o.reconnectDenied != denied || o.loginDenied != denied {
 		return c.hold()
 	}
 	if o.stage == restartVerified {
@@ -104,6 +138,7 @@ func (c *credentialLifecycle) replace(next credential) bool {
 		!next.active || !next.smbOnly || next.generation <= c.binding.generation {
 		return c.hold()
 	}
+	c.target = withdrawalTarget{}
 	c.binding = next
 	c.phase = activeCredential
 	return true
