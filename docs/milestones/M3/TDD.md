@@ -214,9 +214,13 @@ on children and exact effective user rights. For each grantee, guest and outside
 require separate explicit allowed and denied masks matching normalized filesystem
 rights. Cover directory or file rights, ACL edits, ownership transfer and delegation,
 plus root removal on the root or execution on files. Require denial of guest and
-outsider access, delegation and file execution. Reject omissions, conflicts and
-extra decisions. Shuffle the six records and require the same
-result. Reject omitted objects, repeated IDs, disconnected cycles, mixed
+outsider access, delegation and file execution. Require an explicit normalized
+`renameChild` allowance for the grantee and denials for guest and outsider on
+the root and inherited directories. This decision covers renaming a child within
+its directory independently of create and remove. Reject it on files and reject
+missing, conflicting or extra decisions. Use in-memory observations without
+mapping native ACL bits or performing renames.
+Shuffle the six records and require the same result. Reject omitted objects, repeated IDs, disconnected cycles, mixed
 runs and uniformly stale observations. Group access does not imply an owning
 GID. Object generations track identity independently of content changes. The comparison
 cannot authorize a grant or establish native ACL behavior.
@@ -304,7 +308,8 @@ Require #516 denial through restart and fresh denial after removal. Compare the
 same dataset and root under a newer ACL revision. The root grant and projected
 inheritance must be exactly removed. Require full root denial bound to the reviewed
 public identity revision and unchanged descendant object ACL decisions, without
-inferring reachability through the root. Child ACLs, ownership, topology,
+inferring reachability through the root. Root denial includes `renameChild` after
+permanent removal. Child ACLs, ownership, topology,
 supplied file digests and unrelated controls remain unchanged. Reject partial,
 mixed and replayed observations and replacement. Removal cannot release IDs. Do not
 recursively rewrite children. This synthetic comparison performs no native

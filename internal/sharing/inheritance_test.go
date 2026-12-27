@@ -87,8 +87,8 @@ func TestInheritanceRights(t *testing.T) {
 		"missing effective access":    func(s *accessSample) { s.user = 0 },
 		"missing group access":        func(s *accessSample) { s.group = 0 },
 		"unexpected inherited access": func(s *accessSample) { s.inherited |= 1 << 15 },
-		"creator delegation":          func(s *accessSample) { s.user |= 1 << 14 },
-		"unmapped group right":        func(s *accessSample) { s.group |= 1 << 13 },
+		"creator delegation":          func(s *accessSample) { s.user |= delegateAccess },
+		"unmapped group right":        func(s *accessSample) { s.group |= 1 << 15 },
 	} {
 		t.Run(name, func(t *testing.T) {
 			f, e, r := inheritanceCase(t)
@@ -265,5 +265,28 @@ func TestParentGeneration(t *testing.T) {
 	}
 	if !f.matches(e, rows) {
 		t.Fatal("rejected restored links")
+	}
+}
+
+func TestDirectoryRenameDecisions(t *testing.T) {
+	f, e, rows := inheritanceCase(t)
+	for i, row := range rows {
+		if row.kind == fileSample {
+			rows[i].checks.grantee.denied |= renameChild
+		} else {
+			for _, other := range []decisions{row.checks.guest, row.checks.outsider} {
+				if other.denied&renameChild == 0 {
+					t.Fatalf("missing rename denial on directory %d", row.id)
+				}
+			}
+			// Keep the masks consistent while contradicting the reviewed profile.
+			rows[i].user &^= renameChild
+			rows[i].checks.grantee.allowed &^= renameChild
+			rows[i].checks.grantee.denied |= renameChild
+		}
+		if f.matches(e, rows) {
+			t.Fatalf("accepted misplaced or denied child rename on object %d", row.id)
+		}
+		rows[i] = row
 	}
 }
