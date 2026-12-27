@@ -9,6 +9,7 @@ type inheritanceFixture struct {
 }
 
 type sampleScope struct {
+	sourceRevision                                     uint64
 	epoch                                              serviceEpoch
 	run, root, poolGUID, filesystemGUID, aclGeneration uint64
 	subject                                            account
@@ -23,11 +24,22 @@ const (
 	fileSample
 )
 
+// Explicit per-operation outcomes supplied separately from effective rights.
+// Absent outcomes cannot establish denial.
+type decisions struct {
+	allowed, denied rights
+}
+
+type aclDecisions struct {
+	grantee, guest, outsider decisions
+}
+
 // Normalized effective rights, never raw ACEs or mode bits. inherited is
 // the dedicated group's contribution inherited from an in-fixture parent.
 // user includes any additional creator/owner powers. other covers all
 // non-recovery principals outside the approved binding.
 type accessSample struct {
+	checks                               aclDecisions
 	content                              [32]byte // Required for files in the removal fixture.
 	scope                                sampleScope
 	id, parent                           uint64
@@ -44,8 +56,9 @@ func (f inheritanceFixture) matches(current grantEvidence, samples []accessSampl
 	}
 	b := f.grant.binding
 	expected := sampleScope{
-		epoch: f.grant.epoch,
-		run:   f.run, root: f.root, poolGUID: b.acl.poolGUID, filesystemGUID: b.acl.filesystemGUID,
+		sourceRevision: f.grant.sourceRevision,
+		epoch:          f.grant.epoch,
+		run:            f.run, root: f.root, poolGUID: b.acl.poolGUID, filesystemGUID: b.acl.filesystemGUID,
 		aclGeneration: b.acl.generation, subject: b.user,
 		group:                groupRef{b.group.group, b.group.gid, b.group.groupGeneration},
 		credentialGeneration: b.secretBinding.generation, userGroupsGeneration: b.group.userGroupsGeneration,
@@ -84,8 +97,27 @@ func (f inheritanceFixture) matches(current grantEvidence, samples []accessSampl
 	return dir == 0
 }
 
+// Every applicable operation must have exactly one outcome. Compare with
+// the object's effective rights, independently of service reachability.
+func (s *accessSample) decisionsMatch() bool {
+	operations := editACL | transferOwnership | delegateAccess
+	if s.kind == fileSample {
+		operations |= fileRights | executeFile
+	} else {
+		operations |= dirRights
+		if s.parent == 0 {
+			operations |= removeRoot
+		}
+	}
+	denyAll := decisions{denied: operations}
+	return s.checks == (aclDecisions{
+		grantee: decisions{allowed: s.user, denied: operations &^ s.user},
+		guest:   denyAll, outsider: denyAll,
+	})
+}
+
 func (s *accessSample) matchesProfile(b observation) bool {
-	if !s.complete || s.guest != 0 || s.other != 0 {
+	if !s.complete || s.guest != 0 || s.other != 0 || !s.decisionsMatch() {
 		return false
 	}
 	if s.parent == 0 {

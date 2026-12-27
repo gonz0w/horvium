@@ -24,6 +24,7 @@ func removalCase(t *testing.T) (inheritanceFixture, grantEvidence, removalSnapsh
 		row.scope.epoch = serviceEpoch{11, 21, 7}
 		row.scope.aclGeneration = after.acl.generation
 		if row.id == f.root {
+			row.checks.grantee = row.checks.guest
 			row.group, row.user = 0, 0
 		}
 	}
@@ -155,6 +156,9 @@ func TestRemovalPostconditions(t *testing.T) {
 		"rename":                         func(r *removalEvidence) { r.after.controls.namespace[1]++ },
 		"unrelated":                      func(r *removalEvidence) { r.after.controls.unrelated[2]++ },
 		"different run":                  func(r *removalEvidence) { r.after.objects[1].scope.run++ },
+		"missing root denial":            func(r *removalEvidence) { r.after.objects[0].checks.grantee.denied &^= traverse },
+		"child decision drift":           func(r *removalEvidence) { r.after.objects[1].checks.guest.allowed |= readFile },
+		"stale public records":           func(r *removalEvidence) { r.denialScope.sourceRevision++ },
 		"different root":                 func(r *removalEvidence) { r.denialScope.root++ },
 		"pre-change denial":              func(r *removalEvidence) { r.denialScope.aclGeneration-- },
 		"restart replay":                 func(r *removalEvidence) { r.denial.stage = restartVerified },

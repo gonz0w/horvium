@@ -14,14 +14,24 @@ func inheritanceCase(t *testing.T) (inheritanceFixture, grantEvidence, []accessS
 		t.Fatal("fixture grant rejected")
 	}
 	f := inheritanceFixture{grant: grant, run: 77, root: 10}
-	scope := sampleScope{epoch: serviceEpoch{service: 11, incarnation: 20}, run: 77, root: 10, poolGUID: 31, filesystemGUID: 32, aclGeneration: 6,
+	scope := sampleScope{sourceRevision: 1, epoch: serviceEpoch{service: 11, incarnation: 20},
+		run: 77, root: 10, poolGUID: 31, filesystemGUID: 32, aclGeneration: 6,
 		subject: e.binding.user, group: groupRef{"files", 2001, 5}, credentialGeneration: 2, userGroupsGeneration: 3}
-	dir := accessSample{scope: scope, kind: directorySample, complete: true,
+	const control = editACL | transferOwnership | delegateAccess
+	rootDenied := decisions{denied: dirRights | control | removeRoot}
+	dirDenied := decisions{denied: dirRights | control}
+	fileDenied := decisions{denied: fileRights | control | executeFile}
+	dir := accessSample{
+		checks: aclDecisions{decisions{dirRights, control | removeRoot}, rootDenied, rootDenied},
+		scope:  scope, kind: directorySample, complete: true,
 		id: 10, user: dirRights, group: dirRights}
-	file := accessSample{scope: scope, kind: fileSample, complete: true, ownerUID: 1001,
+	file := accessSample{
+		checks: aclDecisions{decisions{fileRights, control | executeFile}, fileDenied, fileDenied},
+		scope:  scope, kind: fileSample, complete: true, ownerUID: 1001,
 		id: 11, parent: 10, user: fileRights, group: fileRights, inherited: fileRights}
 	rows := []accessSample{dir, file}
 	for _, id := range []uint64{20, 30} {
+		dir.checks = aclDecisions{decisions{dirRights, control}, dirDenied, dirDenied}
 		dir.parent, dir.id = dir.id, id
 		dir.ownerUID, dir.inherited = 1001, dirRights
 		file.parent, file.id = id, id+1
@@ -106,19 +116,20 @@ func TestInheritanceRights(t *testing.T) {
 
 func TestInheritanceScope(t *testing.T) {
 	for name, change := range map[string]func(*sampleScope){
-		"service":         func(s *sampleScope) { s.epoch.service++ },
-		"incarnation":     func(s *sampleScope) { s.epoch.incarnation++ },
-		"operation":       func(s *sampleScope) { s.epoch.operation++ },
-		"run":             func(s *sampleScope) { s.run++ },
-		"root":            func(s *sampleScope) { s.root++ },
-		"pool":            func(s *sampleScope) { s.poolGUID++ },
-		"filesystem":      func(s *sampleScope) { s.filesystemGUID++ },
-		"ACL":             func(s *sampleScope) { s.aclGeneration++ },
-		"creator":         func(s *sampleScope) { s.subject.generation++ },
-		"SID":             func(s *sampleScope) { s.subject.sid.rid++ },
-		"dedicated group": func(s *sampleScope) { s.group.generation++ },
-		"credential":      func(s *sampleScope) { s.credentialGeneration++ },
-		"membership":      func(s *sampleScope) { s.userGroupsGeneration++ },
+		"service":           func(s *sampleScope) { s.epoch.service++ },
+		"incarnation":       func(s *sampleScope) { s.epoch.incarnation++ },
+		"operation":         func(s *sampleScope) { s.epoch.operation++ },
+		"run":               func(s *sampleScope) { s.run++ },
+		"root":              func(s *sampleScope) { s.root++ },
+		"pool":              func(s *sampleScope) { s.poolGUID++ },
+		"filesystem":        func(s *sampleScope) { s.filesystemGUID++ },
+		"ACL":               func(s *sampleScope) { s.aclGeneration++ },
+		"creator":           func(s *sampleScope) { s.subject.generation++ },
+		"SID":               func(s *sampleScope) { s.subject.sid.rid++ },
+		"dedicated group":   func(s *sampleScope) { s.group.generation++ },
+		"credential":        func(s *sampleScope) { s.credentialGeneration++ },
+		"identity revision": func(s *sampleScope) { s.sourceRevision++ },
+		"membership":        func(s *sampleScope) { s.userGroupsGeneration++ },
 	} {
 		t.Run(name, func(t *testing.T) {
 			f, e, r := inheritanceCase(t)
@@ -161,5 +172,50 @@ func TestInheritanceRechecksGrant(t *testing.T) {
 	e.binding.acl.creatorRestricted = false
 	if f.matches(e, r) {
 		t.Fatal("accepted unsafe ACL profile")
+	}
+}
+
+func TestExplicitACLDecisions(t *testing.T) {
+	f, e, rows := inheritanceCase(t)
+	if !f.matches(e, rows) {
+		t.Fatal("valid ACL decisions refused")
+	}
+	// Every bit of both masks matters, including forbidden and unknown operations.
+	for i := range rows {
+		c := &rows[i].checks
+		for principal, pair := range []*decisions{&c.grantee, &c.guest, &c.outsider} {
+			for side, mask := range []*rights{&pair.allowed, &pair.denied} {
+				for bit := rights(1); bit != 0; bit <<= 1 {
+					*mask ^= bit
+					if f.matches(e, rows) {
+						t.Fatalf("accepted altered decision on row %d principal %d mask %d bit %x", i, principal, side, bit)
+					}
+					*mask ^= bit
+				}
+			}
+		}
+	}
+	// A complete, internally consistent answer can still contradict the ACL.
+	rows[1].checks.grantee = decisions{allowed: fileRights | executeFile, denied: editACL | transferOwnership | delegateAccess}
+	if f.matches(e, rows) {
+		t.Fatal("accepted file execution")
+	}
+}
+
+func TestReviewedRevisionForACL(t *testing.T) {
+	f, e, rows := inheritanceCase(t)
+	pair := e.source.snapshot()
+	pair.revision++
+	e.source = pairFunc(func() publicPair { return pair })
+	var ok bool
+	f.grant, ok = reviewGrant(e)
+	if !ok || f.matches(e, rows) {
+		t.Fatal("accepted previous ACL observations under a new review")
+	}
+	for i := range rows {
+		rows[i].scope.sourceRevision = pair.revision
+	}
+	if !f.matches(e, rows) {
+		t.Fatal("rejected refreshed observations")
 	}
 }
