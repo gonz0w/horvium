@@ -240,6 +240,23 @@ access, delegation and file execution must be denied. Omitted, conflicting or
 extra decisions fail.
 Dedicated-group access does not imply that the group owns the objects.
 
+The portable synthetic [target eligibility comparison](../../../internal/sharing/target.go)
+uses a separate enrollment with a nonzero revision and complete supplied
+first-use and current observations. Both observations must match the enrolled
+pool and filesystem GUIDs and revision, and the reviewed ACL location including
+its generations. Require a dedicated,
+writable ZFS data child, an inaccessible underlying mountpoint and an empty
+first-use observation. Initial preparation must remain empty. Established use may
+contain data only with the same reviewed identity. A change of use stage requires
+a fresh grant. Bind the enrollment revision and use stage through grant rechecks,
+ACL, withdrawal and removal evidence. The six-object fixture requires an
+established, populated tree. A writable handle requires established use.
+
+These are synthetic inputs. The comparison does not read a host, enroll a real
+target, check mounts or paths, write data, or execute clients or services.
+Trusted acquisition, authority for prior use, and real native and client access
+and denial qualification remain pending under #150.
+
 The portable synthetic [overlap comparison](../../../internal/sharing/overlap.go)
 uses a separate complete, revisioned inventory of supplied mounts and other
 effective exports across protocols, bounded to 256 rows each. Exactly one

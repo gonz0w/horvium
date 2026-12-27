@@ -47,7 +47,8 @@ type withdrawalDenial struct {
 // complete coordinates here. Removal also compares the entire sample scope.
 func (t withdrawalTarget) hasScope(c *credentialLifecycle) bool {
 	s := t.scope
-	return s.epoch == c.epoch() && s.subject == c.binding.subject &&
+	return s.use.stage == established && s.use.revision != 0 &&
+		s.epoch == c.epoch() && s.subject == c.binding.subject &&
 		s.credentialGeneration == c.binding.generation && s.userGroupsGeneration != 0 &&
 		s.history.revision != 0 && s.groupDigest != [32]byte{} && s.inventoryRevision != 0 && s.inventoryDigest != [32]byte{} &&
 		s.sourceRevision != 0 && s.privilegeRevision != 0 && s.aclGeneration != 0 &&

@@ -248,6 +248,24 @@ cannot authorize a grant or establish native ACL behavior.
 Real native and client
 access and denial remain required for #150.
 
+The portable synthetic [target eligibility comparison](../../../internal/sharing/target.go)
+covers SMB-T01/T02 for M3-SMB-SCOPE-001. Supply a separate enrollment with a
+nonzero revision and complete first-use and current observations. Match both
+observations to the enrolled pool and filesystem GUIDs and revision. Match
+both locations and their generations to the reviewed ACL target.
+Reject missing or mismatched identity, a target that is not a dedicated writable
+ZFS data child, an accessible underlying mountpoint, and a populated first-use
+observation. Reject content during initial preparation. Allow content in
+established use only for the same reviewed identity. Require a fresh grant when
+the use stage changes. Check enrollment revision and use stage binding through
+grant rechecks, ACL, withdrawal and removal evidence. Reject file samples on
+an empty tree and withdrawal handles during preparation.
+
+Use synthetic inputs only. This comparison performs no host read, real enrollment,
+mount or path check, write, client or service execution. Trusted acquisition,
+prior-use authority, and real native and client access and denial qualification
+remain pending under #150.
+
 The portable synthetic [overlap comparison](../../../internal/sharing/overlap.go)
 covers SMB-T01/T02 for M3-SMB-SCOPE-001. Supply a separate complete,
 revisioned inventory of mounts and other effective exports across protocols,

@@ -101,6 +101,7 @@ func TestTargetInventoryBounds(t *testing.T) {
 // the independent inventory alongside the ACL.
 func (e *grantEvidence) refreshMount() {
 	a := e.binding.acl
+	e.target = fixtureTarget(a)
 	l := a.location
 	e.inventory.mounts[0] = mountRecord{l.mount, l.mountGeneration, a.poolGUID, a.filesystemGUID, l.canonicalPath}
 }

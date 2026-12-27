@@ -48,6 +48,7 @@ type roster struct {
 }
 
 type grantEvidence struct {
+	target          targetEvidence
 	expectedProfile aclProfile
 	inventory       targetInventory
 	roles           privilegeSource
@@ -67,6 +68,7 @@ type grantReview struct {
 // Only comparable values survive. Rebuild this snapshot without invoking
 // providers so the last callback cannot change borrowed rows unnoticed.
 type grantInputs struct {
+	use                          targetUse
 	inventoryRevision            uint64
 	inventoryDigest, groupDigest [32]byte
 	binding                      observation
@@ -78,7 +80,7 @@ type grantInputs struct {
 func (e grantEvidence) inputs() (grantInputs, bool) {
 	s, r := e.binding, e.roster
 	if len(s.user.name) > maxNameBytes || len(s.group.group) > maxNameBytes ||
-		!s.qualified() || s.acl.profile != e.expectedProfile ||
+		!s.qualified() || !e.target.eligible(s.acl) || s.acl.profile != e.expectedProfile ||
 		!e.lifecycle.eligible(s.secretBinding) || !r.complete || r.principal != s.user ||
 		len(r.supplementary) >= maxGroups || len(r.groups) != 1+len(r.supplementary) ||
 		len(r.primary.name) > maxNameBytes || len(r.primaryRecords) != 1 ||
@@ -89,7 +91,7 @@ func (e grantEvidence) inputs() (grantInputs, bool) {
 
 	// Require a one-to-one match by both name and GID. Consume each
 	// forward entry exactly once, including the primary group.
-	result := grantInputs{binding: s, epoch: e.lifecycle.epoch()}
+	result := grantInputs{use: targetUse{e.target.selected.revision, e.target.stage}, binding: s, epoch: e.lifecycle.epoch()}
 	groups := result.groups[:len(r.groups)]
 	groups[0] = r.primary
 	copy(groups[1:], r.supplementary)
