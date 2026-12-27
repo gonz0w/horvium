@@ -134,6 +134,21 @@ do not acquire trusted roles or establish enforcement, credential, host, runtime
 native or client behavior. Real native and client access and denial remain
 required for #150.
 
+For M3-SMB-ID-001, exercise the portable synthetic SMB-T02 credential separation
+comparison in `internal/sharing/separation.go`, separately from grant eligibility.
+Compare four unordered supplied server-side login results for the reviewed file user
+and an independent management administrator. Require successful own-service controls
+with the correct principals and distinct synthetic session labels. Require explicit
+cross-service authentication refusals in both directions with no session or principal.
+Bind all results to one run, the current file identity and credential generation,
+service epoch, privilege revision, and independent management instance and credential
+generation. Require distinct synthetic actor and credential labels. Reject missing,
+duplicate or stale results, guest access, transport errors and reused sessions.
+Recheck the full grant. Reject session substitution during callbacks and accept
+equivalent reordering. These synthetic observations use no secrets, implement no authentication
+and perform no host, client or service operations. Real separation, trusted acquisition
+and freshness remain pending, as do native and real client access and denial under #150.
+
 For M3-SMB-ID-001, exercise `internal/sharing/snapshot.go` with supplied
 memory-backed `ReaderAt` pairs as a portable SMB-T02/T08 subset. Require an
 explicit complete revision, exact sizes up to 1 MiB per source, exact-length

@@ -153,6 +153,21 @@ callbacks. This synthetic comparison acquires no trusted roles and provides no
 enforcement, credentials, host or runtime behavior. Native and real client access
 and denial remain open under #150.
 
+The portable synthetic [credential separation comparison](../../../internal/sharing/separation.go)
+is separate from grant eligibility. It compares four unordered supplied server-side
+login results for the reviewed file user and an independent management administrator.
+The file user must log in to SMB and the administrator to management, with the
+correct principals and distinct synthetic session labels. Management credentials
+must fail SMB authentication and file credentials must fail management
+authentication. Neither refusal may produce a session or principal. Bind every result to one run, the current
+file identity and credential generation, service epoch, privilege revision, and the
+independent management instance and credential generation. Actor and credential
+labels must be distinct. Reject missing, duplicate or stale results.
+Guest access, transport errors and reused sessions fail the comparison.
+Recheck the full grant and reject results changed during callbacks. This comparison uses no secrets,
+implements no authentication and performs no host, client or service operation.
+Real separation, trusted acquisition and freshness remain pending under #150.
+
 The private [snapshot reader](../../../internal/sharing/snapshot.go) takes supplied
 memory-backed `ReaderAt` pairs at grant review and rechecks. Each source requires
 an explicit complete revision and exact size of at most 1 MiB. Reads require the
