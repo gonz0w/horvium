@@ -24,11 +24,11 @@ func inheritanceCase(t *testing.T) (inheritanceFixture, grantEvidence, []accessS
 	dir := accessSample{
 		checks: aclDecisions{decisions{dirRights, control | removeRoot}, rootDenied, rootDenied},
 		scope:  scope, kind: directorySample, complete: true,
-		id: 10, user: dirRights, group: dirRights}
+		id: 10, generation: 101, user: dirRights, group: dirRights}
 	file := accessSample{
 		checks: aclDecisions{decisions{fileRights, control | executeFile}, fileDenied, fileDenied},
 		scope:  scope, kind: fileSample, complete: true, ownerUID: 1001,
-		id: 11, parent: 10, user: fileRights, group: fileRights, inherited: fileRights}
+		id: 11, generation: 102, parent: 10, user: fileRights, group: fileRights, inherited: fileRights}
 	rows := []accessSample{dir, file}
 	for _, id := range []uint64{20, 30} {
 		dir.checks = aclDecisions{decisions{dirRights, control}, dirDenied, dirDenied}
@@ -78,6 +78,7 @@ func TestInheritanceTree(t *testing.T) {
 
 func TestInheritanceRights(t *testing.T) {
 	for name, change := range map[string]func(*accessSample){
+		"missing object generation":   func(s *accessSample) { s.generation = 0 },
 		"incomplete":                  func(s *accessSample) { s.complete = false },
 		"wrong owner":                 func(s *accessSample) { s.ownerUID++ },
 		"guest":                       func(s *accessSample) { s.guest = listDir },

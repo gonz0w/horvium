@@ -3,12 +3,21 @@ package sharing
 
 import "testing"
 
+func targetScope(b credential, epoch serviceEpoch) sampleScope {
+	return sampleScope{
+		epoch: epoch, subject: b.subject, credentialGeneration: b.generation,
+		sourceRevision: 1, privilegeRevision: 8, userGroupsGeneration: 3,
+		run: 77, root: 10, poolGUID: 31, filesystemGUID: 32, aclGeneration: 6,
+		group: groupRef{"files", 2001, 5},
+	}
+}
+
 func testTarget(c *credentialLifecycle) withdrawalTarget {
 	if c == nil {
 		return withdrawalTarget{}
 	}
 	return withdrawalTarget{
-		binding: c.binding, epoch: c.epoch(), session: 40, handle: 41, reconnectSession: 50,
+		binding: c.binding, scope: targetScope(c.binding, c.epoch()), fileGeneration: 102, session: 40, handle: 41, reconnectSession: 50,
 		file: 11, writable: true, reconnectPending: true, content: [32]byte{11},
 	}
 }
@@ -16,7 +25,7 @@ func testTarget(c *credentialLifecycle) withdrawalTarget {
 func withdrawalSteps(e grantEvidence) []withdrawalObservation {
 	b := e.binding.secretBinding
 	target := withdrawalTarget{
-		binding: b, epoch: serviceEpoch{11, 20, 0}, session: 40, handle: 41, reconnectSession: 50,
+		binding: b, scope: targetScope(b, serviceEpoch{11, 20, 0}), fileGeneration: 102, session: 40, handle: 41, reconnectSession: 50,
 		file: 11, writable: true, reconnectPending: true, content: [32]byte{11},
 	}
 	o := withdrawalObservation{target: target, subject: b.subject, generation: b.generation, service: 11, incarnation: 20, operation: 7, stage: isolated, blocked: true}
@@ -298,19 +307,21 @@ func TestCredentialRestartBinding(t *testing.T) {
 
 func TestWithdrawalProof(t *testing.T) {
 	for name, change := range map[string]func(*withdrawalObservation){
-		"unknown counts":        func(o *withdrawalObservation) { o.denial.countsObserved = false },
-		"cached or absent read": func(o *withdrawalObservation) { o.denial.uncachedReadDenied = false },
-		"missing write":         func(o *withdrawalObservation) { o.denial.writeDenied = false },
-		"read returned bytes":   func(o *withdrawalObservation) { o.denial.returnedBytes = 1 },
-		"write committed":       func(o *withdrawalObservation) { o.denial.committedBytes = 1 },
-		"missing digest":        func(o *withdrawalObservation) { o.denial.content = [32]byte{} },
-		"changed digest":        func(o *withdrawalObservation) { o.denial.content[0]++ },
-		"different session":     func(o *withdrawalObservation) { o.target.session++ },
-		"different handle":      func(o *withdrawalObservation) { o.target.handle++ },
-		"other reconnect":       func(o *withdrawalObservation) { o.target.reconnectSession++ },
-		"other file":            func(o *withdrawalObservation) { o.target.file++ },
-		"swapped baseline":      func(o *withdrawalObservation) { o.target.content[0]++; o.denial.content = o.target.content },
-		"new origin":            func(o *withdrawalObservation) { o.target.epoch.incarnation++ },
+		"unknown counts":          func(o *withdrawalObservation) { o.denial.countsObserved = false },
+		"cached or absent read":   func(o *withdrawalObservation) { o.denial.uncachedReadDenied = false },
+		"missing write":           func(o *withdrawalObservation) { o.denial.writeDenied = false },
+		"read returned bytes":     func(o *withdrawalObservation) { o.denial.returnedBytes = 1 },
+		"write committed":         func(o *withdrawalObservation) { o.denial.committedBytes = 1 },
+		"missing digest":          func(o *withdrawalObservation) { o.denial.content = [32]byte{} },
+		"changed digest":          func(o *withdrawalObservation) { o.denial.content[0]++ },
+		"different session":       func(o *withdrawalObservation) { o.target.session++ },
+		"different handle":        func(o *withdrawalObservation) { o.target.handle++ },
+		"other reconnect":         func(o *withdrawalObservation) { o.target.reconnectSession++ },
+		"other file":              func(o *withdrawalObservation) { o.target.file++ },
+		"swapped baseline":        func(o *withdrawalObservation) { o.target.content[0]++; o.denial.content = o.target.content },
+		"changed file generation": func(o *withdrawalObservation) { o.target.fileGeneration++ },
+		"other filesystem":        func(o *withdrawalObservation) { o.target.scope.filesystemGUID++ },
+		"new origin":              func(o *withdrawalObservation) { o.target.scope.epoch.incarnation++ },
 	} {
 		t.Run(name, func(t *testing.T) {
 			for _, i := range []int{3, 4} {
@@ -331,18 +342,26 @@ func TestWithdrawalProof(t *testing.T) {
 
 func TestWithdrawalTarget(t *testing.T) {
 	for name, change := range map[string]func(*withdrawalTarget){
-		"missing session":      func(v *withdrawalTarget) { v.session = 0 },
-		"same session":         func(v *withdrawalTarget) { v.reconnectSession = v.session },
-		"missing reconnect":    func(v *withdrawalTarget) { v.reconnectSession = 0 },
-		"missing handle":       func(v *withdrawalTarget) { v.handle = 0 },
-		"not writable":         func(v *withdrawalTarget) { v.writable = false },
-		"not pending":          func(v *withdrawalTarget) { v.reconnectPending = false },
-		"missing file":         func(v *withdrawalTarget) { v.file = 0 },
-		"missing digest":       func(v *withdrawalTarget) { v.content = [32]byte{} },
-		"different generation": func(v *withdrawalTarget) { v.binding.generation++ },
-		"different account":    func(v *withdrawalTarget) { v.binding.subject.uid++ },
-		"stale service":        func(v *withdrawalTarget) { v.epoch.incarnation++ },
-		"wrong operation":      func(v *withdrawalTarget) { v.epoch.operation++ },
+		"no object generation":        func(v *withdrawalTarget) { v.fileGeneration = 0 },
+		"file is root":                func(v *withdrawalTarget) { v.file = v.scope.root },
+		"missing run":                 func(v *withdrawalTarget) { v.scope.run = 0 },
+		"missing filesystem":          func(v *withdrawalTarget) { v.scope.filesystemGUID = 0 },
+		"missing group":               func(v *withdrawalTarget) { v.scope.group = groupRef{} },
+		"stale role evidence":         func(v *withdrawalTarget) { v.scope.privilegeRevision = 0 },
+		"different scoped user":       func(v *withdrawalTarget) { v.scope.subject.uid++ },
+		"different scoped credential": func(v *withdrawalTarget) { v.scope.credentialGeneration++ },
+		"missing session":             func(v *withdrawalTarget) { v.session = 0 },
+		"same session":                func(v *withdrawalTarget) { v.reconnectSession = v.session },
+		"missing reconnect":           func(v *withdrawalTarget) { v.reconnectSession = 0 },
+		"missing handle":              func(v *withdrawalTarget) { v.handle = 0 },
+		"not writable":                func(v *withdrawalTarget) { v.writable = false },
+		"not pending":                 func(v *withdrawalTarget) { v.reconnectPending = false },
+		"missing file":                func(v *withdrawalTarget) { v.file = 0 },
+		"missing digest":              func(v *withdrawalTarget) { v.content = [32]byte{} },
+		"different generation":        func(v *withdrawalTarget) { v.binding.generation++ },
+		"different account":           func(v *withdrawalTarget) { v.binding.subject.uid++ },
+		"stale service":               func(v *withdrawalTarget) { v.scope.epoch.incarnation++ },
+		"wrong operation":             func(v *withdrawalTarget) { v.scope.epoch.operation++ },
 	} {
 		t.Run(name, func(t *testing.T) {
 			c := multiGroup().lifecycle

@@ -168,15 +168,18 @@ The private in-memory [credential lifecycle](../../../internal/sharing/credentia
 binds an account, credential generation, service identity, instance and operation.
 The portable SMB-T09 withdrawal comparison also binds the supplied pre-withdrawal
 writable handle and original session, a distinct pending reconnect session, service
-epoch, file identity and baseline content digest. Withdrawal immediately blocks
-eligibility. Ordered evidence must establish
+epoch, file identity, generation and baseline content digest. The supplied scope
+binds the identity, dataset, root, run and ACL revision. Evidence from another
+fixture or filesystem fails even if its file ID and bytes match. Withdrawal
+immediately blocks eligibility. Ordered evidence must establish
 that new access is blocked,
 sessions and handles are closed, the credential is retired, and old handles,
 reconnects and new logins are denied both before and after a distinct service
 restart. At each point, explicit server denial of uncached read, write, reconnect
 and new login must report zero returned and committed bytes and an unchanged
 baseline digest. Permanent removal requires the same denial and digest evidence
-for the reviewed file. Missing, mixed, replayed or out-of-order evidence is rejected. Ambiguous
+for the reviewed file and an exact match to the original handle scope. Missing,
+mixed, replayed or out-of-order evidence is rejected. Ambiguous
 transitions remain blocked for reconciliation. Completed retirement grants no
 access. Only a newer credential for the same account can proceed to fresh grant
 review. Old credential-bound review and inheritance checks fail. A separate ACL
@@ -195,8 +198,9 @@ for a synthetic root, two nested directories and one file under each directory
 (six records). It binds the expected run, root, pool and filesystem, ACL
 generation, account, group, credential, membership and reviewed public identity
 revisions.
-Object kinds, unique IDs and parent links must match. UID 0 owns the root
-directory and the user owns the children. Children must inherit
+Object kinds, unique IDs, nonzero object generations and parent links must match.
+A generation tracks object identity independently of content changes. UID 0
+owns the root directory and the user owns the children. Children must inherit
 dedicated-group rights and have exactly the expected effective user rights.
 Each grantee, guest and outsider has separate explicit allowed and denied masks
 matching normalized filesystem rights. Applicable operations include directory or
@@ -208,7 +212,8 @@ Dedicated-group access does not imply that the group owns the objects.
 The private in-memory synthetic [stricter-file comparison](../../../internal/sharing/stricter.go)
 requires that valid six-object inheritance fixture and a distinct restricted sibling
 file. Supplied observations bind the review, objects and ACL fingerprints to the
-same authenticated, share-allowed grantee and session. A normal sibling read must
+same authenticated, share-allowed grantee and session. Each attempt must match
+the generation of the file it addresses. A normal sibling read must
 succeed with the matching size and content digest. Read, write and truncate on the restricted
 file must each be explicitly denied by the filesystem, with no data transferred.
 Missing, duplicate or stale evidence, other denial causes, and changed content or
@@ -217,12 +222,14 @@ establish native or client behavior.
 
 The private synthetic [permanent removal comparison](../../../internal/sharing/removal.go)
 is separate from credential rotation. It binds the full grant and reviewed
-six-object fixture baseline. It requires the lifecycle denial through restart,
+six-object fixture baseline, including all six object generations and the original
+handle scope. It requires the lifecycle denial through restart,
 then fresh post-removal denial and a newer ACL revision for the same dataset and
 root. The root grant and its projected inheritance must be removed, with full
 root denial bound to the reviewed public identity revision. Descendant object
 ACL decisions remain unchanged. Reachability through the root is a separate check.
-Existing child ACLs, ownership, topology, supplied file digests and unrelated controls
+The original handle scope must match exactly at removal. Existing object generations,
+child ACLs, ownership, topology, supplied file digests and unrelated controls
 must remain unchanged. Supplied fingerprints cover the namespace, existing
 child ACLs, each file and unrelated identities and services. The producer
 must establish completeness and freshness. No recursive rewrite occurs. Partial, mixed or

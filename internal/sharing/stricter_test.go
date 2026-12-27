@@ -20,15 +20,17 @@ func newStricterCase(t *testing.T) stricterCase {
 	control := &rows[5]
 	control.content = [32]byte{1}
 	f := stricterFixture{tree: tree, session: 9, control: control.id, target: 42,
+		controlGeneration: control.generation, targetGeneration: 201,
 		controlSize: 7, controlContent: control.content, controlACL: [32]byte{2}, targetACL: [32]byte{3}, targetContent: [32]byte{4}}
 	target := *control
-	target.id, target.content = f.target, f.targetContent
+	target.id, target.generation, target.content = f.target, f.targetGeneration, f.targetContent
 	target.user, target.group, target.inherited = 0, 0, 0
 	target.checks.grantee = target.checks.guest
 	before := restrictedFile{target, f.targetACL}
-	a := fileAttempt{scope: control.scope, session: f.session, object: f.control, authenticated: true, shareAllowed: true,
+	a := fileAttempt{scope: control.scope, session: f.session, object: f.control, generation: control.generation, authenticated: true, shareAllowed: true,
 		operation: readFile, result: readSucceeded, transferred: 7, digest: control.content, acl: f.controlACL}
 	attempts := []fileAttempt{a}
+	a.generation = target.generation
 	a.object, a.acl, a.result, a.transferred, a.digest = f.target, f.targetACL, filesystemDenied, 0, [32]byte{}
 	for _, op := range []rights{readFile, writeFile, truncateFile} {
 		a.operation = op
@@ -49,6 +51,15 @@ func TestStricterFile(t *testing.T) {
 		t.Fatal("rejected matching evidence")
 	}
 	for name, change := range map[string]func(*stricterCase){
+		"replaced control": func(c *stricterCase) { c.rows[5].generation++ },
+		"unknown target generation": func(c *stricterCase) {
+			c.f.targetGeneration = 0
+			c.before.sample.generation = 0
+			c.after = c.before
+			for i := 1; i < len(c.attempts); i++ {
+				c.attempts[i].generation = 0
+			}
+		},
 		"short control":   func(c *stricterCase) { c.attempts[0].transferred-- },
 		"unknown control": func(c *stricterCase) { c.f.control = 99 },
 		"reused object": func(c *stricterCase) {
@@ -98,6 +109,7 @@ func TestStricterBindings(t *testing.T) {
 		"share denied":          func(a *fileAttempt) { a.shareAllowed = false },
 		"unknown cause":         func(a *fileAttempt) { a.result = 0 },
 		"different session":     func(a *fileAttempt) { a.session++ },
+		"stale object":          func(a *fileAttempt) { a.generation++ },
 		"wrong file":            func(a *fileAttempt) { a.object++ },
 		"wrong ACL":             func(a *fileAttempt) { a.acl[0]++ },
 		"other user":            func(a *fileAttempt) { a.scope.subject.uid++ },
@@ -118,6 +130,7 @@ func TestStricterBindings(t *testing.T) {
 
 func TestRestrictedSibling(t *testing.T) {
 	for name, change := range map[string]func(*accessSample){
+		"replaced file":  func(s *accessSample) { s.generation++ },
 		"not sibling":    func(s *accessSample) { s.parent = 10 },
 		"directory":      func(s *accessSample) { s.kind = directorySample },
 		"other owner":    func(s *accessSample) { s.ownerUID++ },

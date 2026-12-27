@@ -30,7 +30,8 @@ const (
 // The binding contains metadata only, never a credential value.
 type withdrawalTarget struct {
 	binding                                 credential
-	epoch                                   serviceEpoch
+	scope                                   sampleScope
+	fileGeneration                          uint64
 	session, handle, reconnectSession, file uint64
 	writable, reconnectPending              bool
 	content                                 [32]byte
@@ -40,6 +41,18 @@ type withdrawalDenial struct {
 	uncachedReadDenied, writeDenied, countsObserved bool
 	returnedBytes, committedBytes                   uint64
 	content                                         [32]byte
+}
+
+// Rotation has no removal tree. Check the owner's binding and require
+// complete coordinates here. Removal also compares the entire sample scope.
+func (t withdrawalTarget) hasScope(c *credentialLifecycle) bool {
+	s := t.scope
+	return s.epoch == c.epoch() && s.subject == c.binding.subject &&
+		s.credentialGeneration == c.binding.generation && s.userGroupsGeneration != 0 &&
+		s.sourceRevision != 0 && s.privilegeRevision != 0 && s.aclGeneration != 0 &&
+		s.group.generation != 0 && localID(s.group.gid) && len(s.group.name) <= maxNameBytes && resolvedName(s.group.name) &&
+		s.run != 0 && s.poolGUID != 0 && s.filesystemGUID != 0 && s.root != 0 &&
+		s.root != t.file && t.fileGeneration != 0
 }
 
 func (t withdrawalTarget) expectedDenial() withdrawalDenial {
@@ -85,7 +98,7 @@ func (c *credentialLifecycle) hold() bool {
 
 func (c *credentialLifecycle) begin(operation uint64, target withdrawalTarget) bool {
 	if !c.eligible(c.binding) || operation <= c.operation ||
-		target.binding != c.binding || target.epoch != c.epoch() ||
+		target.binding != c.binding || !target.hasScope(c) ||
 		!target.writable || !target.reconnectPending || target.handle == 0 ||
 		target.session == 0 || target.reconnectSession == 0 || target.session == target.reconnectSession ||
 		target.file == 0 || target.content == [32]byte{} {

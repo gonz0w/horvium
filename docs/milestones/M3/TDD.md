@@ -161,13 +161,16 @@ For M3-SMB-ID-001 and M3-SMB-REVOKE-001, exercise the private in-memory
 SMB-T02/T08/T09 subset. Bind the account, credential generation and service
 identity, instance and operation. Bind the supplied pre-withdrawal writable
 handle and original session, a distinct pending reconnect session, service epoch,
-file identity and baseline content digest. Withdrawal must immediately block
-eligibility. Require ordered evidence
+the supplied sample scope including identity, service, dataset, root, run and ACL
+revisions, file identity and baseline content digest. Reject evidence from another
+fixture or filesystem even when file ID and bytes match. Withdrawal must
+immediately block eligibility. Require ordered evidence
 of blocked new access, closed sessions and handles, credential retirement, and
 denial of old handles, reconnects and new logins before and after a distinct
 service restart and after permanent removal. At each point require explicit server
 denial of uncached read, write, reconnect and new login, zero returned and
-committed bytes, and the unchanged baseline digest for the reviewed file. Reject
+committed bytes, and the unchanged baseline digest for the reviewed file. At removal
+require an exact match to the original handle scope. Reject
 missing, mixed, premature, replayed and out-of-order evidence and block
 replacement on ambiguity pending reconciliation. Completed retirement grants
 nothing. Only a newer same-account credential may proceed to fresh grant review.
@@ -199,8 +202,8 @@ with fresh membership, then compare normalized effective rights for
 the root, two nested directories and one file under each directory. Bind the
 expected run, root, pool and filesystem, ACL generation, account, group and
 reviewed public identity revision.
-Require exact object kinds, unique IDs and parent links, root ownership of the
-root and user ownership of children. Require inherited dedicated-group rights
+Require exact object kinds, unique IDs, nonzero object generations and parent links,
+root ownership of the root and user ownership of children. Require inherited dedicated-group rights
 on children and exact effective user rights. For each grantee, guest and outsider,
 require separate explicit allowed and denied masks matching normalized filesystem
 rights. Cover directory or file rights, ACL edits, ownership transfer and delegation,
@@ -209,14 +212,16 @@ outsider access, delegation and file execution. Reject omissions, conflicts and
 extra decisions. Shuffle the six records and require the same
 result. Reject omitted objects, repeated IDs, disconnected cycles, mixed
 runs and uniformly stale observations. Group access does not imply an owning
-GID. The comparison cannot authorize a grant or establish native ACL behavior.
+GID. Object generations track identity independently of content changes. The comparison
+cannot authorize a grant or establish native ACL behavior.
 Real native and client
 access and denial remain required for #150.
 
 The in-memory synthetic [stricter-file comparison](../../../internal/sharing/stricter.go)
 covers the SMB-T02 stricter-file subset of M3-SMB-ACCESS-001. Require a valid
 six-object inheritance fixture and a distinct restricted sibling file. Bind supplied
-observations to the review, objects and ACL fingerprints. For the same authenticated,
+observations to the review, objects and ACL fingerprints. Check each attempt against the
+expected generation of the file it addresses. For the same authenticated,
 share-allowed grantee and session, require a successful normal sibling read with
 matching size and digest. Require explicit filesystem denials of read, write and
 truncate on the restricted file. Reject missing or duplicate evidence, wrong denial causes, transferred
@@ -269,7 +274,9 @@ accounts. A previously downloaded copy cannot be recalled.
 
 The synthetic [permanent removal comparison](../../../internal/sharing/removal.go)
 covers an SMB-T04/T08/T09 subset for M3-SMB-REVOKE-001, separately from
-credential rotation. Bind the full grant and reviewed six-object fixture baseline.
+credential rotation. Bind the full grant, original handle scope and reviewed
+six-object fixture baseline. Require exact original handle scope at removal and
+preserve all six object generations.
 Require #516 denial through restart and fresh denial after removal. Compare the
 same dataset and root under a newer ACL revision. The root grant and projected
 inheritance must be exactly removed. Require full root denial bound to the reviewed

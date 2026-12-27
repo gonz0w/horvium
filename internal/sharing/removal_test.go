@@ -105,6 +105,7 @@ func TestRemovalSeparation(t *testing.T) {
 
 func TestRemovalBaseline(t *testing.T) {
 	for name, change := range map[string]func(*grantEvidence, *removalSnapshot){
+		"reused file ID":      func(_ *grantEvidence, b *removalSnapshot) { b.objects[1].generation++ },
 		"missing file digest": func(_ *grantEvidence, b *removalSnapshot) { b.objects[1].content = [32]byte{} },
 		"missing controls":    func(_ *grantEvidence, b *removalSnapshot) { b.controls.unrelated = [32]byte{} },
 		"missing namespace":   func(_ *grantEvidence, b *removalSnapshot) { b.controls.namespace = [32]byte{} },
@@ -150,6 +151,8 @@ func TestRemovalPostconditions(t *testing.T) {
 		"root group":                     func(r *removalEvidence) { r.after.objects[0].group = traverse },
 		"unknown":                        func(r *removalEvidence) { r.after.objects[4].complete = false },
 		"recursive edit":                 func(r *removalEvidence) { r.after.objects[2].inherited = 0 },
+		"replaced child":                 func(r *removalEvidence) { r.after.objects[1].generation++ },
+		"replaced root":                  func(r *removalEvidence) { r.after.objects[0].generation++ },
 		"child owner":                    func(r *removalEvidence) { r.after.objects[3].ownerUID++ },
 		"reparented":                     func(r *removalEvidence) { r.after.objects[5].parent = 10 },
 		"data":                           func(r *removalEvidence) { r.after.objects[5].content[2]++ },
@@ -201,5 +204,41 @@ func TestRemovalTarget(t *testing.T) {
 		if e.lifecycle.beginRemoval(7, f, e, b, v) || e.lifecycle.phase != reconcile {
 			t.Fatalf("accepted handle without matching file and digest: %d", id)
 		}
+	}
+}
+
+// The handle belongs to the original fixture. An independently valid tree
+// can have the same file number and bytes in a different run or filesystem.
+func TestRemovalForeignHandle(t *testing.T) {
+	for _, field := range []string{"run", "filesystem", "pool", "ACL"} {
+		t.Run(field, func(t *testing.T) {
+			f, e, b, _ := removalCase(t)
+			target := testTarget(e.lifecycle)
+			switch field {
+			case "run":
+				f.run++
+			case "filesystem":
+				e.binding.acl.filesystemGUID++
+			case "pool":
+				e.binding.acl.poolGUID++
+			case "ACL":
+				e.binding.acl.generation++
+			}
+			b.acl = e.binding.acl
+			f.grant.binding.acl = b.acl
+			for i := range b.objects {
+				scope := &b.objects[i].scope
+				scope.run = f.run
+				scope.filesystemGUID = b.acl.filesystemGUID
+				scope.poolGUID = b.acl.poolGUID
+				scope.aclGeneration = b.acl.generation
+			}
+			if !f.matches(e, b.objects) {
+				t.Fatal("invalid comparison fixture")
+			}
+			if e.lifecycle.beginRemoval(7, f, e, b, target) || e.lifecycle.phase != reconcile {
+				t.Fatal("accepted handle from another scope")
+			}
+		})
 	}
 }
