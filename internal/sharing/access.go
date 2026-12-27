@@ -6,6 +6,7 @@ import "crypto/sha256"
 // One complete synthetic run, returned by value. The supplier must reject
 // extra or missing observations and establish run freshness independently.
 type accessResults struct {
+	contention    [8]lockTrial
 	isolation     [64]isolationAttempt
 	exchange      exchangeRun
 	denials       [24]denialAttempt
@@ -102,7 +103,7 @@ func (p *localPermissions) accessFailure(operation uint64, s localSelection, run
 	switch {
 	case !results.denied(control, scope):
 		return failedDenials
-	case !results.exchanged(control):
+	case !results.exchanged(control) || !results.contentionMatches(control):
 		return failedExchange
 	case !results.isolated(control, scope):
 		return failedIsolation

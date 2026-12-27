@@ -218,6 +218,24 @@ Cover established and rotated grants, startup and suspension. These synthetic
 tests handle no secrets, perform no actual probes, writes or other real effects,
 change no journal format and do not qualify clients.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and
+M3-SMB-RECOVERY-001, exercise the private
+[contention comparison](../../../internal/sharing/contention.go) as an
+SMB-T02/T03/T04/T06/T07/T08 subset. Require eight independent trials covering
+both authorized client roles, exclusive overlapping byte ranges and deny-write
+opens, normal release and a disconnected holder. Bind unique supplied sessions
+per trial to the same verified file-user login and run. Require a fresh
+authenticated holder reconnect after disconnect and distinct inherited fixture
+files. Check explicit conflict, no committed conflicting writes, bounded elapsed
+time, observed release and successful reacquisition. Compare server content
+with fresh reads by both clients. Reject missing steps, replayed sessions,
+stale credentials, time reversals and deadlines above the 60-second fixture
+limit. Cover established access, rotation, startup, live rechecks,
+authorized-exchange suspension and approval invalidation. Trusted acquisition
+and freshness remain required. This synthetic immediate-conflict subset adds no
+native or client qualification, configuration, lock management, public API,
+journal change or #151 behavior.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
 the private [grantee isolation comparison](../../../internal/sharing/isolation.go)
 as an SMB-T02/T04/T07/T08 subset. Require 64 supplied refusal attempts across
