@@ -71,6 +71,12 @@ func publicID(s string) (uint32, bool) {
 }
 
 func (p publicRecords) matches(s observation, groups []groupRef) bool {
+	return p.project(s, groups, nil)
+}
+
+// Populate reverse rows only from validated public records. Callers must
+// discard the entire projection if any later row fails validation.
+func (p publicRecords) project(s observation, groups []groupRef, reverse *roster) bool {
 	if !p.complete {
 		return false
 	}
@@ -99,14 +105,14 @@ func (p publicRecords) matches(s observation, groups []groupRef) bool {
 	// Keep the names indexed after consuming a GID so a later alias or
 	// duplicate cannot pass as an unrelated group.
 	names := make(map[string]bool, len(groups))
-	expected := make(map[uint32]string, len(groups))
+	expected := make(map[uint32]groupRef, len(groups))
 	for _, g := range groups {
 		key := strings.ToLower(g.name)
 		if names[key] {
 			return false
 		}
 		names[key] = true
-		expected[g.gid] = g.name
+		expected[g.gid] = g
 	}
 	seen := make(map[uint32]bool, len(groups))
 	ok := publicRows(p.group, 4, func(row []string) bool {
@@ -114,9 +120,9 @@ func (p publicRecords) matches(s observation, groups []groupRef) bool {
 		if !valid {
 			return false
 		}
-		name, reviewed := expected[gid]
+		ref, reviewed := expected[gid]
 		knownName := names[strings.ToLower(row[0])]
-		if knownName != reviewed || (reviewed && (name != row[0] || seen[gid])) {
+		if knownName != reviewed || (reviewed && (ref.name != row[0] || seen[gid])) {
 			return false
 		}
 		member := false
@@ -140,6 +146,15 @@ func (p publicRecords) matches(s observation, groups []groupRef) bool {
 		}
 		if reviewed {
 			seen[gid] = true
+			if reverse != nil {
+				record := groupRecord{group: ref, qualified: true}
+				if member {
+					record.supplementary = []account{s.user}
+				} else {
+					reverse.primaryRecords = append(reverse.primaryRecords, primaryRecord{s.user, ref})
+				}
+				reverse.groups = append(reverse.groups, record)
+			}
 		}
 		return true
 	})

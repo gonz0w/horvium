@@ -129,6 +129,21 @@ durability, fencing, retained history, trusted observations, authorization or AC
 writes. Native and client checks remain pending, with end-to-end tests deferred
 until final integration.
 
+For M3-SMB-ID-001 and M3-SMB-ACCESS-001, exercise the private local selection
+integration in `internal/sharing/local.go` as an SMB-T02 subset. Select the exact
+account, dedicated group and enrolled target against a qualified binding. Build
+the roster from bounded effective groups and independently check reverse
+membership in supplied public records. Cover the dedicated group as either the
+primary or a supplementary group, with the selected user as its sole member.
+Require qualified group generations and matching public snapshots around
+effective lookup. Reject stale selections, aliases, extra public or effective
+members, partial sources and inconsistent Samba, privilege, credential, history or target evidence.
+Exercise drift before and after intent recording and during recovery inspection.
+These tests use supplied observations and do not establish native acquisition,
+production authorization, durable storage, ACL writes or real client behavior.
+Native and client qualification remains pending, with end-to-end testing deferred
+until final integration.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits

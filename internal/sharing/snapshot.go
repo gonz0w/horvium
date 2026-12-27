@@ -49,6 +49,25 @@ func (p publicPair) read() (publicRecords, bool) {
 	return publicRecords{passwd: passwd, group: group, complete: true}, true
 }
 
+// A local selection starts its first read before building the roster.
+// Retain the immutable bytes only through this observation.
+type recordBaseline struct {
+	records  publicRecords
+	revision uint64
+}
+
+func firstRecords(source publicSource) *recordBaseline {
+	if source == nil {
+		return nil
+	}
+	pair := source.snapshot()
+	records, ok := pair.read()
+	if !ok {
+		return nil
+	}
+	return &recordBaseline{records, pair.revision}
+}
+
 // Compare both inputs around the independent effective lookups. The
 // serialized owner must still supply current, trusted sources. Two reads
 // cannot detect a change that is undone between observations.
@@ -56,9 +75,11 @@ func (e grantEvidence) checkSnapshot(groups []groupRef, epoch serviceEpoch) (uin
 	if e.source == nil {
 		return 0, false
 	}
-	first := e.source.snapshot()
-	before, ok := first.read()
-	if !ok || !before.matches(e.binding, groups) || !matchesResolution(e.effective, e.binding, groups, epoch) {
+	first := e.initialRecords
+	if first == nil {
+		first = firstRecords(e.source)
+	}
+	if first == nil || !first.records.matches(e.binding, groups) || !matchesResolution(e.effective, e.binding, groups, epoch) {
 		return 0, false
 	}
 	last := e.source.snapshot()
@@ -66,7 +87,7 @@ func (e grantEvidence) checkSnapshot(groups []groupRef, epoch serviceEpoch) (uin
 		return 0, false
 	}
 	after, ok := last.read()
-	if !ok || before != after {
+	if !ok || first.records != after {
 		return 0, false
 	}
 	return first.revision, true

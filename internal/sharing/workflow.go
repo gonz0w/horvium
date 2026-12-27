@@ -69,11 +69,20 @@ func (w *permissionWorkflow) authorized(r permissionReview) bool {
 // A newer request replaces the single outstanding preview. Operation numbers
 // come from the owner, which must preserve the high-water mark across restarts.
 func (w *permissionWorkflow) preview(operation uint64, i permissionIntent) (permissionReview, bool) {
+	return w.previewWith(operation, func() (permissionIntent, bool) { return i, true })
+}
+
+// Resolve a named selection only after acquiring the same owner as apply.
+func (w *permissionWorkflow) previewWith(operation uint64, resolve func() (permissionIntent, bool)) (permissionReview, bool) {
 	if !w.mu.TryLock() {
 		return permissionReview{}, false
 	}
 	defer w.mu.Unlock()
 	if w.owner == nil || w.unresolved.operation != 0 || operation <= w.last {
+		return permissionReview{}, false
+	}
+	i, ok := resolve()
+	if !ok {
 		return permissionReview{}, false
 	}
 	a, ok := w.authority(i)
