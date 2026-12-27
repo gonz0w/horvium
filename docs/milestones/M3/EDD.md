@@ -232,6 +232,18 @@ established and rotated grants, startup and suspension. It handles no secrets,
 performs no actual probes, writes or other real effects, changes no journal format
 and does not qualify clients.
 
+The private [grantee isolation comparison](../../../internal/sharing/isolation.go)
+requires 64 supplied refusal attempts across both verified file-user sessions.
+Each session must show denial of ACL edits, ownership transfer and delegation to
+an outsider on all six tree objects and the restricted sibling, execution on all
+four files, root removal, and read and write through a sibling link, snapshot and
+alternate stream. Attempts bind client, session, run and object generations to
+independent synthetic controls. They must disclose no data and make no changes.
+Namespace, ACL and ownership, content, sibling sentinel and unrelated export
+fingerprints remain unchanged. The comparison covers established and rotated
+grants, startup and suspension. It handles no secrets, performs no actual probes,
+writes or other real effects, changes no journal format and does not qualify clients.
+
 The private [permanent withdrawal workflow](../../../internal/sharing/withdrawal.go)
 connects a completed named grant to removal. A fresh, specific authorization,
 the exact original handle and a six-object baseline are required. It conditionally

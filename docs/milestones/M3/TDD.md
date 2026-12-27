@@ -218,6 +218,19 @@ Cover established and rotated grants, startup and suspension. These synthetic
 tests handle no secrets, perform no actual probes, writes or other real effects,
 change no journal format and do not qualify clients.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+the private [grantee isolation comparison](../../../internal/sharing/isolation.go)
+as an SMB-T02/T04/T07/T08 subset. Require 64 supplied refusal attempts across
+both verified file-user sessions. For each session deny ACL edits, ownership
+transfer and delegation to an outsider on all six tree objects and the restricted
+sibling, execution on all four files, root removal, and read and write through a
+sibling link, snapshot and alternate stream. Bind client, session, run and object
+generations to independent synthetic controls. Require zero data and changes, and
+unchanged namespace, ACL and ownership, content, sibling sentinel and unrelated
+export fingerprints. Cover established and rotated grants, startup and suspension.
+These synthetic tests handle no secrets, perform no actual probes, writes or other
+real effects, change no journal format and do not qualify clients.
+
 For M3-SMB-ID-001 and M3-SMB-REVOKE-001, exercise the private portable
 [permanent withdrawal workflow](../../../internal/sharing/withdrawal.go) as an
 SMB-T04/T08/T09 subset. Bind a completed named grant to fresh, specific
