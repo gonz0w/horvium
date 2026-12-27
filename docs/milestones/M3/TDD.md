@@ -336,7 +336,7 @@ and head rechecks and the verified run in the report. Preserve empty-tree checks
 and suspend an unverifiable populated grant without automatic clearance. Exercise
 strictly increasing runs within a live operator and retain independent freshness
 across restart as a trusted input. These synthetic tests perform no real login or
-probe and establish no public interface, native acquisition or journal change.
+probe and establish no public interface or native acquisition.
 
 For M3-SMB-ID-001, M3-SMB-APPLY-001, M3-SMB-RECOVERY-001 and
 M3-SMB-REVOKE-001, exercise the private read-only

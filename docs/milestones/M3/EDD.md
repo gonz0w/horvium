@@ -357,8 +357,7 @@ migration. A legacy suspended record has no available failure reason. Retain new
 holds on rollback with a compatible reader and do not downgrade them.
 These supplied synthetic observations establish no actual containment, #151
 behavior, production persistence, authorization, native or client qualification.
-They perform no real login or probe, expose no public interface and change no
-journal format.
+They perform no real login or probe and expose no public interface.
 
 Private [suspension diagnostics](../../../internal/sharing/suspension.go) record
 the first failed check using a closed code for grant, access controls, access
