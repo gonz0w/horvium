@@ -5,8 +5,9 @@ import "testing"
 
 type recoveryFixture struct {
 	*operatorFixture
-	policy permissionAuthority
-	checks accessFixture
+	policy  permissionAuthority
+	checks  accessFixture
+	removed removedFixture
 }
 
 func (f *recoveryFixture) recoveryAuthority(installation, operation uint64) (permissionAuthority, uint64) {
@@ -28,7 +29,7 @@ func (f *recoveryFixture) restart(t *testing.T) *localOperator {
 func recoveryCase(t *testing.T, a localAction) (*localOperator, *recoveryFixture, localSelection) {
 	t.Helper()
 	_, b, s := operatorCase(t, a)
-	f := &recoveryFixture{b, permissionAuthority{b.session.actor, 33, 50}, accessFixture{run: 76, sample: newStricterCase(t)}}
+	f := &recoveryFixture{b, permissionAuthority{b.session.actor, 33, 50}, accessFixture{run: 76, sample: newStricterCase(t)}, removedFixture{}}
 	return f.restart(t), f, s
 }
 

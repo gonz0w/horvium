@@ -7,11 +7,12 @@ type recoverySource interface {
 	recoveryAuthority(installation, operation uint64) (permissionAuthority, uint64)
 }
 
-// Phase and generations describe the journal. Only finding and stage
+// Phase and generations describe the journal. Findings, stages and run numbers
 // describe the fresh comparison. No finding proves actual client access,
 // isolation, or which operation produced the observed state.
 type recoveryReport struct {
 	failure                                                  suspensionDetail
+	removalRun                                               uint64 // Separate from the terminal journal disposition.
 	accessRun                                                uint64 // Zero unless this reconciliation verified populated access.
 	phase                                                    string
 	action                                                   localAction
@@ -186,6 +187,8 @@ func (o *localOperator) reconcileLocked(permit recoveryPermit) (recoveryReport, 
 	suspend := false
 	var failure suspensionDetail
 	switch report.phase {
+	case "removed":
+		return o.checkRemoved(report, permit)
 	case "intent":
 		report.finding = o.local.inspect(report.operation)
 	case "complete", "rotated", "suspended":
