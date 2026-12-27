@@ -521,6 +521,21 @@ This synthetic lifecycle does not establish trusted first assignment or persiste
 perform #151 withdrawal or denial, retire ACLs, or use real credentials. Native
 and client access and denial remain required for #150.
 
+The local [withdrawal activity comparison](../../../internal/sharing/activity.go)
+requires complete supplied activity for the old credential at isolation, drain,
+retirement, denial and restart. Permanent removal also checks activity after ACL
+withdrawal. The synthetic inventory includes up to 256 sessions, including the
+original and pending reconnect, and 1024 handles, including the original writable
+handle. It requires unique synthetic IDs, exact coverage in any order, session
+links, file generation and unchanged content. From drain onward each session and
+handle must be explicitly closed. From denial onward every session requires
+reconnect denial and every handle requires zero-byte uncached read and write
+denial. Evidence binds scope, operation, service incarnation and stage. Failure
+leaves the outcome uncertain pending reconciliation.
+
+These supplied observations perform no service effects or acquisition, contain no
+credentials, change no journal format and establish no native qualification.
+
 The private [inheritance comparison](../../../internal/sharing/inheritance.go)
 rechecks the grant with fresh membership and compares normalized effective rights
 for a synthetic root, two nested directories and one file under each directory

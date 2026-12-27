@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package sharing
+
+// The provider enumerates every old-credential session and handle at
+// isolation, then supplies explicit dispositions, including closed entries.
+// IDs are unique within their respective namespaces for this withdrawal.
+type withdrawalTrace struct {
+	steps    [5]withdrawalObservation
+	activity [5]withdrawalActivity
+}
+
+type withdrawalActivity struct {
+	scope    sampleScope
+	stage    credentialPhase
+	complete bool
+	sessions []sessionStatus
+	handles  []handleStatus
+}
+
+type sessionRecord struct {
+	id      uint64
+	pending bool // Pending reconnect at isolation.
+}
+
+type sessionStatus struct {
+	record                  sessionRecord
+	closed, reconnectDenied bool
+}
+
+type handleRecord struct {
+	id, session, file, generation uint64
+	writable                      bool
+	content                       [32]byte
+}
+
+type handleStatus struct {
+	record handleRecord
+	closed bool
+	denial withdrawalDenial
+}
+
+type activityBaseline struct {
+	sessions map[uint64]sessionRecord
+	handles  map[uint64]handleRecord
+}
+
+func (a withdrawalActivity) bounded() bool {
+	return a.complete && len(a.sessions) >= 2 && len(a.sessions) <= 256 && len(a.handles) > 0 && len(a.handles) <= 1024
+}
+
+// Keep independent value copies. Two opens of one file must identify
+// the same object generation and baseline bytes.
+func (a withdrawalActivity) baseline(t withdrawalTarget, removal *removalReview) *activityBaseline {
+	if !a.bounded() {
+		return nil
+	}
+	b := &activityBaseline{make(map[uint64]sessionRecord), make(map[uint64]handleRecord)}
+	for _, row := range a.sessions {
+		s := row.record
+		if s.id == 0 || b.sessions[s.id].id != 0 {
+			return nil
+		}
+		b.sessions[s.id] = s
+	}
+	if b.sessions[t.session] != (sessionRecord{t.session, false}) || b.sessions[t.reconnectSession] != (sessionRecord{t.reconnectSession, true}) {
+		return nil
+	}
+	files := make(map[uint64]handleRecord)
+	for _, row := range a.handles {
+		h := row.record
+		if h.id == 0 || b.handles[h.id].id != 0 || b.sessions[h.session].id == 0 || h.file == 0 || h.file == t.scope.location.root || h.generation == 0 || h.content == [32]byte{} {
+			return nil
+		}
+		if prior, ok := files[h.file]; ok && (prior.generation != h.generation || prior.content != h.content) {
+			return nil
+		}
+		// Removal independently samples a subset of the tree. An open
+		// file cannot contradict a sampled file or alias a directory.
+		if removal != nil {
+			for _, object := range removal.objects {
+				if object.id == h.file && (object.kind != fileSample || object.generation != h.generation || object.content != h.content) {
+					return nil
+				}
+			}
+		}
+		files[h.file] = h
+		b.handles[h.id] = h
+	}
+	if b.handles[t.handle] != (handleRecord{t.handle, t.session, t.file, t.fileGeneration, true, t.content}) {
+		return nil
+	}
+	return b
+}
+
+func (b *activityBaseline) matches(a withdrawalActivity, stage credentialPhase, scope sampleScope) bool {
+	if b == nil || !a.bounded() || a.stage != stage || a.scope != scope || len(a.sessions) != len(b.sessions) || len(a.handles) != len(b.handles) {
+		return false
+	}
+	closed, denied := stage >= drained, stage >= denialVerified
+	sessions := make(map[uint64]bool)
+	for _, row := range a.sessions {
+		id := row.record.id
+		if id == 0 || sessions[id] || b.sessions[id] != row.record || row.closed != closed || row.reconnectDenied != denied {
+			return false
+		}
+		sessions[id] = true
+	}
+	handles := make(map[uint64]bool)
+	for _, row := range a.handles {
+		id := row.record.id
+		var want withdrawalDenial
+		if denied {
+			want = withdrawalDenial{uncachedReadDenied: true, writeDenied: true, countsObserved: true, content: row.record.content}
+		}
+		if id == 0 || handles[id] || b.handles[id] != row.record || row.closed != closed || row.denial != want {
+			return false
+		}
+		handles[id] = true
+	}
+	return true
+}
+
+// Consume the trace without intervening callbacks. The lifecycle checks
+// step order, service epochs, credential retirement and login denial.
+func (c *credentialLifecycle) withdraw(trace withdrawalTrace) *activityBaseline {
+	b := trace.activity[0].baseline(c.target, c.removal)
+	for i, o := range trace.steps {
+		scope := c.target.scope
+		scope.epoch = serviceEpoch{o.service, o.incarnation, o.operation}
+		if !b.matches(trace.activity[i], o.stage, scope) || !c.observe(o) {
+			c.hold()
+			return nil
+		}
+	}
+	return b
+}

@@ -17,13 +17,13 @@ func (b *rotationFixture) rotationAuthority(r rotationRequest) (permissionAuthor
 	return b.decision, b.now
 }
 
-func (b *rotationFixture) retirement(r rotationRequest) ([5]withdrawalObservation, bool) {
+func (b *rotationFixture) retirement(r rotationRequest) (withdrawalTrace, bool) {
 	b.retiredCalls++
 	record, _, ok := decodeJournal(b.store.data, 42, b.store.head())
 	if b.beforeReplacement != nil {
 		b.beforeReplacement()
 	}
-	return b.evidence.steps, ok && record.Phase == "rotating" && r == b.approved && b.lifecycle.phase == withdrawing && b.available
+	return b.evidence.withdrawalTrace, ok && record.Phase == "rotating" && r == b.approved && b.lifecycle.phase == withdrawing && b.available
 }
 
 func (b *rotationFixture) replacement(r rotationRequest) bool {
@@ -76,6 +76,7 @@ func (b *rotationFixture) advance(g grantReview) {
 		step.generation = r.target.binding.generation
 		step.incarnation++
 	}
+	b.evidence.populateActivity()
 }
 
 func TestLocalRotation(t *testing.T) {
@@ -157,6 +158,7 @@ func TestLocalRotation(t *testing.T) {
 	b.evidence.evaluation.epoch = b.evidence.scope.epoch
 	b.evidence.denial = b.evidence.steps[4]
 	b.evidence.denial.stage = grantRemoved
+	b.evidence.populateActivity()
 	if p.removeLocal(*r) != removalComplete {
 		t.Fatal("removal after rotation")
 	}
