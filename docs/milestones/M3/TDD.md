@@ -201,6 +201,21 @@ outcomes. These synthetic tests do not qualify M1 write authority, public
 interfaces, #151 configuration, service effects, durable storage or native and
 client behavior.
 
+For M3-SMB-ID-001, M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise
+private [restart reconciliation](../../../internal/sharing/recovery.go) as an
+SMB-T02/T07/T08/T09 subset. Require a supplied live administrative session and
+distinguish historical operation status from fresh identity and ACL observations.
+After restart, reject reusable approval for initial and reserved records. Inspect
+interrupted preparation as prior, desired or unknown without attribution or
+replay. Recheck completed preparation and established or rotated grants. On
+drift or unverifiable completion, revoke pending review and conditionally persist
+a version 4 `suspended` hold retaining the original review and any rotation.
+Exercise publication ambiguity, independent head checking, local intervention
+and reopening without automatic clearance. Warn of possible exposure for pending
+withdrawal or rotation and report completed removal as history only. Retain newer
+records on rollback. These synthetic tests do not establish actual containment,
+#151 behavior, production persistence, authorization or native/client behavior.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits
