@@ -112,6 +112,10 @@ func (h preservationTree) matches(scope sampleScope, pin [32]byte, review remova
 		return false
 	}
 	objects := h.index()
+	root := objects[scope.location.root]
+	if root.uid != review.acl.ownerUID || root.gid != review.acl.groupGID {
+		return false
+	}
 	if objects.digest() != pin {
 		return false
 	}

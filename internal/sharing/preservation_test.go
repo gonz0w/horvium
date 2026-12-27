@@ -180,3 +180,13 @@ func TestRemovalPreservationCallbacks(t *testing.T) {
 		t.Fatal("inventory changed during membership check")
 	}
 }
+
+func TestRemovalPreservationRootGroup(t *testing.T) {
+	p, b := removalWorkflowCase(t)
+	b.before.rows[0].gid++
+	b.evidence.tree.rows[0].gid++
+	b.request.treeDigest = b.before.index().digest()
+	if p.removeLocal(b.request) != removalRefused || b.calls != 0 || b.store.writes != 3 {
+		t.Fatal("inventory contradicted reviewed root group")
+	}
+}
