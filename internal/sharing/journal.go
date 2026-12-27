@@ -43,7 +43,12 @@ func openPermissions(provider permissionProvider, store permissionStore, install
 	}
 	j := &permissionJournal{provider, store, expected, current, r}
 	w := &permissionWorkflow{owner: j, last: current.Operation}
-	if current.Phase == "intent" {
+	// A permanent withdrawal has no retry or regrant path. Reopening
+	// exposes historical status only, even if the old backend is still active.
+	if current.Removal != nil {
+		w.owner = nil
+		w.last = current.Removal.Operation
+	} else if current.Phase == "intent" {
 		w.unresolved = r
 	}
 	return w, true
@@ -53,7 +58,11 @@ func openPermissions(provider permissionProvider, store permissionStore, install
 // exactly, including changes to the fixed policy omitted from the wire format.
 func (j *permissionJournal) publish(r permissionReview, phase string, result uint64) bool {
 	v := saveReview(r)
-	next := journalRecord{1, j.current.Installation, r.operation, phase, &v, result}
+	next := journalRecord{Version: 1, Installation: j.current.Installation, Operation: r.operation, Phase: phase, Review: &v, Result: result}
+	return j.replaceRecord(next, r)
+}
+
+func (j *permissionJournal) replaceRecord(next journalRecord, r permissionReview) bool {
 	data := encodeJournal(next)
 	head := sha256.Sum256([]byte(data))
 	record, review, ok := decodeJournal(data, next.Installation, head)
@@ -65,7 +74,7 @@ func (j *permissionJournal) publish(r permissionReview, phase string, result uin
 }
 
 func (j *permissionJournal) reserve(r permissionReview) bool {
-	return j.current.Phase != "intent" && r.operation > j.current.Operation && j.publish(r, "reserved", 0)
+	return j.current.Removal == nil && j.current.Phase != "intent" && r.operation > j.current.Operation && j.publish(r, "reserved", 0)
 }
 
 func (j *permissionJournal) record(r permissionReview) bool {
