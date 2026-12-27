@@ -187,6 +187,20 @@ rotation or permanent removal. Retain records for compatible recovery on rollbac
 These tests use no secrets and do not qualify actual service or ACL effects,
 production persistence, native behavior or real client denial.
 
+For M3-SMB-ID-001, M3-SMB-APPLY-001 and M3-SMB-REVOKE-001, exercise the
+private [operator review](../../../internal/sharing/operator.go) as an
+SMB-T01/T02/T08/T09 subset. Cover preparation, rotation and permanent removal
+using a named selection, operation and action with owner-supplied details.
+Check the bounded before-and-after summary and session disruption, and bind
+confirmation to the supplied live administrative session and action authority.
+Exercise one owner-bound pending confirmation, cancellation, supersession,
+concurrent submissions, restart and replay. Show that first-use preview reserves
+the journal without a permission effect before confirmation. Recheck live
+authority through the existing workflows and distinguish refusal from uncertain
+outcomes. These synthetic tests do not qualify M1 write authority, public
+interfaces, #151 configuration, service effects, durable storage or native and
+client behavior.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits
