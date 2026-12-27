@@ -77,33 +77,5 @@ func (o *operationOwner) reconcileAll(c startupCatalog) liveResult {
 	if !c.pinned(c.revision, slices.Clone(pins)) {
 		return failed
 	}
-	permits := make([]recoveryPermit, len(ops))
-	for i, op := range ops {
-		permits[i] = op.recoveryPermit()
-		if permits[i] == (recoveryPermit{}) || !op.atPin(pins[i]) {
-			return failed
-		}
-	}
-	result := liveResult{reports: make(map[uint64]recoveryReport, len(ops))}
-	for i, op := range ops {
-		if op.recoveryPermit() != permits[i] {
-			return failed
-		}
-		report, ok := op.reconcileLocked(permits[i])
-		if !ok || report.reopenRequired {
-			return failed
-		}
-		pins[i].head = op.local.journal.head
-		result.reports[pins[i].scope.installation] = report
-		result.possibleExposure = result.possibleExposure || report.possibleExposure
-	}
-	if !c.pinned(c.revision, slices.Clone(pins)) {
-		return failed
-	}
-	for i, op := range ops {
-		if !op.atPin(pins[i]) || op.recoveryPermit() != permits[i] {
-			return failed
-		}
-	}
-	return result
+	return o.compareCatalog(c, pins, ops)
 }

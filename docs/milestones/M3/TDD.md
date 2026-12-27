@@ -541,6 +541,20 @@ the projection omits raw paths and secrets, performs no service effects and
 changes no public API or journal format. Actual retention, custody, freshness and
 fencing remain trusted inputs.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+private [history admission](../../../internal/sharing/history_admission.go) as an
+SMB-T02/T07/T08 subset. Commission an owner for retained-history verification at
+startup, later opens and live catalog reconciliation using separate history
+authority and the existing bounded canonical sequence checks. Retain the ordered
+prefix count and digest for each open operator. Require all installations to
+validate before reconciliation can publish, and recheck histories with only an
+exact suspension append allowed during the pass. Check head, recovery and history
+policy, session and catalog. Verify no partial admission or reports, preservation
+of already published holds, and no repair or replay. Ordinary head-only owners
+remain unchanged. Completeness, freshness across reopening, fencing and custody
+remain external. These synthetic tests add no format change, native effect, public
+API or #151 behavior. Native checks remain held and E2E remains last.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits

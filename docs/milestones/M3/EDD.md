@@ -566,6 +566,20 @@ The projection exposes no raw paths or secrets and performs no service effects.
 It adds no public API or journal format. Actual retention, custody, freshness and
 fencing remain trusted inputs.
 
+The private [history admission](../../../internal/sharing/history_admission.go)
+supports an owner commissioned to verify retained history at startup, later opens
+and live catalog reconciliation. A separate history authority permits the existing
+bounded canonical sequence checks. Each open operator retains its ordered prefix
+count and digest. Before reconciliation can publish, the owner validates every
+installation. It rechecks histories during the pass, allowing only an exact
+suspension append, and checks head, recovery and history policy, session and catalog.
+Failure admits no partial set or reports and preserves already published holds.
+It performs no repair or replay. Ordinary head-only owners remain unchanged.
+
+Completeness, freshness across reopening, fencing and custody remain external.
+This synthetic contract adds no format change, native effect, public API or #151
+behavior. Native checks remain held and E2E remains last.
+
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and
 supplementary group list against independently collected primary account records

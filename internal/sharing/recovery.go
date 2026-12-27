@@ -11,6 +11,7 @@ type recoverySource interface {
 // describe the fresh comparison. No finding proves actual client access,
 // isolation, or which operation produced the observed state.
 type recoveryReport struct {
+	historyCount                                             int // Verified retained records including commissioning, zero for head-only checks.
 	interrupted                                              interruptedObservation
 	containmentRun                                           uint64 // Explicit inspection only. Never clears a suspension.
 	continuityRun                                            uint64 // Only for an independently requested outage comparison.

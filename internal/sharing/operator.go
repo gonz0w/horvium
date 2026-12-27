@@ -126,6 +126,7 @@ func (g *operatorGuard) removalAuthority(r removalRequest) (permissionAuthority,
 // This owner exclusively holds its local workflow. Serialize review and
 // consumption as well as the lower-level workflow calls.
 type localOperator struct {
+	historyPin          historyPermit // Last accepted sequence for this open operator.
 	mu                  sync.Mutex
 	guard               *operatorGuard
 	local               *localPermissions
