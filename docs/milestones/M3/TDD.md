@@ -192,6 +192,20 @@ trusted acquisition, authorization, production persistence, native ACL behavior
 or real client access and denial. End-to-end testing remains deferred to final
 integration.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+the private [access denial comparison](../../../internal/sharing/denials.go) as
+an SMB-T02/T03/T07/T08 subset. Require 24 explicit supplied attempts across two
+synthetic client contexts, three identities and four operations. Each context
+checks a valid outsider, anonymous access and a wrong file-user credential label
+against connect, root listing, and known control-file read and write. Require
+distinct valid outsider sessions with authorization denial. Require authentication
+refusal without login or session for the other identities. Bind the run, grant,
+original positive control session and object generations. Compare supplied
+namespace, control content and ACL fingerprints before and after, requiring zero
+disclosure or changes. Cover established and rotated grants, startup and suspension.
+These synthetic tests handle no secrets, perform no real effects, change no journal
+format and do not qualify clients.
+
 For M3-SMB-ID-001 and M3-SMB-REVOKE-001, exercise the private portable
 [permanent withdrawal workflow](../../../internal/sharing/withdrawal.go) as an
 SMB-T04/T08/T09 subset. Bind a completed named grant to fresh, specific
