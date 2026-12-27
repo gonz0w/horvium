@@ -307,6 +307,21 @@ rotation or permanent removal. Retain records for compatible recovery on rollbac
 These tests use no secrets and do not qualify actual service or ACL effects,
 production persistence, native behavior or real client denial.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
+M3-SMB-REVOKE-001 and M3-SMB-RECOVERY-001, exercise the private
+[rotation cutover comparison](../../../internal/sharing/cutover.go) as an
+SMB-T02/T03/T04/T06/T08/T09 subset. Bind supplied access controls and the
+retired credential label to the reviewed rotation. Before recording `rotated`,
+require fresh post-replacement evidence in the successor epoch and rotation run.
+Check both old login refusals, continued closure and denial for the complete old
+session and handle inventory, distinct successor sessions and the full established
+access matrix, including exchange, nested directories, contention, outsider and
+isolation checks. Recheck authority, grant and journal. Verify failure after intent
+remains uncertain without replay or automatic regrant. Cover confirmation, repeated
+rotation, restart and history. Historical rotated records do not retroactively prove
+these checks. These synthetic tests handle no secrets, perform no actual service
+effects and add no public API, journal change, clearance or #151 behavior.
+
 For M3-SMB-ID-001, M3-SMB-APPLY-001 and M3-SMB-REVOKE-001, exercise the
 private [operator review](../../../internal/sharing/operator.go) as an
 SMB-T01/T02/T08/T09 subset. Cover preparation, rotation and permanent removal

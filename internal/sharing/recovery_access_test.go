@@ -24,29 +24,7 @@ func (f *recoveryFixture) accessControls(k recoveryKey) (recoveryControls, bool)
 
 func (f *recoveryFixture) accessSamples(k recoveryKey, run uint64) (recoverySamples, bool) {
 	f.checks.reads++
-	data, _ := f.checks.sample.results()
-	scope := data.tree[0].scope
-	scope.run = run
-	scope.epoch = f.lifecycle.epoch()
-	scope.credentialGeneration = f.lifecycle.binding.generation
-	for i := range data.denials {
-		data.denials[i].scope = scope
-	}
-	for i := range data.tree {
-		data.tree[i].scope = scope
-	}
-	data.before.sample.scope, data.after.sample.scope = scope, scope
-	for i := range data.attempts {
-		data.attempts[i].scope = scope
-	}
-	for i := range data.logins {
-		data.logins[i].scope.sampleScope = scope
-		data.logins[i].scope.fileCredential = f.lifecycle.binding
-	}
-	data.exchange = fixtureExchange(f.checks.sample.f.accessControl, &data)
-	data.nested = fixtureNested(f.checks.sample.f.accessControl, &data)
-	data.contention = fixtureContention(f.checks.sample.f.accessControl, &data)
-	data.isolation = fixtureIsolation(f.checks.sample.f.accessControl, &data)
+	data := f.checks.sample.scopedResults(f.lifecycle, run)
 	v := recoverySamples{k, run, data}
 	if f.checks.during != nil {
 		f.checks.during(&v)
@@ -264,4 +242,31 @@ func TestRecoveryAccessDuringCollection(t *testing.T) {
 			}
 		})
 	}
+}
+
+func (c stricterCase) scopedResults(live *credentialLifecycle, run uint64) accessResults {
+	data, _ := c.results()
+	scope := data.tree[0].scope
+	scope.run = run
+	scope.epoch = live.epoch()
+	scope.credentialGeneration = live.binding.generation
+	for i := range data.denials {
+		data.denials[i].scope = scope
+	}
+	for i := range data.tree {
+		data.tree[i].scope = scope
+	}
+	data.before.sample.scope, data.after.sample.scope = scope, scope
+	for i := range data.attempts {
+		data.attempts[i].scope = scope
+	}
+	for i := range data.logins {
+		data.logins[i].scope.sampleScope = scope
+		data.logins[i].scope.fileCredential = live.binding
+	}
+	data.exchange = fixtureExchange(c.f.accessControl, &data)
+	data.nested = fixtureNested(c.f.accessControl, &data)
+	data.contention = fixtureContention(c.f.accessControl, &data)
+	data.isolation = fixtureIsolation(c.f.accessControl, &data)
+	return data
 }

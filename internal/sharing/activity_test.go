@@ -140,7 +140,8 @@ func TestWithdrawalActivityBounds(t *testing.T) {
 			a := &b.evidence.activity[i]
 			for len(a.sessions) < 256 || extra == "session" && len(a.sessions) == 256 {
 				s := a.sessions[2]
-				s.record.id = uint64(200 + len(a.sessions))
+				// Leave the successor access sessions in a disjoint range.
+				s.record.id = uint64(1000 + len(a.sessions))
 				a.sessions = append(a.sessions, s)
 			}
 			for len(a.handles) < 1024 || extra == "handle" && len(a.handles) == 1024 {

@@ -328,6 +328,20 @@ handle no secrets and perform no real service or ACL effects. Trusted acquisitio
 production persistence and real native/client qualification remain pending under
 #150.
 
+The private [rotation cutover comparison](../../../internal/sharing/cutover.go)
+binds supplied access controls and the retired credential label to the reviewed
+rotation. Before recording `rotated`, it requires fresh post-replacement evidence
+in the successor epoch and rotation run. It compares both old login refusals,
+continued closure and denial for the complete old session and handle inventory,
+distinct successor sessions and the full established access matrix, including
+exchange, nested directories, contention, outsider and isolation checks. It
+rechecks authority, grant and journal. Failure after intent remains uncertain,
+without replay or automatic regrant. Historical rotated records remain history
+and do not prove these later checks were performed.
+
+This synthetic comparison handles no secrets, performs no actual service effects
+and adds no public API, journal change, clearance or #151 behavior.
+
 The private [operator review](../../../internal/sharing/operator.go) gives the
 identity portion of preparation, credential rotation and permanent removal a
 common review and confirmation flow. A request names the selection, operation

@@ -96,8 +96,20 @@ func (p *localPermissions) accessFailure(operation uint64, s localSelection, run
 	if !ok {
 		return failedCollection
 	}
+	if check := results.failure(g, run, control, p.observeSelection(j, s)); check != "" {
+		return check
+	}
+	if !j.currentHead() {
+		return failedHead
+	}
+	return ""
+}
+
+// Share the entire comparison with rotation while its intent is still
+// pending. Each caller must separately verify the current journal head.
+func (results *accessResults) failure(g grantReview, run uint64, control accessControl, current grantEvidence) failedCheck {
 	f := stricterFixture{inheritanceFixture{g, run, g.binding.acl.location.root}, control}
-	if check := f.failure(p.observeSelection(j, s), results.tree[:], results.before, results.after, results.attempts[:], results.logins[:]); check != "" {
+	if check := f.failure(current, results.tree[:], results.before, results.after, results.attempts[:], results.logins[:]); check != "" {
 		return check
 	}
 	scope := g.sampleScope(run)
@@ -108,8 +120,6 @@ func (p *localPermissions) accessFailure(operation uint64, s localSelection, run
 		return failedExchange
 	case !results.isolated(control, scope):
 		return failedIsolation
-	case !j.currentHead():
-		return failedHead
 	}
 	return ""
 }
