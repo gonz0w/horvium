@@ -232,6 +232,20 @@ established and rotated grants, startup and suspension. It handles no secrets,
 performs no actual probes, writes or other real effects, changes no journal format
 and does not qualify clients.
 
+The private [nested-directory comparison](../../../internal/sharing/nested.go)
+checks supplied observations in which each authorized client creates two directory
+levels beneath the verified share. It binds distinct object IDs, parent generations,
+owner, effective and inherited permissions, client, session and grant. The peer
+renames the inner directory and the creator looks it up. The comparison requires
+exact names containing spaces and non-ASCII characters, a safe destination and
+absence of the prior name. A complete file exchange in the renamed child uses the
+existing byte and precision checks. Empty directories are then removed bottom-up
+and their absence verified. Ordinary exchange, isolation and contention checks
+remain required. Rotation, live reconciliation, startup, holds and approval
+invalidation retain these checks. This synthetic comparison performs no actual file
+operations or client/service changes and adds no public API, journal change,
+clearance or #151 behavior.
+
 The private [contention comparison](../../../internal/sharing/contention.go)
 adds eight independent trials to populated access verification. Both authorized
 client roles exercise exclusive overlapping byte ranges and deny-write opens,

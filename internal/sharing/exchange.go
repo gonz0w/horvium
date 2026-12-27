@@ -20,8 +20,10 @@ type clientLogin struct {
 }
 type exchangeRun struct {
 	logins [2]clientLogin
-	traces [2][8]exchangeStep
+	traces [2]exchangeTrace
 }
+
+type exchangeTrace [8]exchangeStep
 
 type exchangeOperation uint8
 
@@ -45,6 +47,7 @@ type exchangeState struct {
 }
 
 type exchangeStep struct {
+	directory                      string
 	requested                      string
 	destinationFree                bool
 	client, session                uint64
@@ -100,7 +103,7 @@ func (r *accessResults) exchanged(c accessControl) bool {
 		// permissions and explicit decisions as the verified control file.
 		sibling := control
 		sibling.id, sibling.generation = file.id, file.generation
-		if !x.direction(i, sibling, c.denial.name, c.exchange.precision) {
+		if !x.traces[i].direction(i, sibling, "", c.denial.name, c.exchange.precision, x.logins) {
 			return false
 		}
 	}
@@ -109,7 +112,7 @@ func (r *accessResults) exchanged(c accessControl) bool {
 
 // Compare supplied observations only. The final sample identifies the
 // file immediately before deletion. Both observers must then see absence.
-func (x *exchangeRun) direction(i int, sample accessSample, controlName string, precision clientPrecision) bool {
+func (trace *exchangeTrace) direction(i int, sample accessSample, directory, controlName string, precision clientPrecision, logins [2]clientLogin) bool {
 	original := [2]string{"east", "west"}[i]
 	name := "café " + original + ".txt"
 	renamed := "new " + name
@@ -119,10 +122,10 @@ func (x *exchangeRun) direction(i int, sample accessSample, controlName string, 
 	const suffix = "-peer"
 	body := original
 	var modified uint64
-	for j := range x.traces[i] {
-		a := &x.traces[i][j]
+	for j := range trace {
+		a := &trace[j]
 		op := exchangeOperation(j + 1)
-		if a.requested != name || a.destinationFree != (op == createClosed || op == renameClosed) {
+		if a.directory != directory || a.requested != name || a.destinationFree != (op == createClosed || op == renameClosed) {
 			return false
 		}
 		actor := i
@@ -148,7 +151,7 @@ func (x *exchangeRun) direction(i int, sample accessSample, controlName string, 
 		default:
 			return false
 		}
-		who := x.logins[actor]
+		who := logins[actor]
 		sample.content = sha256.Sum256([]byte(body))
 		state := exchangeState{name: name, size: uint64(len(body)), digest: sample.content}
 		switch op {

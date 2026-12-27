@@ -9,6 +9,7 @@ type stricterFixture struct {
 }
 
 type accessControl struct {
+	nested     [2]nestedControl
 	contention contentionControl
 	isolation  isolationControl
 	exchange   exchangeControl
