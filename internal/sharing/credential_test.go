@@ -7,7 +7,7 @@ func targetScope(b credential, epoch serviceEpoch) sampleScope {
 	return sampleScope{
 		epoch: epoch, subject: b.subject, credentialGeneration: b.generation,
 		sourceRevision: 1, privilegeRevision: 8, userGroupsGeneration: 3,
-		run: 77, root: 10, poolGUID: 31, filesystemGUID: 32, aclGeneration: 6,
+		run: 77, location: fixtureLocation(), poolGUID: 31, filesystemGUID: 32, aclGeneration: 6,
 		group: groupRef{"files", 2001, 5},
 	}
 }
@@ -342,8 +342,9 @@ func TestWithdrawalProof(t *testing.T) {
 
 func TestWithdrawalTarget(t *testing.T) {
 	for name, change := range map[string]func(*withdrawalTarget){
+		"missing mount":               func(v *withdrawalTarget) { v.scope.location.mount = 0 },
 		"no object generation":        func(v *withdrawalTarget) { v.fileGeneration = 0 },
-		"file is root":                func(v *withdrawalTarget) { v.file = v.scope.root },
+		"file is root":                func(v *withdrawalTarget) { v.file = v.scope.location.root },
 		"missing run":                 func(v *withdrawalTarget) { v.scope.run = 0 },
 		"missing filesystem":          func(v *withdrawalTarget) { v.scope.filesystemGUID = 0 },
 		"missing group":               func(v *withdrawalTarget) { v.scope.group = groupRef{} },

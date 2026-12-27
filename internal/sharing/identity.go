@@ -4,6 +4,7 @@
 package sharing
 
 import (
+	"path"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -65,9 +66,27 @@ const (
 const dirRights = listDir | traverse | createFile | createDir | removeChild
 const fileRights = readFile | writeFile | truncateFile | basicAttributes
 
+// The owner supplies the held directory and mount identities. Lexical
+// checks cannot establish mount safety or rule out symbolic links.
+type aclLocation struct {
+	mount, mountGeneration uint64
+	root, rootGeneration   uint64
+	canonicalPath          string
+	pathGeneration         uint64
+}
+
+func (l aclLocation) valid() bool {
+	const maxPathBytes = 4096 // Synthetic bound only.
+	p := l.canonicalPath
+	return l.mount != 0 && l.mountGeneration != 0 && l.root != 0 && l.rootGeneration != 0 &&
+		l.pathGeneration != 0 && len(p) <= maxPathBytes && path.IsAbs(p) && p != "/" &&
+		utf8.ValidString(p) && strings.IndexFunc(p, unicode.IsControl) == -1 && path.Clean(p) == p
+}
+
 // Effective non-recovery rights, including projected inheritance. The native
 // collector must refuse unsupported ACL semantics and unrepresented grants.
 type rootACL struct {
+	location                                    aclLocation
 	poolGUID, filesystemGUID, generation        uint64
 	ownerUID, groupGID                          uint32
 	root, childDirs, childFiles, other          rights
@@ -120,7 +139,7 @@ func (g membership) onlyMember(u account) bool {
 }
 
 func (a rootACL) permitsGroup(gid uint32) bool {
-	return a.complete && a.qualifiedNFSv4 && a.creatorRestricted &&
+	return a.location.valid() && a.complete && a.qualifiedNFSv4 && a.creatorRestricted &&
 		a.poolGUID != 0 && a.filesystemGUID != 0 && a.generation != 0 &&
 		a.ownerUID == 0 && a.groupGID == gid && a.other == 0 &&
 		a.root == dirRights && a.childDirs == dirRights && a.childFiles == fileRights

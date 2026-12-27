@@ -98,7 +98,7 @@ func (c *credentialLifecycle) finishRemoval(e removalEvidence) bool {
 	pending := make(map[uint64]accessSample, len(r.objects))
 	for _, row := range r.objects {
 		row.scope = scope
-		if row.id == scope.root {
+		if row.id == scope.location.root {
 			row.user, row.group = 0, 0
 			// The reviewed guest mask already denies every root operation.
 			row.checks.grantee = row.checks.guest

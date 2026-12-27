@@ -197,7 +197,12 @@ rechecks the grant with fresh membership and compares normalized effective right
 for a synthetic root, two nested directories and one file under each directory
 (six records). It binds the expected run, root, pool and filesystem, ACL
 generation, account, group, credential, membership and reviewed public identity
-revisions.
+revisions. The reviewed root ACL also binds the supplied mount identity and
+generation, held root ID and generation, and path and path generation. The
+path is lexical, canonical and absolute, non-root, valid UTF-8 without controls,
+and at most 4096 bytes in this synthetic contract. Missing bindings, a same-ID
+root replacement, mismatched parent generations or drift at grant, inheritance,
+stricter-file or removal rechecks fail. Evidence may arrive unordered.
 Object kinds, unique IDs, nonzero object generations and parent links must match.
 A generation tracks object identity independently of content changes. UID 0
 owns the root directory and the user owns the children. Children must inherit
@@ -241,6 +246,8 @@ A future trusted collector must establish freshness, unique local resolution,
 complete group enumeration in both directions, ID reuse history, credential
 scope and effective rights including inheritance. It must reject unrepresentable
 or incomplete evidence. No collector or runtime caller exists in this slice.
+These supplied observations perform no path resolution, filesystem or host
+operation. Trusted acquisition and symlink and mount safety remain pending.
 A match alone cannot authorize export, prove a mount or grant client access.
 
 ## Review and activation
