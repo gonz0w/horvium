@@ -39,7 +39,7 @@ func TestSnapshotDuringLookup(t *testing.T) {
 		},
 		"new revision": func(p *publicPair, _ *credentialLifecycle) { p.revision++ },
 		"partial pair": func(p *publicPair, _ *credentialLifecycle) { p.complete = false },
-		"withdrawal":   func(_ *publicPair, c *credentialLifecycle) { c.begin(7) },
+		"withdrawal":   func(_ *publicPair, c *credentialLifecycle) { c.begin(7, testTarget(c)) },
 		"restart":      func(_ *publicPair, c *credentialLifecycle) { c.incarnation++ },
 		"credential":   func(_ *publicPair, c *credentialLifecycle) { c.binding.generation++ },
 	} {
@@ -158,7 +158,7 @@ func TestSnapshotLastReadWithdrawal(t *testing.T) {
 		if calls == 2 {
 			group := p.group.reader
 			p.group.reader = readFunc(func(buf []byte, off int64) (int, error) {
-				if !e.lifecycle.begin(7) {
+				if !e.lifecycle.begin(7, testTarget(e.lifecycle)) {
 					t.Fatal("withdrawal refused")
 				}
 				return group.ReadAt(buf, off)

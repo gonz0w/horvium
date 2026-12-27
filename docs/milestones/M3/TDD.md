@@ -159,11 +159,17 @@ Native identity and ACL behavior and real client access and denial remain pendin
 For M3-SMB-ID-001 and M3-SMB-REVOKE-001, exercise the private in-memory
 [credential lifecycle](../../../internal/sharing/credential.go) as a synthetic
 SMB-T02/T08/T09 subset. Bind the account, credential generation and service
-identity, instance and operation. Withdrawal must immediately block eligibility. Require ordered evidence
+identity, instance and operation. Bind the supplied pre-withdrawal writable
+handle and original session, a distinct pending reconnect session, service epoch,
+file identity and baseline content digest. Withdrawal must immediately block
+eligibility. Require ordered evidence
 of blocked new access, closed sessions and handles, credential retirement, and
 denial of old handles, reconnects and new logins before and after a distinct
-service restart. Reject missing, mixed, replayed and out-of-order evidence and
-keep ambiguous transitions blocked for reconciliation. Completed retirement grants
+service restart and after permanent removal. At each point require explicit server
+denial of uncached read, write, reconnect and new login, zero returned and
+committed bytes, and the unchanged baseline digest for the reviewed file. Reject
+missing, mixed, premature, replayed and out-of-order evidence and block
+replacement on ambiguity pending reconciliation. Completed retirement grants
 nothing. Only a newer same-account credential may proceed to fresh grant review.
 Old credential-bound review and inheritance checks must fail. Permanent removal
 requires a separate ACL comparison. Trusted first assignment, persistence,

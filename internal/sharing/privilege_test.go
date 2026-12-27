@@ -102,7 +102,7 @@ func TestPrivilegeCallbackWithdrawal(t *testing.T) {
 	calls := 0
 	e.roles = roleFunc(func() privilegeSnapshot {
 		calls++
-		if calls == 2 && !e.lifecycle.begin(7) {
+		if calls == 2 && !e.lifecycle.begin(7, testTarget(e.lifecycle)) {
 			t.Fatal("withdrawal refused")
 		}
 		return p
