@@ -29,6 +29,9 @@ func (f *recoveryFixture) accessSamples(k recoveryKey, run uint64) (recoverySamp
 	scope.run = run
 	scope.epoch = f.lifecycle.epoch()
 	scope.credentialGeneration = f.lifecycle.binding.generation
+	for i := range data.denials {
+		data.denials[i].scope = scope
+	}
 	for i := range data.tree {
 		data.tree[i].scope = scope
 	}

@@ -208,6 +208,19 @@ read the host, write permissions or operate a service. Trusted acquisition,
 production authority and storage, native ACL behavior and real client access and
 denial remain pending under #150.
 
+The private [access denial comparison](../../../internal/sharing/denials.go)
+adds 24 explicit supplied attempts to populated access verification. Two synthetic
+client contexts each exercise a valid outsider, anonymous access and a wrong
+file-user credential label against connect, root listing, and known control-file
+read and write. The valid outsider must log in with distinct sessions and receive
+authorization denial. Anonymous and wrong-credential attempts require authentication
+refusal without a login or session. Bind attempts to the run, grant, original positive
+control session and object generations. Supplied namespace, control content and
+ACL fingerprints must match before and after, with no disclosure or changes.
+The checks cover established and rotated grants, startup and suspension. They
+handle no secrets, perform no real effects, change no journal format and do not
+qualify clients.
+
 The private [permanent withdrawal workflow](../../../internal/sharing/withdrawal.go)
 connects a completed named grant to removal. A fresh, specific authorization,
 the exact original handle and a six-object baseline are required. It conditionally

@@ -34,7 +34,7 @@ func completedLocal(t *testing.T, change bool) (*localPermissions, *localFixture
 }
 
 func (c stricterCase) results() (accessResults, bool) {
-	return accessResults{[6]accessSample(c.rows), c.before, c.after,
+	return accessResults{fixtureDenials(c.f.accessControl, c.before.sample.scope), [6]accessSample(c.rows), c.before, c.after,
 		[4]fileAttempt(c.attempts), [4]loginObservation(c.logins)}, true
 }
 

@@ -9,7 +9,8 @@ type stricterFixture struct {
 }
 
 type accessControl struct {
-	login loginContext
+	denial denialControl
+	login  loginContext
 
 	controlGeneration, targetGeneration                  uint64
 	session, control, target, controlSize                uint64
@@ -24,6 +25,7 @@ const (
 )
 
 type fileAttempt struct {
+	name                        string
 	scope                       sampleScope
 	session, object, generation uint64
 	authenticated, shareAllowed bool
@@ -88,6 +90,7 @@ func (f stricterFixture) matches(current grantEvidence, rows []accessSample, bef
 // share refusal, transport errors and missing results cannot count as denials.
 func (f stricterFixture) matchesAttempts(scope sampleScope, attempts []fileAttempt) bool {
 	control := fileAttempt{
+		name:  f.denial.name,
 		scope: scope, session: f.session, authenticated: true, shareAllowed: true,
 		object: f.control, generation: f.controlGeneration, acl: f.controlACL, operation: readFile, result: readSucceeded,
 		transferred: f.controlSize, digest: f.controlContent,

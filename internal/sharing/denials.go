@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package sharing
+
+import "strings"
+
+// Independent synthetic expectations for two client contexts. The labels
+// identify presentations within one run and never contain login secrets.
+type denialClient struct{ id, session uint64 }
+type denialControl struct {
+	clients    [2]denialClient
+	outsider   loginIdentity
+	wrongLabel uint64
+	name       string
+	namespace  [32]byte
+}
+
+type denialOperation uint8
+
+const (
+	denyConnect denialOperation = iota + 1
+	denyList
+	denyRead
+	denyWrite
+)
+
+type denialReason uint8
+
+const (
+	loginRejected denialReason = iota + 1
+	accessRejected
+)
+
+type denialState struct{ namespace, content, acl [32]byte }
+type denialAttempt struct {
+	scope                        sampleScope
+	client, controlSession       uint64
+	presented                    loginIdentity
+	login                        loginResult
+	principal, session           uint64
+	operation                    denialOperation
+	object, generation           uint64
+	name                         string
+	reason                       denialReason
+	countsObserved               bool
+	entries, returned, committed uint64
+	before, after                denialState
+}
+
+func (d denialControl) valid(c accessControl, logins [4]loginObservation) bool {
+	if d.namespace == [32]byte{} || len(d.name) == 0 || len(d.name) > 255 || d.name == "." || d.name == ".." || strings.ContainsAny(d.name, ":/\\\x00") ||
+		d.outsider.actor == 0 || d.outsider.actor == c.login.file.actor || d.outsider.actor == c.login.admin.actor {
+		return false
+	}
+	labels := make(map[uint64]bool)
+	for _, v := range [...]uint64{c.login.file.credentialLabel, c.login.admin.credentialLabel, d.outsider.credentialLabel, d.wrongLabel} {
+		if v == 0 || labels[v] {
+			return false
+		}
+		labels[v] = true
+	}
+	if d.clients[0].id == d.clients[1].id || d.clients[0].session == d.clients[1].session {
+		return false
+	}
+	for _, client := range d.clients {
+		if client.id == 0 || client.session == 0 {
+			return false
+		}
+		for _, login := range logins {
+			if client.session == login.session {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// Called after the grant, positive login and known-file read have matched.
+// Each client must cover all three presentations and all four operations
+// exactly once. A transport failure proves neither kind of refusal.
+func (r *accessResults) denied(c accessControl, scope sampleScope) bool {
+	d := c.denial
+	if !d.valid(c, r.logins) {
+		return false
+	}
+	type key struct {
+		client   uint64
+		identity loginIdentity
+		op       denialOperation
+	}
+	seen := make(map[key]bool, len(r.denials))
+	state := denialState{d.namespace, c.controlContent, c.controlACL}
+	wrong := loginIdentity{c.login.file.actor, d.wrongLabel}
+	for i := range r.denials {
+		a := &r.denials[i]
+		client := d.clients[0]
+		if a.client != client.id {
+			client = d.clients[1]
+		}
+		k := key{a.client, a.presented, a.operation}
+		if a.client != client.id || seen[k] || a.scope != scope || a.controlSession != c.session ||
+			!a.countsObserved || a.entries != 0 || a.returned != 0 || a.committed != 0 || a.before != state || a.after != state {
+			return false
+		}
+		seen[k] = true
+		switch a.presented {
+		case d.outsider:
+			if a.login != authenticatedLogin || a.principal != d.outsider.actor || a.session != client.session || a.reason != accessRejected {
+				return false
+			}
+		case loginIdentity{}, wrong:
+			if a.login != authenticationRefused || a.principal != 0 || a.session != 0 || a.reason != loginRejected {
+				return false
+			}
+		default:
+			return false
+		}
+		switch a.operation {
+		case denyConnect, denyList:
+			if a.object != scope.location.root || a.generation != scope.location.rootGeneration || a.name != "" {
+				return false
+			}
+		case denyRead, denyWrite:
+			if a.object != c.control || a.generation != c.controlGeneration || a.name != d.name {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return len(seen) == 2*3*4
+}

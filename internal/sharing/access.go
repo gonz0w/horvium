@@ -6,6 +6,7 @@ import "crypto/sha256"
 // One complete synthetic run, returned by value. The supplier must reject
 // extra or missing observations and establish run freshness independently.
 type accessResults struct {
+	denials       [24]denialAttempt
 	tree          [6]accessSample
 	before, after restrictedFile
 	attempts      [4]fileAttempt
@@ -88,5 +89,6 @@ func (p *localPermissions) verifyAccess(operation uint64, s localSelection, run 
 		return false
 	}
 	f := stricterFixture{inheritanceFixture{g, run, g.binding.acl.location.root}, control}
-	return f.matches(p.observeSelection(j, s), results.tree[:], results.before, results.after, results.attempts[:], results.logins[:]) && j.currentHead()
+	return f.matches(p.observeSelection(j, s), results.tree[:], results.before, results.after, results.attempts[:], results.logins[:]) &&
+		results.denied(control, g.sampleScope(run)) && j.currentHead()
 }
