@@ -189,6 +189,16 @@ GID. The comparison cannot authorize a grant or establish native ACL behavior.
 Real native and client
 access and denial remain required for #150.
 
+The in-memory synthetic [stricter-file comparison](../../../internal/sharing/stricter.go)
+covers the SMB-T02 stricter-file subset of M3-SMB-ACCESS-001. Require a valid
+six-object inheritance fixture and a distinct restricted sibling file. Bind supplied
+observations to the review, objects and ACL fingerprints. For the same authenticated,
+share-allowed grantee and session, require a successful normal sibling read with
+matching size and digest. Require explicit filesystem denials of read, write and
+truncate on the restricted file. Reject missing or duplicate evidence, wrong denial causes, transferred
+data on denial, stale identities, and changed content or ACL fingerprints. Ordinary
+inheritance remains required. Native and real client acceptance remain open.
+
 **SMB-T05 · Invalid edit and rollback (T2–T4, T6).** Start with verified
 access and an open file. Submit malformed configuration, an unsupported option
 and a valid parse with broader effective access. Require rejection before live

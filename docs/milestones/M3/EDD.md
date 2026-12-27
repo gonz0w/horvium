@@ -183,6 +183,16 @@ the root or execution on files. Guest and outsider access, delegation and file
 execution must be denied. Omitted, conflicting or extra decisions fail.
 Dedicated-group access does not imply that the group owns the objects.
 
+The private in-memory synthetic [stricter-file comparison](../../../internal/sharing/stricter.go)
+requires that valid six-object inheritance fixture and a distinct restricted sibling
+file. Supplied observations bind the review, objects and ACL fingerprints to the
+same authenticated, share-allowed grantee and session. A normal sibling read must
+succeed with the matching size and content digest. Read, write and truncate on the restricted
+file must each be explicitly denied by the filesystem, with no data transferred.
+Missing, duplicate or stale evidence, other denial causes, and changed content or
+ACL fingerprints fail. This comparison does not relax ordinary inheritance or
+establish native or client behavior.
+
 The private synthetic [permanent removal comparison](../../../internal/sharing/removal.go)
 is separate from credential rotation. It binds the full grant and reviewed
 six-object fixture baseline. It requires the lifecycle denial through restart,

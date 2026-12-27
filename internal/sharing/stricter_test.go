@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package sharing
+
+import (
+	"slices"
+	"testing"
+)
+
+type stricterCase struct {
+	f             stricterFixture
+	e             grantEvidence
+	rows          []accessSample
+	before, after restrictedFile
+	attempts      []fileAttempt
+}
+
+func newStricterCase(t *testing.T) stricterCase {
+	t.Helper()
+	tree, e, rows := inheritanceCase(t)
+	control := &rows[5]
+	control.content = [32]byte{1}
+	f := stricterFixture{tree: tree, session: 9, control: control.id, target: 42,
+		controlSize: 7, controlContent: control.content, controlACL: [32]byte{2}, targetACL: [32]byte{3}, targetContent: [32]byte{4}}
+	target := *control
+	target.id, target.content = f.target, f.targetContent
+	target.user, target.group, target.inherited = 0, 0, 0
+	target.checks.grantee = target.checks.guest
+	before := restrictedFile{target, f.targetACL}
+	a := fileAttempt{scope: control.scope, session: f.session, object: f.control, authenticated: true, shareAllowed: true,
+		operation: readFile, result: readSucceeded, transferred: 7, digest: control.content, acl: f.controlACL}
+	attempts := []fileAttempt{a}
+	a.object, a.acl, a.result, a.transferred, a.digest = f.target, f.targetACL, filesystemDenied, 0, [32]byte{}
+	for _, op := range []rights{readFile, writeFile, truncateFile} {
+		a.operation = op
+		attempts = append(attempts, a)
+	}
+	return stricterCase{f, e, rows, before, before, attempts}
+}
+
+func (c stricterCase) matches() bool {
+	return c.f.matches(c.e, c.rows, c.before, c.after, c.attempts)
+}
+
+func TestStricterFile(t *testing.T) {
+	c := newStricterCase(t)
+	slices.Reverse(c.rows)
+	slices.Reverse(c.attempts[1:])
+	if !c.matches() {
+		t.Fatal("rejected matching evidence")
+	}
+	for name, change := range map[string]func(*stricterCase){
+		"short control":   func(c *stricterCase) { c.attempts[0].transferred-- },
+		"unknown control": func(c *stricterCase) { c.f.control = 99 },
+		"reused object": func(c *stricterCase) {
+			c.f.target = c.rows[1].id
+			c.before.sample.id = c.f.target
+			c.after = c.before
+			for i := 1; i < len(c.attempts); i++ {
+				c.attempts[i].object = c.f.target
+			}
+		},
+		"missing":         func(c *stricterCase) { c.attempts = c.attempts[:3] },
+		"extra":           func(c *stricterCase) { c.attempts = append(c.attempts, c.attempts[1]) },
+		"duplicate":       func(c *stricterCase) { c.attempts[1] = c.attempts[2] },
+		"combined":        func(c *stricterCase) { c.attempts[1].operation |= writeFile },
+		"wrong operation": func(c *stricterCase) { c.attempts[1].operation = executeFile },
+		"control last":    func(c *stricterCase) { slices.Reverse(c.attempts) },
+		"empty control":   func(c *stricterCase) { c.attempts[0].transferred = 0 },
+		"wrong bytes":     func(c *stricterCase) { c.attempts[0].digest[0]++ },
+		"data returned":   func(c *stricterCase) { c.attempts[1].transferred++ },
+		"digest returned": func(c *stricterCase) { c.attempts[1].digest[0]++ },
+		"changed data":    func(c *stricterCase) { c.after.sample.content[0]++ },
+		"changed ACL":     func(c *stricterCase) { c.after.acl[0]++ },
+		"changed owner":   func(c *stricterCase) { c.after.sample.ownerUID++ },
+		"bad tree":        func(c *stricterCase) { c.rows[1].group = 0 },
+		"withdrawn":       func(c *stricterCase) { c.e.lifecycle.begin(7) },
+		"missing session": func(c *stricterCase) {
+			c.f.session = 0
+			for i := range c.attempts {
+				c.attempts[i].session = 0
+			}
+		},
+		"same ACL": func(c *stricterCase) { c.f.controlACL = c.f.targetACL; c.attempts[0].acl = c.f.controlACL },
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := newStricterCase(t)
+			change(&c)
+			if c.matches() {
+				t.Fatal("accepted invalid stricter-file evidence")
+			}
+		})
+	}
+}
+
+func TestStricterBindings(t *testing.T) {
+	for name, change := range map[string]func(*fileAttempt){
+		"authentication failed": func(a *fileAttempt) { a.authenticated = false },
+		"share denied":          func(a *fileAttempt) { a.shareAllowed = false },
+		"unknown cause":         func(a *fileAttempt) { a.result = 0 },
+		"different session":     func(a *fileAttempt) { a.session++ },
+		"wrong file":            func(a *fileAttempt) { a.object++ },
+		"wrong ACL":             func(a *fileAttempt) { a.acl[0]++ },
+		"other user":            func(a *fileAttempt) { a.scope.subject.uid++ },
+		"stale revision":        func(a *fileAttempt) { a.scope.sourceRevision++ },
+		"restart":               func(a *fileAttempt) { a.scope.epoch.incarnation++ },
+	} {
+		t.Run(name, func(t *testing.T) {
+			for i := range 4 {
+				c := newStricterCase(t)
+				change(&c.attempts[i])
+				if c.matches() {
+					t.Fatalf("accepted mismatched attempt %d", i)
+				}
+			}
+		})
+	}
+}
+
+func TestRestrictedSibling(t *testing.T) {
+	for name, change := range map[string]func(*accessSample){
+		"not sibling":    func(s *accessSample) { s.parent = 10 },
+		"directory":      func(s *accessSample) { s.kind = directorySample },
+		"other owner":    func(s *accessSample) { s.ownerUID++ },
+		"other run":      func(s *accessSample) { s.scope.run++ },
+		"omitted denial": func(s *accessSample) { s.checks.grantee.denied &^= readFile },
+		"group access":   func(s *accessSample) { s.group = fileRights },
+		"other content":  func(s *accessSample) { s.content[0]++ },
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := newStricterCase(t)
+			change(&c.before.sample)
+			c.after = c.before
+			if c.matches() {
+				t.Fatal("accepted wrong restricted file")
+			}
+		})
+	}
+}
