@@ -349,6 +349,20 @@ within a snapshot without claiming continuity across observations. These
 synthetic tests establish no actual credential or policy, queries, enforcement,
 native qualification or journal format change.
 
+For M3-SMB-ID-001, M3-SMB-REVOKE-001 and M3-SMB-RECOVERY-001, exercise
+the private [mapping retirement comparison](../../../internal/sharing/mapping_retirement.go)
+as an SMB-T02/T08/T09 subset. Compare complete supplied SMB mappings and active
+credential metadata at confirmation, the post-intent recheck, isolation, drain,
+retirement, denial, restart and final removal or fresh successor. Require the
+original mapping enabled through drain and retained disabled without an active
+credential from retirement through restart and final removal. After rotation allow
+only the approved successor active. Preserve unrelated mappings and credential
+metadata. Accept row reordering and require labels unique only within each snapshot.
+Bind stage, scope, membership revision and service epoch. Verify failure after
+intent remains uncertain and prevents premature replacement. These synthetic
+tests handle no secrets, perform no real queries or effects, change no journal
+format and establish no native qualification.
+
 For M3-SMB-ID-001, exercise administrator substitution in the synthetic
 `internal/sharing/privilege.go` SMB-T02 subset. Require separate complete,
 nonzero revisioned privilege projections before and after identity lookup for

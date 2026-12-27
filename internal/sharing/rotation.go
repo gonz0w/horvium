@@ -32,14 +32,14 @@ func (r rotationRequest) matches(g grantReview) bool {
 		r.next.subject == old.subject && r.next.generation > old.generation && r.next.active && r.next.smbOnly
 }
 
-func (p *localPermissions) rotationBaseline(j *permissionJournal, g grantReview, r rotationRequest) *credentialLifecycle {
+func (p *localPermissions) rotationBaseline(j *permissionJournal, g grantReview, r rotationRequest, bindings *retirementBindings) *credentialLifecycle {
 	e := p.observeSelection(j, r.selection)
 	if e.target.current.contents != populatedTree || !g.matches(e) {
 		return nil
 	}
 	// Validate the handle without withdrawing before conditional publication.
 	staged := *e.lifecycle
-	if !staged.begin(r.operation, r.target) {
+	if !staged.begin(r.operation, r.target) || !bindings.checkGrant(e) {
 		return nil
 	}
 	return e.lifecycle
@@ -63,7 +63,8 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 	if a == (permissionAuthority{}) {
 		return rotationRefused
 	}
-	live := p.rotationBaseline(j, g, r)
+	var bindings retirementBindings
+	live := p.rotationBaseline(j, g, r, &bindings)
 	if live == nil {
 		return rotationRefused
 	}
@@ -81,7 +82,7 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 	if !j.replaceRecord(next, j.review) {
 		return rotationUncertain
 	}
-	if p.rotationBaseline(j, g, r) != live || !j.currentHead() || decision() != a || *live != original || !live.begin(r.operation, r.target) {
+	if p.rotationBaseline(j, g, r, &bindings) != live || !j.currentHead() || decision() != a || *live != original || !live.begin(r.operation, r.target) {
 		return rotationUncertain
 	}
 	// No ambiguity after withdrawal may leave a usable in-memory binding.
@@ -95,7 +96,7 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 	if !ok || *live != started {
 		return rotationUncertain
 	}
-	if live.withdraw(trace) == nil {
+	if live.withdraw(trace, bindings) == nil {
 		return rotationUncertain
 	}
 	retiredState := *live
@@ -110,7 +111,7 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 	g.binding.secretBinding = r.next
 	g.epoch = live.epoch()
 	e := p.observeSelection(j, r.selection)
-	if e.lifecycle != live || e.target.current.contents != populatedTree || !g.matches(e) || decision() != a || *live != successor {
+	if e.lifecycle != live || e.target.current.contents != populatedTree || !g.matches(e) || !bindings.checkGrant(e) || decision() != a || *live != successor {
 		return rotationUncertain
 	}
 	x.Incarnation = live.incarnation

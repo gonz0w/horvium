@@ -5,8 +5,9 @@ package sharing
 // isolation, then supplies explicit dispositions, including closed entries.
 // IDs are unique within their respective namespaces for this withdrawal.
 type withdrawalTrace struct {
-	steps    [5]withdrawalObservation
-	activity [5]withdrawalActivity
+	dispositions [5]mappingDisposition
+	steps        [5]withdrawalObservation
+	activity     [5]withdrawalActivity
 }
 
 type withdrawalActivity struct {
@@ -122,12 +123,12 @@ func (b *activityBaseline) matches(a withdrawalActivity, stage credentialPhase, 
 
 // Consume the trace without intervening callbacks. The lifecycle checks
 // step order, service epochs, credential retirement and login denial.
-func (c *credentialLifecycle) withdraw(trace withdrawalTrace) *activityBaseline {
+func (c *credentialLifecycle) withdraw(trace withdrawalTrace, bindings retirementBindings) *activityBaseline {
 	b := trace.activity[0].baseline(c.target, c.removal)
 	for i, o := range trace.steps {
 		scope := c.target.scope
 		scope.epoch = serviceEpoch{o.service, o.incarnation, o.operation}
-		if !b.matches(trace.activity[i], o.stage, scope) || !c.observe(o) {
+		if !b.matches(trace.activity[i], o.stage, scope) || !bindings.checkStep(trace.dispositions[i], o.stage, scope, c.target.binding) || !c.observe(o) {
 			c.hold()
 			return nil
 		}
