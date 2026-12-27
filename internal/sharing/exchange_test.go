@@ -39,16 +39,21 @@ func fixtureExchange(c accessControl, r *accessResults) exchangeRun {
 			size := uint64(len(content))
 			digest := sha256.Sum256([]byte(content))
 			base.content = digest
-			state := exchangeState{name, size, digest, false}
+			ns := []uint64{2123456789, 2123456789, 4234567891, 4234567891, 4234567891, 6345678912, 6345678912, 0}[j]
+			state := exchangeState{name: name, size: size, digest: digest, modifiedNS: ns}
 			if j == 7 {
 				state = exchangeState{absent: true}
+			}
+			observed := state
+			if q := c.exchange.precision[client]; q > 0 {
+				observed.modifiedNS = ns / q * q
 			}
 			requested := names[i]
 			if j > 3 {
 				requested = name
 			}
 			x.traces[i][j] = exchangeStep{requested: requested, destinationFree: j == 0 || j == 3, client: x.logins[client].client, session: x.logins[client].login.session, operation: op, sample: base,
-				transferred: []uint64{4, 4, 5, 0, 9, 0, 0, 0}[j], closed: true, success: true, oldNameAbsent: j == 3 || j == 7, observed: state, server: state}
+				transferred: []uint64{4, 4, 5, 0, 9, 0, 0, 0}[j], closed: true, success: true, oldNameAbsent: j == 3 || j == 7, observed: observed, server: state}
 		}
 	}
 	return x
