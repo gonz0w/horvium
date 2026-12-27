@@ -11,6 +11,7 @@ type recoverySource interface {
 // describe the fresh comparison. No finding proves actual client access,
 // isolation, or which operation produced the observed state.
 type recoveryReport struct {
+	accessRun                                                uint64 // Zero unless this reconciliation verified populated access.
 	phase                                                    string
 	action                                                   localAction
 	operation, actor, suspendedBy                            uint64
@@ -53,19 +54,70 @@ func (j *permissionJournal) history() recoveryReport {
 	return report
 }
 
-func (j *permissionJournal) compareGrant() (permissionFinding, targetStage) {
+// The supplying owner must establish run freshness across process loss.
+// These checks consume bounded observations and never initiate a login.
+type recoveryKey struct {
+	installation, operation uint64
+	head                    [32]byte
+	selection               localSelection
+}
+
+type recoveryControls struct {
+	key     recoveryKey
+	run     uint64
+	control accessControl
+}
+
+type recoverySamples struct {
+	key     recoveryKey
+	run     uint64
+	results accessResults
+}
+
+type recoveryAccessSource interface {
+	accessControls(recoveryKey) (recoveryControls, bool)
+	accessSamples(recoveryKey, uint64) (recoverySamples, bool)
+}
+
+func (o *localOperator) checkAccess(r recoveryReport, authorized func() bool) uint64 {
+	j := o.local.journal
+	source, ok := o.guard.operatorBackend.(recoveryAccessSource)
+	if !ok || !authorized() || !j.currentHead() {
+		return 0
+	}
+	key := recoveryKey{j.current.Installation, r.operation, j.head, r.selection}
+	c, ok := source.accessControls(key)
+	if !authorized() || !ok || c.key != key || c.run <= o.lastAccessRun {
+		return 0
+	}
+	// Consume even a failed run. A later observation must be independent.
+	o.lastAccessRun = c.run
+	collect := func() (accessResults, bool) {
+		if !authorized() || !j.currentHead() {
+			return accessResults{}, false
+		}
+		v, ok := source.accessSamples(key, c.run)
+		return v.results, authorized() && ok && v.key == key && v.run == c.run
+	}
+	if !o.local.verifyAccess(r.operation, r.selection, c.run, c.control, collect) {
+		return 0
+	}
+	return c.run
+}
+
+func (j *permissionJournal) compareGrant() (permissionFinding, targetStage, treeContents) {
 	e := j.observe(j.review.plan.intent)
 	switch e.target.stage {
 	case preparing:
 		if j.current.Rotation == nil && e.binding.acl.generation == j.current.Result && j.review.plan.confirmed(e) {
-			return permissionDesired, preparing
+			return permissionDesired, preparing, emptyTree
 		}
 	case established:
 		if j.establishedBinding().matches(e) {
-			return permissionDesired, established
+			return permissionDesired, established, e.target.current.contents
 		}
 	}
-	return permissionUnknown, 0
+	return permissionUnknown, 0, 0
 }
 
 // Invalidate the volatile review even if the store is unavailable. The
@@ -123,7 +175,22 @@ func (o *localOperator) reconcile() (recoveryReport, bool) {
 	case "intent":
 		report.finding = o.local.inspect(report.operation)
 	case "complete", "rotated", "suspended":
-		report.finding, report.stage = j.compareGrant()
+		var contents treeContents
+		report.finding, report.stage, contents = j.compareGrant()
+		if contents == populatedTree && report.phase != "suspended" {
+			valid := true
+			report.accessRun = o.checkAccess(report, func() bool {
+				valid = valid && decision() == a
+				return valid
+			})
+			if !valid {
+				o.requireReopen()
+				return recoveryReport{}, false
+			}
+			if report.accessRun == 0 {
+				report.finding, report.stage = permissionUnknown, 0
+			}
+		}
 		suspend = report.finding == permissionUnknown && report.phase != "suspended"
 		if suspend {
 			o.blockChanges()

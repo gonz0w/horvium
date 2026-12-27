@@ -287,6 +287,17 @@ it. Completed preparation and established or rotated grants receive fresh checks
 Pending withdrawal or rotation produces a possible exposure warning. Completed
 removal is reported as history only.
 
+For a populated grant, reconciliation and startup also use the established access
+verification with separate supplied fresh run controls and bounded evidence for
+the exact installation, grant and head under live recovery authority. The run
+checks inheritance, login separation, a control read and stricter-file denial,
+including after rotation. It rechecks the grant and head and reports the verified
+run. Empty-tree checks remain available. An unverifiable populated grant is
+suspended without automatic clearance. Runs increase strictly within a live
+operator. Independent freshness after reopening remains a trusted input.
+A suspended record permits only the existing grant comparison. It reports no
+verified access run and does not collect login or file observations again.
+
 If a completed grant has drifted or cannot be verified, reconciliation revokes any
 pending review and conditionally records a version 4 `suspended` hold preserving
 the original review and any rotation. The hold has no automatic clearance, even
@@ -294,6 +305,8 @@ after restart. An unacknowledged hold requires an independent head check and
 local intervention. Retain newer records for compatible recovery on rollback.
 These supplied synthetic observations establish no actual containment, #151
 behavior, production persistence, authorization, native or client qualification.
+They perform no real login or probe, expose no public interface and change no
+journal format.
 
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and
