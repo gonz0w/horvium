@@ -308,6 +308,20 @@ behavior, production persistence, authorization, native or client qualification.
 They perform no real login or probe, expose no public interface and change no
 journal format.
 
+The private [permission history](../../../internal/sharing/history.go) provides
+an authorized read-only view from the initial record through the current pinned
+head under a live reserved operator. A separate history policy and independently
+pinned ordered record digests establish the expected sequence and exact count.
+The synthetic bounds are 256 records, 192 KiB per record and 8 MiB total.
+The view checks canonical transitions and commissioned scope, then projects actors,
+reviewed identities, generations and phase. It distinguishes pending or suspended
+effects from historical completion. Incomplete, stale or unauthorized reads fail
+without partial disclosure.
+
+The projection exposes no raw paths or secrets and performs no service effects.
+It adds no public API or journal format. Actual retention, custody, freshness and
+fencing remain trusted inputs.
+
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and
 supplementary group list against independently collected primary account records

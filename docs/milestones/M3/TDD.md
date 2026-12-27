@@ -271,6 +271,20 @@ strictly increasing runs within a live operator and retain independent freshness
 across restart as a trusted input. These synthetic tests perform no real login or
 probe and establish no public interface, native acquisition or journal change.
 
+For M3-SMB-ID-001, M3-SMB-APPLY-001, M3-SMB-RECOVERY-001 and
+M3-SMB-REVOKE-001, exercise the private read-only
+[permission history](../../../internal/sharing/history.go) as an
+SMB-T02/T08/T09 subset. Require a live reserved operator, separate history
+policy and an independent ordered digest pin with exact count from the initial
+record through the current head. Cover the synthetic bounds of 256 records,
+192 KiB per record and 8 MiB total. Check canonical transitions and commissioned
+scope. Project actors, reviewed identities, generations and phase while
+distinguishing pending and suspended effects from historical completion. Reject
+incomplete, stale or unauthorized reads without partial disclosure. Verify that
+the projection omits raw paths and secrets, performs no service effects and
+changes no public API or journal format. Actual retention, custody, freshness and
+fencing remain trusted inputs.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits
