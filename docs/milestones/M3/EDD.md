@@ -104,6 +104,25 @@ qualification flag and effective rights remain mandatory. This comparison does
 not select or map native values or qualify a native profile. Trusted acquisition
 and real native and client access and denial remain pending under #150.
 
+The private [permission workflow](../../../internal/sharing/workflow.go) brings
+this preview into a single-owner first-use sequence. One pending review binds
+explicit intent and operation number to an actor, authorization revision and a
+finite lifetime supplied by its owner. A matching review is consumed once. The
+workflow rechecks authority and the preview, requires acknowledgement of intent
+before any effect, then rechecks after recording. If a change is needed, it asks
+the supplied provider for a conditional change of the dedicated group rights.
+It independently confirms fresh observations and requires acknowledgement of
+completion before reporting prepared or unchanged. An unchanged profile needs
+no write.
+
+Uncertain outcomes block further work. Read-only inspection compares the
+observed state with the prior and desired profiles or reports unknown. Inspection
+does not clear the block or replay an effect. The workflow uses synthetic supplied
+providers and does not establish real authorization, a durable journal,
+reservations, trusted acquisition or a production ACL writer. Native and client
+qualification remain pending under #150. End-to-end tests are deferred until
+final integration.
+
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and
 supplementary group list against independently collected primary account records

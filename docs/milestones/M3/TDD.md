@@ -100,6 +100,21 @@ generation for a grant and the same generation for an unchanged profile.
 Keep the existing grant checks mandatory. These tests do not perform native
 ACL writes, establish trusted observations or demonstrate real client access.
 
+For M3-SMB-ID-001 and M3-SMB-ACCESS-001, exercise the portable
+[permission workflow](../../../internal/sharing/workflow.go) with supplied
+providers as an SMB-T02 subset. Cover a successful change and unchanged profile,
+explicit intent and operation binding, actor and authorization revision, finite
+lifetime, a single pending review and single consumption. Refuse stale authority,
+expired or mismatched review, changed preview and concurrent work. Require intent
+acknowledgement before a conditional rights change and recheck after recording.
+Require a fresh independent confirmation and completion acknowledgement before
+reporting success. Exercise interruption and provider failures at each boundary,
+including uncertain writes and acknowledgements. Verify that uncertainty blocks
+new work and that read-only inspection distinguishes prior, desired and unknown
+without clearing the block or replaying an effect. These synthetic cases do not
+qualify actual authorization, persistence, reservations, acquisition, ACL writes
+or native and client behavior. End-to-end tests remain deferred to final integration.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits
