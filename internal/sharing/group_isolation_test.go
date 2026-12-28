@@ -72,7 +72,7 @@ func TestDedicatedGroupStartup(t *testing.T) {
 	}
 }
 
-func TestDedicatedGroupReplacement(t *testing.T) {
+func TestResourceReplacement(t *testing.T) {
 	for _, lost := range []bool{false, true} {
 		_, f, s := recoveryCase(t, prepareAccess)
 		d := directoryFor(f.store)
@@ -91,6 +91,7 @@ func TestDedicatedGroupReplacement(t *testing.T) {
 			t.Fatal("decode")
 		}
 		r.Review.Groups[1].Name = "previous"
+		r.Review.Mount, r.Review.Path = 99, "/previous"
 		d.data = encodeJournal(r)
 		d.pin = d.head()
 		op, ok = owner.open(a, f, d, d.pin)
@@ -104,11 +105,23 @@ func TestDedicatedGroupReplacement(t *testing.T) {
 			t.Fatal("ordinary peer")
 		}
 		aliases := func(name string) bool {
-			return ordinary.stageGroups(reviewedGroups{ordinary.scope.intent.group, {name, 6000, 7}})
+			return ordinary.stageResources(reviewedResources{groups: reviewedGroups{ordinary.scope.intent.group, {name, 6000, 7}}})
+		}
+		canStage := func(mount uint64, path string) bool {
+			l := fixtureLocation()
+			l.mount, l.canonicalPath = mount, path
+			return ordinary.stageResources(reviewedResources{groups: reviewedGroups{ordinary.scope.intent.group}, target: l})
+		}
+		checkTargets := func(holdOld bool) {
+			t.Helper()
+			if canStage(41, "/other") || canStage(77, "/fixture/files/sub") || canStage(99, "/other") == holdOld || canStage(77, "/previous") == holdOld {
+				t.Fatal("incorrect target reservation")
+			}
 		}
 		during := false
 		d.during = func() {
 			during = true
+			checkTargets(true)
 			if owner.acquire(old) != nil || owner.acquire(next) != nil || aliases("previous") || aliases("archive") {
 				t.Fatal("gap during reservation")
 			}
@@ -120,6 +133,7 @@ func TestDedicatedGroupReplacement(t *testing.T) {
 		if !during || ok == lost || owner.acquire(next) != nil || aliases("archive") || aliases("previous") == lost {
 			t.Fatal("new group lost")
 		}
+		checkTargets(lost)
 		ordinary.drop()
 		if lost {
 			if owner.acquire(old) != nil || op.release() {
@@ -188,15 +202,15 @@ func TestOrdinaryGroupsRemainShared(t *testing.T) {
 	a := owner.acquire(fixtureScope(f))
 	b := owner.acquire(groupPeer(f, groupRef{"writers", 4001, 1}))
 	shared := groupRef{"archive", 3001, 9}
-	if a == nil || b == nil || !a.stageGroups(reviewedGroups{a.scope.intent.group, shared}) {
+	if a == nil || b == nil || !a.stageResources(reviewedResources{groups: reviewedGroups{a.scope.intent.group, shared}}) {
 		t.Fatal("first group set")
 	}
-	a.commitGroups()
-	if !b.stageGroups(reviewedGroups{shared, b.scope.intent.group}) {
+	a.commitResources()
+	if !b.stageResources(reviewedResources{groups: reviewedGroups{shared, b.scope.intent.group}}) {
 		t.Fatal("refused ordinary primary group")
 	}
-	b.commitGroups()
-	if b.stageGroups(reviewedGroups{a.scope.intent.group, b.scope.intent.group}) {
+	b.commitResources()
+	if b.stageResources(reviewedResources{groups: reviewedGroups{a.scope.intent.group, b.scope.intent.group}}) {
 		t.Fatal("accepted peer dedicated group")
 	}
 }

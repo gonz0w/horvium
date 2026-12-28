@@ -95,34 +95,9 @@ func (c *operationClaim) groupConflictLocked(groups *reviewedGroups) readinessCh
 		return checkSharedGroup
 	}
 	for peer := range c.owner.held {
-		if peer != c && (a.conflicts(peer.groups[:]) || a.conflicts(peer.proposed[:])) {
+		if peer != c && (a.conflicts(peer.current.groups[:]) || a.conflicts(peer.proposed.groups[:])) {
 			return checkSharedGroup
 		}
 	}
 	return ""
-}
-
-func (c *operationClaim) groupConflict(groups reviewedGroups) readinessCheck {
-	c.owner.mu.Lock()
-	defer c.owner.mu.Unlock()
-	return c.groupConflictLocked(&groups)
-}
-
-// Check and reserve in one critical section. Never hold the table lock
-// across journal callbacks. A failed publication disables the workflow,
-// leaving both sets in place until independent recovery.
-func (c *operationClaim) stageGroups(groups reviewedGroups) bool {
-	c.owner.mu.Lock()
-	defer c.owner.mu.Unlock()
-	if c.groupConflictLocked(&groups) != "" {
-		return false
-	}
-	c.proposed = groups
-	return true
-}
-
-func (c *operationClaim) commitGroups() {
-	c.owner.mu.Lock()
-	defer c.owner.mu.Unlock()
-	c.groups, c.proposed = c.proposed, reviewedGroups{}
 }

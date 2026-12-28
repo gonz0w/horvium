@@ -421,6 +421,17 @@ with held groups and one another. Its shared-group conflict finding does not ide
 the peer and preserves earlier failures. Dedicated-group isolation and the explicit
 release boundary remain in effect.
 
+ACL target isolation reserves the mount ID and canonical root path atomically with
+reviewed groups. Across distinct filesystems it refuses a reused mount ID regardless
+of generation and equal, ancestor or descendant paths. Sibling paths and repeated
+filesystem-local root numbers are allowed. The reservation applies through startup,
+reopening, concurrent preparation, replacement publication, lost replies,
+cancellation and release. Readiness compares eligible prospective rows with held
+targets and one another, reporting an `acl-target-conflict` without peer details
+and preserving earlier failures. External alias resolution, complete mount and
+export inventory, and process fencing remain required. This synthetic check adds no
+live or native behavior, public API, journal format or #151 behavior.
+
 The private [startup admission](../../../internal/sharing/startup.go) begins with
 a closed owner and makes one attempt to restore the catalog. A complete,
 independently pinned, revisioned catalog supplies up to 256 scopes and heads,

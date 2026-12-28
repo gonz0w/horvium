@@ -69,10 +69,10 @@ func (p releaseCheckpoint) accepts(rows []historyEntry) bool {
 
 type operationClaim struct {
 	// Protected by owner.mu. Keep both sets after an ambiguous publication.
-	groups, proposed reviewedGroups
-	prior            releaseCheckpoint
-	owner            *operationOwner
-	scope            operationScope
+	current, proposed reviewedResources
+	prior             releaseCheckpoint
+	owner             *operationOwner
+	scope             operationScope
 }
 
 // One critical section admits the whole set. Never call a provider or
@@ -95,7 +95,7 @@ func (o *operationOwner) reserveLocked(s operationScope) *operationClaim {
 		return nil
 	}
 	for c := range o.held {
-		if s.conflicts(c.scope) || c.groups.includes(s.intent.group) || c.proposed.includes(s.intent.group) {
+		if s.conflicts(c.scope) || c.current.groups.includes(s.intent.group) || c.proposed.groups.includes(s.intent.group) {
 			return nil
 		}
 	}
@@ -172,11 +172,11 @@ func (c *operationClaim) open(b operatorBackend, d journalDirectory, head [32]by
 	}
 	c.owner.mu.Lock()
 	defer c.owner.mu.Unlock()
-	groups := reviewedGroups(op.local.journal.review.plan.scope.groups)
-	if c.groupConflictLocked(&groups) != "" {
+	resources := resourcesFor(op.local.journal.review.plan.scope)
+	if c.conflictLocked(&resources) != "" {
 		return nil, false
 	}
-	c.groups = groups
+	c.current = resources
 	op.local.claim = c
 	c.owner.held[c] = op
 	return op, true
