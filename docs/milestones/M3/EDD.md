@@ -1047,6 +1047,17 @@ reconnect denial and every handle requires zero-byte uncached read and write
 denial. Evidence binds scope, operation, service incarnation and stage. Failure
 leaves the outcome uncertain pending reconciliation.
 
+From denial onward, every old session reconnect refusal and every old handle's
+uncached read and write refusals require paired fresh client and server evidence.
+The evidence binds stage, current sample scope, old credential generation and the
+exact isolation record. It must show no issued session or principal, no transferred
+bytes and unchanged content. Early, missing, mixed, stale, substituted and transport
+outcomes are refused. These checks apply through rotation successor activation,
+permanent removal and terminal recovery, and ordinary and interrupted containment.
+The independent inventory, closure, denial and recovery checks and their existing
+bounds remain required. Complete inventory, trusted freshness and process fencing
+remain external.
+
 These supplied observations perform no service effects or acquisition, contain no
 credentials, change no journal format and establish no native qualification.
 

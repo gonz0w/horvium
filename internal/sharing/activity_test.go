@@ -11,7 +11,7 @@ func fixtureActivity(o withdrawalObservation) withdrawalActivity {
 	a := withdrawalActivity{scope: t.scope, stage: o.stage, complete: true}
 	a.scope.epoch = serviceEpoch{o.service, o.incarnation, o.operation}
 	for _, s := range []sessionRecord{{t.session, false}, {t.reconnectSession, true}, {60, false}} {
-		a.sessions = append(a.sessions, sessionStatus{s, o.sessionsClosed, o.reconnectDenied})
+		a.sessions = append(a.sessions, sessionStatus{record: s, closed: o.sessionsClosed, reconnectDenied: o.reconnectDenied})
 	}
 	for _, h := range []handleRecord{
 		{t.handle, t.session, t.file, t.fileGeneration, true, t.content},
@@ -25,7 +25,25 @@ func fixtureActivity(o withdrawalObservation) withdrawalActivity {
 		}
 		a.handles = append(a.handles, row)
 	}
+	a.observeEndpoints(t.scope.credentialGeneration)
 	return a
+}
+
+func (a *withdrawalActivity) observeEndpoints(original uint64) {
+	if a.stage < denialVerified {
+		return
+	}
+	w := activityWitness{a.scope, a.stage, original, true}
+	for i := range a.sessions {
+		s := &a.sessions[i]
+		s.client = reconnectObservation{activityWitness: w, record: s.record, result: activityRefused}
+		s.server = s.client
+	}
+	for i := range a.handles {
+		h := &a.handles[i]
+		h.client = handleObservation{activityWitness: w, record: h.record, read: activityRefused, write: activityRefused, uncached: true, countsObserved: true, after: h.record.content}
+		h.server = h.client
+	}
 }
 
 func (r *removalResults) populateActivity() {
@@ -35,6 +53,7 @@ func (r *removalResults) populateActivity() {
 	}
 	r.finalActivity = fixtureActivity(r.denial)
 	r.finalActivity.scope = r.scope
+	r.finalActivity.observeEndpoints(r.denial.target.scope.credentialGeneration)
 	r.finalDisposition = fixtureDisposition(r.denial, r.scope)
 }
 
@@ -72,7 +91,7 @@ func TestWithdrawalActivityCoverage(t *testing.T) {
 		},
 		"missing session": func(x *withdrawalTrace) { x.activity[1].sessions = x.activity[1].sessions[:2] },
 		"new session": func(x *withdrawalTrace) {
-			x.activity[4].sessions = append(x.activity[4].sessions, sessionStatus{sessionRecord{70, false}, true, true})
+			x.activity[4].sessions = append(x.activity[4].sessions, sessionStatus{record: sessionRecord{70, false}, closed: true, reconnectDenied: true})
 		},
 		"handle lost":   func(x *withdrawalTrace) { x.activity[2].handles = x.activity[2].handles[:2] },
 		"rebound":       func(x *withdrawalTrace) { x.activity[3].handles[2].record.session = 40 },
@@ -149,6 +168,7 @@ func TestWithdrawalActivityBounds(t *testing.T) {
 				h.record.id = uint64(200 + len(a.handles))
 				a.handles = append(a.handles, h)
 			}
+			a.observeEndpoints(b.approved.target.scope.credentialGeneration)
 		}
 		want := rotationComplete
 		if extra != "" {

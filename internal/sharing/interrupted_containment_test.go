@@ -145,6 +145,8 @@ func TestInterruptedContainmentPins(t *testing.T) {
 
 func TestInterruptedContainmentContradictions(t *testing.T) {
 	for name, change := range map[string]func(*isolationProof){
+		"old session":      func(p *isolationProof) { p.samples.activity.sessions[2].server.originalGeneration++ },
+		"old handle":       func(p *isolationProof) { p.samples.activity.handles[1].client.scope.run-- },
 		"missing":          func(p *isolationProof) { p.successor[0] = p.successor[1] },
 		"wrong credential": func(p *isolationProof) { p.successor[1].presented.credentialLabel = 21 },
 		"family":           func(p *isolationProof) { p.successor[2].family = 0 },
