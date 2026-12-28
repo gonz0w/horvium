@@ -548,11 +548,17 @@ public API or #151 behavior. Native checks remain held and E2E remains last.
 History-commissioned operators verify their retained prefix before and after direct
 reconciliation and explicit containment inspection. Reconciliation accepts only an
 exact suspension append. A separate private catalog containment inspection preflights
-all active pins, histories and recovery permits under one live administrator session.
-It inspects only suspended grants and interrupted rotation or removal holds, returning
-all eligible reports or none. It performs no routine reconciliation or clearance and
-preserves consumed runs and holds. This synthetic inspection adds no format, public API,
-probe, native or #151 behavior.
+active and released installations without reopening. It requires complete pinned
+history admission, exact released sources and independent live history and recovery
+permits under one administrator session, with two history passes. It inspects only
+suspended grants and interrupted rotation or removal holds, returning all eligible
+reports or none. Possible exposure remains even when evidence matches. Consumed runs
+are retained for active and released installations on success and late failure, so
+later reopening under the same owner rejects replay. Verified history prefixes
+advance only on success. Freshness across process loss requires external fencing.
+The inspection performs no routine reconciliation, approval, clearance, probes,
+journal writes or permission changes. Independent active and read-only paths remain
+available. This synthetic inspection adds no format, public API, native or #151 behavior.
 
 The private [continuity comparison](../../../internal/sharing/continuity.go) can
 be independently requested through supplied controls during populated-grant

@@ -6,11 +6,12 @@ import "slices"
 // Projections share one fenced inspection. History and capacity alone
 // remain independent of the recovery authority needed for restore checks.
 type catalogInspection struct {
-	history   map[uint64][]historyEntry
-	capacity  map[uint64]historyCapacity
-	conflicts map[uint64]restoreConflicts
-	readiness map[uint64]readinessReport
-	preflight map[uint64]preflightRow
+	containment map[uint64]recoveryReport
+	history     map[uint64][]historyEntry
+	capacity    map[uint64]historyCapacity
+	conflicts   map[uint64]restoreConflicts
+	readiness   map[uint64]readinessReport
+	preflight   map[uint64]preflightRow
 }
 
 // The catalog and directories must remain externally fenced throughout.
@@ -125,6 +126,8 @@ func (o *operationOwner) verifyCatalog(c startupCatalog, sources []installationS
 		if !ok {
 			return false
 		}
+		// Temporary readers must reject evidence consumed before release.
+		op.lastAccessRun = claim.prior.lastAccessRun
 		ops = append(ops, op)
 	}
 	return o.verifyHistories(c, pins, ops, session, view)
@@ -136,7 +139,7 @@ func (o *operationOwner) verifyHistories(c startupCatalog, pins []installationPi
 
 	permits := make([]historyPermit, len(ops))
 	var recovery []recoveryPermit
-	if view.conflicts != nil || view.readiness != nil || view.reopened != nil || view.release != nil {
+	if view.containment != nil || view.conflicts != nil || view.readiness != nil || view.reopened != nil || view.release != nil {
 		recovery = make([]recoveryPermit, len(ops))
 		for i, op := range ops {
 			recovery[i] = op.recoveryPermit()
@@ -176,6 +179,12 @@ func (o *operationOwner) verifyHistories(c startupCatalog, pins []installationPi
 		assessRestoreClaims(pins, ops, view.conflicts)
 	}
 	var checks recoveryChecks
+	if view.containment != nil {
+		snapshot := restoreSnapshot{pins, ops, permits, recovery}
+		if !snapshot.inspectHolds(&checks, view.containment) {
+			return false
+		}
+	}
 	if view.readiness != nil && !view.hasStoredConflict() {
 		snapshot := restoreSnapshot{pins, ops, permits, recovery}
 		if !snapshot.readBindings(c, &checks, view.readiness) {
