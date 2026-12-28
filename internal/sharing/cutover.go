@@ -15,7 +15,7 @@ func (r *rotationRequest) validControls() bool {
 	label := r.retiredLabel
 	return label != 0 && label != c.login.file.credentialLabel && label != c.login.admin.credentialLabel &&
 		label != c.denial.outsider.credentialLabel && label != c.denial.wrongLabel &&
-		c.login.valid() && c.exchange.precision.valid() && c.session != 0 && c.exchange.peer != 0 && c.session != c.exchange.peer &&
+		c.validSessions() && c.login.valid() && c.exchange.precision.valid() && c.session != 0 && c.exchange.peer != 0 && c.session != c.exchange.peer &&
 		!c.usesSession(r.target.session) && !c.usesSession(r.target.reconnectSession)
 }
 
