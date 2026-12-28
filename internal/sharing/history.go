@@ -93,7 +93,8 @@ func (o *localOperator) permissionHistory() ([]historyEntry, bool) {
 	}
 	session := o.guard.liveSession()
 	p := o.historyDecision(session)
-	return o.checkedHistory(session, p)
+	verified, ok := o.checkedHistory(session, p)
+	return verified.rows, ok
 }
 
 func (o *localOperator) historyDecision(session operatorSession) historyPermit {
@@ -109,25 +110,32 @@ func (o *localOperator) historyDecision(session operatorSession) historyPermit {
 	return p
 }
 
-func (o *localOperator) checkedHistory(session operatorSession, p historyPermit) ([]historyEntry, bool) {
+// Capacity is derived from the exact bytes that passed authorization,
+// transition checks, prefix verification and end-of-history validation.
+type verifiedHistory struct {
+	rows     []historyEntry
+	capacity historyCapacity
+}
+
+func (o *localOperator) checkedHistory(session operatorSession, p historyPermit) (verifiedHistory, bool) {
 	j := o.local.journal
 	store, ok := j.store.(*publicationStore)
 	if !ok || p.count < 1 || p.count > maxHistoryRecords || p.count < o.historyPin.count {
-		return nil, false
+		return verifiedHistory{}, false
 	}
 	dir, ok := store.dir.(retainedDirectory)
 	if !ok || !j.currentHead() {
-		return nil, false
+		return verifiedHistory{}, false
 	}
 	authorized := func() bool { return o.historyDecision(session) == p }
-	rows, ok := readHistory(dir, o.guard.claim.scope, j.head, p, o.historyPin, authorized)
+	verified, ok := readHistory(dir, o.guard.claim.scope, j.head, p, o.historyPin, authorized)
 	if !ok || !j.currentHead() || !authorized() {
-		return nil, false
+		return verifiedHistory{}, false
 	}
-	return rows, true
+	return verified, true
 }
 
-func readHistory(dir retainedDirectory, scope operationScope, head [32]byte, p, prefix historyPermit, authorized func() bool) ([]historyEntry, bool) {
+func readHistory(dir retainedDirectory, scope operationScope, head [32]byte, p, prefix historyPermit, authorized func() bool) (verifiedHistory, bool) {
 	entries := make([]historyEntry, 0, p.count-1)
 	digest := sha256.New()
 	var prior journalRecord
@@ -135,16 +143,16 @@ func readHistory(dir retainedDirectory, scope operationScope, head [32]byte, p, 
 	total := 0
 	for i := 0; i <= p.count; i++ {
 		if !authorized() {
-			return nil, false
+			return verifiedHistory{}, false
 		}
 		f, err := dir.openRetained(i)
 		if err != nil || f == nil || i == p.count {
 			if f != nil {
 				_ = f.Close()
-				return nil, false
+				return verifiedHistory{}, false
 			}
 			if i != p.count || err != io.EOF {
-				return nil, false
+				return verifiedHistory{}, false
 			}
 			break
 		}
@@ -152,31 +160,31 @@ func readHistory(dir retainedDirectory, scope operationScope, head [32]byte, p, 
 		data, ok := readJournalBytes(io.LimitReader(f, int64(maxHistoryBytes-total)+1))
 		total += len(data)
 		if f.Close() != nil || !ok || total > maxHistoryBytes {
-			return nil, false
+			return verifiedHistory{}, false
 		}
 		h := sha256.Sum256([]byte(data))
 		digest.Write(h[:])
 		if i+1 == prefix.count && [32]byte(digest.Sum(nil)) != prefix.digest {
-			return nil, false
+			return verifiedHistory{}, false
 		}
 		r, review, ok := decodeJournal(data, scope.installation, h)
 		if !ok || i == p.count-1 && h != head {
-			return nil, false
+			return verifiedHistory{}, false
 		}
 		if i == 0 {
 			if r.Phase != "initial" {
-				return nil, false
+				return verifiedHistory{}, false
 			}
 		} else {
 			if review.plan.intent != scope.intent || review.plan.scope.epoch.service != scope.service || !validTransition(prior, old, r, review) {
-				return nil, false
+				return verifiedHistory{}, false
 			}
 			entries = append(entries, r.historyEntry(review))
 		}
 		prior, old = r, review
 	}
 	if [32]byte(digest.Sum(nil)) != p.digest {
-		return nil, false
+		return verifiedHistory{}, false
 	}
-	return entries, true
+	return verifiedHistory{entries, remainingHistory(p.count, total)}, true
 }

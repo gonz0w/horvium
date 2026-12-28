@@ -188,7 +188,7 @@ func (o *localOperator) review(action localAction, op uint64, s localSelection) 
 	default:
 		return operatorReview{}, false
 	}
-	if o.historyPin.count != 0 && !o.checkActionHistory(p, false) {
+	if o.historyPin.count != 0 && !o.checkActionHistory(p, false, 0) {
 		return operatorReview{}, false
 	}
 	b := g.binding

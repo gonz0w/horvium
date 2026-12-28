@@ -679,9 +679,22 @@ and session through preview and confirmation. Verify each acknowledged reservati
 intent and completion as exactly one append before proceeding. An unverified
 intent must permit no effect, an unverified completion must remain uncertain, and
 broken continuity must block the operator pending independent recovery. External
-byte capacity, custody, freshness and fencing remain required. These synthetic tests
-change no head-only behavior or journal format and establish no public API, automatic
-replay, native or process-loss guarantee, or #151 behavior.
+byte capacity, custody, freshness and fencing remain required. Measure verified
+canonical bytes during existing reads against the cumulative 8 MiB and 256-record
+bounds. Before preparation review require space for three maximum-size 192 KiB
+records, and require two for rotation, removal and confirmation. Refuse insufficient
+capacity without publication effects or a broken-history hold. Preserve independent
+protective recovery publications. Cover large escaped records and boundaries. These
+synthetic tests change no head-only behavior or journal format and establish no public
+API, automatic replay, native or process-loss guarantee, or #151 behavior.
+
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise the
+detached private catalog capacity view as an SMB-T02/T07/T08 subset. Include active
+and released installations with history-only permits, pins, two passes and atomic
+prefix retention. Report remaining records, bytes and conservative whole-record
+capacity without action authority or a free-disk claim. Cover mixed and released
+sets, drift and rollback. These synthetic tests add no native behavior, public API,
+journal format or #151 behavior.
 
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
