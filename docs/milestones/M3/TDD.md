@@ -669,6 +669,21 @@ all-released sets, callback exclusions, stale inputs and rollback. Verify no
 reactivation, reconciliation or access probes and no native, public API, format or
 #151 behavior. Do not treat the result as a guarantee of restart success.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+private restoration preflight as an SMB-T02/T07/T08 subset. Combine active and
+released installations under one administrator session, history and recovery
+permits, two history passes and atomic retention. Return detached per-installation
+release status, journal phase, recorded possible exposure and suspension detail,
+stored conflicts, remaining synthetic history capacity, preparation and
+established-change capacity shortfalls independent of eligibility, and bounded
+identity and ACL readiness state and failure. If any stored conflict exists, skip
+all identity collection and mark readiness unassessed catalog-wide. Otherwise
+compare two observations and preserve held and removed states. Exclude paths,
+account details, approvals and handles. Cover mixed and all-released sets, conflict,
+holds, capacity, drift and rollback, while preserving standalone views. Verify no
+action authority, reactivation, reconciliation or access probes, no native, public
+API, format or #151 behavior, and no restart guarantee.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-RECOVERY-001 and
 M3-SMB-REVOKE-001, exercise the private
 [action history guard](../../../internal/sharing/action_history.go) as an

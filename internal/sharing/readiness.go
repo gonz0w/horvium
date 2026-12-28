@@ -38,6 +38,7 @@ const (
 	bindingVerified
 	bindingHeld
 	bindingRemoved
+	bindingNotAssessed // Stored conflicts prevented the entire binding pass.
 )
 
 // Diagnostic values only. No operation, approval, raw ACL path or secret.
