@@ -667,6 +667,18 @@ reconciliation include rotated grants. A separate `continuityRun` is reported on
 on success. Missing requested, unsolicited or contradictory evidence triggers the
 existing sample-collection hold without replay.
 
+Both file-user sessions require fresh paired client and server evidence for an
+uncached control read followed by distinct filesystem read, write and truncate
+denials on the restricted sibling. Evidence binds grant and run, object, generation,
+ACL, reviewed profiles, session, login context, measured transfers and unchanged
+content. The original stricter comparison and unordered denial coverage remain
+independent. Each of the five optional outage steps repeats the full sequence for
+held and fresh sessions, binding component state, elapsed time and the held control
+handle. Stale, mixed, missing, cached, substituted or contradictory outcomes fail.
+The checks cover populated access, rotation, startup, live suspension and catalog
+audit with existing diagnostics. Complete inventory, trusted acquisition and process
+fencing remain external.
+
 This synthetic comparison performs no actual outage, service action or probe, and
 adds no public API, format change or #151 behavior. Native checks remain held and
 end-to-end testing remains deferred to final integration.
