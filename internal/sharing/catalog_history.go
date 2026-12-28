@@ -8,6 +8,7 @@ import "slices"
 type catalogInspection struct {
 	history   map[uint64][]historyEntry
 	conflicts map[uint64]restoreConflicts
+	readiness map[uint64]readinessReport
 }
 
 // The catalog and directories must remain externally fenced throughout.
@@ -109,7 +110,7 @@ func (o *operationOwner) inspectHistories(c startupCatalog, pins []installationP
 
 	permits := make([]historyPermit, len(ops))
 	var recovery []recoveryPermit
-	if view.conflicts != nil {
+	if view.conflicts != nil || view.readiness != nil {
 		recovery = make([]recoveryPermit, len(ops))
 		for i, op := range ops {
 			recovery[i] = op.recoveryPermit()
@@ -135,7 +136,13 @@ func (o *operationOwner) inspectHistories(c startupCatalog, pins []installationP
 			view.history[id] = rows
 		}
 	}
-	if !c.pinned(c.revision, slices.Clone(pins)) {
+	var checks recoveryChecks
+	if view.readiness != nil {
+		snapshot := restoreSnapshot{pins, ops, permits, recovery}
+		if !snapshot.readBindings(c, &checks, view.readiness) {
+			return false
+		}
+	} else if !c.pinned(c.revision, slices.Clone(pins)) {
 		return false
 	}
 	for i, op := range ops {
@@ -151,7 +158,7 @@ func (o *operationOwner) inspectHistories(c startupCatalog, pins []installationP
 			return false
 		}
 	}
-	if view.conflicts != nil {
+	if recovery != nil {
 		// Head and history callbacks can outlive recovery authority. Recheck
 		// every permit after those callbacks and before retaining any prefix.
 		for i, op := range ops {
@@ -159,6 +166,11 @@ func (o *operationOwner) inspectHistories(c startupCatalog, pins []installationP
 				return false
 			}
 		}
+	}
+	if !checks.valid() {
+		return false
+	}
+	if view.conflicts != nil {
 		assessRestoreClaims(pins, ops, view.conflicts)
 	}
 	o.mu.Lock()

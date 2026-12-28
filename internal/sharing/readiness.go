@@ -60,7 +60,7 @@ type readinessSample struct {
 	grant    grantReview
 }
 
-func (o *localOperator) assessBinding(checks *recoveryChecks) readinessSample {
+func (o *localOperator) assessBinding(checks *recoveryChecks, claim *operationClaim) readinessSample {
 	j := o.local.journal
 	phase := j.current.Phase
 	missing := readinessSample{report: readinessReport{phase: phase}}
@@ -121,7 +121,7 @@ func (o *localOperator) assessBinding(checks *recoveryChecks) readinessSample {
 		}
 	}
 	if failed == "" {
-		failed = o.guard.claim.resourceConflict(resourcesFor(permissionScope(g)))
+		failed = claim.resourceConflict(resourcesFor(permissionScope(g)))
 	}
 	// Compare valid but unexpected grants privately across both passes.
 	// Only the failed check leaves the assessment in this case.
@@ -164,13 +164,13 @@ func (o *operationOwner) permissionReadiness(c startupCatalog) (map[uint64]readi
 		if !op.admissionCurrent(permits[n], pins[n]) {
 			return nil, false
 		}
-		first[n] = op.assessBinding(&checks)
+		first[n] = op.assessBinding(&checks, op.guard.claim)
 	}
 	if !c.pinned(c.revision, slices.Clone(pins)) {
 		return nil, false
 	}
 	for n, op := range ops {
-		if !op.admissionCurrent(permits[n], pins[n]) || op.assessBinding(&checks) != first[n] {
+		if !op.admissionCurrent(permits[n], pins[n]) || op.assessBinding(&checks, op.guard.claim) != first[n] {
 			return nil, false
 		}
 	}
