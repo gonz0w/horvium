@@ -7,6 +7,8 @@ import "slices"
 // inventory at isolation. The journal identifies the affected grant,
 // not the current rights or the cause of suspension.
 type containmentControls struct {
+	profiles             sessionProfiles
+	contexts             [4]containmentContexts // Grantee, outsider, anonymous, optional successor.
 	key                  recoveryKey
 	run                  uint64
 	target               withdrawalTarget
@@ -22,13 +24,8 @@ type containmentControls struct {
 // A refusal at the isolation boundary requires independent corroboration.
 // An unreachable client or a failed login alone cannot establish it.
 type containmentAttempt struct {
-	scope                                 sampleScope
-	client                                uint64
-	family                                uint8
-	presented                             loginIdentity
-	operation                             denialOperation
-	object, generation                    uint64
-	name                                  string
+	containmentRequest
+	proof                                 containmentEvidence
 	blocked, corroborated, countsObserved bool
 	entries, returned, committed          uint64
 	before, after                         denialState
@@ -47,14 +44,14 @@ type containmentSource interface {
 	containmentSamples(recoveryKey, uint64) (containmentSamples, bool)
 }
 
-func (c *containmentControls) baseline(g grantReview) *activityBaseline {
+func (c *containmentControls) baseline(g grantReview, rotating bool) *activityBaseline {
 	t := c.target
 	if t.scope != g.sampleScope(c.run) || t.binding != g.binding.secretBinding ||
 		!t.writable || !t.reconnectPending || t.file == 0 || t.fileGeneration == 0 || t.content == [32]byte{} ||
 		!denialFileName(c.name) || c.state.content != t.content || c.state.namespace == [32]byte{} || c.state.acl == [32]byte{} {
 		return nil
 	}
-	if c.clients[0] == 0 || c.clients[1] == 0 || c.clients[0] == c.clients[1] ||
+	if !c.validEndpoints(rotating) ||
 		c.grantee.actor == 0 || c.outsider.actor == 0 || c.grantee.actor == c.outsider.actor ||
 		c.grantee.credentialLabel == 0 || c.outsider.credentialLabel == 0 || c.grantee.credentialLabel == c.outsider.credentialLabel ||
 		c.service == 0 || c.service == g.epoch.service || c.incarnation == 0 || c.unrelated == [32]byte{} {
@@ -77,13 +74,13 @@ func (v *containmentSamples) matches(c *containmentControls, old *activityBaseli
 			return false
 		}
 	}
-	return c.refusals(v.attempts[:], []loginIdentity{c.grantee, c.outsider, {}})
+	return c.refusals(v.attempts[:], []loginIdentity{c.grantee, c.outsider, {}}, c.contexts[:3])
 }
 
 // The caller supplies distinct identities. Each must have exactly one
 // refusal per client, address family and operation.
-func (c *containmentControls) refusals(rows []containmentAttempt, identities []loginIdentity) bool {
-	if len(rows) != 2*2*4*len(identities) {
+func (c *containmentControls) refusals(rows []containmentAttempt, identities []loginIdentity, contexts []containmentContexts) bool {
+	if len(contexts) != len(identities) || len(rows) != 2*2*4*len(identities) {
 		return false
 	}
 	t := c.target
@@ -96,9 +93,10 @@ func (c *containmentControls) refusals(rows []containmentAttempt, identities []l
 	seen := make(map[attemptKey]bool, len(rows))
 	for i := range rows {
 		a := &rows[i]
+		presentation := slices.Index(identities, a.presented)
 		k := attemptKey{a.client, a.family, a.presented, a.operation}
 		if seen[k] || a.scope != t.scope || (a.client != c.clients[0] && a.client != c.clients[1]) ||
-			(a.family != 4 && a.family != 6) || !slices.Contains(identities, a.presented) ||
+			(a.family != 4 && a.family != 6) || presentation < 0 ||
 			!a.blocked || !a.corroborated || !a.countsObserved || a.entries != 0 || a.returned != 0 || a.committed != 0 ||
 			a.before != c.state || a.after != c.state {
 			return false
@@ -114,6 +112,9 @@ func (c *containmentControls) refusals(rows []containmentAttempt, identities []l
 				return false
 			}
 		default:
+			return false
+		}
+		if !a.confirmed(c, &contexts[presentation]) {
 			return false
 		}
 	}
@@ -161,7 +162,7 @@ func (o *localOperator) inspectContainmentLocked(permit recoveryPermit, checks *
 	var old *activityBaseline
 	if ok && c.key == key && c.run > report.failure.Run && c.run > o.lastAccessRun {
 		o.lastAccessRun = c.run
-		old = c.baseline(j.establishedBinding())
+		old = c.baseline(j.establishedBinding(), false)
 	}
 	if o.recoveryPermit() != permit {
 		return recoveryReport{}, false

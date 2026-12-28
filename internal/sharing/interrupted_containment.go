@@ -42,7 +42,7 @@ func (i *interruptedInspection) interruptedControls(key recoveryKey) (interrupte
 		return c, false
 	}
 	i.pins = p
-	i.old = a.baseline(i.prior)
+	i.old = a.baseline(i.prior, i.rotating)
 	return c, i.old != nil
 }
 
@@ -93,7 +93,7 @@ func (i *interruptedInspection) matches() bool {
 		return i.proof.successor == [16]containmentAttempt{}
 	}
 	next := loginIdentity{c.grantee.actor, i.pins.successorLabel}
-	return c.refusals(i.proof.successor[:], []loginIdentity{next})
+	return c.refusals(i.proof.successor[:], []loginIdentity{next}, c.contexts[3:])
 }
 
 func (o *localOperator) inspectInterrupted(r recoveryReport, permit recoveryPermit, checks *recoveryChecks) (recoveryReport, bool) {

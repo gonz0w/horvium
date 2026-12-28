@@ -592,6 +592,22 @@ exposure and attribute no effect. The synthetic inspection performs no recovery
 writes, replay, clearance or native/network action and adds no format change,
 public API or #151 behavior. Native checks remain held and E2E remains last.
 
+Containment inspection requires paired fresh client and isolation-boundary refusal
+observations for connect, list, read and write across both clients and IPv4 and IPv6.
+The subjects are grantee, outsider and anonymous, with the proposed credential added
+only for interrupted rotation. Before sample collection, validate pinned client
+profiles, server and network and nonzero distinct context IDs per attempt. Bind each
+observation to current scope, presentation, operation, object and clean context, with
+measured zero transfers and unchanged state. Missing, mixed, stale, cached,
+substituted, unreachable and contradictory outcomes are refused. Coverage may be
+unordered. Independent denial, old activity, service and tree checks, replay
+protection, blocked status and exposure warnings remain required.
+
+This synthetic comparison covers suspended and interrupted holds, released catalog
+inspection and access audit. It performs no actual probes, credential handling or
+effects, and adds no public API, format change, #151 behavior or native execution.
+Complete inventory, trusted freshness and process fencing remain external.
+
 History-commissioned operators verify their retained prefix before and after direct
 reconciliation and explicit containment inspection. Reconciliation accepts only an
 exact suspension append. A separate private catalog containment inspection preflights
