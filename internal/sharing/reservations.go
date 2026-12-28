@@ -167,8 +167,6 @@ func (c *operationClaim) open(b operatorBackend, d journalDirectory, head [32]by
 			return nil, false
 		}
 		op.historyPin = permit
-		op.last = max(op.last, c.prior.last)
-		op.lastAccessRun = c.prior.lastAccessRun
 	}
 	c.owner.mu.Lock()
 	defer c.owner.mu.Unlock()
@@ -176,10 +174,18 @@ func (c *operationClaim) open(b operatorBackend, d journalDirectory, head [32]by
 	if c.conflictLocked(&resources) != "" {
 		return nil, false
 	}
+	c.installLocked(op, resources)
+	return op, true
+}
+
+// The caller verified the history prefix and admitted all resources.
+// Keep consumed numbers even when the latest review was cancelled.
+func (c *operationClaim) installLocked(op *localOperator, resources reviewedResources) {
+	op.last = max(op.last, c.prior.last)
+	op.lastAccessRun = c.prior.lastAccessRun
 	c.current = resources
 	op.local.claim = c
 	c.owner.held[c] = op
-	return op, true
 }
 
 // Cancellation consumes a preview, not the owner's reservations. Retire

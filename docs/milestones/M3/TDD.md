@@ -684,6 +684,19 @@ holds, capacity, drift and rollback, while preserving standalone views. Verify n
 action authority, reactivation, reconciliation or access probes, no native, public
 API, format or #151 behavior, and no restart guarantee.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+private atomic catalog reopening as an SMB-T02/T07/T08 subset. Under a
+history-commissioned owner require at least one release, exact active and released
+pins and released sources, one live administrator session, independent history and
+recovery permits, two history passes, release continuity and admission against active
+and restored claims. Return only newly opened operators. Preserve active reviews,
+consumed operation and run numbers, resource reservations and holds, and never
+restore approval. Stale authority, collision, rollback and busy operators must cause
+no partial admission or prefix advances. Verify no automatic reconciliation, evidence
+probes, permission actions or service effects, and preserve independent read-only
+views and single opens. These synthetic tests add no native behavior, public API,
+format change or #151 behavior.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-RECOVERY-001 and
 M3-SMB-REVOKE-001, exercise the private
 [action history guard](../../../internal/sharing/action_history.go) as an

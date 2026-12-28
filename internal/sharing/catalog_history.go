@@ -25,6 +25,15 @@ func (o *operationOwner) catalogHistory(c startupCatalog, sources []installation
 }
 
 func (o *operationOwner) inspectCatalog(c startupCatalog, sources []installationSource, view catalogInspection) bool {
+	return o.verifyCatalog(c, sources, catalogPass{catalogInspection: view})
+}
+
+type catalogPass struct {
+	catalogInspection
+	reopened map[uint64]*localOperator // Only set by explicit batch reopening.
+}
+
+func (o *operationOwner) verifyCatalog(c startupCatalog, sources []installationSource, view catalogPass) bool {
 	if o == nil || !o.requireHistory || !c.complete || c.revision == 0 || c.pinned == nil || len(c.pins) == 0 || len(c.pins) > maxOperators || len(sources) > len(c.pins) {
 		return false
 	}
@@ -103,16 +112,16 @@ func (o *operationOwner) inspectCatalog(c startupCatalog, sources []installation
 		}
 		ops = append(ops, op)
 	}
-	return o.inspectHistories(c, pins, ops, session, view)
+	return o.verifyHistories(c, pins, ops, session, view)
 }
 
 // Stage every extension until both reads and all final checks succeed.
-// An inspection never reconciles, publishes a journal or reactivates a claim.
-func (o *operationOwner) inspectHistories(c startupCatalog, pins []installationPin, ops []*localOperator, session operatorSession, view catalogInspection) bool {
+// Only an explicit reopen may publish operators. Neither path writes a journal.
+func (o *operationOwner) verifyHistories(c startupCatalog, pins []installationPin, ops []*localOperator, session operatorSession, view catalogPass) bool {
 
 	permits := make([]historyPermit, len(ops))
 	var recovery []recoveryPermit
-	if view.conflicts != nil || view.readiness != nil {
+	if view.conflicts != nil || view.readiness != nil || view.reopened != nil {
 		recovery = make([]recoveryPermit, len(ops))
 		for i, op := range ops {
 			recovery[i] = op.recoveryPermit()
@@ -139,6 +148,12 @@ func (o *operationOwner) inspectHistories(c startupCatalog, pins []installationP
 		}
 		if view.capacity != nil {
 			view.capacity[id] = verified.capacity
+		}
+	}
+	if view.reopened != nil {
+		snapshot := restoreSnapshot{pins, ops, permits, recovery}
+		if snapshot.claims() == nil {
+			return false
 		}
 	}
 	if view.conflicts != nil {
@@ -180,6 +195,9 @@ func (o *operationOwner) inspectHistories(c startupCatalog, pins []installationP
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	if view.reopened != nil {
+		return o.reopenLocked(ops, permits, view.reopened)
+	}
 	for i, op := range ops {
 		id := pins[i].scope.installation
 		p := permits[i]
