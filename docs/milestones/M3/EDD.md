@@ -728,6 +728,21 @@ Release performs no service effects, permission changes, journal writes or autom
 reconciliation. Standalone views and single release remain available. This synthetic
 contract adds no native behavior, public API, format change or #151 behavior.
 
+Private selective restoration snapshots a unique nonempty selection of released
+installation IDs. It validates the complete catalog under one live administrator
+session, independent history and recovery permits, two history and identity/ACL
+passes, and combined resource reservations. Stored conflicts anywhere, selected
+prospective conflicts, held, removed or unverified selections, active or unknown
+IDs, ambiguous active claims and drift are refused. Selections with `bindingVerified`,
+`needsPreparation` or `profileMatches` are eligible.
+
+Success returns only newly opened operators and detached readiness for the whole
+catalog. It preserves active reviews, remaining releases with verified extensions,
+and consumed numbers, without replaying approval. Failure causes no partial opens or
+prefix advances. Independent recovery reopening remains unchanged. This synthetic
+contract adds no native or #151 behavior, public API, format change, probes, effects
+or journal writes.
+
 The private [action history guard](../../../internal/sharing/action_history.go)
 requires history-commissioned owners to verify the retained prefix before review
 and confirmation of preparation, rotation and removal. It checks that enough record
