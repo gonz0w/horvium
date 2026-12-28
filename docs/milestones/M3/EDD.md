@@ -715,6 +715,19 @@ actions or service effects. Independent read-only views and single opens remain
 available. This synthetic contract adds no native behavior, public API, format change
 or #151 behavior.
 
+Private catalog release retires an explicit nonempty selection of exact active
+operators atomically in process under a history-commissioned owner. It verifies
+complete active and released pins, exact released sources, a shared live administrator
+session, independent recovery and history permits, and two history passes. Stale,
+duplicate, pending, ambiguous, unresolved, suspended or busy selections are refused.
+Successful release retains scope, history continuity and consumed operation and run
+numbers, while preserving unselected reviews and existing releases. Failure causes no
+partial retirement or prefix advance.
+
+Release performs no service effects, permission changes, journal writes or automatic
+reconciliation. Standalone views and single release remain available. This synthetic
+contract adds no native behavior, public API, format change or #151 behavior.
+
 The private [action history guard](../../../internal/sharing/action_history.go)
 requires history-commissioned owners to verify the retained prefix before review
 and confirmation of preparation, rotation and removal. It checks that enough record

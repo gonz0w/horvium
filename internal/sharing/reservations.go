@@ -111,6 +111,10 @@ func (o *operationOwner) reserveLocked(s operationScope) *operationClaim {
 func (c *operationClaim) drop() {
 	c.owner.mu.Lock()
 	defer c.owner.mu.Unlock()
+	c.dropLocked()
+}
+
+func (c *operationClaim) dropLocked() {
 	if _, held := c.owner.held[c]; !held {
 		return
 	}
@@ -195,6 +199,25 @@ func (o *localOperator) release() bool {
 		return false
 	}
 	defer o.mu.Unlock()
+	if !o.releaseEligible() {
+		return false
+	}
+	owner := o.guard.claim.owner
+	if owner.requireHistory {
+		if !o.admitHistory(o.guard.liveSession()) {
+			return false
+		}
+	} else if !o.local.journal.currentHead() {
+		o.requireReopen()
+		return false
+	}
+	owner.mu.Lock()
+	defer owner.mu.Unlock()
+	o.retireLocked()
+	return true
+}
+
+func (o *localOperator) releaseEligible() bool {
 	c := o.guard.claim
 	if c == nil || o.closed || o.pending != nil || o.reopenRequired || o.local.unresolved.operation != 0 {
 		return false
@@ -210,17 +233,17 @@ func (o *localOperator) release() bool {
 	default:
 		return false
 	}
+	return true
+}
+
+// Caller holds both operator and owner locks and has verified the head
+// and any required history. No callbacks or fallible work remain.
+func (o *localOperator) retireLocked() {
+	c := o.guard.claim
 	if c.owner.requireHistory {
-		if !o.admitHistory(o.guard.liveSession()) {
-			return false
-		}
 		c.prior = releaseCheckpoint{scope: c.scope, count: o.historyPin.count, digest: o.historyPin.digest, last: o.last, lastAccessRun: o.lastAccessRun}
-	} else if !j.currentHead() {
-		o.requireReopen()
-		return false
 	}
 	o.closed = true
 	o.blockChanges()
-	c.drop()
-	return true
+	c.dropLocked()
 }
