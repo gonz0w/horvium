@@ -8,6 +8,7 @@ import "slices"
 type readinessCheck string
 
 const (
+	checkSharedGroup    readinessCheck = "shared-group-conflict"
 	checkDedicatedGroup readinessCheck = "dedicated-group-conflict"
 	checkOperator       readinessCheck = "operator"
 	checkSelection      readinessCheck = "selection"
@@ -118,8 +119,8 @@ func (o *localOperator) assessBinding(checks *recoveryChecks) readinessSample {
 			failed = checkRecordedGrant
 		}
 	}
-	if failed == "" && !o.guard.claim.groupsAvailable(g.groups) {
-		failed = checkDedicatedGroup
+	if failed == "" {
+		failed = o.guard.claim.groupConflict(g.groups)
 	}
 	// Compare valid but unexpected grants privately across both passes.
 	// Only the failed check leaves the assessment in this case.
@@ -178,6 +179,7 @@ func (o *operationOwner) permissionReadiness(c startupCatalog) (map[uint64]readi
 			return nil, false
 		}
 	}
+	checkProspectiveGroups(first)
 	result := make(map[uint64]readinessReport, len(ops))
 	for n, op := range ops {
 		if !op.admissionCurrent(permits[n], pins[n]) {
@@ -189,4 +191,21 @@ func (o *operationOwner) permissionReadiness(c startupCatalog) (map[uint64]readi
 		return nil, false
 	}
 	return result, true
+}
+
+// Initial plans may have no journal claim yet. Compare all otherwise usable
+// observations after the two passes agree, before projecting any report.
+func checkProspectiveGroups(rows []readinessSample) {
+	a := newGroupAssignments()
+	for i := range rows {
+		if rows[i].report.failed == "" {
+			a.add(rows[i].grant.groups[:])
+		}
+	}
+	for i := range rows {
+		r := &rows[i].report
+		if r.failed == "" && a.conflicts(rows[i].grant.groups[:]) {
+			*r = readinessReport{phase: r.phase, failed: checkSharedGroup}
+		}
+	}
 }

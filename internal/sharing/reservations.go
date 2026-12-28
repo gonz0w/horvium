@@ -173,7 +173,7 @@ func (c *operationClaim) open(b operatorBackend, d journalDirectory, head [32]by
 	c.owner.mu.Lock()
 	defer c.owner.mu.Unlock()
 	groups := reviewedGroups(op.local.journal.review.plan.scope.groups)
-	if !c.availableLocked(&groups) {
+	if c.groupConflictLocked(&groups) != "" {
 		return nil, false
 	}
 	c.groups = groups

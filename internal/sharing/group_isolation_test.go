@@ -99,10 +99,17 @@ func TestDedicatedGroupReplacement(t *testing.T) {
 		}
 		old := groupPeer(f, groupRef{"PREVIOUS", 5001, 1})
 		next := groupPeer(f, groupRef{"Archive", 5002, 2})
+		ordinary := owner.acquire(groupPeer(f, groupRef{"writers", 2002, 5}))
+		if ordinary == nil {
+			t.Fatal("ordinary peer")
+		}
+		aliases := func(name string) bool {
+			return ordinary.stageGroups(reviewedGroups{ordinary.scope.intent.group, {name, 6000, 7}})
+		}
 		during := false
 		d.during = func() {
 			during = true
-			if owner.acquire(old) != nil || owner.acquire(next) != nil {
+			if owner.acquire(old) != nil || owner.acquire(next) != nil || aliases("previous") || aliases("archive") {
 				t.Fatal("gap during reservation")
 			}
 		}
@@ -110,9 +117,10 @@ func TestDedicatedGroupReplacement(t *testing.T) {
 			d.fail = "lost ack"
 		}
 		p, ok = op.review(prepareAccess, 11, s)
-		if !during || ok == lost || owner.acquire(next) != nil {
+		if !during || ok == lost || owner.acquire(next) != nil || aliases("archive") || aliases("previous") == lost {
 			t.Fatal("new group lost")
 		}
+		ordinary.drop()
 		if lost {
 			if owner.acquire(old) != nil || op.release() {
 				t.Fatal("ambiguous publication dropped old groups")

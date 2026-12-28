@@ -413,6 +413,14 @@ peer. The existing explicit operator release boundary remains in effect. This
 in-process check requires an externally complete inventory and fencing. It adds no
 format, public API, native effect, durable registry or #151 behavior.
 
+Ordinary primary or supplementary group sharing across active installations
+requires the exact same name, GID and generation. Case aliases, renames and reuse
+are refused during startup and reopening, concurrent preparation, replacement and
+lost acknowledgement. Readiness also compares otherwise eligible prospective rows
+with held groups and one another. Its shared-group conflict finding does not identify
+the peer and preserves earlier failures. Dedicated-group isolation and the explicit
+release boundary remain in effect.
+
 The private [startup admission](../../../internal/sharing/startup.go) begins with
 a closed owner and makes one attempt to restore the catalog. A complete,
 independently pinned, revisioned catalog supplies up to 256 scopes and heads,
