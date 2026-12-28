@@ -3,18 +3,33 @@ package sharing
 
 import "slices"
 
+// Each inspection requests one projection. Keep history-only access
+// independent of the recovery authority required for restore assessment.
+type catalogInspection struct {
+	history   map[uint64][]historyEntry
+	conflicts map[uint64]restoreConflicts
+}
+
 // The catalog and directories must remain externally fenced throughout.
 // Only released installations need sources. Active operators supply their
 // own providers and cannot be replaced by a caller.
 func (o *operationOwner) catalogHistory(c startupCatalog, sources []installationSource) (map[uint64][]historyEntry, bool) {
-	if o == nil || !o.requireHistory || !c.complete || c.revision == 0 || c.pinned == nil || len(c.pins) == 0 || len(c.pins) > maxOperators || len(sources) > len(c.pins) {
+	view := catalogInspection{history: make(map[uint64][]historyEntry)}
+	if !o.inspectCatalog(c, sources, view) {
 		return nil, false
+	}
+	return view.history, true
+}
+
+func (o *operationOwner) inspectCatalog(c startupCatalog, sources []installationSource, view catalogInspection) bool {
+	if o == nil || !o.requireHistory || !c.complete || c.revision == 0 || c.pinned == nil || len(c.pins) == 0 || len(c.pins) > maxOperators || len(sources) > len(c.pins) {
+		return false
 	}
 	pins := slices.Clone(c.pins)
 	byID := make(map[uint64]installationSource, len(sources))
 	for _, s := range sources {
 		if s.installation == 0 || s.backend == nil || s.directory == nil || byID[s.installation].installation != 0 {
-			return nil, false
+			return false
 		}
 		byID[s.installation] = s
 	}
@@ -23,7 +38,7 @@ func (o *operationOwner) catalogHistory(c startupCatalog, sources []installation
 	for _, p := range pins {
 		id := p.scope.installation
 		if seen[id] || p.head == [32]byte{} {
-			return nil, false
+			return false
 		}
 		seen[id] = true
 		if _, ok := byID[id]; !ok {
@@ -31,22 +46,22 @@ func (o *operationOwner) catalogHistory(c startupCatalog, sources []installation
 		}
 	}
 	if len(active)+len(byID) != len(pins) {
-		return nil, false
+		return false
 	}
 	locked := o.lockActive(active)
 	if locked == nil {
-		return nil, false
+		return false
 	}
 	defer o.unlockActive(locked)
 
 	// checking excludes acquisitions, and lockActive refused any provisional
 	// claim. No release can change the checkpoint table until unlockActive.
 	if len(o.released) != len(byID) {
-		return nil, false
+		return false
 	}
 	for _, p := range pins {
 		if _, ok := byID[p.scope.installation]; ok && o.released[p.scope.installation].scope != p.scope {
-			return nil, false
+			return false
 		}
 	}
 	var session operatorSession
@@ -63,11 +78,11 @@ func (o *operationOwner) catalogHistory(c startupCatalog, sources []installation
 			session = current
 		}
 		if current != session || !current.administrator || current.actor == 0 || current.session == 0 {
-			return nil, false
+			return false
 		}
 	}
 	if !c.pinned(c.revision, slices.Clone(pins)) {
-		return nil, false
+		return false
 	}
 	ops := make([]*localOperator, 0, len(pins))
 	for _, p := range pins {
@@ -81,46 +96,63 @@ func (o *operationOwner) catalogHistory(c startupCatalog, sources []installation
 		claim := operationClaim{owner: o, scope: p.scope, prior: o.released[id]}
 		op, ok := claim.bind(s.backend, s.directory, p.head)
 		if !ok {
-			return nil, false
+			return false
 		}
 		ops = append(ops, op)
 	}
-	return o.inspectHistories(c, pins, ops, session)
+	return o.inspectHistories(c, pins, ops, session, view)
 }
 
 // Stage every extension until both reads and all final checks succeed.
 // An inspection never reconciles, publishes a journal or reactivates a claim.
-func (o *operationOwner) inspectHistories(c startupCatalog, pins []installationPin, ops []*localOperator, session operatorSession) (map[uint64][]historyEntry, bool) {
+func (o *operationOwner) inspectHistories(c startupCatalog, pins []installationPin, ops []*localOperator, session operatorSession, view catalogInspection) bool {
 
 	permits := make([]historyPermit, len(ops))
-	result := make(map[uint64][]historyEntry, len(ops))
+	var recovery []recoveryPermit
+	if view.conflicts != nil {
+		recovery = make([]recoveryPermit, len(ops))
+		for i, op := range ops {
+			recovery[i] = op.recoveryPermit()
+			if recovery[i].session != session {
+				return false
+			}
+		}
+	}
 	for i, op := range ops {
 		if !op.atPin(pins[i]) {
-			return nil, false
+			return false
 		}
 		permits[i] = op.historyDecision(session)
 		rows, ok := op.checkedHistory(session, permits[i])
 		if !ok {
-			return nil, false
+			return false
 		}
 		id := pins[i].scope.installation
 		if prior, released := o.released[id]; released && !prior.accepts(rows) {
-			return nil, false
+			return false
 		}
-		result[id] = rows
+		if view.history != nil {
+			view.history[id] = rows
+		}
 	}
 	if !c.pinned(c.revision, slices.Clone(pins)) {
-		return nil, false
+		return false
 	}
 	for i, op := range ops {
 		if _, ok := op.checkedHistory(session, permits[i]); !ok {
-			return nil, false
+			return false
 		}
 	}
 	for i, op := range ops {
-		if !op.atPin(pins[i]) || op.historyDecision(session) != permits[i] {
-			return nil, false
+		if recovery != nil && op.recoveryPermit() != recovery[i] {
+			return false
 		}
+		if !op.atPin(pins[i]) || op.historyDecision(session) != permits[i] {
+			return false
+		}
+	}
+	if view.conflicts != nil {
+		assessRestoreClaims(pins, ops, view.conflicts)
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
@@ -135,5 +167,5 @@ func (o *operationOwner) inspectHistories(c startupCatalog, pins []installationP
 			op.historyPin = p
 		}
 	}
-	return result, true
+	return true
 }
