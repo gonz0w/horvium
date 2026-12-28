@@ -43,7 +43,7 @@ func (p *localPermissions) rotationBaseline(j *permissionJournal, g grantReview,
 	}
 	// Validate the handle without withdrawing before conditional publication.
 	staged := *e.lifecycle
-	if !staged.begin(r.operation, r.target) || !bindings.checkGrant(e) || !r.control.denial.nonmember.matches(r.target.scope, e.members, bindings.active) {
+	if !staged.begin(r.operation, r.target) || !bindings.checkGrant(e) || !r.control.denial.nonmember.verified(r.target.scope, e) {
 		return nil
 	}
 	return e.lifecycle
@@ -116,7 +116,8 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 	g.binding.secretBinding = r.next
 	g.epoch = live.epoch()
 	e := p.observeSelection(j, r.selection)
-	if e.lifecycle != live || e.target.current.contents != populatedTree || !g.matches(e) || !bindings.checkGrant(e) || decision() != a || *live != successor {
+	if e.lifecycle != live || e.target.current.contents != populatedTree || !g.matches(e) || !bindings.checkGrant(e) ||
+		decision() != a || *live != successor || !r.control.denial.nonmember.verified(g.sampleScope(r.run), e) {
 		return rotationUncertain
 	}
 	// Compare both sides of the change while the same intent and action

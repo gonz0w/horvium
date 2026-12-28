@@ -7,6 +7,7 @@ type localSelection struct {
 }
 
 type localFacts struct {
+	nonmemberRoles                  roleInventory
 	mappings                        smbInventory
 	evaluation                      aclEvaluation
 	requiredService                 uint64
@@ -88,6 +89,9 @@ func (p localProvider) observeChecked(i permissionIntent) (grantEvidence, readin
 		return grantEvidence{}, checkMappings
 	}
 	mappings := f.mappings.capture()
+	// Resolve borrowed role rows before directory or qualification callbacks
+	// can change them. Only denial controls require this second principal.
+	initialNonmember := f.nonmemberRoles.resolve(f.members.revision, f.lifecycle.epoch())
 	history, ok := f.ids.project(i.user, groups)
 	if !ok {
 		return grantEvidence{}, checkIdentifiers
@@ -114,7 +118,7 @@ func (p localProvider) observeChecked(i permissionIntent) (grantEvidence, readin
 	if !f.evaluation.matches(i, f.members.revision, f.acl, f.lifecycle.epoch()) {
 		return grantEvidence{}, checkEffectiveACL
 	}
-	return grantEvidence{requiredService: f.requiredService, target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: localRoles{f.roles, f.members.revision, f.evaluation.epoch},
+	return grantEvidence{initialNonmember: initialNonmember, nonmemberRoles: f.nonmemberRoles, requiredService: f.requiredService, target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: localRoles{f.roles, f.members.revision, f.evaluation.epoch},
 		source: f.source, initialRecords: first, members: &f.members, mappings: mappings, effective: f.effective, binding: binding,
 		roster: r, history: history, ids: &f.ids, lifecycle: f.lifecycle}, ""
 }

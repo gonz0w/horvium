@@ -18,6 +18,7 @@ func (b *removalBackend) pinRemovalAccess() {
 	e := &b.evidence
 	for i, scope := range [...]sampleScope{e.activity[3].scope, e.activity[4].scope, e.scope} {
 		a := &e.access[i]
+		a.nonmemberRoles = fixtureVisitorRoles(scope.epoch)
 		a.logins = fixtureRemovalLogins(c, scope, c.sessions[i], c.contexts[i])
 		a.stage = []credentialPhase{denialVerified, restartVerified, grantRemoved}[i]
 		a.binding = b.request.target.binding

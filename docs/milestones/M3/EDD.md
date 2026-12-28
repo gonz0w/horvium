@@ -246,6 +246,14 @@ recovery. Evidence binds run, epoch, client, session and context. Unauthenticate
 attempts must not carry an identity. These supplied observations establish no native
 acquisition.
 
+A separate supplied role inventory reviews B's UID, SID and every effective GID
+at their pinned generations. It excludes direct and inherited host administration,
+management, privileged helper and Samba administration authority under the same
+service epoch and privilege and membership revisions. Compare decisions before and after
+directory lookup. Check both sides of access and cutover, the rotation and removal
+baselines, all three removal stages and terminal recovery. Native qualification
+remains pending.
+
 Paired client and server SMB refusal evidence is also required on both clients for
 anonymous, wrong file-label and management identity presentations during populated
 verification, the retired identity at rotation cutover, and the wrong label at each

@@ -5,20 +5,21 @@ import "testing"
 
 func TestNonmemberApproval(t *testing.T) {
 	for name, change := range map[string]func(*nonmemberControl){
-		"absent":     func(n *nonmemberControl) { *n = nonmemberControl{} },
-		"member":     func(n *nonmemberControl) { n.user = syntheticGrant().user },
-		"alias":      func(n *nonmemberControl) { n.user.name = "Reader" },
-		"uid":        func(n *nonmemberControl) { n.user.uid = 1001 },
-		"sid":        func(n *nonmemberControl) { n.user.sid.rid = 1101 },
-		"generation": func(n *nonmemberControl) { n.user.generation++ },
-		"credential": func(n *nonmemberControl) { n.credential++ },
-		"membership": func(n *nonmemberControl) { n.membership++ },
-		"primary":    func(n *nonmemberControl) { n.primary = 3002 },
-		"dedicated":  func(n *nonmemberControl) { n.groups[0] = 2001 },
-		"missing":    func(n *nonmemberControl) { n.groups[1] = 0; n.count-- },
-		"tail":       func(n *nonmemberControl) { n.groups[maxGroups-1] = 1 },
-		"order":      func(n *nonmemberControl) { n.groups[0], n.groups[1] = n.groups[1], n.groups[0] },
-		"count":      func(n *nonmemberControl) { n.count = maxGroups + 1 },
+		"group generation": func(n *nonmemberControl) { n.generations[1]++ },
+		"absent":           func(n *nonmemberControl) { *n = nonmemberControl{} },
+		"member":           func(n *nonmemberControl) { n.user = syntheticGrant().user },
+		"alias":            func(n *nonmemberControl) { n.user.name = "Reader" },
+		"uid":              func(n *nonmemberControl) { n.user.uid = 1001 },
+		"sid":              func(n *nonmemberControl) { n.user.sid.rid = 1101 },
+		"generation":       func(n *nonmemberControl) { n.user.generation++ },
+		"credential":       func(n *nonmemberControl) { n.credential++ },
+		"membership":       func(n *nonmemberControl) { n.membership++ },
+		"primary":          func(n *nonmemberControl) { n.primary = 3002 },
+		"dedicated":        func(n *nonmemberControl) { n.groups[0] = 2001 },
+		"missing":          func(n *nonmemberControl) { n.groups[1] = 0; n.count-- },
+		"tail":             func(n *nonmemberControl) { n.groups[maxGroups-1] = 1 },
+		"order":            func(n *nonmemberControl) { n.groups[0], n.groups[1] = n.groups[1], n.groups[0] },
+		"count":            func(n *nonmemberControl) { n.count = maxGroups + 1 },
 	} {
 		for _, action := range []localAction{rotateAccess, removeAccess} {
 			o, f, s := operatorCase(t, action)
@@ -105,7 +106,7 @@ func TestNonmemberLifecycle(t *testing.T) {
 }
 
 func fixtureNonmember() nonmemberControl {
-	return nonmemberControl{user: account{"visitor", 1002, 8, localSID{[3]uint32{1, 2, 3}, 1202}}, primary: 3001, groups: [maxGroups]uint32{3001, 3002}, count: 2, membership: 3, credential: 4}
+	return nonmemberControl{generations: [maxGroups]uint64{9, 10}, user: account{"visitor", 1002, 8, localSID{[3]uint32{1, 2, 3}, 1202}}, primary: 3001, groups: [maxGroups]uint32{3001, 3002}, count: 2, membership: 3, credential: 4}
 }
 
 func fixtureVisitor(s sampleScope, client, session, context uint64) sessionIdentity {
@@ -143,6 +144,8 @@ func TestNonmemberInventory(t *testing.T) {
 	for i := 2; i < maxGroups; i++ {
 		gid := uint32(4000 + i)
 		n.groups[i] = gid
+		n.generations[i] = uint64(i + 10)
+		m.groups = append(m.groups, groupRef{gid: gid, generation: n.generations[i]})
 		n.count++
 		m.supplementary = append(m.supplementary, membershipEdge{n.user.uid, gid})
 	}

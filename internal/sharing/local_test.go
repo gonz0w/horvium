@@ -4,11 +4,12 @@ package sharing
 import "testing"
 
 type localFixture struct {
-	visitor        bool
-	adjustMappings func(*smbInventory)
-	adjustRoles    func(*roleInventory)
-	ids            identifierInventory
-	alterACL       func(*aclEvaluation)
+	adjustVisitorRoles func(*roleInventory)
+	visitor            bool
+	adjustMappings     func(*smbInventory)
+	adjustRoles        func(*roleInventory)
+	ids                identifierInventory
+	alterACL           func(*aclEvaluation)
 	journalProvider
 	registration permissionIntent
 	members      membershipInventory
@@ -43,7 +44,14 @@ func (f *localFixture) collect(permissionIntent) (localFacts, bool) {
 	if f.adjustMappings != nil {
 		f.adjustMappings(&mappings)
 	}
-	return localFacts{mappings: mappings, evaluation: evaluation, assignment: f.registration, members: m, unique: true, unprivileged: true, dedicated: true,
+	var visitorRoles roleInventory
+	if f.visitor {
+		visitorRoles = fixtureVisitorRoles(f.lifecycle.epoch())
+		if f.adjustVisitorRoles != nil {
+			f.adjustVisitorRoles(&visitorRoles)
+		}
+	}
+	return localFacts{nonmemberRoles: visitorRoles, mappings: mappings, evaluation: evaluation, assignment: f.registration, members: m, unique: true, unprivileged: true, dedicated: true,
 		qualifiedGroup: func(g groupRef) bool { return g.gid != f.deny },
 		source:         f.source, effective: f.effective, roles: func() roleInventory {
 			h := fixtureRoles(f)
