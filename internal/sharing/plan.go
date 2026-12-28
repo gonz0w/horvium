@@ -26,8 +26,13 @@ func (intent permissionIntent) matches(e grantEvidence) bool {
 }
 
 func planPermissions(intent permissionIntent, e grantEvidence) (permissionPlan, bool) {
+	plan, failed := assessPlan(intent, e)
+	return plan, failed == ""
+}
+
+func assessPlan(intent permissionIntent, e grantEvidence) (permissionPlan, readinessCheck) {
 	if !intent.matches(e) {
-		return permissionPlan{}, false
+		return permissionPlan{}, checkPreparation
 	}
 
 	// Project only the group rights on a private copy. Leave ownership,
@@ -37,13 +42,13 @@ func planPermissions(intent permissionIntent, e grantEvidence) (permissionPlan, 
 	a.root, a.childDirs, a.childFiles = dirRights, dirRights, fileRights
 	if before != *a && (before.root != 0 || before.childDirs != 0 ||
 		before.childFiles != 0 || before.generation == ^uint64(0)) {
-		return permissionPlan{}, false
+		return permissionPlan{}, checkPreparation
 	}
-	projected, ok := reviewGrant(e)
-	if !ok {
-		return permissionPlan{}, false
+	projected, failed := assessGrant(e)
+	if failed != "" {
+		return permissionPlan{}, failed
 	}
-	return permissionPlan{intent, before, *a, permissionScope(projected)}, true
+	return permissionPlan{intent, before, *a, permissionScope(projected)}, ""
 }
 
 func (p permissionPlan) changes() bool { return p.before != p.desired }
@@ -61,9 +66,10 @@ func (p permissionPlan) confirmed(e grantEvidence) bool {
 		return false
 	}
 	observed, ok := reviewGrant(e)
-	if !ok {
-		return false
-	}
+	return ok && p.matchesObserved(observed)
+}
+
+func (p permissionPlan) matchesObserved(observed grantReview) bool {
 	if p.changes() {
 		locked := p.desired
 		locked.root, locked.childDirs, locked.childFiles = 0, 0, 0

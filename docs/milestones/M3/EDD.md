@@ -619,6 +619,15 @@ and completed expectations. Matching results contain detached generations and
 before and desired group rights, with no paths, secrets or approval. Drift discloses
 no partial result. Successful assessment preserves pending reviews.
 
+An unverified readiness result contains only phase, state and a bounded first-failed
+check. Checks cover selection and local assignment, membership, SMB mapping,
+identifier history, public data and roster, effective ACL, preparation policy,
+grant inputs, privilege, lookup snapshot, changed evidence and mismatched reserved
+or completed expectations. The code identifies the comparison that failed and does
+not establish its root cause. Different failed checks across the two observations
+withhold the whole result. Held and removed outcomes remain distinct. Diagnostics
+perform no additional collection and grant no action authority.
+
 The assessment provides no action authority, publication, service effects, access
 proof, probes, public API or #151 behavior. Native checks remain held and E2E remains
 last.

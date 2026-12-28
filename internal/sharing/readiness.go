@@ -3,6 +3,29 @@ package sharing
 
 import "slices"
 
+// Name the first comparison that failed. These labels carry no provider
+// text and do not assert the cause of an incomplete observation.
+type readinessCheck string
+
+const (
+	checkOperator      readinessCheck = "operator"
+	checkSelection     readinessCheck = "selection"
+	checkAssignment    readinessCheck = "local-assignment"
+	checkMembership    readinessCheck = "membership"
+	checkMappings      readinessCheck = "smb-mappings"
+	checkIdentifiers   readinessCheck = "identifier-history"
+	checkPublicRecords readinessCheck = "public-records"
+	checkRoster        readinessCheck = "group-roster"
+	checkEffectiveACL  readinessCheck = "effective-acl"
+	checkPreparation   readinessCheck = "preparation-policy"
+	checkGrantInputs   readinessCheck = "grant-inputs"
+	checkPrivileges    readinessCheck = "privileges"
+	checkLookup        readinessCheck = "lookup-snapshot"
+	checkChangedInputs readinessCheck = "changed-inputs"
+	checkReservation   readinessCheck = "recorded-reservation"
+	checkRecordedGrant readinessCheck = "recorded-grant"
+)
+
 type readinessState uint8
 
 const (
@@ -17,6 +40,7 @@ const (
 // Diagnostic values only. No operation, approval, raw ACL path or secret.
 // A matching binding is not evidence of successful client access.
 type readinessReport struct {
+	failed                                                  readinessCheck
 	state                                                   readinessState
 	phase                                                   string
 	stage                                                   targetStage
@@ -28,8 +52,9 @@ type readinessReport struct {
 // Compare the full reviewed evidence between passes, including revisions
 // and identities that are deliberately absent from the returned projection.
 type readinessSample struct {
-	report readinessReport
-	grant  grantReview
+	observed groupRights
+	report   readinessReport
+	grant    grantReview
 }
 
 func (o *localOperator) assessBinding(checks *recoveryChecks) readinessSample {
@@ -46,20 +71,27 @@ func (o *localOperator) assessBinding(checks *recoveryChecks) readinessSample {
 		return missing
 	}
 	if o.local.owner == nil || o.local.unresolved.operation != 0 {
+		missing.report.failed = checkOperator
 		return missing
 	}
 	i := o.guard.claim.scope.intent
 	selection := localSelection{i.user.name, i.group.name, i.target}
 	if got, ok := o.guard.resolve(selection); !ok || got != i {
+		missing.report.failed = checkSelection
 		return missing
 	}
-	e := j.observe(i)
+	e, failed := (localProvider{o.guard}).observeChecked(i)
+	if failed != "" {
+		missing.report.failed = failed
+		return missing
+	}
 	before := e.binding.acl.groupRights()
 	state := bindingVerified
 	var g grantReview
 	if phase == "initial" || phase == "reserved" {
-		plan, ok := planPermissions(i, e)
-		if !ok || phase == "reserved" && plan != j.review.plan {
+		plan, reason := assessPlan(i, e)
+		if reason != "" {
+			missing.report.failed = reason
 			return missing
 		}
 		state = profileMatches
@@ -67,21 +99,33 @@ func (o *localOperator) assessBinding(checks *recoveryChecks) readinessSample {
 			state = needsPreparation
 		}
 		g = grantReview(plan.scope)
-		// Recheck borrowed inputs with the same private projection as the planner.
 		e.binding.acl = plan.desired
-	} else if e.target.stage == preparing {
-		if phase != "complete" || e.binding.acl.generation != j.current.Result || !j.review.plan.confirmed(e) {
+		if phase == "reserved" && plan != j.review.plan {
+			failed = checkReservation
+		}
+	} else {
+		g, failed = assessGrant(e)
+		if failed != "" {
+			missing.report.failed = failed
 			return missing
 		}
-		g = grantReview(j.review.plan.scope)
-		g.binding.acl.generation = j.current.Result
-	} else {
-		g = j.establishedBinding()
-		if !g.matches(e) {
-			return missing
+		if e.target.stage == preparing {
+			if phase != "complete" || e.binding.acl.generation != j.current.Result || !j.review.plan.intent.matches(e) || !j.review.plan.matchesObserved(g) {
+				failed = checkRecordedGrant
+			}
+		} else if g != j.establishedBinding() {
+			failed = checkRecordedGrant
 		}
 	}
+	// Compare valid but unexpected grants privately across both passes.
+	// Only the failed check leaves the assessment in this case.
 	checks.retain(func() bool { v, ok := e.inputs(); return ok && v == g.grantInputs })
+	if failed != "" {
+		missing.report.failed = failed
+		missing.grant = g
+		missing.observed = before
+		return missing
+	}
 	b := g.binding
 	return readinessSample{grant: g, report: readinessReport{state: state, phase: phase, stage: e.target.stage, intent: i,
 		membershipRevision: b.group.userGroupsGeneration, credentialGeneration: b.secretBinding.generation, aclGeneration: b.acl.generation,
