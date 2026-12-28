@@ -64,6 +64,16 @@ func (o *localOperator) atPin(p installationPin) bool {
 // All provider calls run outside the reservation lock. Check every grant's
 // authority and head before any reconciliation can publish a suspension.
 func (o *operationOwner) reconcileAll(c startupCatalog) liveResult {
+	return o.checkLive(c, false)
+}
+
+// An explicit inspection returns only eligible holds. It never reconciles
+// ordinary grants or changes the journal.
+func (o *operationOwner) inspectContainmentAll(c startupCatalog) liveResult {
+	return o.checkLive(c, true)
+}
+
+func (o *operationOwner) checkLive(c startupCatalog, containment bool) liveResult {
 	failed := liveResult{blocked: true, possibleExposure: true}
 	if o == nil || !c.complete || c.revision == 0 || c.pinned == nil || len(c.pins) > maxOperators {
 		return failed
@@ -74,8 +84,21 @@ func (o *operationOwner) reconcileAll(c startupCatalog) liveResult {
 		return failed
 	}
 	defer o.unlockActive(ops)
+	var inspection *operatorSession
+	if containment {
+		if !o.requireHistory || len(ops) == 0 {
+			return failed
+		}
+		session := ops[0].guard.liveSession()
+		for _, op := range ops {
+			if op.guard.liveSession() != session {
+				return failed
+			}
+		}
+		inspection = &session
+	}
 	if !c.pinned(c.revision, slices.Clone(pins)) {
 		return failed
 	}
-	return o.compareCatalog(c, pins, ops)
+	return o.compareCatalog(c, pins, ops, inspection)
 }

@@ -109,7 +109,7 @@ func (o *operationOwner) start(c startupCatalog, sources []installationSource) s
 		op.mu.Lock()
 		defer op.mu.Unlock()
 	}
-	pass := o.compareCatalog(c, pins, ops)
+	pass := o.compareCatalog(c, pins, ops, nil)
 	if pass.blocked {
 		return failed
 	}

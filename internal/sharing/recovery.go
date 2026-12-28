@@ -158,7 +158,7 @@ func (o *localOperator) reconcile() (recoveryReport, bool) {
 		return recoveryReport{}, false
 	}
 	defer o.mu.Unlock()
-	return o.reconcileLocked(o.recoveryPermit())
+	return o.recoverOne(o.reconcileLocked)
 }
 
 type recoveryPermit struct {
@@ -184,7 +184,7 @@ func (o *localOperator) recoveryPermit() recoveryPermit {
 }
 
 // Caller holds the operator lock and has just checked the supplied permit.
-func (o *localOperator) reconcileLocked(permit recoveryPermit) (recoveryReport, bool) {
+func (o *localOperator) reconcileLocked(permit recoveryPermit, checks *recoveryChecks) (recoveryReport, bool) {
 	if permit == (recoveryPermit{}) {
 		return recoveryReport{}, false
 	}
@@ -199,9 +199,9 @@ func (o *localOperator) reconcileLocked(permit recoveryPermit) (recoveryReport, 
 	var failure suspensionDetail
 	switch report.phase {
 	case "rotating", "removing":
-		return o.checkInterrupted(report, permit)
+		return o.checkInterrupted(report, permit, checks)
 	case "removed":
-		return o.checkRemoved(report, permit)
+		return o.checkRemoved(report, permit, checks)
 	case "intent":
 		report.finding = o.local.inspect(report.operation)
 	case "complete", "rotated", "suspended":
