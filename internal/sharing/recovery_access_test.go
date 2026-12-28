@@ -265,6 +265,7 @@ func (c stricterCase) scopedResults(live *credentialLifecycle, run uint64) acces
 		data.logins[i].scope.fileCredential = live.binding
 	}
 	data.exchange = fixtureExchange(c.f.accessControl, &data)
+	data.sessions = fixtureSessionEvidence(c.f.accessControl, &data)
 	data.nested = fixtureNested(c.f.accessControl, &data)
 	data.contention = fixtureContention(c.f.accessControl, &data)
 	data.isolation = fixtureIsolation(c.f.accessControl, &data)

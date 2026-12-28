@@ -208,6 +208,21 @@ read the host, write permissions or operate a service. Trusted acquisition,
 production authority and storage, native ACL behavior and real client access and
 denial remain pending under #150.
 
+Populated access verification also requires corroborated synthetic SMB3 session
+evidence for file-user exchange and authenticated nonmember denial on each client.
+Independent nonsecret controls pin server and network identity, client OS build,
+client and mount version and option fingerprints, and the exact SMB3 dialect for
+each client. Complete client and server observations must match grant scope,
+principal, credential label, client and session. Require distinct clean credential
+contexts, fresh authentication, signing and encryption. Missing, duplicate, stale,
+substituted or downgraded evidence is refused.
+
+The checks apply through established verification, rotation controls and successor
+proof, audit, startup and reconciliation. Existing access, refusal and failed-login
+diagnostics remain required. These supplied observations handle no credentials,
+perform no actual probes and add no native qualification, public API, journal format
+or #151 behavior.
+
 The private [access denial comparison](../../../internal/sharing/denials.go)
 adds 24 explicit supplied attempts to populated access verification. Two synthetic
 client contexts each exercise a valid outsider, anonymous access and a wrong

@@ -192,6 +192,20 @@ trusted acquisition, authorization, production persistence, native ACL behavior
 or real client access and denial. End-to-end testing remains deferred to final
 integration.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and
+M3-SMB-RECOVERY-001, exercise corroborated synthetic SMB3 session evidence as an
+SMB-T02/T03/T04/T07/T08 subset. For each client require evidence for file-user
+exchange and authenticated nonmember denial. Independently pin nonsecret server and
+network identity, client OS build, client and mount version and option fingerprints,
+and exact SMB3 dialect. Match complete client and server observations to grant scope,
+principal, credential label, client and session. Require distinct clean credential
+contexts, fresh authentication, signing and encryption. Reject missing, duplicate,
+stale, substituted and downgraded evidence. Cover established verification, rotation
+controls and successor proof, audit, startup and reconciliation. Preserve existing
+access and refusal checks and failed-login diagnostics. These synthetic tests handle
+no credentials, perform no actual probes and add no native qualification, public API,
+journal format or #151 behavior.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
 the private [access denial comparison](../../../internal/sharing/denials.go) as
 an SMB-T02/T03/T07/T08 subset. Require 24 explicit supplied attempts across two
