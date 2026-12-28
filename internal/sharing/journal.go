@@ -21,10 +21,11 @@ func initialJournal(installation uint64) string {
 
 type permissionJournal struct {
 	permissionProvider
-	store   permissionStore
-	head    [32]byte
-	current journalRecord
-	review  permissionReview
+	afterPublish func() bool // Scoped to a serialized operator action.
+	store        permissionStore
+	head         [32]byte
+	current      journalRecord
+	review       permissionReview
 }
 
 // expected must come from an independent trusted owner. Restart never
@@ -41,7 +42,7 @@ func openPermissions(provider permissionProvider, store permissionStore, install
 	if !ok {
 		return nil, false
 	}
-	j := &permissionJournal{provider, store, expected, current, r}
+	j := &permissionJournal{permissionProvider: provider, store: store, head: expected, current: current, review: r}
 	w := &permissionWorkflow{owner: j, journal: j, last: current.grantOperation()}
 	// A permanent withdrawal has no retry or regrant path. Reopening
 	// exposes historical status only, even if the old backend is still active.
@@ -72,7 +73,7 @@ func (j *permissionJournal) replaceRecord(next journalRecord, r permissionReview
 		return false
 	}
 	j.current, j.review, j.head = record, review, head
-	return true
+	return j.afterPublish == nil || j.afterPublish()
 }
 
 func (j *permissionJournal) reserve(r permissionReview) bool {

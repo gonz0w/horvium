@@ -58,12 +58,13 @@ type operatorReview struct {
 }
 
 type pendingAction struct {
-	review  operatorReview
-	session operatorSession
-	policy  permissionAuthority
-	prepare permissionReview
-	rotate  rotationRequest
-	remove  removalRequest
+	historyPolicy permissionAuthority
+	review        operatorReview
+	session       operatorSession
+	policy        permissionAuthority
+	prepare       permissionReview
+	rotate        rotationRequest
+	remove        removalRequest
 }
 
 // Keep the same session and action decision through every existing
@@ -153,7 +154,7 @@ func (o *localOperator) review(action localAction, op uint64, s localSelection) 
 		return operatorReview{}, false
 	}
 	defer o.mu.Unlock()
-	if o.closed || op <= o.last || !publicName(s.user) || !publicName(s.group) || s.target.poolGUID == 0 || s.target.filesystemGUID == 0 || s.target.revision == 0 {
+	if o.closed || o.reopenRequired || op <= o.last || !publicName(s.user) || !publicName(s.group) || s.target.poolGUID == 0 || s.target.filesystemGUID == 0 || s.target.revision == 0 {
 		return operatorReview{}, false
 	}
 	session := o.guard.liveSession()
@@ -161,8 +162,14 @@ func (o *localOperator) review(action localAction, op uint64, s localSelection) 
 		return operatorReview{}, false
 	}
 	p := &pendingAction{session: session}
-	o.guard.active = p
-	defer func() { o.guard.active = nil }()
+	slots := 2
+	if action == prepareAccess {
+		slots++
+	}
+	if !o.beginAction(p, slots) {
+		return operatorReview{}, false
+	}
+	defer o.endAction()
 	var g grantReview
 	switch action {
 	case prepareAccess:
@@ -179,6 +186,9 @@ func (o *localOperator) review(action localAction, op uint64, s localSelection) 
 			return operatorReview{}, false
 		}
 	default:
+		return operatorReview{}, false
+	}
+	if o.historyPin.count != 0 && !o.checkActionHistory(p, false) {
 		return operatorReview{}, false
 	}
 	b := g.binding
@@ -257,8 +267,10 @@ func (o *localOperator) confirm(r operatorReview) operatorOutcome {
 	if r != p.review || o.guard.liveSession() != p.session {
 		return accessRefused
 	}
-	o.guard.active = p
-	defer func() { o.guard.active = nil }()
+	if !o.beginAction(p, 2) {
+		return accessRefused
+	}
+	defer o.endAction()
 	switch r.action {
 	case prepareAccess:
 		switch o.local.apply(p.prepare) {

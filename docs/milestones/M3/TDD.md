@@ -577,6 +577,20 @@ pending reviews. On failure disclose no partial result and advance no partial
 checkpoints. Verify no reconciliation or journal mutation and no native,
 process-loss or #151 claim.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-RECOVERY-001 and
+M3-SMB-REVOKE-001, exercise the private
+[action history guard](../../../internal/sharing/action_history.go) as an
+SMB-T02/T07/T08/T09 subset. For history-commissioned owners, verify the retained
+prefix before review and confirmation of preparation, rotation and removal.
+Require remaining record count for each sequence and bind separate history policy
+and session through preview and confirmation. Verify each acknowledged reservation,
+intent and completion as exactly one append before proceeding. An unverified
+intent must permit no effect, an unverified completion must remain uncertain, and
+broken continuity must block the operator pending independent recovery. External
+byte capacity, custody, freshness and fencing remain required. These synthetic tests
+change no head-only behavior or journal format and establish no public API, automatic
+replay, native or process-loss guarantee, or #151 behavior.
+
 For M3-SMB-ID-001, exercise the supplied synthetic public passwd and group
 records in `internal/sharing/public_records.go` as an SMB-T02 subset. Cover
 explicit completeness, the 1 MiB per-file and 4096-byte per-line limits

@@ -600,6 +600,19 @@ no partial result. Successful reads preserve pending reviews. The view performs 
 reconciliation or journal mutation and establishes no native, process-loss or #151
 behavior.
 
+The private [action history guard](../../../internal/sharing/action_history.go)
+requires history-commissioned owners to verify the retained prefix before review
+and confirmation of preparation, rotation and removal. It checks that enough record
+count remains for the sequence and binds a separate history policy and session
+through preview and confirmation. Each acknowledged reservation, intent and
+completion must verify as exactly one append before proceeding. An unverified intent
+permits no effect. An unverified completion is uncertain. Broken continuity blocks
+the operator pending independent recovery.
+
+External byte capacity, custody, freshness and fencing remain required. This
+synthetic guard changes no head-only behavior or journal format, provides no public
+API, automatic replay, native or process-loss guarantee, and adds no #151 behavior.
+
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and
 supplementary group list against independently collected primary account records

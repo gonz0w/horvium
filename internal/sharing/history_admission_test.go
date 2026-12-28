@@ -35,6 +35,7 @@ func historyCatalog(t *testing.T, action localAction) (*admittedHistory, startup
 func TestHistoryAdmissionLifecycle(t *testing.T) {
 	for _, action := range []localAction{prepareAccess, rotateAccess, removeAccess} {
 		f, c, src := historyCatalog(t, action)
+		f.autoPin = true
 		owner := operationOwner{requireHistory: true}
 		start := owner.start(c, src)
 		if start.blocked || start.possibleExposure || start.installations[42].report.historyCount != len(f.dir.rows) {
@@ -66,6 +67,7 @@ func TestHistoryAdmissionLifecycle(t *testing.T) {
 		if !o.release() {
 			t.Fatal("release")
 		}
+		f.autoPin = false
 		f.permit.digest[0]++
 		if _, ok := owner.open(c.pins[0].scope, f, f.dir, f.dir.pin); ok {
 			t.Fatal("unchecked reopen")
