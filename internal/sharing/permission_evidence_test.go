@@ -112,7 +112,7 @@ func TestPermissionEvidenceLifecycle(t *testing.T) {
 	}
 }
 
-func fixturePermission[T denialOutcome | isolationOutcome](p sessionProfiles, i int, id loginIdentity, context uint64, v T) permissionEvidence[T] {
+func fixturePermission[T observedPermission](p sessionProfiles, i int, id loginIdentity, context uint64, v T) permissionEvidence[T] {
 	e := permissionObservation[T]{server: p.server, network: p.network, outcome: v, context: context, identity: id, fresh: true}
 	return permissionEvidence[T]{client: e, server: e, cacheClean: true, profile: p.clients[i]}
 }

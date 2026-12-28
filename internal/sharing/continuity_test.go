@@ -57,6 +57,9 @@ func outageTrace(c accessControl, r *accessResults) continuityTrace {
 			a.fresh.session = a.connected.session
 			a.denied = loginObservation{scope: a.connected.scope, presented: loginIdentity{c.login.file.actor, c.denial.wrongLabel}, service: smbLogin, result: authenticationRefused}
 			a.deniedProof = fixtureRefusal(c.sessions.sessionProfiles, a.denied.scope.sampleScope, j, a.denied.presented, d.deniedContexts[i][j])
+			step := restrictedCheckpoint{s.elapsedMS, s.management, s.helper}
+			s.restricted[j].held = fixtureRestrictedTrace(c, r, j, a.existing.session, d.heldContexts[j], a.handle, step)
+			s.restricted[j].fresh = fixtureRestrictedTrace(c, r, j, a.fresh.session, d.contexts[i][j], 0, step)
 			a.unrelated = serviceCheck{a.existing.scope, a.client, 14, 6, c.isolation.unrelated, true}
 		}
 	}

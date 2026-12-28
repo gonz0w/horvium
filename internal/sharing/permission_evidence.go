@@ -4,7 +4,11 @@ package sharing
 // Both endpoints report the operation in the context of the login or
 // refusal already required for this presentation. Neither can substitute
 // for the independent checks on the supplied outcome.
-type permissionObservation[T denialOutcome | isolationOutcome] struct {
+type observedPermission interface {
+	denialOutcome | isolationOutcome | restrictedOutcome
+}
+
+type permissionObservation[T observedPermission] struct {
 	outcome         T
 	server, network [32]byte
 	identity        loginIdentity
@@ -12,7 +16,7 @@ type permissionObservation[T denialOutcome | isolationOutcome] struct {
 	fresh           bool
 }
 
-type permissionEvidence[T denialOutcome | isolationOutcome] struct {
+type permissionEvidence[T observedPermission] struct {
 	profile        clientProfile
 	cacheClean     bool
 	client, server permissionObservation[T]

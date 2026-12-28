@@ -679,6 +679,21 @@ evidence must trigger the existing sample-collection hold without replay. These
 synthetic tests perform no actual outage, service action or probe, add no public API,
 format change or #151 behavior, and do not replace held native and final E2E checks.
 
+For M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and M3-SMB-RECOVERY-001,
+exercise paired restricted-file evidence as an SMB-T02/T03/T04/T07/T08 subset.
+On both file-user sessions require a fresh paired client/server uncached control read
+followed by distinct filesystem read, write and truncate denials on the restricted
+sibling. Bind grant and run, object, generation, ACL, reviewed profiles, session,
+login context, measured transfers and unchanged content. Preserve the independent
+original stricter comparison and unordered denials. Repeat the full sequence for
+held and fresh sessions at each of five optional outage steps, binding component
+state, elapsed time and the held control handle. Reject stale, mixed, missing, cached,
+substituted or contradictory outcomes. Cover populated access, rotation, startup,
+live suspension and catalog audit with existing diagnostics. These synthetic tests
+perform no real probes, secret handling or service effects and add no public API,
+format change, #151 behavior or native execution. Complete inventory, trusted
+acquisition and process fencing remain external.
+
 For M3-SMB-ID-001, M3-SMB-APPLY-001, M3-SMB-RECOVERY-001 and
 M3-SMB-REVOKE-001, exercise the private read-only
 [permission history](../../../internal/sharing/history.go) as an

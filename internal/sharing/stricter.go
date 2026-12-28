@@ -95,7 +95,7 @@ func (f stricterFixture) failure(current grantEvidence, rows []accessSample, bef
 	}
 	// Both observations must match the same control and exact denial set.
 	// The successful read stays first, but the three denials may reorder.
-	if !f.matchesAttempts(control.scope, baseline[:]) || !f.matchesAttempts(control.scope, attempts) {
+	if !f.matchesAttempts(control.scope, f.session, baseline[:]) || !f.matchesAttempts(control.scope, f.session, attempts) {
 		return failedRestricted
 	}
 	return ""
@@ -103,10 +103,10 @@ func (f stricterFixture) failure(current grantEvidence, rows []accessSample, bef
 
 // A successful read precedes three distinct denials. Failed authentication,
 // share refusal, transport errors and missing results cannot count as denials.
-func (f stricterFixture) matchesAttempts(scope sampleScope, attempts []fileAttempt) bool {
+func (f *accessControl) matchesAttempts(scope sampleScope, session uint64, attempts []fileAttempt) bool {
 	control := fileAttempt{
 		name:  f.denial.name,
-		scope: scope, session: f.session, authenticated: true, shareAllowed: true,
+		scope: scope, session: session, authenticated: true, shareAllowed: true,
 		object: f.control, generation: f.controlGeneration, acl: f.controlACL, operation: readFile, result: readSucceeded,
 		transferred: f.controlSize, digest: f.controlContent,
 	}
@@ -114,7 +114,7 @@ func (f stricterFixture) matchesAttempts(scope sampleScope, attempts []fileAttem
 		return false
 	}
 	denied := fileAttempt{
-		scope: scope, session: f.session, authenticated: true, shareAllowed: true,
+		scope: scope, session: session, authenticated: true, shareAllowed: true,
 		object: f.target, generation: f.targetGeneration, acl: f.targetACL, result: filesystemDenied,
 	}
 	remaining := readFile | writeFile | truncateFile

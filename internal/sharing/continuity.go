@@ -38,6 +38,7 @@ type continuityClient struct {
 }
 
 type continuityStep struct {
+	restricted             [2]restrictedContinuity
 	elapsedMS              uint64
 	management, helper     componentObservation
 	permissions, namespace [32]byte
@@ -119,7 +120,11 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 			}
 			want.connectedProof = c.sessions.expectedSession(scope, j, c.login.file, connected.session, d.contexts[i][j])
 			want.deniedProof = c.sessions.expectedRefusal(scope, j, denied.presented, d.deniedContexts[i][j])
-			if s.clients[j] != want {
+			step := restrictedCheckpoint{s.elapsedMS, management, helper}
+			files := &s.restricted[j]
+			if s.clients[j] != want ||
+				!files.held.matches(&c, scope, j, d.heldSessions[j], d.heldContexts[j], d.handles[j], step) ||
+				!files.fresh.matches(&c, scope, j, d.sessions[i][j], d.contexts[i][j], 0, step) {
 				return false
 			}
 		}
