@@ -392,6 +392,15 @@ Readiness must report a peer dedicated-group conflict without identifying the pe
 These in-process tests require external complete inventory and fencing and add no
 format, public API, native effect, durable registry or #151 behavior.
 
+For SMB-T02/T07/T08, require consistent shared group assignments across active
+installations. Ordinary primary or supplementary group sharing requires exact name,
+GID and generation. Reject case aliases, renames and reuse at startup and reopening,
+during concurrent preparation and replacement, and after a lost acknowledgement.
+Preserve dedicated-group isolation and release semantics. Compare otherwise eligible
+prospective readiness rows with held groups and one another. Redact peer details in
+shared-group conflict diagnostics and preserve earlier failures. These synthetic
+tests add no native behavior, public API, journal format or #151 behavior.
+
 For M3-SMB-ID-001, M3-SMB-APPLY-001 and M3-SMB-RECOVERY-001, exercise
 private [startup admission](../../../internal/sharing/startup.go) as an
 SMB-T01/T02/T07/T08 subset. Check a closed zero owner and one-shot startup with
