@@ -49,26 +49,35 @@ func (o *localOperator) admissionCurrent(p recoveryPermit, pin installationPin) 
 	return o.recoveryPermit() == p
 }
 
-// Caller excludes all operators and has checked the initial catalog.
-// No reconciliation may publish before every installation passes admission.
-// A later failure withholds the whole result without undoing a hold.
-func (o *operationOwner) compareCatalog(c startupCatalog, pins []installationPin, ops []*localOperator, inspection *operatorSession) liveResult {
-	failed := liveResult{blocked: true, possibleExposure: true}
+// Validate every installation before collecting evidence or publishing a hold.
+func (o *operationOwner) admitCatalog(pins []installationPin, ops []*localOperator, inspection *operatorSession) []recoveryPermit {
 	permits := make([]recoveryPermit, len(ops))
 	for i, op := range ops {
 		p := op.recoveryPermit()
 		if p == (recoveryPermit{}) || inspection != nil && p.session != *inspection || !op.atPin(pins[i]) {
-			return failed
+			return nil
 		}
 		if o.requireHistory && !op.admitHistory(p.session) {
-			return failed
+			return nil
 		}
 		permits[i] = p
 	}
 	for i, op := range ops {
 		if !op.admissionCurrent(permits[i], pins[i]) {
-			return failed
+			return nil
 		}
+	}
+	return permits
+}
+
+// Caller excludes all operators and has checked the initial catalog.
+// No reconciliation may publish before every installation passes admission.
+// A later failure withholds the whole result without undoing a hold.
+func (o *operationOwner) compareCatalog(c startupCatalog, pins []installationPin, ops []*localOperator, inspection *operatorSession) liveResult {
+	failed := liveResult{blocked: true, possibleExposure: true}
+	permits := o.admitCatalog(pins, ops, inspection)
+	if permits == nil {
+		return failed
 	}
 	var checks recoveryChecks
 	before := slices.Clone(pins)

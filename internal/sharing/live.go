@@ -84,21 +84,29 @@ func (o *operationOwner) checkLive(c startupCatalog, containment bool) liveResul
 		return failed
 	}
 	defer o.unlockActive(ops)
+	inspection, ok := o.pinActive(c, pins, ops, containment)
+	if !ok {
+		return failed
+	}
+	return o.compareCatalog(c, pins, ops, inspection)
+}
+
+func (o *operationOwner) pinActive(c startupCatalog, pins []installationPin, ops []*localOperator, sharedSession bool) (*operatorSession, bool) {
 	var inspection *operatorSession
-	if containment {
+	if sharedSession {
 		if !o.requireHistory || len(ops) == 0 {
-			return failed
+			return nil, false
 		}
 		session := ops[0].guard.liveSession()
 		for _, op := range ops {
 			if op.guard.liveSession() != session {
-				return failed
+				return nil, false
 			}
 		}
 		inspection = &session
 	}
 	if !c.pinned(c.revision, slices.Clone(pins)) {
-		return failed
+		return nil, false
 	}
-	return o.compareCatalog(c, pins, ops, inspection)
+	return inspection, true
 }
