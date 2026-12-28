@@ -152,6 +152,13 @@ func (o *operationOwner) inspectHistories(c startupCatalog, pins []installationP
 		}
 	}
 	if view.conflicts != nil {
+		// Head and history callbacks can outlive recovery authority. Recheck
+		// every permit after those callbacks and before retaining any prefix.
+		for i, op := range ops {
+			if op.recoveryPermit() != recovery[i] {
+				return false
+			}
+		}
 		assessRestoreClaims(pins, ops, view.conflicts)
 	}
 	o.mu.Lock()

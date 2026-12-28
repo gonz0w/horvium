@@ -199,3 +199,38 @@ func TestRestoreAssessmentContinuity(t *testing.T) {
 		t.Fatal("audit required recovery authority")
 	}
 }
+
+// Change recovery policy during the last history authorization, after
+// both retained readers have reached exact EOF.
+type finalHistoryPeer struct {
+	catalogPeer
+	eof, decisions int
+}
+
+func (b *finalHistoryPeer) historyAuthority(id uint64, head [32]byte) (historyPermit, uint64) {
+	p, now := b.catalogPeer.historyAuthority(id, head)
+	if b.eof == 2 {
+		b.decisions++
+		if b.decisions == 2 {
+			b.policy.revision++
+		}
+	}
+	return p, now
+}
+
+func TestRestoreAssessmentFinalAuthority(t *testing.T) {
+	owner, op, f, b, c, src := mixedHistory(t)
+	extendPeer(t, f, b, &c, func(*savedReview) {})
+	peer := &finalHistoryPeer{catalogPeer: catalogPeer{b}}
+	src[0].backend = peer
+	b.dir.duringRead = func(i int) {
+		if i == len(b.dir.rows) {
+			peer.eof++
+		}
+	}
+	active, prior := op.historyPin, owner.released[43]
+	rows, ok := owner.restoreAssessment(c, src)
+	if peer.decisions < 2 || ok || rows != nil || op.historyPin != active || owner.released[43] != prior || owner.checking {
+		t.Fatal("late recovery change", peer.decisions, ok, rows)
+	}
+}
