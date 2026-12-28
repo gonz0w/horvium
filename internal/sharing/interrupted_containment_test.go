@@ -18,7 +18,7 @@ func (f *isolationFixture) expectations(k recoveryKey, run uint64) isolationPins
 	target := f.request.target
 	target.scope = f.prior.sampleScope(run)
 	file := f.before.index()[target.file]
-	c := containmentControls{key: k, run: run, target: target,
+	c := containmentControls{key: k, run: run, target: target, profiles: fixtureSessions().sessionProfiles, contexts: fixtureContainmentContexts(f.action == rotateAccess),
 		original: fixtureActivity(withdrawalObservation{target: target, stage: isolated, service: target.scope.epoch.service, incarnation: target.scope.epoch.incarnation, operation: target.scope.epoch.operation}),
 		clients:  [2]uint64{51, 52}, grantee: loginIdentity{1, 21}, outsider: loginIdentity{3, 23},
 		name: file.name, state: denialState{[32]byte{1}, target.content, file.acl}, service: 101, incarnation: 501, unrelated: [32]byte{3}}
@@ -49,6 +49,14 @@ func (f *isolationFixture) inspectionSamples(k recoveryKey, run uint64) (interru
 		for _, a := range x.samples.attempts {
 			if a.presented == p.controls.grantee {
 				a.presented.credentialLabel = p.successorLabel
+				client, family := 0, 0
+				if a.client == p.controls.clients[1] {
+					client = 1
+				}
+				if a.family == 6 {
+					family = 1
+				}
+				a.proof = fixtureBoundary(p.controls.profiles, client, a.containmentRequest, p.controls.state, p.controls.contexts[3][client][family][a.operation-denyConnect])
 				x.successor[n] = a
 				n++
 			}

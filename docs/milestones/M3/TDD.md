@@ -592,6 +592,20 @@ without attribution, recovery writes, replay, clearance, format change,
 native/network action, public API or #151 behavior. Native checks remain held and
 E2E remains last.
 
+For M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise paired fresh client
+and isolation-boundary refusals as an SMB-T08/T09 subset. Cover connect, list, read
+and write across both clients and IPv4 and IPv6 for grantee, outsider and anonymous,
+adding the proposed credential only for interrupted rotation. Before sample collection
+validate pinned client profiles, server and network and nonzero distinct context IDs
+per attempt. Bind current scope, presentation, operation, object and clean context,
+requiring measured zero transfers and unchanged state. Reject missing, mixed, stale,
+cached, substituted, unreachable and contradictory outcomes. Preserve unordered
+coverage, independent denial, old activity, service and tree checks, replay protection,
+blocked status and exposure warnings. Cover suspended and interrupted holds, released
+catalog inspection and access audit. These synthetic tests perform no actual probes,
+credential handling or effects, add no public API, format change, #151 behavior or
+native execution, and require external complete inventory, freshness and process fencing.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-RECOVERY-001 and
 M3-SMB-REVOKE-001, exercise retained-history checks and explicit catalog
 containment as an SMB-T02/T07/T08/T09 subset. Require history-commissioned

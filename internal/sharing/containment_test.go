@@ -18,7 +18,7 @@ func (f *containmentFixture) baselineFor(k recoveryKey, run uint64) containmentC
 	target := testTarget(f.lifecycle)
 	target.scope.run = run
 	return containmentControls{
-		key: k, run: run, target: target,
+		key: k, run: run, target: target, profiles: fixtureSessions().sessionProfiles, contexts: fixtureContainmentContexts(false),
 		original: fixtureActivity(withdrawalObservation{target: target, stage: isolated, service: target.scope.epoch.service, incarnation: target.scope.epoch.incarnation, operation: target.scope.epoch.operation}),
 		clients:  [2]uint64{51, 52}, grantee: loginIdentity{1, 21}, outsider: loginIdentity{3, 23},
 		name: "sample café.txt", state: denialState{[32]byte{1}, target.content, [32]byte{2}},
@@ -51,13 +51,14 @@ func fixtureContainment(c containmentControls, s sampleScope) containmentSamples
 	n := 0
 	for j, id := range c.clients {
 		v.services[j] = serviceCheck{s, id, c.service, c.incarnation, c.unrelated, true}
-		for _, family := range []uint8{4, 6} {
-			for _, identity := range []loginIdentity{c.grantee, c.outsider, {}} {
-				for _, op := range []denialOperation{denyConnect, denyList, denyRead, denyWrite} {
-					a := containmentAttempt{scope: s, client: id, family: family, presented: identity, operation: op, object: s.location.root, generation: s.location.rootGeneration, blocked: true, corroborated: true, countsObserved: true, before: c.state, after: c.state}
+		for fi, family := range []uint8{4, 6} {
+			for pi, identity := range []loginIdentity{c.grantee, c.outsider, {}} {
+				for oi, op := range []denialOperation{denyConnect, denyList, denyRead, denyWrite} {
+					a := containmentAttempt{containmentRequest: containmentRequest{scope: s, client: id, family: family, presented: identity, operation: op, object: s.location.root, generation: s.location.rootGeneration}, blocked: true, corroborated: true, countsObserved: true, before: c.state, after: c.state}
 					if op == denyRead || op == denyWrite {
 						a.object, a.generation, a.name = c.target.file, c.target.fileGeneration, c.name
 					}
+					a.proof = fixtureBoundary(c.profiles, j, a.containmentRequest, c.state, c.contexts[pi][j][fi][oi])
 					v.attempts[n] = a
 					n++
 				}
