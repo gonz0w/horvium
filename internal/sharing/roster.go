@@ -158,28 +158,33 @@ func (e grantEvidence) inputs() (grantInputs, bool) {
 }
 
 func reviewGrant(e grantEvidence) (grantReview, bool) {
+	g, failed := assessGrant(e)
+	return g, failed == ""
+}
+
+func assessGrant(e grantEvidence) (grantReview, readinessCheck) {
 	baseline, ok := e.inputs()
 	if !ok || e.roles == nil {
-		return grantReview{}, false
+		return grantReview{}, checkGrantInputs
 	}
 	groups := baseline.groups[:len(e.roster.groups)]
 	before := e.roles.privileges()
 	if !before.excludesAdmin(baseline.binding.user, groups) {
-		return grantReview{}, false
+		return grantReview{}, checkPrivileges
 	}
 	revision, ok := e.checkSnapshot(groups, baseline.epoch)
 	if !ok {
-		return grantReview{}, false
+		return grantReview{}, checkLookup
 	}
 	after := e.roles.privileges()
 	if after.revision != before.revision || !after.excludesAdmin(baseline.binding.user, groups) {
-		return grantReview{}, false
+		return grantReview{}, checkPrivileges
 	}
 	current, ok := e.inputs()
 	if !ok || current != baseline {
-		return grantReview{}, false
+		return grantReview{}, checkChangedInputs
 	}
-	return grantReview{grantInputs: baseline, sourceRevision: revision, privilegeRevision: before.revision}, true
+	return grantReview{grantInputs: baseline, sourceRevision: revision, privilegeRevision: before.revision}, ""
 }
 
 func (reviewed grantReview) matches(current grantEvidence) bool {

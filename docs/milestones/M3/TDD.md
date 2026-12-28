@@ -601,6 +601,16 @@ partial disclosure and preserve pending reviews on success. These synthetic test
 provide no action authority, publication, service effects, access proof, probes,
 public API or #151 behavior. Native checks remain held and E2E remains last.
 
+For unverified readiness, require only phase, state and a bounded first-failed
+check. Cover selection and local assignment, membership, SMB mapping, identifier
+history, public data and roster, effective ACL, preparation policy, grant inputs,
+privilege, lookup snapshot, changed evidence and mismatched reserved or completed
+expectations. The check identifies the failed comparison without asserting a root
+cause. Withhold the whole result if the observations fail different checks. Preserve
+held and removed outcomes and verify no additional collection or action authority.
+These synthetic tests add no native execution, public API, journal format or #151
+behavior.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-RECOVERY-001 and
 M3-SMB-REVOKE-001, exercise the private
 [action history guard](../../../internal/sharing/action_history.go) as an

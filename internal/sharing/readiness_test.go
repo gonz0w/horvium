@@ -78,6 +78,10 @@ func TestPermissionReadinessEvidence(t *testing.T) {
 			}
 			owner, o, f, c := readinessCase(t, action)
 			want := bindingUnverified
+			reason := map[string]readinessCheck{
+				"extra member": checkMembership, "admin": checkPrivileges, "acl": checkEffectiveACL,
+				"credential": checkMappings, "alias": checkSelection, "stale reservation": checkReservation, "stale grant": checkRecordedGrant,
+			}[mode]
 			switch mode {
 			case "unchanged":
 				f.binding.acl = syntheticGrant().acl
@@ -104,7 +108,7 @@ func TestPermissionReadinessEvidence(t *testing.T) {
 			events := f.dir.events
 			rows, ok := owner.permissionReadiness(c)
 			r := rows[42]
-			if !ok || r.state != want || f.dir.events != events || want == bindingUnverified && r != (readinessReport{phase: o.local.journal.current.Phase, state: want}) {
+			if !ok || r.state != want || r.failed != reason || f.dir.events != events || want == bindingUnverified && r != (readinessReport{phase: o.local.journal.current.Phase, state: want, failed: reason}) {
 				t.Fatal("assessment", r)
 			}
 		})
@@ -223,5 +227,100 @@ func TestPermissionReadinessSnapshot(t *testing.T) {
 				t.Fatal("collected before admission")
 			}
 		})
+	}
+}
+
+func TestReadinessDiagnostics(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		want  readinessCheck
+		alter func(*admittedHistory)
+	}{
+		{"assignment", checkAssignment, func(f *admittedHistory) { f.effective = nil }},
+		{"borrowed membership", checkChangedInputs, func(f *admittedHistory) {
+			f.localFixture.during = func(int) { f.members.users[0].enabled = true }
+			f.effective = lookupHook{f.effective, func() { f.members.users[0].enabled = false }}
+		}},
+		{"mapping", checkMappings, func(f *admittedHistory) { f.adjustMappings = func(m *smbInventory) { m.complete = false } }},
+		{"history", checkIdentifiers, func(f *admittedHistory) { f.ids.complete = false }},
+		{"records", checkPublicRecords, func(f *admittedHistory) { f.records().complete = false }},
+		{"roster", checkRoster, func(f *admittedHistory) { f.deny = 3001 }},
+		{"effective ACL", checkEffectiveACL, func(f *admittedHistory) { f.alterACL = func(a *aclEvaluation) { a.complete = false } }},
+		{"target", checkGrantInputs, func(f *admittedHistory) { f.inventory.complete = false }},
+		{"roles", checkPrivileges, func(f *admittedHistory) { f.adjustRoles = func(h *roleInventory) { h.complete = false } }},
+		{"lookup", checkLookup, func(f *admittedHistory) { delete(f.effective.(*testDirectory).uids, 1001) }},
+		{"first failure", checkMembership, func(f *admittedHistory) { f.extra = true; f.ids.complete = false; f.records().complete = false }},
+	} {
+		for _, a := range []localAction{prepareAccess, rotateAccess} {
+			t.Run(tc.name, func(t *testing.T) {
+				owner, o, f, c := readinessCase(t, a)
+				tc.alter(f)
+				reads := f.reads
+				access := f.checks.reads
+				rows, ok := owner.permissionReadiness(c)
+				expected := readinessReport{phase: o.local.journal.current.Phase, state: bindingUnverified, failed: tc.want}
+				if !ok || len(rows) != 1 || rows[42] != expected || f.reads != reads+2 || f.checks.reads != access || f.dir.events != "" || o.pending != nil {
+					t.Fatal("diagnostic", a, rows[42], tc.want)
+				}
+				if a == prepareAccess {
+					if _, ok := o.review(prepareAccess, 10, f.request.selection); ok || f.dir.acks != 0 {
+						t.Fatal("different action decision")
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestReadinessDiagnosticDrift(t *testing.T) {
+	owner, o, f, c := readinessCase(t, prepareAccess)
+	preview, ok := o.review(prepareAccess, 10, f.request.selection)
+	if !ok {
+		t.Fatal("review")
+	}
+	c.pins[0].head = f.dir.pin
+	f.extra = true
+	pin := c.pinned
+	calls := 0
+	c.pinned = func(rev uint64, p []installationPin) bool {
+		calls++
+		if calls == 2 {
+			f.extra = false
+			f.ids.complete = false
+		}
+		return pin(rev, p)
+	}
+	if rows, ok := owner.permissionReadiness(c); ok || rows != nil || f.dir.acks != 1 || owner.checking {
+		t.Fatal("different failed checks accepted")
+	}
+	f.ids.complete = true
+	if o.confirm(preview) != accessPrepared {
+		t.Fatal("consumed prior preview")
+	}
+}
+
+func TestReadinessRecordedDrift(t *testing.T) {
+	owner, _, f, c := readinessCase(t, rotateAccess)
+	f.binding.acl.generation++
+	pin := c.pinned
+	calls := 0
+	c.pinned = func(rev uint64, p []installationPin) bool {
+		calls++
+		if calls == 2 {
+			f.binding.acl.generation++
+		}
+		return pin(rev, p)
+	}
+	if rows, ok := owner.permissionReadiness(c); ok || rows != nil {
+		t.Fatal("distinct valid observations mismatching one grant")
+	}
+}
+
+func TestReadinessPreparationPolicy(t *testing.T) {
+	owner, _, f, c := readinessCase(t, prepareAccess)
+	f.binding.acl.generation = ^uint64(0)
+	rows, ok := owner.permissionReadiness(c)
+	if !ok || rows[42] != (readinessReport{phase: "initial", failed: checkPreparation}) || f.dir.acks != 0 {
+		t.Fatal("generation limit", rows)
 	}
 }

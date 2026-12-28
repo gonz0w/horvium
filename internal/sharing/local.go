@@ -68,28 +68,33 @@ func (p *localPermissions) selectLocal(op uint64, s localSelection) (permissionR
 // confirmation and recovery inspection. No provider-supplied roster or
 // previously successful selection is reused.
 func (p localProvider) observe(i permissionIntent) grantEvidence {
+	e, _ := p.observeChecked(i)
+	return e
+}
+
+func (p localProvider) observeChecked(i permissionIntent) (grantEvidence, readinessCheck) {
 	f, ok := p.collect(i)
 	if !ok || !f.unique || !f.unprivileged || !f.dedicated || f.assignment != i ||
 		f.qualifiedGroup == nil || f.effective == nil || f.lifecycle == nil ||
 		f.target.selected != i.target || f.lifecycle.binding.subject != i.user {
-		return grantEvidence{}
+		return grantEvidence{}, checkAssignment
 	}
 	c := f.lifecycle.binding
 	primary, groups, ok := f.members.project(i.user, i.group)
 	if !ok {
-		return grantEvidence{}
+		return grantEvidence{}, checkMembership
 	}
 	if !f.mappings.matches(f.members, c, f.lifecycle.epoch()) {
-		return grantEvidence{}
+		return grantEvidence{}, checkMappings
 	}
 	mappings := f.mappings.capture()
 	history, ok := f.ids.project(i.user, groups)
 	if !ok {
-		return grantEvidence{}
+		return grantEvidence{}, checkIdentifiers
 	}
 	first := firstRecords(f.source)
 	if first == nil {
-		return grantEvidence{}
+		return grantEvidence{}, checkPublicRecords
 	}
 	g := membership{group: i.group.name, gid: i.group.gid, groupGeneration: i.group.generation,
 		userGroupsGeneration: f.members.revision, primaryGID: primary, member: i.user,
@@ -103,12 +108,15 @@ func (p localProvider) observe(i permissionIntent) grantEvidence {
 	binding := observation{user: i.user, enabled: true, fileOnly: true, unique: f.unique, unprivileged: f.unprivileged,
 		group: g, secretBinding: c, acl: f.acl}
 	r, ok := f.localRoster(binding, first.records, groups)
-	if !ok || !f.evaluation.matches(i, f.members.revision, f.acl, f.lifecycle.epoch()) {
-		return grantEvidence{}
+	if !ok {
+		return grantEvidence{}, checkRoster
+	}
+	if !f.evaluation.matches(i, f.members.revision, f.acl, f.lifecycle.epoch()) {
+		return grantEvidence{}, checkEffectiveACL
 	}
 	return grantEvidence{requiredService: f.requiredService, target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: localRoles{f.roles, f.members.revision, f.evaluation.epoch},
 		source: f.source, initialRecords: first, members: &f.members, mappings: mappings, effective: f.effective, binding: binding,
-		roster: r, history: history, ids: &f.ids, lifecycle: f.lifecycle}
+		roster: r, history: history, ids: &f.ids, lifecycle: f.lifecycle}, ""
 }
 
 func (f localFacts) localRoster(b observation, records publicRecords, groups []groupRef) (roster, bool) {
