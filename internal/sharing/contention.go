@@ -191,14 +191,17 @@ func (t *lockTrial) matchesSteps(deadline uint64, b trialControl) bool {
 
 // Login and contention checks have already established the expected
 // clients, role order and sessions. Only disconnect trials reconnect.
-func (r *accessResults) contentionSessions(c *accessControl, scope sampleScope) bool {
+func (r *accessResults) contentionSessions(c *accessControl, scope sampleScope, effective sessionIdentity) bool {
 	for i, b := range c.contention.trials {
 		holder := i / 4
 		var required [3]sessionEvidence
 		required[0] = c.sessions.expectedSession(scope, holder, c.login.file, b.holder, b.contexts[0])
 		required[1] = c.sessions.expectedSession(scope, 1-holder, c.login.file, b.peer, b.contexts[1])
+		required[0].bindIdentity(effective)
+		required[1].bindIdentity(effective)
 		if i%2 == 1 {
 			required[2] = c.sessions.expectedSession(scope, holder, c.login.file, b.reconnect, b.contexts[2])
+			required[2].bindIdentity(effective)
 		}
 		if r.contention[i].sessions != required {
 			return false

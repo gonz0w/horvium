@@ -226,6 +226,17 @@ context IDs must each be unique across exchange, nonmember, contention and outag
 evidence. Reject reuse even when the outage controls and observations agree.
 Reject missing or surplus reconnect and baseline evidence.
 
+Every authorized file-user SMB session also requires supplied effective server
+identity matching the reviewed local grant. Evidence binds account name, UID, SID,
+generation, primary GID and the exact canonical ascending effective GIDs, including
+the primary once and at most 64 groups. It also binds membership and credential
+revisions, run, service epoch, client, session and credential context. Evidence must
+be complete, fresh, non-guest and non-administrator, without substitution. This
+covers both exchange sessions, lock holders and peers, reconnects, and held and fresh
+sessions at each optional outage step. Extra evidence for nonmembers or unused slots
+is refused. Separate outsider login and denial checks, independent directory lookup
+and existing diagnostics remain required.
+
 Paired client and server SMB refusal evidence is also required on both clients for
 anonymous, wrong file-label and management identity presentations during populated
 verification, the retired identity at rotation cutover, and the wrong label at each
