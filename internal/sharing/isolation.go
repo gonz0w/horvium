@@ -30,6 +30,11 @@ type isolationKey struct {
 }
 
 type isolationAttempt struct {
+	isolationOutcome
+	proof permissionEvidence[isolationOutcome]
+}
+
+type isolationOutcome struct {
 	scope                                       sampleScope
 	client, session                             uint64
 	key                                         isolationKey
@@ -57,10 +62,10 @@ func (r *accessResults) isolated(c accessControl, scope sampleScope) bool {
 		client, session uint64
 		key             isolationKey
 	}
-	pending := make(map[attempt]bool, len(r.isolation))
+	pending := make(map[attempt]int, len(r.isolation))
 	require := func(k isolationKey) {
-		for _, who := range r.exchange.logins {
-			pending[attempt{who.client, who.login.session, k}] = true
+		for i, who := range r.exchange.logins {
+			pending[attempt{who.client, who.login.session, k}] = i
 		}
 	}
 	direct := func(s accessSample) {
@@ -93,8 +98,12 @@ func (r *accessResults) isolated(c accessControl, scope sampleScope) bool {
 	for i := range r.isolation {
 		a := &r.isolation[i]
 		k := attempt{a.client, a.session, a.key}
-		if !pending[k] || a.scope != scope || !a.authenticated || !a.shareAllowed || a.result != aclDenied ||
+		client, ok := pending[k]
+		if !ok || a.scope != scope || !a.authenticated || !a.shareAllowed || a.result != aclDenied ||
 			!a.countsObserved || a.entries != 0 || a.returned != 0 || a.committed != 0 || a.before != state || a.after != state {
+			return false
+		}
+		if !a.proof.matches(&c.sessions.sessionProfiles, client, c.login.file, c.sessions.contexts[client][0], a.isolationOutcome) {
 			return false
 		}
 		delete(pending, k)

@@ -256,6 +256,23 @@ The checks cover established and rotated grants, startup and suspension. They
 handle no secrets, perform no real effects, change no journal format and do not
 qualify clients.
 
+The 24 login and access denials and 64 authorized-user isolation attempts require
+fresh paired client and server observations. Each pair binds the exact operation,
+run, grant, subject, object, route, reason, counts and unchanged state to the reviewed
+client profile, server, network and existing clean login context. Authenticated
+outsider denial remains distinct from anonymous, wrong-label or retired authentication
+refusal and file-user ACL denial. Missing, mixed, stale, cached, contradictory or
+substituted observations are refused. Coverage may be unordered, and independent
+login, preservation and diagnostic checks remain required.
+
+Populated verification and rotation require both sets of observations. Each
+removal checkpoint and terminal recovery require the 24 denials with the retired
+label replacing the wrong label. Startup, suspension and catalog audit use the
+checks for the current phase. The comparison performs
+no actual probes, credential handling or effects, and adds no public API, format
+change, #151 behavior or native execution. Complete inventory, trusted freshness and
+process fencing remain external.
+
 The private [authorized exchange comparison](../../../internal/sharing/exchange.go)
 requires supplied ordered exchanges in both directions across two synthetic client
 contexts with distinct file-user sessions. Each direction uses one disposable file

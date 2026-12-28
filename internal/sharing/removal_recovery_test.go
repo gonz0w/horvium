@@ -41,6 +41,7 @@ func (f *recoveryFixture) removedSamples(k recoveryKey, run uint64) (removedSamp
 	for i := range v.access.continuity {
 		v.access.continuity[i].scope.run = run
 	}
+	contexts := fixtureRemovalContexts(1000 + 6*run)
 	for i := range v.access.attempts {
 		a := &v.access.attempts[i]
 		a.scope.run = run
@@ -50,8 +51,9 @@ func (f *recoveryFixture) removedSamples(k recoveryKey, run uint64) (removedSamp
 				a.session++
 			}
 		}
+		a.fixtureRemovalProof(f.request.access, contexts)
 	}
-	v.access.logins = fixtureRemovalLogins(f.request.access, v.activity.scope, [2]uint64{2 * run, 2*run + 1}, fixtureRemovalContexts(1000+6*run))
+	v.access.logins = fixtureRemovalLogins(f.request.access, v.activity.scope, [2]uint64{2 * run, 2*run + 1}, contexts)
 	if f.removed.sample != nil {
 		f.removed.sample(&v)
 	}

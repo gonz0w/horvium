@@ -27,7 +27,7 @@ func (b *removalBackend) pinRemovalAccess() {
 		for j, client := range c.clients {
 			a.continuity[j] = serviceCheck{scope, client, c.service, c.incarnation, b.request.baseline.controls.unrelated, true}
 			for _, identity := range []loginIdentity{c.retired, {}, c.outsider} {
-				row := denialAttempt{scope: scope, client: client, presented: identity, login: authenticationRefused, reason: loginRejected, countsObserved: true, before: state, after: state}
+				row := denialAttempt{denialOutcome: denialOutcome{scope: scope, client: client, presented: identity, login: authenticationRefused, reason: loginRejected, countsObserved: true, before: state, after: state}}
 				if identity == c.outsider {
 					row.login, row.principal, row.session, row.reason = authenticatedLogin, c.outsider.actor, c.sessions[i][j], accessRejected
 				}
@@ -37,6 +37,7 @@ func (b *removalBackend) pinRemovalAccess() {
 					if op == denyRead || op == denyWrite {
 						row.object, row.generation, row.name = c.file.id, c.file.generation, c.file.name
 					}
+					row.fixtureRemovalProof(c, c.contexts[i])
 					a.attempts[n] = row
 					n++
 				}

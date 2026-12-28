@@ -15,10 +15,15 @@ func fixtureDenials(c accessControl, s sampleScope) [24]denialAttempt {
 	n := 0
 	d := c.denial
 	state := denialState{d.namespace, c.controlContent, c.controlACL}
-	for _, client := range d.clients {
+	for i, client := range d.clients {
 		for _, id := range []loginIdentity{d.outsider, {}, {c.login.file.actor, d.wrongLabel}} {
-			a := denialAttempt{scope: s, controlSession: c.session, client: client.id, presented: id, login: authenticationRefused, reason: loginRejected, countsObserved: true, before: state, after: state}
+			a := denialAttempt{denialOutcome: denialOutcome{scope: s, controlSession: c.session, client: client.id, presented: id, login: authenticationRefused, reason: loginRejected, countsObserved: true, before: state, after: state}}
+			context := c.sessions.refused[i][1]
+			if id == (loginIdentity{}) {
+				context = c.sessions.refused[i][0]
+			}
 			if id == d.outsider {
+				context = c.sessions.contexts[i][1]
 				a.login = authenticatedLogin
 				a.principal = id.actor
 				a.session = client.session
@@ -30,6 +35,7 @@ func fixtureDenials(c accessControl, s sampleScope) [24]denialAttempt {
 				if op == denyRead || op == denyWrite {
 					a.object, a.generation, a.name = c.control, c.controlGeneration, d.name
 				}
+				a.proof = fixturePermission(c.sessions.sessionProfiles, i, id, context, a.denialOutcome)
 				rows[n] = a
 				n++
 			}

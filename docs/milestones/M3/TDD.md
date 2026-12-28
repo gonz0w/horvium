@@ -236,6 +236,21 @@ drift, pre-intent controls, uncertain cutover, audit, startup and reconciliation
 These synthetic tests use no credentials or probes and add no native behavior, public
 API, format change or #151 behavior.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
+M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise fresh paired client and
+server observations as an SMB-T02/T03/T04/T08/T09 subset. Require pairs for all
+24 login and access denials and 64 authorized-user isolation attempts. Bind exact
+operation, run, grant, subject, object, route, reason, counts and unchanged state
+to the reviewed client profile, server, network and existing clean login context.
+Distinguish authenticated outsider denial from anonymous, wrong-label or retired
+authentication refusal and file-user ACL denial. Reject missing, mixed, stale,
+cached, contradictory and substituted observations. Cover populated verification,
+rotation, all three removal checkpoints, terminal recovery, startup, suspension
+and catalog audit. Preserve unordered coverage and independent login, preservation
+and diagnostic checks. These synthetic tests perform no actual probes, credential
+handling or effects, add no public API, format change, #151 behavior or native
+execution, and require external complete inventory, freshness and process fencing.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
 the private [access denial comparison](../../../internal/sharing/denials.go) as
 an SMB-T02/T03/T07/T08 subset. Require 24 explicit supplied attempts across two

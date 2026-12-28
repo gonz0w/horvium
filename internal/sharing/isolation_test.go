@@ -18,9 +18,14 @@ func fixtureIsolation(c accessControl, r *accessResults) [64]isolationAttempt {
 	n := 0
 	d := c.isolation
 	state := isolationState{c.denial.namespace, d.permissions, d.contents, d.sentinel, d.unrelated}
-	for _, login := range r.exchange.logins {
-		a := isolationAttempt{client: login.client, session: login.login.session, scope: r.before.sample.scope, authenticated: true, shareAllowed: true, countsObserved: true, result: aclDenied, before: state, after: state}
-		add := func(k isolationKey) { a.key = k; rows[n] = a; n++ }
+	for i, login := range r.exchange.logins {
+		a := isolationAttempt{isolationOutcome: isolationOutcome{client: login.client, session: login.login.session, scope: r.before.sample.scope, authenticated: true, shareAllowed: true, countsObserved: true, result: aclDenied, before: state, after: state}}
+		add := func(k isolationKey) {
+			a.key = k
+			a.proof = fixturePermission(c.sessions.sessionProfiles, i, c.login.file, c.sessions.contexts[i][0], a.isolationOutcome)
+			rows[n] = a
+			n++
+		}
 		for _, s := range append(slices.Clone(r.tree[:]), r.before.sample) {
 			k := isolationKey{object: s.id, generation: s.generation, filesystem: s.scope.filesystemGUID, route: directObject}
 			for _, op := range []rights{editACL, transferOwnership, delegateAccess, executeFile, removeRoot} {
