@@ -4,8 +4,12 @@ package sharing
 // Inspect supplied evidence without bringing released installations online.
 // A complete result can still contain blocked holds with possible exposure.
 func (o *operationOwner) catalogContainment(c startupCatalog, sources []installationSource) liveResult {
+	return o.inspectEvidence(c, sources, false)
+}
+
+func (o *operationOwner) inspectEvidence(c startupCatalog, sources []installationSource, audit bool) liveResult {
 	reports := make(map[uint64]recoveryReport)
-	if !o.inspectCatalog(c, sources, catalogInspection{containment: reports}) {
+	if !o.inspectCatalog(c, sources, catalogInspection{reports: reports, audit: audit}) {
 		return liveResult{blocked: true, possibleExposure: true}
 	}
 	result := liveResult{reports: reports}
@@ -16,27 +20,33 @@ func (o *operationOwner) catalogContainment(c startupCatalog, sources []installa
 }
 
 // All histories have passed once. Recheck every permit and head before
-// requesting any evidence, then check each hold at its point of use.
-func (s restoreSnapshot) inspectHolds(checks *recoveryChecks, reports map[uint64]recoveryReport) bool {
+// requesting any evidence, then check each installation at its point of use.
+func (s restoreSnapshot) inspectReports(checks *recoveryChecks, view catalogInspection) bool {
 	for i := range s.ops {
 		if !s.current(i) {
 			return false
 		}
 	}
 	for i, op := range s.ops {
-		if !op.containmentEligible() {
+		if !view.audit && !op.containmentEligible() {
 			continue
 		}
 		if !s.current(i) {
 			return false
 		}
-		r, ok := op.inspectContainmentLocked(s.recovery[i], checks)
+		var r recoveryReport
+		var ok bool
+		if op.containmentEligible() {
+			r, ok = op.inspectContainmentLocked(s.recovery[i], checks)
+		} else {
+			r, ok = s.auditOne(i, checks)
+		}
 		op.retainInspectionRun()
 		if !ok || r.reopenRequired {
 			return false
 		}
 		r.historyCount = s.history[i].count
-		reports[s.pins[i].scope.installation] = r
+		view.reports[s.pins[i].scope.installation] = r
 	}
 	return true
 }

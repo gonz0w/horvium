@@ -548,6 +548,21 @@ prefixes only on success. Verify no routine reconciliation, approval, clearance,
 probes, journal writes or permission changes, and preserve independent active and
 read-only paths. These synthetic tests add no format, public API, native or #151 behavior.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-RECOVERY-001 and
+M3-SMB-REVOKE-001, exercise the private in-process catalog access audit as an
+SMB-T02/T07/T08/T09 subset across active and released installations. Require a
+complete per-installation report using existing completed-grant and populated-access
+checks, including optional continuity, post-removal denial and preservation, suspended
+and interrupted containment, and journal-only status for initial, reserved and
+preparation-intent phases. Warn on unverified grants without publishing suspension.
+Preserve holds, pending reviews and release status. Require complete pins, exact
+released sources, compatible stored claims, independent history and recovery permits
+under one live administrator, two history passes and final evidence validation.
+Preserve consumed runs on late failure and withhold all reports and history advances
+on drift. Verify no routine reconciliation, approval, clearance, probes, journal
+writes or permission changes, while keeping standalone paths. These synthetic tests
+add no native behavior, public API, format change or #151 behavior.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
 populated-grant reconciliation and startup as an SMB-T02/T04/T07/T08 subset.
 Supply separate fresh run controls and bounded evidence for the exact installation,

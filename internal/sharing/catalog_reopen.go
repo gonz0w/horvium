@@ -17,7 +17,7 @@ func (o *operationOwner) reopenReleased(c startupCatalog, sources []installation
 // The private admission table checked every pinned scope and journal together.
 // Existing claims must still represent those exact resources. In particular,
 // never discard an alternative held after ambiguous publication.
-func (o *operationOwner) canReopenLocked(ops []*localOperator) bool {
+func (o *operationOwner) activeClaimsMatchLocked(ops []*localOperator) bool {
 	for _, op := range ops {
 		claim := op.guard.claim
 		if _, released := o.released[claim.scope.installation]; released {
