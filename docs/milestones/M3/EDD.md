@@ -332,6 +332,17 @@ then closes the file. The eight observations use strictly increasing positive
 elapsed milliseconds through the supplied deadline, capped at 60 seconds per
 trial. This fixture limit sets no production timeout.
 
+Every step of all eight trials also requires fresh client observations and complete
+server lock state. Evidence binds the reviewed profile, server, network, session,
+context, run, file, mode, step and elapsed time. It checks the exact owner, range
+or whole-file deny-write open, waiting peer and request through conflict, release or
+disconnect, acquisition, write, close and both uncached reads. Bounded queued
+acquisition remains distinct from immediate refusal with a distinct retry. Missing,
+stale, mixed or contradictory evidence, early acquisition, lost waits and lingering
+locks fail. Existing metadata, byte counts, deadline, session and reconnect checks
+remain required. Complete inventory, trusted acquisition and process fencing remain
+external.
+
 The comparison integrates with established access, rotation, startup and live
 rechecks, authorized-exchange suspension and approval invalidation. This synthetic
 comparison requires trusted acquisition and freshness. It adds no
