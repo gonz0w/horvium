@@ -43,7 +43,7 @@ func (p *localPermissions) rotationBaseline(j *permissionJournal, g grantReview,
 	}
 	// Validate the handle without withdrawing before conditional publication.
 	staged := *e.lifecycle
-	if !staged.begin(r.operation, r.target) || !bindings.checkGrant(e) {
+	if !staged.begin(r.operation, r.target) || !bindings.checkGrant(e) || !r.control.denial.nonmember.matches(r.target.scope, e.members, bindings.active) {
 		return nil
 	}
 	return e.lifecycle

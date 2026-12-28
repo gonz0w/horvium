@@ -107,7 +107,7 @@ func TestRemovalIdentityContinuity(t *testing.T) {
 	if start.blocked || start.possibleExposure || start.installations[42].report.removalRun == 0 {
 		t.Fatal("startup")
 	}
-	f.removed.sample = func(v *removedSamples) { v.identities.finalDisposition.inventory.mappings[1].enabled = true }
+	f.removed.sample = func(v *removedSamples) { v.identities.finalDisposition.inventory.mappings[2].enabled = true }
 	live := owner.reconcileAll(c)
 	if live.blocked || !live.possibleExposure || live.reports[42].removalRun != 0 || d.events != "" {
 		t.Fatal("live reactivation")

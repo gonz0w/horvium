@@ -229,13 +229,22 @@ effective GIDs including primary once, up to 64 groups. Bind membership and
 credential revisions, run, service epoch, client, session and credential context.
 Require complete fresh non-guest non-administrator evidence without substitution.
 Cover both exchange sessions, lock holders and peers, reconnects and held and fresh
-sessions at each of five optional outage steps. Reject extra evidence for nonmembers
-and unused slots. Preserve separate outsider login and denial checks, independent
+sessions at each of five optional outage steps. Reject extra evidence for unused
+slots. Preserve separate outsider login and denial checks, independent
 directory lookup and existing diagnostics. Cover rotation, startup, suspension,
 pending approval invalidation and catalog audit. These synthetic tests perform no
 real probes, secret handling or service effects, add no public API, format change,
 #151 behavior or native execution, and require external complete inventory, trusted
 acquisition and process fencing.
+
+For the same synthetic access and removal checks, pin authenticated nonmember B
+against validated local membership and active SMB bindings. Bind account, primary
+GID, sorted complete effective GIDs excluding the dedicated group, and membership
+and credential generations. Match effective non-guest non-administrator identity
+on both client logins and each denied operation through active access, rotation,
+removal and terminal recovery, including run, epoch, client, session and context.
+Reject identity on unauthenticated attempts. These tests establish no native
+acquisition.
 
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
 M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise paired synthetic client and

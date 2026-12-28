@@ -233,9 +233,18 @@ the primary once and at most 64 groups. It also binds membership and credential
 revisions, run, service epoch, client, session and credential context. Evidence must
 be complete, fresh, non-guest and non-administrator, without substitution. This
 covers both exchange sessions, lock holders and peers, reconnects, and held and fresh
-sessions at each optional outage step. Extra evidence for nonmembers or unused slots
-is refused. Separate outsider login and denial checks, independent directory lookup
-and existing diagnostics remain required.
+sessions at each optional outage step. Extra evidence for unused slots is refused.
+Separate outsider login and denial checks, independent directory lookup and existing
+diagnostics remain required.
+
+The authenticated nonmember B is pinned against validated local membership and
+active SMB bindings, including account, primary GID, sorted complete effective GIDs
+excluding the dedicated group, and membership and credential generations. Both
+client logins and each denied operation must match this effective non-guest,
+non-administrator identity through active access, rotation, removal and terminal
+recovery. Evidence binds run, epoch, client, session and context. Unauthenticated
+attempts must not carry an identity. These supplied observations establish no native
+acquisition.
 
 Paired client and server SMB refusal evidence is also required on both clients for
 anonymous, wrong file-label and management identity presentations during populated

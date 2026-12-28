@@ -4,6 +4,7 @@ package sharing
 import "testing"
 
 type localFixture struct {
+	visitor        bool
 	adjustMappings func(*smbInventory)
 	adjustRoles    func(*roleInventory)
 	ids            identifierInventory
@@ -36,6 +37,9 @@ func (f *localFixture) collect(permissionIntent) (localFacts, bool) {
 		f.alterACL(&evaluation)
 	}
 	mappings := fixtureMappings(f)
+	if f.visitor {
+		addVisitorMapping(&mappings)
+	}
 	if f.adjustMappings != nil {
 		f.adjustMappings(&mappings)
 	}

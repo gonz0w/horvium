@@ -83,7 +83,7 @@ func (p *localPermissions) removalBaseline(j *permissionJournal, g grantReview, 
 	tree := inheritanceFixture{g, r.run, g.binding.acl.location.root}
 	ok := staged.beginRemoval(r.operation, tree, e, r.baseline.snapshot(), r.target)
 	return live, staged, ok && *live == original && e.members != nil && e.mappings != nil &&
-		bindings.pin(g, *e.members, e.mappings.live) && inventory.matches(r.target.scope, r.treeDigest, r.baseline, nil)
+		bindings.pin(g, *e.members, e.mappings.live) && r.access.nonmember.matches(r.target.scope, &bindings.members, bindings.active) && inventory.matches(r.target.scope, r.treeDigest, r.baseline, nil)
 }
 
 func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {

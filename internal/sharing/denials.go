@@ -7,6 +7,7 @@ import "strings"
 // identify presentations within one run and never contain login secrets.
 type denialClient struct{ id, session uint64 }
 type denialControl struct {
+	nonmember  nonmemberControl
 	clients    [2]denialClient
 	outsider   loginIdentity
 	wrongLabel uint64
@@ -32,6 +33,7 @@ const (
 
 type denialState struct{ namespace, content, acl [32]byte }
 type denialAttempt struct {
+	effective sessionIdentity
 	denialOutcome
 	proof permissionEvidence[denialOutcome]
 }
@@ -91,7 +93,7 @@ func (r *accessResults) denied(c accessControl, scope sampleScope) bool {
 	if !d.valid(c, r.logins) {
 		return false
 	}
-	expected := denialExpectations{clients: d.clients, outsider: d.outsider, refused: loginIdentity{c.login.file.actor, d.wrongLabel},
+	expected := denialExpectations{nonmember: d.nonmember, clients: d.clients, outsider: d.outsider, refused: loginIdentity{c.login.file.actor, d.wrongLabel},
 		controlSession: c.session, file: exchangeFile{c.control, c.controlGeneration}, name: d.name,
 		state: denialState{d.namespace, c.controlContent, c.controlACL}}
 	expected.profiles = &c.sessions.sessionProfiles
@@ -104,6 +106,7 @@ func (r *accessResults) denied(c accessControl, scope sampleScope) bool {
 // The caller validates independent identities and session controls. During
 // removal the retired presentation replaces the wrong-secret control.
 type denialExpectations struct {
+	nonmember         nonmemberControl
 	profiles          *sessionProfiles
 	contexts          [2][3]uint64 // Outsider, wrong or retired label, anonymous.
 	clients           [2]denialClient
@@ -138,7 +141,7 @@ func (d denialExpectations) matches(scope sampleScope, rows *[24]denialAttempt) 
 		switch a.presented {
 		case d.outsider:
 			context = d.contexts[index][0]
-			if a.login != authenticatedLogin || a.principal != d.outsider.actor || a.session != client.session || a.reason != accessRejected {
+			if a.effective != d.nonmember.identity(scope).at(client.id, client.session, context) || a.login != authenticatedLogin || a.principal != d.outsider.actor || a.session != client.session || a.reason != accessRejected {
 				return false
 			}
 		case loginIdentity{}, d.refused:
@@ -146,7 +149,7 @@ func (d denialExpectations) matches(scope sampleScope, rows *[24]denialAttempt) 
 			if a.presented == (loginIdentity{}) {
 				context = d.contexts[index][2]
 			}
-			if a.login != authenticationRefused || a.principal != 0 || a.session != 0 || a.reason != loginRejected {
+			if a.effective != (sessionIdentity{}) || a.login != authenticationRefused || a.principal != 0 || a.session != 0 || a.reason != loginRejected {
 				return false
 			}
 		default:

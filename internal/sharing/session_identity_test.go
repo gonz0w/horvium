@@ -17,12 +17,12 @@ func TestEffectiveSessionIdentity(t *testing.T) {
 	for i := range r.sessions {
 		a := &r.sessions[i]
 		if a.client.identity == f.f.denial.outsider {
+			good := a.effective
 			a.effective = fixtureSessionIdentity(a.server, a.context)
 			if check() != failedLogin {
 				t.Fatal("outsider claimed grantee", i)
 			}
-			a.effective = sessionIdentity{}
-			continue
+			a.effective = good
 		}
 		good := a.effective
 		for name, change := range map[string]func(*sessionIdentity){
@@ -35,13 +35,13 @@ func TestEffectiveSessionIdentity(t *testing.T) {
 			"uid":                func(v *sessionIdentity) { v.user.uid = 0 },
 			"sid":                func(v *sessionIdentity) { v.user.sid.rid++ },
 			"account generation": func(v *sessionIdentity) { v.user.generation++ },
-			"primary":            func(v *sessionIdentity) { v.primary = 3001 },
-			"missing group":      func(v *sessionIdentity) { v.groups[2] = 0; v.count-- },
-			"extra group":        func(v *sessionIdentity) { v.groups[3] = 4001; v.count++ },
+			"primary":            func(v *sessionIdentity) { v.primary++ },
+			"missing group":      func(v *sessionIdentity) { v.count--; v.groups[v.count] = 0 },
+			"extra group":        func(v *sessionIdentity) { v.groups[v.count] = 4001; v.count++ },
 			"tail":               func(v *sessionIdentity) { v.groups[maxGroups-1] = 42 },
 			"oversize":           func(v *sessionIdentity) { v.count = maxGroups + 1 },
 			"duplicate":          func(v *sessionIdentity) { v.groups[1] = v.groups[0] },
-			"order":              func(v *sessionIdentity) { v.groups[1], v.groups[2] = v.groups[2], v.groups[1] },
+			"order":              func(v *sessionIdentity) { v.groups[0], v.groups[1] = v.groups[1], v.groups[0] },
 			"membership":         func(v *sessionIdentity) { v.membership-- },
 			"credential":         func(v *sessionIdentity) { v.credential++ },
 			"epoch":              func(v *sessionIdentity) { v.epoch.incarnation++ },

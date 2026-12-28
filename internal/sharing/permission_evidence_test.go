@@ -126,6 +126,7 @@ func (a *denialAttempt) fixtureRemovalProof(c removalAccessControl, contexts rem
 	switch a.presented {
 	case c.outsider:
 		context = contexts[i][0]
+		a.effective = fixtureVisitor(a.scope, a.client, a.session, context)
 	case c.retired:
 		context = contexts[i][1]
 	}
