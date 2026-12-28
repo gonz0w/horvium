@@ -6,6 +6,7 @@ import "crypto/sha256"
 // One complete synthetic run, returned by value. The supplier must reject
 // extra or missing observations and establish run freshness independently.
 type accessResults struct {
+	refusals      [2][3]refusalEvidence
 	sessions      [4]sessionEvidence
 	nested        [2]nestedTrace
 	contention    [8]lockTrial
@@ -119,7 +120,7 @@ func (results *accessResults) failure(g grantReview, run uint64, control accessC
 		return failedDenials
 	case !results.exchanged(control) || !results.contentionMatches(control) || !results.nestedMatches(control):
 		return failedExchange
-	case !results.corroborated(&control, scope):
+	case !results.corroborated(&control, scope) || !results.refusedLogins(&control, scope):
 		return failedLogin
 	case !results.contentionSessions(&control, scope):
 		return failedExchange

@@ -5,9 +5,10 @@ package sharing
 // Activity describes the old inventory in the successor's current scope.
 // The login refusals name the disabled binding, never a credential value.
 type cutoverProof struct {
-	activity withdrawalActivity
-	refusals [2]clientLogin
-	access   accessResults
+	retiredProof [2]refusalEvidence
+	activity     withdrawalActivity
+	refusals     [2]clientLogin
+	access       accessResults
 }
 
 func (r *rotationRequest) validControls() bool {
@@ -15,7 +16,7 @@ func (r *rotationRequest) validControls() bool {
 	label := r.retiredLabel
 	return label != 0 && label != c.login.file.credentialLabel && label != c.login.admin.credentialLabel &&
 		label != c.denial.outsider.credentialLabel && label != c.denial.wrongLabel &&
-		c.validSessions() && c.login.valid() && c.exchange.precision.valid() && c.session != 0 && c.exchange.peer != 0 && c.session != c.exchange.peer &&
+		c.sessionsDistinct(nil, nil, &r.retiredContexts) && c.login.valid() && c.exchange.precision.valid() && c.session != 0 && c.exchange.peer != 0 && c.session != c.exchange.peer &&
 		!c.usesSession(r.target.session) && !c.usesSession(r.target.reconnectSession)
 }
 
@@ -85,7 +86,7 @@ func (v *cutoverProof) deniesOld(r *rotationRequest, scope sampleScope, b *activ
 		service:   smbLogin, result: authenticationRefused,
 	}
 	for i, client := range r.control.denial.clients {
-		if v.refusals[i] != (clientLogin{client.id, want}) {
+		if v.refusals[i] != (clientLogin{client.id, want}) || v.retiredProof[i] != r.control.sessions.expectedRefusal(scope, i, want.presented, r.retiredContexts[i]) {
 			return false
 		}
 	}

@@ -7,7 +7,7 @@ import (
 )
 
 func fixtureSessions() sessionControls {
-	return sessionControls{contexts: [2][2]uint64{{101, 102}, {103, 104}}, sessionProfiles: sessionProfiles{server: [32]byte{1}, network: [32]byte{2}, clients: [2]clientProfile{
+	return sessionControls{refused: [2][3]uint64{{301, 302, 303}, {304, 305, 306}}, contexts: [2][2]uint64{{101, 102}, {103, 104}}, sessionProfiles: sessionProfiles{server: [32]byte{1}, network: [32]byte{2}, clients: [2]clientProfile{
 		{client: 51, build: [32]byte{3}, software: [32]byte{4}, mount: [32]byte{5}, options: [32]byte{6}, dialect: smb311},
 		{client: 52, build: [32]byte{7}, software: [32]byte{8}, mount: [32]byte{9}, options: [32]byte{10}, dialect: smb302},
 	}}}

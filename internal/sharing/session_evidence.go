@@ -17,6 +17,7 @@ const (
 type sessionControls struct {
 	sessionProfiles
 	contexts [2][2]uint64
+	refused  [2][3]uint64 // Anonymous, wrong file label, management identity.
 }
 
 type sessionProfiles struct {
@@ -49,27 +50,41 @@ type sessionEvidence struct {
 	principal                       uint64
 }
 
-func (c *accessControl) validSessions() bool {
-	return c.sessionsDistinct(nil, nil)
-}
-
 // Session and credential context tokens occupy independent namespaces.
 // Check the entire exercise, including fresh logins after a disconnect.
-func (c *accessControl) sessionsDistinct(outage *continuityControl, logins []loginObservation) bool {
+func (c *accessControl) sessionsDistinct(outage *continuityControl, logins []loginObservation, retired *[2]uint64) bool {
 	d := &c.sessions
 	if !d.valid([2]uint64{c.denial.clients[0].id, c.denial.clients[1].id}) {
 		return false
 	}
 	contexts := map[uint64]bool{0: true}
+	reserve := func(id uint64) bool {
+		if contexts[id] {
+			return false
+		}
+		contexts[id] = true
+		return true
+	}
+	if retired != nil {
+		for _, id := range retired {
+			if !reserve(id) {
+				return false
+			}
+		}
+	}
 	sessions := map[uint64]bool{0: true}
 	file := [2]uint64{c.session, c.exchange.peer}
 	for i := range d.clients {
 		outsider := c.denial.clients[i]
 		for _, id := range d.contexts[i] {
-			if contexts[id] {
+			if !reserve(id) {
 				return false
 			}
-			contexts[id] = true
+		}
+		for _, id := range d.refused[i] {
+			if !reserve(id) {
+				return false
+			}
 		}
 		for _, id := range [...]uint64{file[i], outsider.session} {
 			if sessions[id] {
@@ -79,10 +94,10 @@ func (c *accessControl) sessionsDistinct(outage *continuityControl, logins []log
 		}
 	}
 	add := func(session, context uint64) bool {
-		if sessions[session] || contexts[context] {
+		if sessions[session] || !reserve(context) {
 			return false
 		}
-		sessions[session], contexts[context] = true, true
+		sessions[session] = true
 		return true
 	}
 	for i, t := range c.contention.trials {
@@ -109,7 +124,7 @@ func (c *accessControl) sessionsDistinct(outage *continuityControl, logins []log
 		}
 		for i, pair := range outage.sessions {
 			for j, id := range pair {
-				if !add(id, outage.contexts[i][j]) {
+				if !add(id, outage.contexts[i][j]) || !reserve(outage.deniedContexts[i][j]) {
 					return false
 				}
 			}
@@ -121,7 +136,7 @@ func (c *accessControl) sessionsDistinct(outage *continuityControl, logins []log
 // Exchange and denial checks independently bind these four session IDs
 // to the operations they performed. Neither endpoint alone suffices.
 func (r *accessResults) corroborated(c *accessControl, scope sampleScope) bool {
-	if !c.validSessions() {
+	if !c.sessionsDistinct(nil, nil, nil) {
 		return false
 	}
 	file := [2]uint64{c.session, c.exchange.peer}
