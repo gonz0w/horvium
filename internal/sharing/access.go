@@ -121,6 +121,8 @@ func (results *accessResults) failure(g grantReview, run uint64, control accessC
 		return failedExchange
 	case !results.corroborated(&control, scope):
 		return failedLogin
+	case !results.contentionSessions(&control, scope):
+		return failedExchange
 	case !results.isolated(control, scope):
 		return failedIsolation
 	}

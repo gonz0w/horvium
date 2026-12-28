@@ -5,6 +5,8 @@ package sharing
 // never stops a service or makes a connection. Zero controls and a zero
 // trace leave an ordinary populated comparison unchanged.
 type continuityControl struct {
+	heldContexts                                     [2]uint64
+	contexts                                         [5][2]uint64
 	requested                                        bool
 	priorManagement, helper, priorHelper, nextHelper uint64
 	unrelated, incarnation                           uint64
@@ -25,11 +27,12 @@ type componentObservation struct {
 }
 
 type continuityClient struct {
-	client, handle            uint64
-	uncached                  bool
-	existing, fresh           fileAttempt
-	opened, connected, denied loginObservation
-	unrelated                 serviceCheck
+	openedProof, connectedProof sessionEvidence
+	client, handle              uint64
+	uncached                    bool
+	existing, fresh             fileAttempt
+	opened, connected, denied   loginObservation
+	unrelated                   serviceCheck
 }
 
 type continuityStep struct {
@@ -54,28 +57,7 @@ func (d continuityControl) valid(c accessControl, scope sampleScope, logins [4]l
 		}
 		instances[id] = true
 	}
-	used := map[uint64]bool{0: true, c.session: true, c.exchange.peer: true}
-	for _, a := range logins {
-		used[a.session] = true
-	}
-	for _, a := range c.denial.clients {
-		used[a.session] = true
-	}
-	for _, id := range d.heldSessions {
-		if used[id] {
-			return false
-		}
-		used[id] = true
-	}
-	for _, pair := range d.sessions {
-		for _, id := range pair {
-			if used[id] {
-				return false
-			}
-			used[id] = true
-		}
-	}
-	return true
+	return c.sessionsDistinct(&d, logins[:])
 }
 
 // The baseline establishes both held sessions before either outage.
@@ -130,6 +112,10 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 			unrelated := serviceCheck{scope, who.client, d.unrelated, d.incarnation, c.isolation.unrelated, true}
 			want := continuityClient{client: who.client, handle: d.handles[j], uncached: true,
 				existing: existing, fresh: fresh, opened: opened, connected: connected, denied: denied, unrelated: unrelated}
+			if i == 0 {
+				want.openedProof = c.expectedSession(scope, j, c.login.file, opened.session, d.heldContexts[j])
+			}
+			want.connectedProof = c.expectedSession(scope, j, c.login.file, connected.session, d.contexts[i][j])
 			if s.clients[j] != want {
 				return false
 			}

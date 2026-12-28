@@ -217,6 +217,15 @@ principal, credential label, client and session. Require distinct clean credenti
 contexts, fresh authentication, signing and encryption. Missing, duplicate, stale,
 substituted or downgraded evidence is refused.
 
+The same corroboration covers all eight contention trials and optional management
+and helper outage continuity. Holder, peer, required reconnects, baseline held
+logins and fresh logins bind client and server observations to pinned profiles and
+the exact grant, run, principal and session. Fresh authentication, signing,
+encryption and separate clean credential contexts remain required. Session IDs and
+context IDs must each be unique across exchange, nonmember, contention and outage
+evidence. Reject reuse even when the outage controls and observations agree.
+Reject missing or surplus reconnect and baseline evidence.
+
 The checks apply through established verification, rotation controls and successor
 proof, audit, startup and reconciliation. Existing access, refusal and failed-login
 diagnostics remain required. These supplied observations handle no credentials,
