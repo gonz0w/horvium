@@ -11,6 +11,7 @@ type contentionControl struct {
 }
 
 type trialControl struct {
+	contexts [3]uint64 // Holder, peer and optional reconnect.
 	// Zero retry reserves a single request through release. An immediate
 	// refusal requires a new request after release.
 	request, retry          uint64
@@ -43,6 +44,7 @@ const (
 // Every step belongs to this one file and its verified grant and run.
 // Elapsed time is cumulative from the start of the trial.
 type lockTrial struct {
+	sessions                [3]sessionEvidence
 	sample                  accessSample
 	mode                    lockMode
 	holder, peer, reconnect clientLogin
@@ -180,6 +182,24 @@ func (t *lockTrial) matchesSteps(deadline uint64, b trialControl) bool {
 		// File metadata is checked across the whole trace by visibleFiles.
 		want.serverFile, want.clientFile = got.serverFile, got.clientFile
 		if got != want {
+			return false
+		}
+	}
+	return true
+}
+
+// Login and contention checks have already established the expected
+// clients, role order and sessions. Only disconnect trials reconnect.
+func (r *accessResults) contentionSessions(c *accessControl, scope sampleScope) bool {
+	for i, b := range c.contention.trials {
+		holder := i / 4
+		var required [3]sessionEvidence
+		required[0] = c.expectedSession(scope, holder, c.login.file, b.holder, b.contexts[0])
+		required[1] = c.expectedSession(scope, 1-holder, c.login.file, b.peer, b.contexts[1])
+		if i%2 == 1 {
+			required[2] = c.expectedSession(scope, holder, c.login.file, b.reconnect, b.contexts[2])
+		}
+		if r.contention[i].sessions != required {
 			return false
 		}
 	}

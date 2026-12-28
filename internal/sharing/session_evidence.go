@@ -46,6 +46,12 @@ type sessionEvidence struct {
 }
 
 func (c *accessControl) validSessions() bool {
+	return c.sessionsDistinct(nil, nil)
+}
+
+// Session and credential context tokens occupy independent namespaces.
+// Check the entire exercise, including fresh logins after a disconnect.
+func (c *accessControl) sessionsDistinct(outage *continuityControl, logins []loginObservation) bool {
 	d := &c.sessions
 	if d.server == [32]byte{} || d.network == [32]byte{} || d.clients[0].client == d.clients[1].client {
 		return false
@@ -76,6 +82,43 @@ func (c *accessControl) validSessions() bool {
 			sessions[id] = true
 		}
 	}
+	add := func(session, context uint64) bool {
+		if sessions[session] || contexts[context] {
+			return false
+		}
+		sessions[session], contexts[context] = true, true
+		return true
+	}
+	for i, t := range c.contention.trials {
+		if !add(t.holder, t.contexts[0]) || !add(t.peer, t.contexts[1]) {
+			return false
+		}
+		if i%2 == 1 {
+			if !add(t.reconnect, t.contexts[2]) {
+				return false
+			}
+		} else if t.reconnect != 0 || t.contexts[2] != 0 {
+			return false
+		}
+	}
+	if outage != nil {
+		// Outage sessions also exclude prior management logins.
+		for _, login := range logins {
+			sessions[login.session] = true
+		}
+		for j, id := range outage.heldSessions {
+			if !add(id, outage.heldContexts[j]) {
+				return false
+			}
+		}
+		for i, pair := range outage.sessions {
+			for j, id := range pair {
+				if !add(id, outage.contexts[i][j]) {
+					return false
+				}
+			}
+		}
+	}
 	return true
 }
 
@@ -89,16 +132,7 @@ func (r *accessResults) corroborated(c *accessControl, scope sampleScope) bool {
 	for i, p := range c.sessions.clients {
 		for j, id := range [...]loginIdentity{c.login.file, c.denial.outsider} {
 			session := [2]uint64{file[i], c.denial.clients[i].session}[j]
-			facts := negotiatedSession{
-				scope: scope, server: c.sessions.server, network: c.sessions.network,
-				client: p.client, session: session, identity: id, dialect: p.dialect,
-				signed: true, encrypted: true,
-			}
-			want := sessionEvidence{
-				client: facts, server: facts, build: p.build, software: p.software,
-				mount: p.mount, options: p.options, context: p.contexts[j],
-				cacheClean: true, fresh: true, principal: id.actor,
-			}
+			want := c.expectedSession(scope, i, id, session, p.contexts[j])
 			// Four distinct expected sessions fill the fixed-size array.
 			if !slices.Contains(r.sessions[:], want) {
 				return false
@@ -106,4 +140,18 @@ func (r *accessResults) corroborated(c *accessControl, scope sampleScope) bool {
 		}
 	}
 	return true
+}
+
+func (c *accessControl) expectedSession(scope sampleScope, client int, id loginIdentity, session, context uint64) sessionEvidence {
+	p := c.sessions.clients[client]
+	facts := negotiatedSession{
+		scope: scope, server: c.sessions.server, network: c.sessions.network,
+		client: p.client, session: session, identity: id, dialect: p.dialect,
+		signed: true, encrypted: true,
+	}
+	return sessionEvidence{
+		client: facts, server: facts, build: p.build, software: p.software,
+		mount: p.mount, options: p.options, context: context,
+		cacheClean: true, fresh: true, principal: id.actor,
+	}
 }

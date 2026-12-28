@@ -206,6 +206,21 @@ access and refusal checks and failed-login diagnostics. These synthetic tests ha
 no credentials, perform no actual probes and add no native qualification, public API,
 journal format or #151 behavior.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and
+M3-SMB-RECOVERY-001, extend synthetic SMB3 corroboration across all eight
+contention trials and optional management/helper outage continuity as an
+SMB-T02/T03/T06/T07/T08 subset. Bind holder, peer, required reconnects, baseline
+held logins and fresh logins to client and server observations, pinned profiles and
+the exact grant, run, principal and session. Require fresh authentication, signing,
+encryption and separate clean credential contexts. Enforce session ID and context ID
+uniqueness within each namespace across exchange, nonmember, contention and outage,
+even when outage controls and observations agree on a reused ID. Reject missing or
+surplus reconnect and baseline evidence. Cover rotation controls before intent and
+successor proof, queued and immediate trials, audit, startup, reconciliation and
+outage checks. Preserve ordinary paths and diagnostics. These synthetic tests use no
+real credentials or probes and add no native behavior, public API, format or #151
+behavior.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
 the private [access denial comparison](../../../internal/sharing/denials.go) as
 an SMB-T02/T03/T07/T08 subset. Require 24 explicit supplied attempts across two

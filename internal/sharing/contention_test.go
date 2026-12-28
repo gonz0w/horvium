@@ -11,7 +11,9 @@ func fixtureContentionControl() contentionControl {
 	for i := range c.trials {
 		n := uint64(i)
 		c.trials[i] = trialControl{request: 501 + 2*n, retry: 502 + 2*n, file: exchangeFile{100 + n, 401 + n}, holder: 200 + 3*n, peer: 201 + 3*n}
+		c.trials[i].contexts = [3]uint64{700 + 3*n, 701 + 3*n, 0}
 		if i%2 == 1 {
+			c.trials[i].contexts[2] = 702 + 3*n
 			c.trials[i].reconnect = 202 + 3*n
 		}
 	}
@@ -30,6 +32,11 @@ func fixtureContention(c accessControl, r *accessResults) [8]lockTrial {
 			reader.login.session = b.reconnect
 			a.reconnect = reader
 			release = disconnectedLock
+		}
+		a.sessions[0] = fixtureFileSession(c, a.holder, b.contexts[0])
+		a.sessions[1] = fixtureFileSession(c, a.peer, b.contexts[1])
+		if i%2 == 1 {
+			a.sessions[2] = fixtureFileSession(c, a.reconnect, b.contexts[2])
 		}
 		a.sample = r.exchange.traces[0][0].sample
 		a.sample.id, a.sample.generation = b.file.id, b.file.generation

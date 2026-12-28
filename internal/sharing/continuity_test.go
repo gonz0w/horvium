@@ -5,7 +5,9 @@ import "testing"
 
 func outageControls() continuityControl {
 	return continuityControl{
-		requested: true, priorManagement: 4, helper: 13, priorHelper: 7, nextHelper: 9,
+		heldContexts: [2]uint64{801, 802},
+		contexts:     [5][2]uint64{{803, 804}, {805, 806}, {807, 808}, {809, 810}, {811, 812}},
+		requested:    true, priorManagement: 4, helper: 13, priorHelper: 7, nextHelper: 9,
 		unrelated: 14, incarnation: 6, handles: [2]uint64{81, 82}, heldSessions: [2]uint64{91, 92},
 		sessions: [5][2]uint64{{101, 102}, {103, 104}, {105, 106}, {107, 108}, {109, 110}},
 	}
@@ -44,10 +46,12 @@ func outageTrace(c accessControl, r *accessResults) continuityTrace {
 				a.opened = who.login
 				a.opened.scope.managementGeneration = 4
 				a.opened.session = d.heldSessions[j]
+				a.openedProof = fixtureFileSession(c, clientLogin{a.client, a.opened}, d.heldContexts[j])
 			}
 			a.connected = who.login
 			a.connected.scope.managementGeneration = s.management.generation
 			a.connected.session = d.sessions[i][j]
+			a.connectedProof = fixtureFileSession(c, clientLogin{a.client, a.connected}, d.contexts[i][j])
 			a.fresh = a.existing
 			a.fresh.session = a.connected.session
 			a.denied = loginObservation{scope: a.connected.scope, presented: loginIdentity{c.login.file.actor, c.denial.wrongLabel}, service: smbLogin, result: authenticationRefused}
@@ -187,12 +191,13 @@ func TestContinuityEvidence(t *testing.T) {
 func TestContinuitySessionSeparation(t *testing.T) {
 	c := newStricterCase(t)
 	results, _ := c.results()
-	for _, id := range []uint64{0, 31, 32, 61, 62, 71, 91, 92, 101, 109} {
+	for _, id := range []uint64{0, 31, 32, 61, 62, 71, 91, 92, 101, 109, 200, 201, 205} {
 		d := outageControls()
 		d.sessions[4][1] = id
 		trace := outageTrace(c.f.accessControl, &results)
 		last := &trace[4].clients[1]
 		last.connected.session, last.fresh.session = id, id
+		last.connectedProof.client.session, last.connectedProof.server.session = id, id
 		if trace.matches(d, c.f.accessControl, c.f.tree.grant, c.f.tree.run, &results) {
 			t.Fatal("accepted colliding login even with matching controls", id)
 		}
