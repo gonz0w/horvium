@@ -30,6 +30,7 @@ func (o *operationOwner) inspectCatalog(c startupCatalog, sources []installation
 
 type catalogPass struct {
 	catalogInspection
+	release  map[*localOperator]bool
 	reopened map[uint64]*localOperator // Only set by explicit batch reopening.
 }
 
@@ -65,6 +66,14 @@ func (o *operationOwner) verifyCatalog(c startupCatalog, sources []installationS
 		return false
 	}
 	defer o.unlockActive(locked)
+	if view.release != nil {
+		o.mu.Lock()
+		ok := o.canReleaseLocked(locked, view.release)
+		o.mu.Unlock()
+		if !ok {
+			return false
+		}
+	}
 
 	// checking excludes acquisitions, and lockActive refused any provisional
 	// claim. No release can change the checkpoint table until unlockActive.
@@ -121,7 +130,7 @@ func (o *operationOwner) verifyHistories(c startupCatalog, pins []installationPi
 
 	permits := make([]historyPermit, len(ops))
 	var recovery []recoveryPermit
-	if view.conflicts != nil || view.readiness != nil || view.reopened != nil {
+	if view.conflicts != nil || view.readiness != nil || view.reopened != nil || view.release != nil {
 		recovery = make([]recoveryPermit, len(ops))
 		for i, op := range ops {
 			recovery[i] = op.recoveryPermit()
@@ -195,6 +204,9 @@ func (o *operationOwner) verifyHistories(c startupCatalog, pins []installationPi
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	if view.release != nil && !o.canReleaseLocked(ops, view.release) {
+		return false
+	}
 	if view.reopened != nil {
 		return o.reopenLocked(ops, permits, view.reopened)
 	}
@@ -211,6 +223,9 @@ func (o *operationOwner) verifyHistories(c startupCatalog, pins []installationPi
 			o.released[id] = prior
 		} else {
 			op.historyPin = p
+			if view.release[op] {
+				op.retireLocked()
+			}
 		}
 	}
 	return true

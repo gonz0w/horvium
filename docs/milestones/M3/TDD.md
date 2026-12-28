@@ -697,6 +697,20 @@ probes, permission actions or service effects, and preserve independent read-onl
 views and single opens. These synthetic tests add no native behavior, public API,
 format change or #151 behavior.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+private atomic catalog release as an SMB-T02/T07/T08 subset. Under a
+history-commissioned owner, release an explicit nonempty selection of exact active
+operators only after verifying complete active and released pins, exact released
+sources, one live administrator session, independent recovery and history permits,
+and two history passes. Refuse stale, duplicate, pending, ambiguous, unresolved,
+suspended or busy selections. Retain scope, history continuity and consumed operation
+and run numbers. Preserve unselected reviews and existing releases, with no partial
+retirement or prefix advance on failure. Cover subset and full release, reopening,
+replay refusal, drift and callbacks. Verify no service effects, permission changes,
+journal writes or automatic reconciliation, while preserving standalone views and
+single release. These synthetic tests add no native behavior, public API, format
+change or #151 behavior.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-RECOVERY-001 and
 M3-SMB-REVOKE-001, exercise the private
 [action history guard](../../../internal/sharing/action_history.go) as an
