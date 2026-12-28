@@ -250,9 +250,7 @@ func (c stricterCase) scopedResults(live *credentialLifecycle, run uint64) acces
 	scope.run = run
 	scope.epoch = live.epoch()
 	scope.credentialGeneration = live.binding.generation
-	for i := range data.denials {
-		data.denials[i].scope = scope
-	}
+	data.denials = fixtureDenials(c.f.accessControl, scope)
 	for i := range data.tree {
 		data.tree[i].scope = scope
 	}

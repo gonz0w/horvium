@@ -86,7 +86,7 @@ func (a *removalAccessSample) matches(stage credentialPhase, disabled credential
 			return false
 		}
 	}
-	expected := denialExpectations{clients: clients, outsider: c.outsider, refused: c.retired,
+	expected := denialExpectations{profiles: &c.profiles, contexts: contexts, clients: clients, outsider: c.outsider, refused: c.retired,
 		file: exchangeFile{c.file.id, c.file.generation}, name: c.file.name, state: state}
 	if !expected.matches(scope, &a.attempts) {
 		return false
