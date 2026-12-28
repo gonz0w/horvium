@@ -588,6 +588,19 @@ pending reviews. On failure disclose no partial result and advance no partial
 checkpoints. Verify no reconciliation or journal mutation and no native,
 process-loss or #151 claim.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+the private [catalog readiness assessment](../../../internal/sharing/readiness.go)
+as an SMB-T02/T07/T08 subset. Assess the complete active catalog for a
+history-commissioned owner before reserving operations, with one administrator
+session and separate history and recovery permits. Compare two rebuilt observations
+across the catalog callback. Distinguish needs preparation, already matching profile,
+verified current binding, unverified, held and removed, comparing reserved and
+completed expectations. For matching results return detached generations and before
+and desired group rights, with no paths, secrets or approval. Reject drift without
+partial disclosure and preserve pending reviews on success. These synthetic tests
+provide no action authority, publication, service effects, access proof, probes,
+public API or #151 behavior. Native checks remain held and E2E remains last.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-RECOVERY-001 and
 M3-SMB-REVOKE-001, exercise the private
 [action history guard](../../../internal/sharing/action_history.go) as an

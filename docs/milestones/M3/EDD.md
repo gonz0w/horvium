@@ -609,6 +609,20 @@ no partial result. Successful reads preserve pending reviews. The view performs 
 reconciliation or journal mutation and establishes no native, process-loss or #151
 behavior.
 
+The private [catalog readiness assessment](../../../internal/sharing/readiness.go)
+is a read-only identity and ACL assessment of the complete active catalog for a
+history-commissioned owner before reserving operations. It uses one administrator
+session and separate history and recovery permits, comparing two rebuilt observations
+across the catalog callback. It distinguishes needs preparation, already matching
+profile, verified current binding, unverified, held and removed, comparing reserved
+and completed expectations. Matching results contain detached generations and
+before and desired group rights, with no paths, secrets or approval. Drift discloses
+no partial result. Successful assessment preserves pending reviews.
+
+The assessment provides no action authority, publication, service effects, access
+proof, probes, public API or #151 behavior. Native checks remain held and E2E remains
+last.
+
 The private [action history guard](../../../internal/sharing/action_history.go)
 requires history-commissioned owners to verify the retained prefix before review
 and confirmation of preparation, rotation and removal. It checks that enough record
