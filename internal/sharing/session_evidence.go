@@ -43,6 +43,7 @@ type negotiatedSession struct {
 // The client supplies its environment and cache state. The server
 // corroborates negotiation and reports the fresh authenticated principal.
 type sessionEvidence struct {
+	effective                       sessionIdentity // Only for the authorized file user.
 	client, server                  negotiatedSession
 	build, software, mount, options [32]byte
 	context                         uint64
@@ -135,7 +136,7 @@ func (c *accessControl) sessionsDistinct(outage *continuityControl, logins []log
 
 // Exchange and denial checks independently bind these four session IDs
 // to the operations they performed. Neither endpoint alone suffices.
-func (r *accessResults) corroborated(c *accessControl, scope sampleScope) bool {
+func (r *accessResults) corroborated(c *accessControl, scope sampleScope, effective sessionIdentity) bool {
 	if !c.sessionsDistinct(nil, nil, nil) {
 		return false
 	}
@@ -144,6 +145,9 @@ func (r *accessResults) corroborated(c *accessControl, scope sampleScope) bool {
 		for j, id := range [...]loginIdentity{c.login.file, c.denial.outsider} {
 			session := [2]uint64{file[i], c.denial.clients[i].session}[j]
 			want := c.sessions.expectedSession(scope, i, id, session, c.sessions.contexts[i][j])
+			if j == 0 {
+				want.bindIdentity(effective)
+			}
 			// Four distinct expected sessions fill the fixed-size array.
 			if !slices.Contains(r.sessions[:], want) {
 				return false

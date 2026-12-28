@@ -221,6 +221,22 @@ outage checks. Preserve ordinary paths and diagnostics. These synthetic tests us
 real credentials or probes and add no native behavior, public API, format or #151
 behavior.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and
+M3-SMB-RECOVERY-001, exercise supplied effective server identity as an
+SMB-T02/T03/T06/T07/T08 subset for every authorized file-user SMB session.
+Match account name, UID, SID, generation, primary GID and exact canonical ascending
+effective GIDs including primary once, up to 64 groups. Bind membership and
+credential revisions, run, service epoch, client, session and credential context.
+Require complete fresh non-guest non-administrator evidence without substitution.
+Cover both exchange sessions, lock holders and peers, reconnects and held and fresh
+sessions at each of five optional outage steps. Reject extra evidence for nonmembers
+and unused slots. Preserve separate outsider login and denial checks, independent
+directory lookup and existing diagnostics. Cover rotation, startup, suspension,
+pending approval invalidation and catalog audit. These synthetic tests perform no
+real probes, secret handling or service effects, add no public API, format change,
+#151 behavior or native execution, and require external complete inventory, trusted
+acquisition and process fencing.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
 M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise paired synthetic client and
 server SMB refusal evidence as an SMB-T02/T03/T07/T08/T09 subset. On both clients

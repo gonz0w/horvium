@@ -9,7 +9,7 @@ func fixtureFileSession(c accessControl, who clientLogin, context uint64) sessio
 		p = c.sessions.clients[1]
 	}
 	facts := negotiatedSession{scope: who.login.scope.sampleScope, server: c.sessions.server, network: c.sessions.network, client: who.client, session: who.login.session, identity: who.login.presented, dialect: p.dialect, signed: true, encrypted: true}
-	return sessionEvidence{client: facts, server: facts, build: p.build, software: p.software, mount: p.mount, options: p.options, context: context, cacheClean: true, fresh: true, principal: who.login.principal}
+	return sessionEvidence{effective: fixtureSessionIdentity(facts, context), client: facts, server: facts, build: p.build, software: p.software, mount: p.mount, options: p.options, context: context, cacheClean: true, fresh: true, principal: who.login.principal}
 }
 
 func TestContentionSessionEvidence(t *testing.T) {

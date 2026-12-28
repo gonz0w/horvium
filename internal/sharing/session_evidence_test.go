@@ -24,6 +24,9 @@ func fixtureSessionEvidence(c accessControl, r *accessResults) [4]sessionEvidenc
 			}
 			facts := negotiatedSession{scope: who.login.scope.sampleScope, server: c.sessions.server, network: c.sessions.network, client: who.client, session: session, identity: id, dialect: p.dialect, signed: true, encrypted: true}
 			result[2*i+j] = sessionEvidence{client: facts, server: facts, build: p.build, software: p.software, mount: p.mount, options: p.options, context: c.sessions.contexts[i][j], cacheClean: true, fresh: true, principal: id.actor}
+			if j == 0 {
+				result[2*i+j].effective = fixtureSessionIdentity(facts, c.sessions.contexts[i][j])
+			}
 		}
 	}
 	return result

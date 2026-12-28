@@ -48,11 +48,16 @@ func outageTrace(c accessControl, r *accessResults) continuityTrace {
 				a.opened.scope.managementGeneration = 4
 				a.opened.session = d.heldSessions[j]
 				a.openedProof = fixtureFileSession(c, clientLogin{a.client, a.opened}, d.heldContexts[j])
+				a.openedProof.effective.checkpoint = 1
+			} else {
+				a.heldIdentity = trace[0].clients[j].openedProof.effective
+				a.heldIdentity.checkpoint = i + 1
 			}
 			a.connected = who.login
 			a.connected.scope.managementGeneration = s.management.generation
 			a.connected.session = d.sessions[i][j]
 			a.connectedProof = fixtureFileSession(c, clientLogin{a.client, a.connected}, d.contexts[i][j])
+			a.connectedProof.effective.checkpoint = i + 1
 			a.fresh = a.existing
 			a.fresh.session = a.connected.session
 			a.denied = loginObservation{scope: a.connected.scope, presented: loginIdentity{c.login.file.actor, c.denial.wrongLabel}, service: smbLogin, result: authenticationRefused}

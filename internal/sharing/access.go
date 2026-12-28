@@ -116,16 +116,17 @@ func (results *accessResults) failure(g grantReview, run uint64, control accessC
 		return check
 	}
 	scope := g.sampleScope(run)
+	effective := g.fileIdentity(run)
 	switch {
 	case !results.denied(control, scope):
 		return failedDenials
 	case !results.exchanged(control) || !results.contentionMatches(control) || !results.nestedMatches(control):
 		return failedExchange
-	case !results.corroborated(&control, scope) || !results.refusedLogins(&control, scope):
+	case !results.corroborated(&control, scope, effective) || !results.refusedLogins(&control, scope):
 		return failedLogin
 	case !results.restrictedFiles(&control, scope):
 		return failedRestricted
-	case !results.contentionSessions(&control, scope):
+	case !results.contentionSessions(&control, scope, effective):
 		return failedExchange
 	case !results.isolated(control, scope):
 		return failedIsolation

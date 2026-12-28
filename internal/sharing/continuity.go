@@ -28,6 +28,7 @@ type componentObservation struct {
 }
 
 type continuityClient struct {
+	heldIdentity                sessionIdentity // After baseline, recheck the still-open session.
 	deniedProof                 refusalEvidence
 	openedProof, connectedProof sessionEvidence
 	client, handle              uint64
@@ -77,7 +78,9 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 	}
 	management := componentObservation{c.login.managementInstance, d.priorManagement, componentRunning}
 	helper := componentObservation{d.helper, d.priorHelper, componentRunning}
+	effective := g.fileIdentity(run)
 	for i := range t {
+		effective.checkpoint = i + 1
 		s := &t[i]
 		switch i {
 		case 0:
@@ -117,8 +120,12 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 				existing: existing, fresh: fresh, opened: opened, connected: connected, denied: denied, unrelated: unrelated}
 			if i == 0 {
 				want.openedProof = c.sessions.expectedSession(scope, j, c.login.file, opened.session, d.heldContexts[j])
+				want.openedProof.bindIdentity(effective)
+			} else {
+				want.heldIdentity = effective.at(who.client, d.heldSessions[j], d.heldContexts[j])
 			}
 			want.connectedProof = c.sessions.expectedSession(scope, j, c.login.file, connected.session, d.contexts[i][j])
+			want.connectedProof.bindIdentity(effective)
 			want.deniedProof = c.sessions.expectedRefusal(scope, j, denied.presented, d.deniedContexts[i][j])
 			step := restrictedCheckpoint{s.elapsedMS, management, helper}
 			files := &s.restricted[j]

@@ -86,6 +86,11 @@ func TestRosterMembership(t *testing.T) {
 	if !matchesGrant(a, a) {
 		t.Fatal("sole supplementary member rejected")
 	}
+	reviewed, ok := reviewGrant(a)
+	id := reviewed.fileIdentity(77)
+	if !ok || id.primary != 3001 || id.count != 3 || id.groups != ([maxGroups]uint32{2001, 3001, 3002}) {
+		t.Fatal("supplementary grant lost primary GID")
+	}
 	extra := a.binding.user
 	extra.uid++
 	r.groups[0].supplementary = append(r.groups[0].supplementary, extra)
@@ -187,6 +192,11 @@ func TestRosterLimits(t *testing.T) {
 	e.roster.supplementary[0] = e.roster.groups[1].group
 	if !matchesGrant(e, e) {
 		t.Fatal("limit rejected")
+	}
+	reviewed, ok := reviewGrant(e)
+	id := reviewed.fileIdentity(77)
+	if !ok || id.count != maxGroups || id.groups[0] != 2001 || id.groups[maxGroups-1] != 4000+maxGroups-1 {
+		t.Fatal("truncated session groups")
 	}
 	e.roster.groups[1].group.name += "x"
 	e.records().group = strings.Replace(e.records().group, "\nx", "\nxx", 1)
