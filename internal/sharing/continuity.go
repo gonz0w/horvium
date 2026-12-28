@@ -5,6 +5,7 @@ package sharing
 // never stops a service or makes a connection. Zero controls and a zero
 // trace leave an ordinary populated comparison unchanged.
 type continuityControl struct {
+	deniedContexts                                   [5][2]uint64
 	heldContexts                                     [2]uint64
 	contexts                                         [5][2]uint64
 	requested                                        bool
@@ -27,6 +28,7 @@ type componentObservation struct {
 }
 
 type continuityClient struct {
+	deniedProof                 refusalEvidence
 	openedProof, connectedProof sessionEvidence
 	client, handle              uint64
 	uncached                    bool
@@ -57,7 +59,7 @@ func (d continuityControl) valid(c accessControl, scope sampleScope, logins [4]l
 		}
 		instances[id] = true
 	}
-	return c.sessionsDistinct(&d, logins[:])
+	return c.sessionsDistinct(&d, logins[:], nil)
 }
 
 // The baseline establishes both held sessions before either outage.
@@ -116,6 +118,7 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 				want.openedProof = c.sessions.expectedSession(scope, j, c.login.file, opened.session, d.heldContexts[j])
 			}
 			want.connectedProof = c.sessions.expectedSession(scope, j, c.login.file, connected.session, d.contexts[i][j])
+			want.deniedProof = c.sessions.expectedRefusal(scope, j, denied.presented, d.deniedContexts[i][j])
 			if s.clients[j] != want {
 				return false
 			}

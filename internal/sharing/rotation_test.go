@@ -61,7 +61,7 @@ func rotationCase(t *testing.T) (*localPermissions, *rotationFixture) {
 	next := f.lifecycle.binding
 	next.generation++
 	sample := newStricterCase(t)
-	b := &rotationFixture{sample: sample, removalBackend: f, approved: rotationRequest{control: sample.f.accessControl, retiredLabel: 25, selection: f.request.selection, grant: 9, operation: 10, run: 77, target: f.request.target, next: next}}
+	b := &rotationFixture{sample: sample, removalBackend: f, approved: rotationRequest{retiredContexts: [2]uint64{401, 402}, control: sample.f.accessControl, retiredLabel: 25, selection: f.request.selection, grant: 9, operation: 10, run: 77, target: f.request.target, next: next}}
 	return b.open(t), b
 }
 

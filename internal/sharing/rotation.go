@@ -2,6 +2,7 @@
 package sharing
 
 type rotationRequest struct {
+	retiredContexts       [2]uint64
 	control               accessControl
 	retiredLabel          uint64
 	selection             localSelection

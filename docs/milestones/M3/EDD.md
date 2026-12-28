@@ -226,6 +226,17 @@ context IDs must each be unique across exchange, nonmember, contention and outag
 evidence. Reject reuse even when the outage controls and observations agree.
 Reject missing or surplus reconnect and baseline evidence.
 
+Paired client and server SMB refusal evidence is also required on both clients for
+anonymous, wrong file-label and management identity presentations during populated
+verification, the retired identity at rotation cutover, and the wrong label at each
+optional outage step. Each refusal binds the grant and run, pinned client, server and
+network, presentation and a unique clean context. It must show fresh explicit
+authentication refusal without principal or session. Missing, duplicate, stale,
+substituted, cached, guest or transport outcomes and context reuse across positive,
+refusal, lock, cutover or outage checks in the exercise are refused. The removal
+comparison is reused. Independent login separation, denial matrices, removal and
+diagnostics remain required.
+
 The checks apply through established verification, rotation controls and successor
 proof, audit, startup and reconciliation. Existing access, refusal and failed-login
 diagnostics remain required. These supplied observations handle no credentials,

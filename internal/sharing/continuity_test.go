@@ -5,9 +5,10 @@ import "testing"
 
 func outageControls() continuityControl {
 	return continuityControl{
-		heldContexts: [2]uint64{801, 802},
-		contexts:     [5][2]uint64{{803, 804}, {805, 806}, {807, 808}, {809, 810}, {811, 812}},
-		requested:    true, priorManagement: 4, helper: 13, priorHelper: 7, nextHelper: 9,
+		deniedContexts: [5][2]uint64{{901, 902}, {903, 904}, {905, 906}, {907, 908}, {909, 910}},
+		heldContexts:   [2]uint64{801, 802},
+		contexts:       [5][2]uint64{{803, 804}, {805, 806}, {807, 808}, {809, 810}, {811, 812}},
+		requested:      true, priorManagement: 4, helper: 13, priorHelper: 7, nextHelper: 9,
 		unrelated: 14, incarnation: 6, handles: [2]uint64{81, 82}, heldSessions: [2]uint64{91, 92},
 		sessions: [5][2]uint64{{101, 102}, {103, 104}, {105, 106}, {107, 108}, {109, 110}},
 	}
@@ -55,6 +56,7 @@ func outageTrace(c accessControl, r *accessResults) continuityTrace {
 			a.fresh = a.existing
 			a.fresh.session = a.connected.session
 			a.denied = loginObservation{scope: a.connected.scope, presented: loginIdentity{c.login.file.actor, c.denial.wrongLabel}, service: smbLogin, result: authenticationRefused}
+			a.deniedProof = fixtureRefusal(c.sessions.sessionProfiles, a.denied.scope.sampleScope, j, a.denied.presented, d.deniedContexts[i][j])
 			a.unrelated = serviceCheck{a.existing.scope, a.client, 14, 6, c.isolation.unrelated, true}
 		}
 	}

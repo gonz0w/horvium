@@ -37,6 +37,7 @@ func (c stricterCase) results() (accessResults, bool) {
 	r := accessResults{denials: fixtureDenials(c.f.accessControl, c.before.sample.scope), tree: [6]accessSample(c.rows), before: c.before, after: c.after,
 		attempts: [4]fileAttempt(c.attempts), logins: [4]loginObservation(c.logins)}
 	r.exchange = fixtureExchange(c.f.accessControl, &r)
+	r.refusals = fixtureAccessRefusals(c.f.accessControl, c.before.sample.scope)
 	r.sessions = fixtureSessionEvidence(c.f.accessControl, &r)
 	r.nested = fixtureNested(c.f.accessControl, &r)
 	r.contention = fixtureContention(c.f.accessControl, &r)

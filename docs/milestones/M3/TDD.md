@@ -221,6 +221,21 @@ outage checks. Preserve ordinary paths and diagnostics. These synthetic tests us
 real credentials or probes and add no native behavior, public API, format or #151
 behavior.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
+M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise paired synthetic client and
+server SMB refusal evidence as an SMB-T02/T03/T07/T08/T09 subset. On both clients
+require anonymous, wrong file-label and management identity refusals during populated
+verification, retired identity refusal at rotation cutover, and wrong-label refusal
+at every optional outage step. Bind grant and run, pinned client, server and network,
+presentation and unique clean context. Require fresh explicit authentication refusal
+without principal or session. Reject missing, duplicate, stale, substituted, cached,
+guest or transport outcomes and context reuse across positive, refusal, lock, cutover
+or outage checks within the exercise. Reuse the removal comparison and preserve
+independent login separation, denial matrices, removal and diagnostics. Cover approval
+drift, pre-intent controls, uncertain cutover, audit, startup and reconciliation.
+These synthetic tests use no credentials or probes and add no native behavior, public
+API, format change or #151 behavior.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
 the private [access denial comparison](../../../internal/sharing/denials.go) as
 an SMB-T02/T03/T07/T08 subset. Require 24 explicit supplied attempts across two
