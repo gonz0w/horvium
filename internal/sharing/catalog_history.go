@@ -31,6 +31,7 @@ func (o *operationOwner) inspectCatalog(c startupCatalog, sources []installation
 type catalogPass struct {
 	catalogInspection
 	release  map[*localOperator]bool
+	selected map[uint64]bool           // Restrict reopening to releases with checked bindings.
 	reopened map[uint64]*localOperator // Only set by explicit batch reopening.
 }
 
@@ -45,6 +46,11 @@ func (o *operationOwner) verifyCatalog(c startupCatalog, sources []installationS
 			return false
 		}
 		byID[s.installation] = s
+	}
+	for id := range view.selected {
+		if _, ok := byID[id]; !ok {
+			return false
+		}
 	}
 	active := make([]installationPin, 0, len(pins))
 	seen := make(map[uint64]bool, len(pins))
@@ -159,7 +165,8 @@ func (o *operationOwner) verifyHistories(c startupCatalog, pins []installationPi
 			view.capacity[id] = verified.capacity
 		}
 	}
-	if view.reopened != nil {
+	if view.reopened != nil && view.readiness == nil {
+		// readBindings performs the same private admission when requested.
 		snapshot := restoreSnapshot{pins, ops, permits, recovery}
 		if snapshot.claims() == nil {
 			return false
@@ -199,7 +206,7 @@ func (o *operationOwner) verifyHistories(c startupCatalog, pins []installationPi
 			}
 		}
 	}
-	if !checks.valid() {
+	if !checks.valid() || !view.bindingsAdmitted() {
 		return false
 	}
 	o.mu.Lock()
@@ -207,8 +214,8 @@ func (o *operationOwner) verifyHistories(c startupCatalog, pins []installationPi
 	if view.release != nil && !o.canReleaseLocked(ops, view.release) {
 		return false
 	}
-	if view.reopened != nil {
-		return o.reopenLocked(ops, permits, view.reopened)
+	if view.reopened != nil && !o.canReopenLocked(ops) {
+		return false
 	}
 	for i, op := range ops {
 		id := pins[i].scope.installation
@@ -217,7 +224,13 @@ func (o *operationOwner) verifyHistories(c startupCatalog, pins []installationPi
 		if view.preflight != nil {
 			view.preflight[id] = view.preflightFor(id, op.local.journal, released)
 		}
-		if released {
+		if released && view.reopened != nil && (view.selected == nil || view.selected[id]) {
+			claim := op.guard.claim
+			op.historyPin = p
+			delete(o.released, id)
+			claim.installLocked(op, resourcesFor(op.local.journal.review.plan.scope))
+			view.reopened[id] = op
+		} else if released {
 			prior.count, prior.digest = p.count, p.digest
 			prior.last = max(prior.last, op.last)
 			o.released[id] = prior

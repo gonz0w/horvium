@@ -711,6 +711,20 @@ journal writes or automatic reconciliation, while preserving standalone views an
 single release. These synthetic tests add no native behavior, public API, format
 change or #151 behavior.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+private selective restoration as an SMB-T02/T07/T08 subset. Snapshot unique
+nonempty released installation IDs and validate the complete catalog under one live
+administrator session, independent history and recovery permits, two history and
+identity/ACL passes, and combined resource reservations. Refuse stored conflicts
+anywhere, selected prospective conflicts, held, removed or unverified selections,
+active or unknown IDs, ambiguous active claims and drift. Accept `bindingVerified`,
+`needsPreparation` and `profileMatches` selections. On success return only newly
+opened operators and detached whole-catalog readiness. Preserve active reviews,
+remaining releases with verified extensions and consumed numbers, without approval
+replay. Failure must cause no partial openings or prefix advances. Keep independent
+recovery reopening unchanged. These synthetic tests add no native or #151 behavior,
+public API, format change, probes, effects or journal writes.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-RECOVERY-001 and
 M3-SMB-REVOKE-001, exercise the private
 [action history guard](../../../internal/sharing/action_history.go) as an
