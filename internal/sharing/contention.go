@@ -44,6 +44,7 @@ const (
 // Every step belongs to this one file and its verified grant and run.
 // Elapsed time is cumulative from the start of the trial.
 type lockTrial struct {
+	evidence                [8]lockEvidence
 	sessions                [3]sessionEvidence
 	sample                  accessSample
 	mode                    lockMode
@@ -131,7 +132,7 @@ func (r *accessResults) contentionMatches(c accessControl) bool {
 		if i%4 >= 2 {
 			mode = denyWriteOpen
 		}
-		if t.mode != mode || !t.matchesSteps(d.deadlineMS, b) || !t.visibleFiles(c.exchange.precision, i/4) {
+		if t.mode != mode || !t.matchesSteps(d.deadlineMS, b) || !t.visibleFiles(c.exchange.precision, i/4) || !t.ownership(&c, i) {
 			return false
 		}
 	}

@@ -328,6 +328,21 @@ and freshness remain required. This synthetic comparison adds no
 native or client qualification, configuration, lock management, public API,
 journal change or #151 behavior.
 
+For M3-SMB-CLIENT-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+per-step contention ownership as an SMB-T06/T08 subset. At every step of all eight
+trials require fresh client observations and complete server state bound to the
+reviewed profile, server, network, session, context, run, file, mode, step and elapsed
+time. Check the exact owner, range or whole-file deny-write open, waiting peer and
+request through conflict, release or disconnect, acquisition, write, close and both
+uncached reads. Distinguish bounded queued acquisition from immediate refusal with a
+distinct retry. Reject missing, stale, mixed or contradictory evidence, early
+acquisition, lost waits and lingering locks. Preserve metadata, byte counts, deadline,
+session and reconnect checks. Cover populated access, rotation, startup, suspension,
+pending approval invalidation and catalog audit with existing exchange diagnostics.
+These synthetic tests perform no real probes, lock operations, secret handling or
+service effects, add no public API, format change, #151 behavior or native execution,
+and require external complete inventory, trusted acquisition and process fencing.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and
 M3-SMB-RECOVERY-001, exercise the private
 [visibility comparison](../../../internal/sharing/visibility.go) across

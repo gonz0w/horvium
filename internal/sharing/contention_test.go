@@ -103,6 +103,7 @@ func fixtureContention(c accessControl, r *accessResults) [8]lockTrial {
 			}
 			a.steps[j] = step
 		}
+		a.fixtureOwnership(c, i)
 	}
 	return trials
 }
@@ -227,10 +228,12 @@ func TestContentionDeadline(t *testing.T) {
 	for _, deadline := range []uint64{17, 60000} {
 		c.f.contention.deadlineMS = deadline
 		v.contention[7].steps[7].elapsedMS = deadline
+		v.contention[7].fixtureOwnership(c.f.accessControl, 7)
 		if !v.contentionMatches(c.f.accessControl) {
 			t.Fatal("refused inclusive deadline", deadline)
 		}
 		v.contention[7].steps[7].elapsedMS++
+		v.contention[7].fixtureOwnership(c.f.accessControl, 7)
 		if v.contentionMatches(c.f.accessControl) {
 			t.Fatal("accepted late observation", deadline)
 		}
