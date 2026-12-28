@@ -7,6 +7,8 @@ import "slices"
 // in a new session at each checkpoint. The file is the reviewed handle's
 // exact entry in the independently pinned preservation inventory.
 type removalAccessControl struct {
+	profiles             sessionProfiles
+	contexts             [3]removalContexts
 	retired, outsider    loginIdentity
 	clients              [2]uint64
 	sessions             [3][2]uint64
@@ -22,6 +24,7 @@ type serviceCheck struct {
 }
 
 type removalAccessSample struct {
+	logins     [2]removalLogin
 	stage      credentialPhase
 	binding    credential
 	continuity [2]serviceCheck
@@ -29,7 +32,7 @@ type removalAccessSample struct {
 }
 
 func (c *removalAccessControl) valid(t withdrawalTarget, tree preservationTree) bool {
-	if c.retired.actor == 0 || c.outsider.actor == 0 || c.retired.actor == c.outsider.actor ||
+	if !c.validLogins(nil) || c.retired.actor == 0 || c.outsider.actor == 0 || c.retired.actor == c.outsider.actor ||
 		c.retired.credentialLabel == 0 || c.outsider.credentialLabel == 0 || c.retired.credentialLabel == c.outsider.credentialLabel ||
 		c.clients[0] == 0 || c.clients[1] == 0 || c.clients[0] == c.clients[1] ||
 		c.service == 0 || c.service == t.scope.epoch.service || c.incarnation == 0 ||
@@ -58,14 +61,14 @@ func (v *removalResults) accessVerified(r *removalRequest, old *activityBaseline
 	disabled.active = false
 	scopes := [3]sampleScope{v.activity[3].scope, v.activity[4].scope, v.scope}
 	for i, stage := range [...]credentialPhase{denialVerified, restartVerified, grantRemoved} {
-		if !v.access[i].matches(stage, disabled, scopes[i], r, c.sessions[i], old) {
+		if !v.access[i].matches(stage, disabled, scopes[i], r, c.sessions[i], c.contexts[i], old) {
 			return false
 		}
 	}
 	return true
 }
 
-func (a *removalAccessSample) matches(stage credentialPhase, disabled credential, scope sampleScope, r *removalRequest, sessions [2]uint64, old *activityBaseline) bool {
+func (a *removalAccessSample) matches(stage credentialPhase, disabled credential, scope sampleScope, r *removalRequest, sessions [2]uint64, contexts removalContexts, old *activityBaseline) bool {
 	c := &r.access
 	state := denialState{r.baseline.controls.namespace, c.file.content, c.file.acl}
 	if a.stage != stage || a.binding != disabled {
@@ -79,7 +82,7 @@ func (a *removalAccessSample) matches(stage credentialPhase, disabled credential
 		}
 		clients[j] = denialClient{id, session}
 		want := serviceCheck{scope, id, c.service, c.incarnation, r.baseline.controls.unrelated, true}
-		if a.continuity[j] != want {
+		if a.continuity[j] != want || !a.logins[j].matches(c, scope, j, session, contexts[j]) {
 			return false
 		}
 	}

@@ -83,7 +83,7 @@ func TestSessionContinuityLifecycle(t *testing.T) {
 	for _, change := range []func(*accessControl){
 		func(c *accessControl) { c.contention.trials[0].contexts[0] = 0 },
 		func(c *accessControl) { c.contention.trials[0].contexts[2] = 900 },
-		func(c *accessControl) { c.contention.trials[1].contexts[2] = c.sessions.clients[1].contexts[1] },
+		func(c *accessControl) { c.contention.trials[1].contexts[2] = c.sessions.contexts[1][1] },
 		func(c *accessControl) { c.contention.trials[7].contexts[0] = c.contention.trials[2].contexts[1] },
 		func(c *accessControl) { c.contention.trials[3].holder = c.contention.trials[7].reconnect },
 	} {

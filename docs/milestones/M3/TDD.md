@@ -338,6 +338,22 @@ removal, restart and history. Historical records do not prove these later checks
 These synthetic tests use no secrets, perform no real probes or service effects and
 add no public API, journal change or #151 behavior.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
+M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise synthetic removal login
+corroboration as an SMB-T02/T03/T08/T09 subset. On both clients check outcomes
+after credential retirement, restart and ACL removal, and during fresh terminal
+recovery. Pin nonsecret client, server and network profiles and distinct clean
+presentation contexts before intent. Require matching signed and encrypted SMB3
+evidence for authenticated outsider sessions, and paired client/server authentication
+refusals without principal or session for retired and anonymous presentations. Bind
+exact stage scope, login, session and context. Reject missing, duplicate, stale,
+substituted, cached or downgraded evidence and reused contexts across checkpoints
+and recovery. Freshness across process loss remains external. Preserve denial matrices,
+old-handle checks, preservation, uncertain post-intent outcomes and terminal exposure
+warnings. Cover approval drift, cutover, startup, reconciliation and catalog audit.
+These synthetic tests use no credentials or live probes and add no native behavior,
+public API, format change or #151 behavior.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-REVOKE-001 and
 M3-SMB-RECOVERY-001, exercise the private
 [removal identity comparison](../../../internal/sharing/removal_identities.go)

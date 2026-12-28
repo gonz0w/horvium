@@ -348,6 +348,18 @@ remains required. Authority and head are rechecked, and failure remains uncertai
 The comparison covers approval, rotation followed by removal, restart and history.
 Historical records remain history and do not prove these later checks.
 
+Removal also corroborates synthetic SMB3 login outcomes on both clients after
+credential retirement, restart and ACL removal, and during fresh terminal recovery.
+Nonsecret client, server and network profiles and distinct clean presentation
+contexts are pinned before intent. Authenticated outsider sessions require matching
+signed and encrypted SMB3 evidence. Retired and anonymous presentations require
+paired client and server authentication refusals without principal or session.
+Evidence binds exact stage scope, login, session and context. Missing, duplicate,
+stale, substituted, cached or downgraded evidence and context reuse across the
+three checkpoints and recovery are refused. Freshness across process loss remains
+external. Existing denial matrices, old-handle checks, preservation, uncertain
+post-intent outcomes and terminal exposure warnings remain required.
+
 These synthetic observations contain no secrets, perform no real probes or service
 effects and add no public API, journal change or #151 behavior.
 
