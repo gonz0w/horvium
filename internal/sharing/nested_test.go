@@ -60,6 +60,10 @@ func fixtureNested(c accessControl, r *accessResults) [2]nestedTrace {
 			if q := c.exchange.precision[actor]; q > 0 {
 				step.observed.modifiedNS = step.server.modifiedNS / q * q
 			}
+			step.peer = peerDirectory{peerObservation: fixturePeer(c, r.exchange.logins, 1-actor, step.sample, step.requested, step.oldNameAbsent), operation: op, state: step.server}
+			if q := c.exchange.precision[1-actor]; q != 0 {
+				step.peer.state.modifiedNS = step.server.modifiedNS / q * q
+			}
 			if j < 4 {
 				traces[i].setup[j] = step
 			} else {
@@ -72,6 +76,8 @@ func fixtureNested(c accessControl, r *accessResults) [2]nestedTrace {
 			a.directory = renamed
 			a.sample.id, a.sample.generation = b.file.id, b.file.generation
 			a.sample.parent, a.sample.parentGeneration = b.inner.id, b.inner.generation
+			a.peer.sample = a.sample
+			a.peer.directory = renamed
 		}
 	}
 	return traces

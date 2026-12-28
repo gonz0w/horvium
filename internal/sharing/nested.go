@@ -24,8 +24,9 @@ type directoryView struct {
 
 // Names are synthetic relative paths for comparison only. For removal,
 // sample and empty describe the directory just before the operation.
-// The client and server views describe the result.
+// Both client views and the server view describe the result.
 type directoryStep struct {
+	peer                                                   peerDirectory
 	operation                                              directoryOperation
 	client, session                                        uint64
 	requested, destination                                 string
@@ -87,25 +88,28 @@ func (r *accessResults) nestedMatches(c accessControl) bool {
 			return false
 		}
 		old, renamed := folder+"/first child", folder+"/second child"
-		p, logins := c.exchange.precision, r.exchange.logins
+		p := c.exchange.precision
+		observers := exchangeObservers{&c, r.exchange.logins}
 		first, second := x.setup[0].server.modifiedNS, x.setup[1].server.modifiedNS
 		if !p.advances(0, first) || second < first || x.files[0].server.modifiedNS < second {
 			return false
 		}
-		if !x.setup[0].matches(makeDirectory, outer, folder, "", first, logins[i], p[i]) ||
-			!x.setup[1].matches(makeDirectory, inner, old, "", second, logins[i], p[i]) ||
-			!x.setup[2].matches(moveDirectory, inner, old, renamed, second, logins[1-i], p[1-i]) ||
-			!x.setup[3].matches(findDirectory, inner, renamed, "", second, logins[i], p[i]) ||
-			!x.files.direction(i, file, renamed, "", p, logins) ||
-			!x.cleanup[0].matches(dropDirectory, inner, renamed, "", 0, logins[1-i], p[1-i]) ||
-			!x.cleanup[1].matches(dropDirectory, outer, folder, "", 0, logins[i], p[i]) {
+		if !x.setup[0].matches(makeDirectory, outer, folder, "", first, i, &observers) ||
+			!x.setup[1].matches(makeDirectory, inner, old, "", second, i, &observers) ||
+			!x.setup[2].matches(moveDirectory, inner, old, renamed, second, 1-i, &observers) ||
+			!x.setup[3].matches(findDirectory, inner, renamed, "", second, i, &observers) ||
+			!x.files.direction(i, file, renamed, "", &observers) ||
+			!x.cleanup[0].matches(dropDirectory, inner, renamed, "", 0, 1-i, &observers) ||
+			!x.cleanup[1].matches(dropDirectory, outer, folder, "", 0, i, &observers) {
 			return false
 		}
 	}
 	return true
 }
 
-func (s *directoryStep) matches(op directoryOperation, sample accessSample, name, dest string, ns uint64, who clientLogin, quantum uint64) bool {
+func (s *directoryStep) matches(op directoryOperation, sample accessSample, name, dest string, ns uint64, actor int, observers *exchangeObservers) bool {
+	who := observers.logins[actor]
+	precision := observers.control.exchange.precision
 	want := directoryStep{operation: op, client: who.client, session: who.login.session, requested: name, destination: dest,
 		sample: sample, empty: true, closed: true, success: true, destinationFree: op == makeDirectory || op == moveDirectory, oldNameAbsent: op == moveDirectory || op == dropDirectory}
 	if op == moveDirectory {
@@ -116,6 +120,8 @@ func (s *directoryStep) matches(op directoryOperation, sample accessSample, name
 		want.server = directoryView{absent: true}
 	}
 	want.observed = want.server
-	want.observed.modifiedNS -= ns % quantum
+	want.observed.modifiedNS = precision.visible(ns, actor)
+	want.peer = peerDirectory{peerObservation: observers.peer(actor, sample, want.requested, want.oldNameAbsent), operation: op, state: want.server}
+	want.peer.state.modifiedNS = precision.visible(ns, 1-actor)
 	return *s == want
 }

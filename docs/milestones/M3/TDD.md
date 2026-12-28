@@ -293,6 +293,21 @@ holds and approval invalidation. These synthetic tests perform no actual file
 operations or client/service changes and add no public API, journal change,
 clearance or #151 behavior.
 
+For M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and M3-SMB-RECOVERY-001, exercise
+fresh peer visibility as an SMB-T03/T04/T08 subset. After every ordinary and nested
+file exchange and directory setup and cleanup operation in both directions, require
+an uncached observation from the other file-user client. Cover 32 file and 12
+directory steps. Bind reviewed peer profile, server, network, identity, session and
+context, exact operation, run, grant, parent and object generations, owner and
+inheritance. Compare names, old-name absence, length, digest, visible modification
+time at peer precision and deletion, preserving independent actor and server checks.
+An absence sample identifies the pre-delete object. Reject missing, stale, cached,
+mixed, substituted and contradictory observations. Cover populated access, rotation,
+startup, suspension, pending approval invalidation and catalog audit with existing
+exchange diagnostics. These synthetic tests perform no real probes, secret handling
+or service effects, add no public API, format change, #151 behavior or native
+execution, and require external complete inventory, trusted acquisition and process fencing.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and
 M3-SMB-RECOVERY-001, exercise the private
 [contention comparison](../../../internal/sharing/contention.go) as an

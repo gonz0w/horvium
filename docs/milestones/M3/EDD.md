@@ -298,6 +298,22 @@ invalidation retain these checks. This synthetic comparison performs no actual f
 operations or client/service changes and adds no public API, journal change,
 clearance or #151 behavior.
 
+The other file-user client supplies a fresh uncached observation after every
+ordinary and nested file exchange and directory setup and cleanup operation in both
+directions. The comparison covers 32 file and 12 directory steps. It binds the reviewed
+peer profile, server, network, identity, session and context, exact operation, run,
+grant, parent and object generations, owner and inheritance. It compares names,
+old-name absence, length, digest, visible modification time at peer precision and
+deletion, alongside independent actor and server checks. An absence observation
+identifies the object before deletion. Missing, stale, cached, mixed, substituted
+or contradictory observations are refused.
+
+These synthetic checks cover populated access, rotation, startup, suspension,
+pending approval invalidation and catalog audit with existing exchange diagnostics.
+They perform no real probes, secret handling or service effects and add no public API,
+format change, #151 behavior or native execution. Complete inventory, trusted
+acquisition and process fencing remain external.
+
 The private [contention comparison](../../../internal/sharing/contention.go)
 adds eight independent trials to populated access verification. Both authorized
 client roles exercise exclusive overlapping byte ranges and deny-write opens,
