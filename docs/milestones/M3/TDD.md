@@ -621,6 +621,19 @@ checkpoints. Verify no reconciliation or journal mutation and no native,
 process-loss or #151 claim.
 
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+the private catalog restoration conflict assessment as an SMB-T02/T07/T08 subset.
+Under a history-commissioned owner, require exact pins and released sources, one
+live administrator session, independent history and recovery permits, two history
+passes and atomic prefix retention. Compare all commissioned scopes, dedicated
+groups, reviewed shared assignments and ACL targets under admission rules. Report
+every installation with bounded conflict categories only, omitting peer identities
+and paths. Preserve pending reviews, release state and existing history inspection
+even for conflicting catalogs. Cover mixed and all-released sets, exclusions,
+drift and rollback. Verify no reactivation, reconciliation or evidence probes and
+no live/native, public API, format or #151 behavior. Do not treat the assessment as
+a guarantee of restart success.
+
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
 the private [catalog readiness assessment](../../../internal/sharing/readiness.go)
 as an SMB-T02/T07/T08 subset. Assess the complete active catalog for a
 history-commissioned owner before reserving operations, with one administrator

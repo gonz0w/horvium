@@ -638,6 +638,20 @@ no partial result. Successful reads preserve pending reviews. The view performs 
 reconciliation or journal mutation and establishes no native, process-loss or #151
 behavior.
 
+The private catalog restoration conflict assessment examines active and released
+installations under a history-commissioned owner. It requires exact pins and
+released sources, one live administrator session, independent history and recovery
+permits, two history passes and atomic prefix retention. It compares all commissioned
+scopes, dedicated groups, reviewed shared assignments and ACL targets under the
+admission rules. Every installation receives only bounded conflict categories, with
+no peer identity or path. Pending reviews, release state and history inspection
+remain available even for conflicting catalogs.
+
+The assessment covers mixed and all-released sets, exclusions, drift and rollback.
+It performs no reactivation, reconciliation or evidence probes, establishes no
+live or native behavior, and adds no public API, format change or #151 behavior.
+It does not guarantee a successful restart.
+
 The private [catalog readiness assessment](../../../internal/sharing/readiness.go)
 is a read-only identity and ACL assessment of the complete active catalog for a
 history-commissioned owner before reserving operations. It uses one administrator
