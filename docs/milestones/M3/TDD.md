@@ -656,6 +656,19 @@ held and removed outcomes and verify no additional collection or action authorit
 These synthetic tests add no native execution, public API, journal format or #151
 behavior.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+private full-catalog readiness as an SMB-T02/T07/T08 subset. Under a
+history-commissioned owner, include active and released installations using exact
+pins and released sources, one live administrator session, independent history and
+recovery permits, and two history and binding passes. Refuse conflicting stored
+catalogs before identity collection and retain the conflict-only assessment. Compare
+prospective grants with every commissioned and restored claim and one another.
+Preserve bounded diagnostics, held and removed states, pending reviews and release
+status. Withhold all rows and prefix advances on drift. Cover mixed, all-active and
+all-released sets, callback exclusions, stale inputs and rollback. Verify no
+reactivation, reconciliation or access probes and no native, public API, format or
+#151 behavior. Do not treat the result as a guarantee of restart success.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-RECOVERY-001 and
 M3-SMB-REVOKE-001, exercise the private
 [action history guard](../../../internal/sharing/action_history.go) as an

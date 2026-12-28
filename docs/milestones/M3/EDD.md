@@ -675,6 +675,19 @@ The assessment provides no action authority, publication, service effects, acces
 proof, probes, public API or #151 behavior. Native checks remain held and E2E remains
 last.
 
+The private full-catalog readiness view extends that assessment to active and
+released installations under a history-commissioned owner. It requires exact pins
+and released sources, one live administrator session, independent history and
+recovery permits, and two history and binding passes. Conflicting stored catalogs
+are refused before identity collection, while the conflict-only assessment remains
+available. Prospective grants are compared against every commissioned and restored
+claim and one another. Bounded diagnostics, held and removed states, pending reviews
+and release status are preserved. Drift withholds all rows and prefix advances.
+
+Mixed, all-active and all-released sets are supported by the synthetic comparison.
+It performs no reactivation, reconciliation or access probes, adds no native behavior,
+public API, format change or #151 behavior, and does not guarantee restart success.
+
 The private [action history guard](../../../internal/sharing/action_history.go)
 requires history-commissioned owners to verify the retained prefix before review
 and confirmation of preparation, rotation and removal. It checks that enough record
