@@ -6,12 +6,13 @@ import "slices"
 // Projections share one fenced inspection. History and capacity alone
 // remain independent of the recovery authority needed for restore checks.
 type catalogInspection struct {
-	containment map[uint64]recoveryReport
-	history     map[uint64][]historyEntry
-	capacity    map[uint64]historyCapacity
-	conflicts   map[uint64]restoreConflicts
-	readiness   map[uint64]readinessReport
-	preflight   map[uint64]preflightRow
+	audit     bool
+	reports   map[uint64]recoveryReport
+	history   map[uint64][]historyEntry
+	capacity  map[uint64]historyCapacity
+	conflicts map[uint64]restoreConflicts
+	readiness map[uint64]readinessReport
+	preflight map[uint64]preflightRow
 }
 
 // The catalog and directories must remain externally fenced throughout.
@@ -139,7 +140,7 @@ func (o *operationOwner) verifyHistories(c startupCatalog, pins []installationPi
 
 	permits := make([]historyPermit, len(ops))
 	var recovery []recoveryPermit
-	if view.containment != nil || view.conflicts != nil || view.readiness != nil || view.reopened != nil || view.release != nil {
+	if view.reports != nil || view.conflicts != nil || view.readiness != nil || view.reopened != nil || view.release != nil {
 		recovery = make([]recoveryPermit, len(ops))
 		for i, op := range ops {
 			recovery[i] = op.recoveryPermit()
@@ -168,7 +169,7 @@ func (o *operationOwner) verifyHistories(c startupCatalog, pins []installationPi
 			view.capacity[id] = verified.capacity
 		}
 	}
-	if view.reopened != nil && view.readiness == nil {
+	if view.audit || view.reopened != nil && view.readiness == nil {
 		// readBindings performs the same private admission when requested.
 		snapshot := restoreSnapshot{pins, ops, permits, recovery}
 		if snapshot.claims() == nil {
@@ -179,9 +180,17 @@ func (o *operationOwner) verifyHistories(c startupCatalog, pins []installationPi
 		assessRestoreClaims(pins, ops, view.conflicts)
 	}
 	var checks recoveryChecks
-	if view.containment != nil {
+	if view.reports != nil {
 		snapshot := restoreSnapshot{pins, ops, permits, recovery}
-		if !snapshot.inspectHolds(&checks, view.containment) {
+		if view.audit {
+			o.mu.Lock()
+			ok := o.activeClaimsMatchLocked(ops)
+			o.mu.Unlock()
+			if !ok {
+				return false
+			}
+		}
+		if !snapshot.inspectReports(&checks, view.catalogInspection) {
 			return false
 		}
 	}
@@ -223,7 +232,7 @@ func (o *operationOwner) verifyHistories(c startupCatalog, pins []installationPi
 	if view.release != nil && !o.canReleaseLocked(ops, view.release) {
 		return false
 	}
-	if view.reopened != nil && !o.canReopenLocked(ops) {
+	if (view.audit || view.reopened != nil) && !o.activeClaimsMatchLocked(ops) {
 		return false
 	}
 	for i, op := range ops {

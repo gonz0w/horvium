@@ -560,6 +560,21 @@ The inspection performs no routine reconciliation, approval, clearance, probes,
 journal writes or permission changes. Independent active and read-only paths remain
 available. This synthetic inspection adds no format, public API, native or #151 behavior.
 
+The private in-process catalog access audit reports every active and released
+installation. It uses existing completed-grant and populated-access checks, including
+optional continuity, post-removal denial and preservation, and suspended or interrupted
+containment. Initial, reserved and preparation-intent phases receive journal-only
+status. An unverified grant produces a warning without publishing suspension. The audit
+preserves holds, pending reviews and release status.
+
+The audit requires complete pins, exact released sources, compatible stored claims,
+independent history and recovery permits under one live administrator, two history
+passes and final evidence validation. Consumed runs remain consumed on late failure.
+Drift withholds all reports and history advances. It performs no routine reconciliation,
+approval, clearance, probes, journal writes or permission changes. Standalone paths
+remain available. This synthetic audit adds no native behavior, public API, format
+change or #151 behavior.
+
 The private [continuity comparison](../../../internal/sharing/continuity.go) can
 be independently requested through supplied controls during populated-grant
 recovery. It checks five ordered observations: healthy baseline, management down,

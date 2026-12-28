@@ -17,7 +17,7 @@ type recoveryReport struct {
 	continuityRun                                            uint64 // Only for an independently requested outage comparison.
 	failure                                                  suspensionDetail
 	removalRun                                               uint64 // Separate from the terminal journal disposition.
-	accessRun                                                uint64 // Zero unless this reconciliation verified populated access.
+	accessRun                                                uint64 // Zero unless the comparison verified populated access.
 	phase                                                    string
 	action                                                   localAction
 	operation, actor, suspendedBy                            uint64
@@ -121,8 +121,14 @@ func (o *localOperator) checkAccess(r *recoveryReport, authorized func() bool) s
 	return suspensionDetail{}
 }
 
-func (j *permissionJournal) compareGrant() (permissionFinding, targetStage, treeContents) {
+func (j *permissionJournal) compareGrant(checks *recoveryChecks) (permissionFinding, targetStage, treeContents) {
 	e := j.observe(j.review.plan.intent)
+	// A catalog audit borrows identity rows through the final callbacks.
+	if checks != nil {
+		if inputs, ok := e.inputs(); ok {
+			checks.retain(func() bool { current, ok := e.inputs(); return ok && current == inputs })
+		}
+	}
 	switch e.target.stage {
 	case preparing:
 		if j.current.Rotation == nil && e.binding.acl.generation == j.current.Result && j.review.plan.confirmed(e) {
@@ -206,7 +212,7 @@ func (o *localOperator) reconcileLocked(permit recoveryPermit, checks *recoveryC
 		report.finding = o.local.inspect(report.operation)
 	case "complete", "rotated", "suspended":
 		var contents treeContents
-		report.finding, report.stage, contents = j.compareGrant()
+		report.finding, report.stage, contents = j.compareGrant(nil)
 		if report.finding == permissionUnknown {
 			failure.Check = failedGrant
 		}

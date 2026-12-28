@@ -188,5 +188,10 @@ func TestCatalogContainmentInterrupted(t *testing.T) {
 		if got.blocked || !got.possibleExposure || !r.blocked || r.action != a || r.historyCount != 5 || r.interrupted.state != observedPrior || r.containmentRun == 0 || r.containmentRun != r.interrupted.run || owner.released[42].lastAccessRun != r.containmentRun || f.checks != 1 || h.dir.events != "" {
 			t.Fatal("interruption", a, got)
 		}
+		audit := owner.auditAccess(c, src)
+		next := audit.reports[42]
+		if audit.blocked || !audit.possibleExposure || !next.blocked || next.containmentRun <= r.containmentRun || next.interrupted.run != next.containmentRun || next.action != a || f.checks != 2 || h.dir.events != "" {
+			t.Fatal("audit", a, audit)
+		}
 	}
 }
