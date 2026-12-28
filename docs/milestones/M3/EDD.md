@@ -701,6 +701,20 @@ action authority or restart guarantee. Standalone views remain available. This s
 comparison performs no reactivation, reconciliation or access probes and adds no
 native behavior, public API, format change or #151 behavior.
 
+Private catalog reopening admits all released installations atomically in process
+under a history-commissioned owner. It requires at least one release, exact active
+and released pins and released sources, one live administrator session, independent
+history and recovery permits, two history passes, release continuity and admission
+against active and restored claims. It returns only newly opened operators and
+preserves active reviews, consumed operation and run numbers, resource reservations
+and holds. Approval is never restored. Stale authority, collision, rollback or busy
+operators prevent partial admission and prefix advances.
+
+Reopening performs no automatic reconciliation, evidence probes, permission
+actions or service effects. Independent read-only views and single opens remain
+available. This synthetic contract adds no native behavior, public API, format change
+or #151 behavior.
+
 The private [action history guard](../../../internal/sharing/action_history.go)
 requires history-commissioned owners to verify the retained prefix before review
 and confirmation of preparation, rotation and removal. It checks that enough record
