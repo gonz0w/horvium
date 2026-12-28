@@ -695,11 +695,22 @@ count remains for the sequence and binds a separate history policy and session
 through preview and confirmation. Each acknowledged reservation, intent and
 completion must verify as exactly one append before proceeding. An unverified intent
 permits no effect. An unverified completion is uncertain. Broken continuity blocks
-the operator pending independent recovery.
+the operator pending independent recovery. Existing reads measure verified canonical
+bytes against the cumulative 8 MiB and 256-record bounds. Before preparation review
+the guard requires room for three maximum-size 192 KiB records. Rotation, removal
+and confirmation require two. Insufficient capacity refuses without publication
+effects or a broken-history hold. Independent protective recovery publications
+remain available.
 
 External byte capacity, custody, freshness and fencing remain required. This
 synthetic guard changes no head-only behavior or journal format, provides no public
 API, automatic replay, native or process-loss guarantee, and adds no #151 behavior.
+
+The detached private catalog capacity view covers active and released installations
+using history-only permits, pins, two passes and atomic prefix retention. It reports
+remaining records, bytes and conservative whole-record capacity. It grants no action
+authority and makes no free-disk claim. The synthetic view adds no native behavior,
+public API, journal format or #151 behavior.
 
 The private [roster comparison](../../../internal/sharing/roster.go) compares
 scoped normalized observations. It cross-checks the grantee's primary and

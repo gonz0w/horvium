@@ -162,8 +162,8 @@ func (c *operationClaim) open(b operatorBackend, d journalDirectory, head [32]by
 	if verifyHistory {
 		session := op.guard.liveSession()
 		permit := op.historyDecision(session)
-		rows, ok := op.checkedHistory(session, permit)
-		if !ok || !c.prior.accepts(rows) {
+		verified, ok := op.checkedHistory(session, permit)
+		if !ok || !c.prior.accepts(verified.rows) {
 			return nil, false
 		}
 		op.historyPin = permit

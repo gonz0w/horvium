@@ -7,6 +7,7 @@ import "slices"
 // independent of the recovery authority required for restore assessment.
 type catalogInspection struct {
 	history   map[uint64][]historyEntry
+	capacity  map[uint64]historyCapacity
 	conflicts map[uint64]restoreConflicts
 	readiness map[uint64]readinessReport
 }
@@ -124,16 +125,19 @@ func (o *operationOwner) inspectHistories(c startupCatalog, pins []installationP
 			return false
 		}
 		permits[i] = op.historyDecision(session)
-		rows, ok := op.checkedHistory(session, permits[i])
+		verified, ok := op.checkedHistory(session, permits[i])
 		if !ok {
 			return false
 		}
 		id := pins[i].scope.installation
-		if prior, released := o.released[id]; released && !prior.accepts(rows) {
+		if prior, released := o.released[id]; released && !prior.accepts(verified.rows) {
 			return false
 		}
 		if view.history != nil {
-			view.history[id] = rows
+			view.history[id] = verified.rows
+		}
+		if view.capacity != nil {
+			view.capacity[id] = verified.capacity
 		}
 	}
 	var checks recoveryChecks
