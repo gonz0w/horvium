@@ -8,6 +8,7 @@ import "slices"
 type readinessCheck string
 
 const (
+	checkACLTarget      readinessCheck = "acl-target-conflict"
 	checkSharedGroup    readinessCheck = "shared-group-conflict"
 	checkDedicatedGroup readinessCheck = "dedicated-group-conflict"
 	checkOperator       readinessCheck = "operator"
@@ -120,7 +121,7 @@ func (o *localOperator) assessBinding(checks *recoveryChecks) readinessSample {
 		}
 	}
 	if failed == "" {
-		failed = o.guard.claim.groupConflict(g.groups)
+		failed = o.guard.claim.resourceConflict(resourcesFor(permissionScope(g)))
 	}
 	// Compare valid but unexpected grants privately across both passes.
 	// Only the failed check leaves the assessment in this case.
@@ -180,6 +181,7 @@ func (o *operationOwner) permissionReadiness(c startupCatalog) (map[uint64]readi
 		}
 	}
 	checkProspectiveGroups(first)
+	checkProspectiveTargets(first)
 	result := make(map[uint64]readinessReport, len(ops))
 	for n, op := range ops {
 		if !op.admissionCurrent(permits[n], pins[n]) {

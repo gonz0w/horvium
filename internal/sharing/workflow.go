@@ -96,7 +96,7 @@ func (w *permissionWorkflow) previewWith(operation uint64, resolve func() (permi
 	if !ok || !w.authorized(r) {
 		return permissionReview{}, false
 	}
-	if w.claim != nil && !w.claim.stageGroups(plan.scope.groups) {
+	if w.claim != nil && !w.claim.stageResources(resourcesFor(plan.scope)) {
 		return permissionReview{}, false
 	}
 	// A lost reservation acknowledgement invalidates even the old preview.
@@ -106,7 +106,7 @@ func (w *permissionWorkflow) previewWith(operation uint64, resolve func() (permi
 		return permissionReview{}, false
 	}
 	if w.claim != nil {
-		w.claim.commitGroups()
+		w.claim.commitResources()
 	}
 	w.last = operation
 	if !w.authorized(r) {

@@ -401,6 +401,18 @@ prospective readiness rows with held groups and one another. Redact peer details
 shared-group conflict diagnostics and preserve earlier failures. These synthetic
 tests add no native behavior, public API, journal format or #151 behavior.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise ACL
+target isolation as an SMB-T02/T07/T08 subset. Reserve mount ID and canonical root
+path atomically with reviewed groups. Across distinct filesystems reject reused
+mount IDs regardless of generation and equal, ancestor or descendant paths. Allow
+sibling paths and repeated filesystem-local root numbers. Cover startup, reopening,
+concurrent preparation, replacement publication, lost replies, cancellation and
+release. Compare eligible prospective readiness rows with held targets and one
+another. Report `acl-target-conflict` without peer details and preserve earlier
+failures. External alias resolution, complete mount and export inventory, and
+process fencing remain required. These synthetic tests add no live or native
+behavior, public API, journal format or #151 behavior.
+
 For M3-SMB-ID-001, M3-SMB-APPLY-001 and M3-SMB-RECOVERY-001, exercise
 private [startup admission](../../../internal/sharing/startup.go) as an
 SMB-T01/T02/T07/T08 subset. Check a closed zero owner and one-shot startup with
