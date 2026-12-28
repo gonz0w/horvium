@@ -381,6 +381,17 @@ refusal for pending review, uncertain, suspended or unresolved work and stale
 heads. These in-process tests do not establish native fencing, M2 integration or
 restart authority and change no journal format.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
+dedicated-group isolation as an SMB-T02/T07/T08 subset. Cross-check reviewed primary
+and supplementary groups against other active claims' dedicated-group GIDs and
+case-folded names in both directions, regardless of generation. Restore claims from
+journals at startup and later open and check before reserving preparation. Hold old
+and new claims through replacement publication and ambiguity. Allow ordinary
+non-dedicated group sharing and retain the explicit operator release boundary.
+Readiness must report a peer dedicated-group conflict without identifying the peer.
+These in-process tests require external complete inventory and fencing and add no
+format, public API, native effect, durable registry or #151 behavior.
+
 For M3-SMB-ID-001, M3-SMB-APPLY-001 and M3-SMB-RECOVERY-001, exercise
 private [startup admission](../../../internal/sharing/startup.go) as an
 SMB-T01/T02/T07/T08 subset. Check a closed zero owner and one-shot startup with

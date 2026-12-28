@@ -8,22 +8,23 @@ import "slices"
 type readinessCheck string
 
 const (
-	checkOperator      readinessCheck = "operator"
-	checkSelection     readinessCheck = "selection"
-	checkAssignment    readinessCheck = "local-assignment"
-	checkMembership    readinessCheck = "membership"
-	checkMappings      readinessCheck = "smb-mappings"
-	checkIdentifiers   readinessCheck = "identifier-history"
-	checkPublicRecords readinessCheck = "public-records"
-	checkRoster        readinessCheck = "group-roster"
-	checkEffectiveACL  readinessCheck = "effective-acl"
-	checkPreparation   readinessCheck = "preparation-policy"
-	checkGrantInputs   readinessCheck = "grant-inputs"
-	checkPrivileges    readinessCheck = "privileges"
-	checkLookup        readinessCheck = "lookup-snapshot"
-	checkChangedInputs readinessCheck = "changed-inputs"
-	checkReservation   readinessCheck = "recorded-reservation"
-	checkRecordedGrant readinessCheck = "recorded-grant"
+	checkDedicatedGroup readinessCheck = "dedicated-group-conflict"
+	checkOperator       readinessCheck = "operator"
+	checkSelection      readinessCheck = "selection"
+	checkAssignment     readinessCheck = "local-assignment"
+	checkMembership     readinessCheck = "membership"
+	checkMappings       readinessCheck = "smb-mappings"
+	checkIdentifiers    readinessCheck = "identifier-history"
+	checkPublicRecords  readinessCheck = "public-records"
+	checkRoster         readinessCheck = "group-roster"
+	checkEffectiveACL   readinessCheck = "effective-acl"
+	checkPreparation    readinessCheck = "preparation-policy"
+	checkGrantInputs    readinessCheck = "grant-inputs"
+	checkPrivileges     readinessCheck = "privileges"
+	checkLookup         readinessCheck = "lookup-snapshot"
+	checkChangedInputs  readinessCheck = "changed-inputs"
+	checkReservation    readinessCheck = "recorded-reservation"
+	checkRecordedGrant  readinessCheck = "recorded-grant"
 )
 
 type readinessState uint8
@@ -116,6 +117,9 @@ func (o *localOperator) assessBinding(checks *recoveryChecks) readinessSample {
 		} else if g != j.establishedBinding() {
 			failed = checkRecordedGrant
 		}
+	}
+	if failed == "" && !o.guard.claim.groupsAvailable(g.groups) {
+		failed = checkDedicatedGroup
 	}
 	// Compare valid but unexpected grants privately across both passes.
 	// Only the failed check leaves the assessment in this case.

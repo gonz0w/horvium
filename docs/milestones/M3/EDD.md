@@ -403,6 +403,16 @@ operator and refuses pending reviews, uncertain, suspended or unresolved work,
 or a stale head. This in-process contract changes no journal format and supplies
 no native fencing, M2 integration or restart authority.
 
+Reviewed primary and supplementary groups are cross-checked against other active
+claims' dedicated-group GIDs and case-folded names in both directions, regardless
+of generation. Claims are restored from journals at startup and later open and
+checked before reserving preparation. Replacement retains both old and new claims
+through publication and ambiguity. Ordinary sharing of non-dedicated groups remains
+possible. Readiness reports a peer dedicated-group conflict without identifying the
+peer. The existing explicit operator release boundary remains in effect. This
+in-process check requires an externally complete inventory and fencing. It adds no
+format, public API, native effect, durable registry or #151 behavior.
+
 The private [startup admission](../../../internal/sharing/startup.go) begins with
 a closed owner and makes one attempt to restore the catalog. A complete,
 independently pinned, revisioned catalog supplies up to 256 scopes and heads,

@@ -44,6 +44,7 @@ const (
 // record and operation high-water mark before accepting new requests.
 // This in-memory coordinator provides no persistence or host access.
 type permissionWorkflow struct {
+	claim               *operationClaim
 	mu                  sync.Mutex
 	owner               permissionOwner
 	journal             *permissionJournal // Retain inspection access when mutation is disabled.
@@ -95,11 +96,17 @@ func (w *permissionWorkflow) previewWith(operation uint64, resolve func() (permi
 	if !ok || !w.authorized(r) {
 		return permissionReview{}, false
 	}
+	if w.claim != nil && !w.claim.stageGroups(plan.scope.groups) {
+		return permissionReview{}, false
+	}
 	// A lost reservation acknowledgement invalidates even the old preview.
 	w.pending = permissionReview{}
 	if !w.owner.reserve(r) {
 		w.owner = nil // Require reopening from a trusted current head.
 		return permissionReview{}, false
+	}
+	if w.claim != nil {
+		w.claim.commitGroups()
 	}
 	w.last = operation
 	if !w.authorized(r) {
