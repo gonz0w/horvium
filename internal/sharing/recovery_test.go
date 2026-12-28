@@ -29,6 +29,10 @@ func (f *recoveryFixture) restart(t *testing.T) *localOperator {
 func recoveryCase(t *testing.T, a localAction) (*localOperator, *recoveryFixture, localSelection) {
 	t.Helper()
 	_, b, s := operatorCase(t, a)
+	if a == prepareAccess {
+		b.visitor = true
+		addVisitor(&b.members)
+	}
 	f := &recoveryFixture{b, permissionAuthority{b.session.actor, 33, 50}, accessFixture{run: 76, sample: newStricterCase(t)}, removedFixture{}}
 	return f.restart(t), f, s
 }

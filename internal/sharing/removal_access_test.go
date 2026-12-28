@@ -8,7 +8,7 @@ import (
 )
 
 func (b *removalBackend) pinRemovalAccess() {
-	c := removalAccessControl{
+	c := removalAccessControl{nonmember: fixtureNonmember(),
 		profiles: fixtureSessions().sessionProfiles, contexts: [3]removalContexts{fixtureRemovalContexts(100), fixtureRemovalContexts(110), fixtureRemovalContexts(120)},
 		retired: loginIdentity{1, 21}, outsider: loginIdentity{3, 23},
 		clients: [2]uint64{51, 52}, sessions: [3][2]uint64{{61, 62}, {63, 64}, {65, 66}},

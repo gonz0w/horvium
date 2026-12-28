@@ -70,7 +70,7 @@ func (c *removedControls) baseline(j *permissionJournal, pins *identityPins) *ac
 			}
 		}
 	}
-	if !pins.pin(g, c.members, c.mappings) {
+	if !pins.pin(g, c.members, c.mappings) || !r.access.nonmember.matches(t.scope, &pins.members, pins.active) {
 		return nil
 	}
 	return old

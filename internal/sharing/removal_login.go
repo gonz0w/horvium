@@ -35,7 +35,9 @@ func (c *removalAccessControl) validLogins(recovery *removalContexts) bool {
 }
 
 func (a *removalLogin) matches(c *removalAccessControl, scope sampleScope, client int, session uint64, contexts [3]uint64) bool {
-	if a.outsider != c.profiles.expectedSession(scope, client, c.outsider, session, contexts[0]) {
+	want := c.profiles.expectedSession(scope, client, c.outsider, session, contexts[0])
+	want.bindIdentity(c.nonmember.identity(scope))
+	if a.outsider != want {
 		return false
 	}
 	for i, id := range [...]loginIdentity{c.retired, {}} {

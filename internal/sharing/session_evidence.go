@@ -147,6 +147,8 @@ func (r *accessResults) corroborated(c *accessControl, scope sampleScope, effect
 			want := c.sessions.expectedSession(scope, i, id, session, c.sessions.contexts[i][j])
 			if j == 0 {
 				want.bindIdentity(effective)
+			} else {
+				want.bindIdentity(c.denial.nonmember.identity(scope))
 			}
 			// Four distinct expected sessions fill the fixed-size array.
 			if !slices.Contains(r.sessions[:], want) {

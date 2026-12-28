@@ -13,6 +13,7 @@ func fixtureDisposition(o withdrawalObservation, scope sampleScope) mappingDispo
 	if !o.credentialDisabled {
 		h.active = []activeBinding{{c, 1}}
 	}
+	addVisitorMapping(&h)
 	return mappingDisposition{scope, o.stage, h}
 }
 
@@ -52,7 +53,7 @@ func TestMappingRetirementContradictions(t *testing.T) {
 		"epoch":        func(b *rotationFixture) { b.evidence.dispositions[4].inventory.epoch.incarnation-- },
 		"early":        func(b *rotationFixture) { b.evidence.dispositions[1].inventory = b.evidence.dispositions[2].inventory },
 		"not retired":  func(b *rotationFixture) { b.evidence.dispositions[2].inventory = b.evidence.dispositions[1].inventory },
-		"reactivation": func(b *rotationFixture) { b.evidence.dispositions[4].inventory.mappings[1].enabled = true },
+		"reactivation": func(b *rotationFixture) { b.evidence.dispositions[4].inventory.mappings[2].enabled = true },
 		"stale credential": func(b *rotationFixture) {
 			h := &b.evidence.dispositions[3].inventory
 			h.active = append(h.active, activeBinding{b.request.target.binding, 99})
@@ -60,7 +61,7 @@ func TestMappingRetirementContradictions(t *testing.T) {
 		"early replacement": func(b *rotationFixture) {
 			h := &b.evidence.dispositions[4].inventory
 			h.active = append(h.active, activeBinding{b.approved.next, 99})
-			h.mappings[1].enabled = true
+			h.mappings[2].enabled = true
 		},
 		"lost identity":    func(b *rotationFixture) { h := &b.evidence.dispositions[3].inventory; h.mappings = h.mappings[:1] },
 		"remapped SID":     func(b *rotationFixture) { b.evidence.dispositions[2].inventory.mappings[1].user.sid.rid++ },

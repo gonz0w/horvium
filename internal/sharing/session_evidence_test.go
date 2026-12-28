@@ -26,6 +26,8 @@ func fixtureSessionEvidence(c accessControl, r *accessResults) [4]sessionEvidenc
 			result[2*i+j] = sessionEvidence{client: facts, server: facts, build: p.build, software: p.software, mount: p.mount, options: p.options, context: c.sessions.contexts[i][j], cacheClean: true, fresh: true, principal: id.actor}
 			if j == 0 {
 				result[2*i+j].effective = fixtureSessionIdentity(facts, c.sessions.contexts[i][j])
+			} else {
+				result[2*i+j].effective = fixtureVisitor(facts.scope, facts.client, session, c.sessions.contexts[i][j])
 			}
 		}
 	}

@@ -6,6 +6,8 @@ import "testing"
 func completedLocal(t *testing.T, change bool) (*localPermissions, *localFixture, localSelection) {
 	t.Helper()
 	f, s := localCase()
+	f.visitor = true
+	addVisitor(&f.members)
 	if change {
 		f.binding.acl.generation--
 	} else {

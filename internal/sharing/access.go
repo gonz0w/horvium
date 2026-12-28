@@ -118,7 +118,7 @@ func (results *accessResults) failure(g grantReview, run uint64, control accessC
 	scope := g.sampleScope(run)
 	effective := g.fileIdentity(run)
 	switch {
-	case !results.denied(control, scope):
+	case current.mappings == nil || !control.denial.nonmember.matches(scope, current.members, current.mappings.active) || !results.denied(control, scope):
 		return failedDenials
 	case !results.exchanged(control) || !results.contentionMatches(control) || !results.nestedMatches(control):
 		return failedExchange

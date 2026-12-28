@@ -13,6 +13,7 @@ func fixtureRemovalLogins(c removalAccessControl, scope sampleScope, sessions [2
 		p := c.profiles.clients[i]
 		facts := negotiatedSession{scope: scope, server: c.profiles.server, network: c.profiles.network, client: client, session: sessions[i], identity: c.outsider, dialect: p.dialect, signed: true, encrypted: true}
 		rows[i].outsider = sessionEvidence{client: facts, server: facts, build: p.build, software: p.software, mount: p.mount, options: p.options, context: contexts[i][0], cacheClean: true, fresh: true, principal: c.outsider.actor}
+		rows[i].outsider.effective = fixtureVisitor(scope, client, sessions[i], contexts[i][0])
 		for j, id := range [...]loginIdentity{c.retired, {}} {
 			event := refusalObservation{scope: scope, server: c.profiles.server, network: c.profiles.network, client: client, identity: id, context: contexts[i][1+j], result: authenticationRefused}
 			rows[i].refusals[j] = refusalEvidence{profile: p, client: event, server: event, cacheClean: true, fresh: true}

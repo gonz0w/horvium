@@ -7,7 +7,7 @@ import (
 )
 
 func fixtureDenialControl() denialControl {
-	return denialControl{clients: [2]denialClient{{51, 61}, {52, 62}}, outsider: loginIdentity{3, 23}, wrongLabel: 24, name: "sample café.txt", namespace: [32]byte{8}}
+	return denialControl{nonmember: fixtureNonmember(), clients: [2]denialClient{{51, 61}, {52, 62}}, outsider: loginIdentity{3, 23}, wrongLabel: 24, name: "sample café.txt", namespace: [32]byte{8}}
 }
 
 func fixtureDenials(c accessControl, s sampleScope) [24]denialAttempt {
@@ -28,6 +28,7 @@ func fixtureDenials(c accessControl, s sampleScope) [24]denialAttempt {
 				a.principal = id.actor
 				a.session = client.session
 				a.reason = accessRejected
+				a.effective = fixtureVisitor(s, client.id, client.session, context)
 			}
 			for _, op := range []denialOperation{denyConnect, denyList, denyRead, denyWrite} {
 				a.operation = op

@@ -18,6 +18,13 @@ type stricterCase struct {
 func newStricterCase(t *testing.T) stricterCase {
 	t.Helper()
 	tree, e, rows := inheritanceCase(t)
+	m := membershipFixture()
+	m.revision = 3
+	addVisitor(&m)
+	e.members = &m
+	h := smbInventory{complete: true, local: true, membership: 3, epoch: e.lifecycle.epoch(), mappings: []smbMapping{{e.binding.user, true}}, active: []activeBinding{{e.binding.secretBinding, 1}}}
+	addVisitorMapping(&h)
+	e.mappings = h.capture()
 	context, logins := loginCase(e)
 	control := &rows[5]
 	control.content = [32]byte{1}
