@@ -113,9 +113,9 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 			want := continuityClient{client: who.client, handle: d.handles[j], uncached: true,
 				existing: existing, fresh: fresh, opened: opened, connected: connected, denied: denied, unrelated: unrelated}
 			if i == 0 {
-				want.openedProof = c.expectedSession(scope, j, c.login.file, opened.session, d.heldContexts[j])
+				want.openedProof = c.sessions.expectedSession(scope, j, c.login.file, opened.session, d.heldContexts[j])
 			}
-			want.connectedProof = c.expectedSession(scope, j, c.login.file, connected.session, d.contexts[i][j])
+			want.connectedProof = c.sessions.expectedSession(scope, j, c.login.file, connected.session, d.contexts[i][j])
 			if s.clients[j] != want {
 				return false
 			}

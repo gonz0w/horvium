@@ -9,6 +9,7 @@ import (
 
 func (b *removalBackend) pinRemovalAccess() {
 	c := removalAccessControl{
+		profiles: fixtureSessions().sessionProfiles, contexts: [3]removalContexts{fixtureRemovalContexts(100), fixtureRemovalContexts(110), fixtureRemovalContexts(120)},
 		retired: loginIdentity{1, 21}, outsider: loginIdentity{3, 23},
 		clients: [2]uint64{51, 52}, sessions: [3][2]uint64{{61, 62}, {63, 64}, {65, 66}},
 		service: 101, incarnation: 501, file: b.before.index()[b.request.target.file],
@@ -17,6 +18,7 @@ func (b *removalBackend) pinRemovalAccess() {
 	e := &b.evidence
 	for i, scope := range [...]sampleScope{e.activity[3].scope, e.activity[4].scope, e.scope} {
 		a := &e.access[i]
+		a.logins = fixtureRemovalLogins(c, scope, c.sessions[i], c.contexts[i])
 		a.stage = []credentialPhase{denialVerified, restartVerified, grantRemoved}[i]
 		a.binding = b.request.target.binding
 		a.binding.active = false

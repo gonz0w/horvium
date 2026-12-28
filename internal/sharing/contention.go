@@ -194,10 +194,10 @@ func (r *accessResults) contentionSessions(c *accessControl, scope sampleScope) 
 	for i, b := range c.contention.trials {
 		holder := i / 4
 		var required [3]sessionEvidence
-		required[0] = c.expectedSession(scope, holder, c.login.file, b.holder, b.contexts[0])
-		required[1] = c.expectedSession(scope, 1-holder, c.login.file, b.peer, b.contexts[1])
+		required[0] = c.sessions.expectedSession(scope, holder, c.login.file, b.holder, b.contexts[0])
+		required[1] = c.sessions.expectedSession(scope, 1-holder, c.login.file, b.peer, b.contexts[1])
 		if i%2 == 1 {
-			required[2] = c.expectedSession(scope, holder, c.login.file, b.reconnect, b.contexts[2])
+			required[2] = c.sessions.expectedSession(scope, holder, c.login.file, b.reconnect, b.contexts[2])
 		}
 		if r.contention[i].sessions != required {
 			return false

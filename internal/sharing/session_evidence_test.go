@@ -7,10 +7,10 @@ import (
 )
 
 func fixtureSessions() sessionControls {
-	return sessionControls{server: [32]byte{1}, network: [32]byte{2}, clients: [2]clientProfile{
-		{client: 51, build: [32]byte{3}, software: [32]byte{4}, mount: [32]byte{5}, options: [32]byte{6}, dialect: smb311, contexts: [2]uint64{101, 102}},
-		{client: 52, build: [32]byte{7}, software: [32]byte{8}, mount: [32]byte{9}, options: [32]byte{10}, dialect: smb302, contexts: [2]uint64{103, 104}},
-	}}
+	return sessionControls{contexts: [2][2]uint64{{101, 102}, {103, 104}}, sessionProfiles: sessionProfiles{server: [32]byte{1}, network: [32]byte{2}, clients: [2]clientProfile{
+		{client: 51, build: [32]byte{3}, software: [32]byte{4}, mount: [32]byte{5}, options: [32]byte{6}, dialect: smb311},
+		{client: 52, build: [32]byte{7}, software: [32]byte{8}, mount: [32]byte{9}, options: [32]byte{10}, dialect: smb302},
+	}}}
 }
 
 func fixtureSessionEvidence(c accessControl, r *accessResults) [4]sessionEvidence {
@@ -23,7 +23,7 @@ func fixtureSessionEvidence(c accessControl, r *accessResults) [4]sessionEvidenc
 				session = c.denial.clients[i].session
 			}
 			facts := negotiatedSession{scope: who.login.scope.sampleScope, server: c.sessions.server, network: c.sessions.network, client: who.client, session: session, identity: id, dialect: p.dialect, signed: true, encrypted: true}
-			result[2*i+j] = sessionEvidence{client: facts, server: facts, build: p.build, software: p.software, mount: p.mount, options: p.options, context: p.contexts[j], cacheClean: true, fresh: true, principal: id.actor}
+			result[2*i+j] = sessionEvidence{client: facts, server: facts, build: p.build, software: p.software, mount: p.mount, options: p.options, context: c.sessions.contexts[i][j], cacheClean: true, fresh: true, principal: id.actor}
 		}
 	}
 	return result
@@ -98,8 +98,8 @@ func TestSessionEvidenceControls(t *testing.T) {
 		"mount":           func(c *sessionControls) { c.clients[1].mount = [32]byte{} },
 		"options":         func(c *sessionControls) { c.clients[0].options = [32]byte{} },
 		"unknown dialect": func(c *sessionControls) { c.clients[0].dialect = 99 },
-		"empty context":   func(c *sessionControls) { c.clients[0].contexts[0] = 0 },
-		"shared context":  func(c *sessionControls) { c.clients[1].contexts[1] = c.clients[0].contexts[0] },
+		"empty context":   func(c *sessionControls) { c.contexts[0][0] = 0 },
+		"shared context":  func(c *sessionControls) { c.contexts[1][1] = c.contexts[0][0] },
 	} {
 		t.Run(name, func(t *testing.T) {
 			p, b := rotationCase(t)

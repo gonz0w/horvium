@@ -15,6 +15,11 @@ const (
 // Independently pinned, nonsecret fingerprints. Each client uses separate
 // credential contexts for the file user and authenticated nonmember.
 type sessionControls struct {
+	sessionProfiles
+	contexts [2][2]uint64
+}
+
+type sessionProfiles struct {
 	server, network [32]byte
 	clients         [2]clientProfile
 }
@@ -23,7 +28,6 @@ type clientProfile struct {
 	client                          uint64
 	build, software, mount, options [32]byte
 	dialect                         smbDialect
-	contexts                        [2]uint64
 }
 
 type negotiatedSession struct {
@@ -53,23 +57,15 @@ func (c *accessControl) validSessions() bool {
 // Check the entire exercise, including fresh logins after a disconnect.
 func (c *accessControl) sessionsDistinct(outage *continuityControl, logins []loginObservation) bool {
 	d := &c.sessions
-	if d.server == [32]byte{} || d.network == [32]byte{} || d.clients[0].client == d.clients[1].client {
+	if !d.valid([2]uint64{c.denial.clients[0].id, c.denial.clients[1].id}) {
 		return false
 	}
 	contexts := map[uint64]bool{0: true}
 	sessions := map[uint64]bool{0: true}
 	file := [2]uint64{c.session, c.exchange.peer}
-	for i, p := range d.clients {
+	for i := range d.clients {
 		outsider := c.denial.clients[i]
-		if p.client == 0 || p.client != outsider.id || p.build == [32]byte{} || p.software == [32]byte{} || p.mount == [32]byte{} || p.options == [32]byte{} {
-			return false
-		}
-		switch p.dialect {
-		case smb300, smb302, smb311:
-		default:
-			return false
-		}
-		for _, id := range p.contexts {
+		for _, id := range d.contexts[i] {
 			if contexts[id] {
 				return false
 			}
@@ -129,10 +125,10 @@ func (r *accessResults) corroborated(c *accessControl, scope sampleScope) bool {
 		return false
 	}
 	file := [2]uint64{c.session, c.exchange.peer}
-	for i, p := range c.sessions.clients {
+	for i := range c.sessions.clients {
 		for j, id := range [...]loginIdentity{c.login.file, c.denial.outsider} {
 			session := [2]uint64{file[i], c.denial.clients[i].session}[j]
-			want := c.expectedSession(scope, i, id, session, p.contexts[j])
+			want := c.sessions.expectedSession(scope, i, id, session, c.sessions.contexts[i][j])
 			// Four distinct expected sessions fill the fixed-size array.
 			if !slices.Contains(r.sessions[:], want) {
 				return false
@@ -142,10 +138,27 @@ func (r *accessResults) corroborated(c *accessControl, scope sampleScope) bool {
 	return true
 }
 
-func (c *accessControl) expectedSession(scope sampleScope, client int, id loginIdentity, session, context uint64) sessionEvidence {
-	p := c.sessions.clients[client]
+func (d *sessionProfiles) valid(ids [2]uint64) bool {
+	if d.server == [32]byte{} || d.network == [32]byte{} || d.clients[0].client == d.clients[1].client {
+		return false
+	}
+	for i, p := range d.clients {
+		if p.client == 0 || p.client != ids[i] || p.build == [32]byte{} || p.software == [32]byte{} || p.mount == [32]byte{} || p.options == [32]byte{} {
+			return false
+		}
+		switch p.dialect {
+		case smb300, smb302, smb311:
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+func (c *sessionProfiles) expectedSession(scope sampleScope, client int, id loginIdentity, session, context uint64) sessionEvidence {
+	p := c.clients[client]
 	facts := negotiatedSession{
-		scope: scope, server: c.sessions.server, network: c.sessions.network,
+		scope: scope, server: c.server, network: c.network,
 		client: p.client, session: session, identity: id, dialect: p.dialect,
 		signed: true, encrypted: true,
 	}
