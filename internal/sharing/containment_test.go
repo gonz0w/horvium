@@ -67,6 +67,7 @@ func fixtureContainment(c containmentControls, s sampleScope) containmentSamples
 	slices.Reverse(v.attempts[:])
 	slices.Reverse(v.activity.handles)
 	v.activity.scope = s
+	v.activity.observeEndpoints(c.target.scope.credentialGeneration)
 	return v
 }
 
@@ -181,6 +182,8 @@ func TestContainmentControls(t *testing.T) {
 
 func TestContainmentEvidence(t *testing.T) {
 	for name, alter := range map[string]func(*containmentSamples){
+		"old session":  func(v *containmentSamples) { v.activity.sessions[2].client.fresh = false },
+		"old handle":   func(v *containmentSamples) { v.activity.handles[0].server.write = activityUnreachable },
 		"installation": func(v *containmentSamples) { v.key.installation++ },
 		"run":          func(v *containmentSamples) { v.run++ },
 		"selection":    func(v *containmentSamples) { v.key.selection.group = "other" },

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package sharing
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 type removedFixture struct {
 	run     uint64
@@ -32,6 +35,9 @@ func (f *recoveryFixture) removedSamples(k recoveryKey, run uint64) (removedSamp
 	v.identities.finalDisposition.scope.run = run
 	v.tree.scope.run = run
 	v.activity.scope.run = run
+	v.activity.sessions = slices.Clone(v.activity.sessions)
+	v.activity.handles = slices.Clone(v.activity.handles)
+	v.activity.observeEndpoints(f.request.target.scope.credentialGeneration)
 	for i := range v.access.continuity {
 		v.access.continuity[i].scope.run = run
 	}
@@ -113,18 +119,20 @@ func TestRemovedControls(t *testing.T) {
 
 func TestRemovedEvidence(t *testing.T) {
 	for name, change := range map[string]func(*removedSamples){
-		"key":        func(v *removedSamples) { v.key.operation++ },
-		"run":        func(v *removedSamples) { v.run-- },
-		"reconnect":  func(v *removedSamples) { v.activity.sessions[1].reconnectDenied = false },
-		"handle":     func(v *removedSamples) { v.activity.handles[2].denial.returnedBytes++ },
-		"tree":       func(v *removedSamples) { v.tree.rows[8].name = "changed" },
-		"child":      func(v *removedSamples) { v.controls.childACLs[0]++ },
-		"root":       func(v *removedSamples) { v.evaluation.complete = false },
-		"generation": func(v *removedSamples) { v.evaluation.generation-- },
-		"service":    func(v *removedSamples) { v.access.continuity[1].healthy = false },
-		"binding":    func(v *removedSamples) { v.access.binding.active = true },
-		"login":      func(v *removedSamples) { v.access.attempts[0].login = authenticatedLogin },
-		"mixed":      func(v *removedSamples) { v.access.attempts[11].scope.run-- },
+		"old session": func(v *removedSamples) { v.activity.sessions[0].client.scope.run-- },
+		"old handle":  func(v *removedSamples) { v.activity.handles[2].server.after[0]++ },
+		"key":         func(v *removedSamples) { v.key.operation++ },
+		"run":         func(v *removedSamples) { v.run-- },
+		"reconnect":   func(v *removedSamples) { v.activity.sessions[1].reconnectDenied = false },
+		"handle":      func(v *removedSamples) { v.activity.handles[2].denial.returnedBytes++ },
+		"tree":        func(v *removedSamples) { v.tree.rows[8].name = "changed" },
+		"child":       func(v *removedSamples) { v.controls.childACLs[0]++ },
+		"root":        func(v *removedSamples) { v.evaluation.complete = false },
+		"generation":  func(v *removedSamples) { v.evaluation.generation-- },
+		"service":     func(v *removedSamples) { v.access.continuity[1].healthy = false },
+		"binding":     func(v *removedSamples) { v.access.binding.active = true },
+		"login":       func(v *removedSamples) { v.access.attempts[0].login = authenticatedLogin },
+		"mixed":       func(v *removedSamples) { v.access.attempts[11].scope.run-- },
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, f := completedRemoval(t)

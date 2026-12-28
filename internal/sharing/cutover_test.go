@@ -22,6 +22,7 @@ func (b *rotationFixture) cutover(r rotationRequest) (cutoverProof, bool) {
 	v.activity.sessions = slices.Clone(v.activity.sessions)
 	v.activity.handles = slices.Clone(v.activity.handles)
 	v.activity.scope = v.access.tree[0].scope
+	v.activity.observeEndpoints(r.target.scope.credentialGeneration)
 	for i, client := range r.control.denial.clients {
 		v.retiredProof[i] = fixtureRefusal(r.control.sessions.sessionProfiles, v.activity.scope, i, loginIdentity{r.control.login.file.actor, r.retiredLabel}, r.retiredContexts[i])
 		old := r.target.binding

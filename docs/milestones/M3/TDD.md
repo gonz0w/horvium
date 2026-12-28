@@ -1019,6 +1019,19 @@ uncertain pending reconciliation. These synthetic tests perform no service effec
 or acquisition, use no credentials, change no journal format and establish no
 native qualification.
 
+For M3-SMB-REVOKE-001 and M3-SMB-RECOVERY-001, exercise paired fresh client
+and server withdrawal refusals as an SMB-T08/T09 subset. From denial onward require
+evidence for every old session reconnect and every old handle uncached read and write.
+Bind stage, current sample scope, old credential generation and exact isolation
+record. Require no issued session or principal, no transferred bytes and unchanged
+content. Reject early, missing, mixed, stale, substituted and transport outcomes.
+Cover rotation through successor activation, removal through terminal recovery, and
+ordinary and interrupted containment. Preserve the independent inventory, closure,
+denial and recovery checks and existing bounds. Complete inventory, trusted freshness
+and process fencing remain external. These synthetic tests use no real probes or
+credentials and add no service effects, acquisition, public API, format change,
+native execution or #151 behavior.
+
 **SMB-T03 · Exchange and deny (T3–T4).** From Finder as A, create a nested
 directory and a file with deterministic bytes. Close it, reopen on Linux,
 compare length and digest, append, rename and read back from Finder. Reverse

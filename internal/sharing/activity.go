@@ -24,6 +24,7 @@ type sessionRecord struct {
 }
 
 type sessionStatus struct {
+	client, server          reconnectObservation
 	record                  sessionRecord
 	closed, reconnectDenied bool
 }
@@ -35,14 +36,16 @@ type handleRecord struct {
 }
 
 type handleStatus struct {
-	record handleRecord
-	closed bool
-	denial withdrawalDenial
+	client, server handleObservation
+	record         handleRecord
+	closed         bool
+	denial         withdrawalDenial
 }
 
 type activityBaseline struct {
-	sessions map[uint64]sessionRecord
-	handles  map[uint64]handleRecord
+	originalGeneration uint64
+	sessions           map[uint64]sessionRecord
+	handles            map[uint64]handleRecord
 }
 
 func (a withdrawalActivity) bounded() bool {
@@ -55,8 +58,13 @@ func (a withdrawalActivity) baseline(t withdrawalTarget, removal *removalReview)
 	if !a.bounded() {
 		return nil
 	}
-	b := &activityBaseline{make(map[uint64]sessionRecord), make(map[uint64]handleRecord)}
-	for _, row := range a.sessions {
+	b := &activityBaseline{
+		originalGeneration: t.scope.credentialGeneration,
+		sessions:           make(map[uint64]sessionRecord, len(a.sessions)),
+		handles:            make(map[uint64]handleRecord, len(a.handles)),
+	}
+	for i := range a.sessions {
+		row := &a.sessions[i]
 		s := row.record
 		if s.id == 0 || b.sessions[s.id].id != 0 {
 			return nil
@@ -67,7 +75,8 @@ func (a withdrawalActivity) baseline(t withdrawalTarget, removal *removalReview)
 		return nil
 	}
 	files := make(map[uint64]handleRecord)
-	for _, row := range a.handles {
+	for i := range a.handles {
+		row := &a.handles[i]
 		h := row.record
 		if h.id == 0 || b.handles[h.id].id != 0 || b.sessions[h.session].id == 0 || h.file == 0 || h.file == t.scope.location.root || h.generation == 0 || h.content == [32]byte{} {
 			return nil
@@ -97,23 +106,26 @@ func (b *activityBaseline) matches(a withdrawalActivity, stage credentialPhase, 
 	if b == nil || !a.bounded() || a.stage != stage || a.scope != scope || len(a.sessions) != len(b.sessions) || len(a.handles) != len(b.handles) {
 		return false
 	}
+	w := activityWitness{scope: scope, stage: stage, originalGeneration: b.originalGeneration, fresh: true}
 	closed, denied := stage >= drained, stage >= denialVerified
 	sessions := make(map[uint64]bool)
-	for _, row := range a.sessions {
+	for i := range a.sessions {
+		row := &a.sessions[i]
 		id := row.record.id
-		if id == 0 || sessions[id] || b.sessions[id] != row.record || row.closed != closed || row.reconnectDenied != denied {
+		if id == 0 || sessions[id] || b.sessions[id] != row.record || row.closed != closed || row.reconnectDenied != denied || !row.corroborated(w) {
 			return false
 		}
 		sessions[id] = true
 	}
 	handles := make(map[uint64]bool)
-	for _, row := range a.handles {
+	for i := range a.handles {
+		row := &a.handles[i]
 		id := row.record.id
 		var want withdrawalDenial
 		if denied {
 			want = withdrawalDenial{uncachedReadDenied: true, writeDenied: true, countsObserved: true, content: row.record.content}
 		}
-		if id == 0 || handles[id] || b.handles[id] != row.record || row.closed != closed || row.denial != want {
+		if id == 0 || handles[id] || b.handles[id] != row.record || row.closed != closed || row.denial != want || !row.corroborated(w) {
 			return false
 		}
 		handles[id] = true
