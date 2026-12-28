@@ -688,6 +688,19 @@ Mixed, all-active and all-released sets are supported by the synthetic compariso
 It performs no reactivation, reconciliation or access probes, adds no native behavior,
 public API, format change or #151 behavior, and does not guarantee restart success.
 
+The private restoration preflight combines active and released installations under
+one administrator session, independent history and recovery permits, two history
+passes and atomic retention. Detached rows report release status, journal phase,
+recorded possible exposure and suspension detail, stored conflicts, remaining
+synthetic history capacity, preparation and established-change capacity shortfalls
+independent of eligibility, and bounded identity and ACL readiness state and failure.
+Any stored conflict skips identity collection and marks readiness unassessed across
+the catalog. Otherwise the preflight compares two observations and preserves held and
+removed states. Rows omit paths, account details, approvals and handles. It grants no
+action authority or restart guarantee. Standalone views remain available. This synthetic
+comparison performs no reactivation, reconciliation or access probes and adds no
+native behavior, public API, format change or #151 behavior.
+
 The private [action history guard](../../../internal/sharing/action_history.go)
 requires history-commissioned owners to verify the retained prefix before review
 and confirmation of preparation, rotation and removal. It checks that enough record

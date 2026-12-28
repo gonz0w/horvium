@@ -3,13 +3,14 @@ package sharing
 
 import "slices"
 
-// Each inspection requests one projection. Keep history-only access
-// independent of the recovery authority required for restore assessment.
+// Projections share one fenced inspection. History and capacity alone
+// remain independent of the recovery authority needed for restore checks.
 type catalogInspection struct {
 	history   map[uint64][]historyEntry
 	capacity  map[uint64]historyCapacity
 	conflicts map[uint64]restoreConflicts
 	readiness map[uint64]readinessReport
+	preflight map[uint64]preflightRow
 }
 
 // The catalog and directories must remain externally fenced throughout.
@@ -140,8 +141,11 @@ func (o *operationOwner) inspectHistories(c startupCatalog, pins []installationP
 			view.capacity[id] = verified.capacity
 		}
 	}
+	if view.conflicts != nil {
+		assessRestoreClaims(pins, ops, view.conflicts)
+	}
 	var checks recoveryChecks
-	if view.readiness != nil {
+	if view.readiness != nil && !view.hasStoredConflict() {
 		snapshot := restoreSnapshot{pins, ops, permits, recovery}
 		if !snapshot.readBindings(c, &checks, view.readiness) {
 			return false
@@ -174,15 +178,16 @@ func (o *operationOwner) inspectHistories(c startupCatalog, pins []installationP
 	if !checks.valid() {
 		return false
 	}
-	if view.conflicts != nil {
-		assessRestoreClaims(pins, ops, view.conflicts)
-	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	for i, op := range ops {
 		id := pins[i].scope.installation
 		p := permits[i]
-		if prior, released := o.released[id]; released {
+		prior, released := o.released[id]
+		if view.preflight != nil {
+			view.preflight[id] = view.preflightFor(id, op.local.journal, released)
+		}
+		if released {
 			prior.count, prior.digest = p.count, p.digest
 			prior.last = max(prior.last, op.last)
 			o.released[id] = prior

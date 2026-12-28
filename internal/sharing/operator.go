@@ -162,9 +162,9 @@ func (o *localOperator) review(action localAction, op uint64, s localSelection) 
 		return operatorReview{}, false
 	}
 	p := &pendingAction{session: session}
-	slots := 2
+	slots := changeRecords
 	if action == prepareAccess {
-		slots++
+		slots = preparationRecords
 	}
 	if !o.beginAction(p, slots) {
 		return operatorReview{}, false
@@ -267,7 +267,7 @@ func (o *localOperator) confirm(r operatorReview) operatorOutcome {
 	if r != p.review || o.guard.liveSession() != p.session {
 		return accessRefused
 	}
-	if !o.beginAction(p, 2) {
+	if !o.beginAction(p, changeRecords) {
 		return accessRefused
 	}
 	defer o.endAction()
