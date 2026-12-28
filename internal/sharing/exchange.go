@@ -47,6 +47,7 @@ type exchangeState struct {
 }
 
 type exchangeStep struct {
+	peer                           peerFile
 	directory                      string
 	requested                      string
 	destinationFree                bool
@@ -95,6 +96,7 @@ func (r *accessResults) exchanged(c accessControl) bool {
 			control = row
 		}
 	}
+	observers := exchangeObservers{&c, x.logins}
 	for i, file := range c.exchange.files {
 		if file.id == 0 || file.generation == 0 || file.id == c.target {
 			return false
@@ -103,7 +105,7 @@ func (r *accessResults) exchanged(c accessControl) bool {
 		// permissions and explicit decisions as the verified control file.
 		sibling := control
 		sibling.id, sibling.generation = file.id, file.generation
-		if !x.traces[i].direction(i, sibling, "", c.denial.name, c.exchange.precision, x.logins) {
+		if !x.traces[i].direction(i, sibling, "", c.denial.name, &observers) {
 			return false
 		}
 	}
@@ -111,8 +113,9 @@ func (r *accessResults) exchanged(c accessControl) bool {
 }
 
 // Compare supplied observations only. The final sample identifies the
-// file immediately before deletion. Both observers must then see absence.
-func (trace *exchangeTrace) direction(i int, sample accessSample, directory, controlName string, precision clientPrecision, logins [2]clientLogin) bool {
+// file immediately before deletion. Both clients and the server must then see absence.
+func (trace *exchangeTrace) direction(i int, sample accessSample, directory, controlName string, observers *exchangeObservers) bool {
+	precision := observers.control.exchange.precision
 	original := [2]string{"east", "west"}[i]
 	name := "café " + original + ".txt"
 	renamed := "new " + name
@@ -151,7 +154,7 @@ func (trace *exchangeTrace) direction(i int, sample accessSample, directory, con
 		default:
 			return false
 		}
-		who := logins[actor]
+		who := observers.logins[actor]
 		sample.content = sha256.Sum256([]byte(body))
 		state := exchangeState{name: name, size: uint64(len(body)), digest: sample.content}
 		switch op {
@@ -167,8 +170,12 @@ func (trace *exchangeTrace) direction(i int, sample accessSample, directory, con
 		state.modifiedNS = modified
 		clientState := state
 		clientState.modifiedNS = precision.visible(modified, actor)
-		if a.operation != op || !a.success || !a.closed || a.client != who.client || a.session != who.login.session ||
-			a.sample != sample || a.transferred != uint64(count) || a.oldNameAbsent != (op == renameClosed || op == deleteClosed) ||
+		peerState := state
+		peerState.modifiedNS = precision.visible(modified, 1-actor)
+		absent := op == renameClosed || op == deleteClosed
+		peer := peerFile{peerObservation: observers.peer(actor, sample, a.requested, absent), directory: directory, operation: op, state: peerState}
+		if a.peer != peer || a.operation != op || !a.success || !a.closed || a.client != who.client || a.session != who.login.session ||
+			a.sample != sample || a.transferred != uint64(count) || a.oldNameAbsent != absent ||
 			a.observed != clientState || a.server != state {
 			return false
 		}

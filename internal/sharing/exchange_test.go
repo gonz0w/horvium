@@ -54,6 +54,7 @@ func fixtureExchange(c accessControl, r *accessResults) exchangeRun {
 			}
 			x.traces[i][j] = exchangeStep{requested: requested, destinationFree: j == 0 || j == 3, client: x.logins[client].client, session: x.logins[client].login.session, operation: op, sample: base,
 				transferred: []uint64{4, 4, 5, 0, 9, 0, 0, 0}[j], closed: true, success: true, oldNameAbsent: j == 3 || j == 7, observed: observed, server: state}
+			x.traces[i][j].observePeer(c, x.logins, 1-client)
 		}
 	}
 	return x
