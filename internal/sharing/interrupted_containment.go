@@ -96,15 +96,16 @@ func (i *interruptedInspection) matches() bool {
 	return c.refusals(i.proof.successor[:], []loginIdentity{next})
 }
 
-func (o *localOperator) inspectInterrupted(r recoveryReport, permit recoveryPermit) (recoveryReport, bool) {
+func (o *localOperator) inspectInterrupted(r recoveryReport, permit recoveryPermit, checks *recoveryChecks) (recoveryReport, bool) {
 	src, ok := o.guard.operatorBackend.(interruptedInspectionSource)
 	if !ok {
 		return r, true
 	}
 	prior, _ := o.local.journal.interruptedGrant()
 	inspection := interruptedInspection{source: src, prior: prior, rotating: r.phase == "rotating"}
-	report, ok := o.compareInterrupted(r, permit, &inspection)
+	report, ok := o.compareInterrupted(r, permit, &inspection, checks)
 	if ok && report.interrupted.run != 0 && inspection.initialMatch && inspection.matches() {
+		checks.retain(inspection.matches)
 		report.containmentRun = report.interrupted.run
 	}
 	return report, ok

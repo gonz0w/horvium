@@ -52,12 +52,12 @@ func (o *localOperator) admissionCurrent(p recoveryPermit, pin installationPin) 
 // Caller excludes all operators and has checked the initial catalog.
 // No reconciliation may publish before every installation passes admission.
 // A later failure withholds the whole result without undoing a hold.
-func (o *operationOwner) compareCatalog(c startupCatalog, pins []installationPin, ops []*localOperator) liveResult {
+func (o *operationOwner) compareCatalog(c startupCatalog, pins []installationPin, ops []*localOperator, inspection *operatorSession) liveResult {
 	failed := liveResult{blocked: true, possibleExposure: true}
 	permits := make([]recoveryPermit, len(ops))
 	for i, op := range ops {
 		p := op.recoveryPermit()
-		if p == (recoveryPermit{}) || !op.atPin(pins[i]) {
+		if p == (recoveryPermit{}) || inspection != nil && p.session != *inspection || !op.atPin(pins[i]) {
 			return failed
 		}
 		if o.requireHistory && !op.admitHistory(p.session) {
@@ -70,13 +70,21 @@ func (o *operationOwner) compareCatalog(c startupCatalog, pins []installationPin
 			return failed
 		}
 	}
+	var checks recoveryChecks
 	before := slices.Clone(pins)
 	result := liveResult{reports: make(map[uint64]recoveryReport, len(ops))}
 	for i, op := range ops {
 		if !op.admissionCurrent(permits[i], pins[i]) {
 			return failed
 		}
-		report, ok := op.reconcileLocked(permits[i])
+		collect := op.reconcileLocked
+		if inspection != nil {
+			if !op.containmentEligible() {
+				continue
+			}
+			collect = op.inspectContainmentLocked
+		}
+		report, ok := collect(permits[i], &checks)
 		if !ok || report.reopenRequired {
 			return failed
 		}
@@ -94,7 +102,10 @@ func (o *operationOwner) compareCatalog(c startupCatalog, pins []installationPin
 				return failed
 			}
 			id := pins[i].scope.installation
-			report := result.reports[id]
+			report, included := result.reports[id]
+			if !included {
+				continue
+			}
 			report.historyCount = op.historyPin.count
 			result.reports[id] = report
 		}
@@ -104,5 +115,57 @@ func (o *operationOwner) compareCatalog(c startupCatalog, pins []installationPin
 			return failed
 		}
 	}
+	if !checks.valid() {
+		return failed
+	}
 	return result
+}
+
+// A successful comparison can borrow slices from an evidence provider.
+// Revalidate those samples after the final history, policy and catalog
+// callbacks, without requesting a second run.
+type recoveryChecks []func() bool
+
+func (checks *recoveryChecks) retain(check func() bool) {
+	if checks != nil {
+		*checks = append(*checks, check)
+	}
+}
+
+func (checks recoveryChecks) valid() bool {
+	for _, check := range checks {
+		if !check() {
+			return false
+		}
+	}
+	return true
+}
+
+// Direct recovery uses the same history and authority checks as catalog
+// admission. Keep any protective publication and consumed run on failure.
+func (o *localOperator) recoverOne(collect func(recoveryPermit, *recoveryChecks) (recoveryReport, bool)) (recoveryReport, bool) {
+	p := o.recoveryPermit()
+	if o.historyPin.count == 0 || p == (recoveryPermit{}) {
+		return collect(p, nil)
+	}
+	j := o.local.journal
+	pin := installationPin{o.guard.claim.scope, j.head}
+	if !o.atPin(pin) || !o.admitHistory(p.session) || !o.admissionCurrent(p, pin) {
+		return recoveryReport{}, false
+	}
+	var checks recoveryChecks
+	report, ok := collect(p, &checks)
+	if report.reopenRequired {
+		return report, ok
+	}
+	if !o.finishHistory(p.session, pin.head) {
+		o.requireReopen()
+		return recoveryReport{}, false
+	}
+	pin.head = j.head
+	if !ok || !o.admissionCurrent(p, pin) || !checks.valid() {
+		return recoveryReport{}, false
+	}
+	report.historyCount = o.historyPin.count
+	return report, true
 }

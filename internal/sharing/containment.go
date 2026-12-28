@@ -128,11 +128,19 @@ func (o *localOperator) inspectContainment() (recoveryReport, bool) {
 		return recoveryReport{}, false
 	}
 	defer o.mu.Unlock()
-	j := o.local.journal
-	if j.current.Phase != "suspended" && j.current.Phase != "rotating" && j.current.Phase != "removing" {
+	if !o.containmentEligible() {
 		return recoveryReport{}, false
 	}
-	permit := o.recoveryPermit()
+	return o.recoverOne(o.inspectContainmentLocked)
+}
+
+func (o *localOperator) containmentEligible() bool {
+	phase := o.local.journal.current.Phase
+	return phase == "suspended" || phase == "rotating" || phase == "removing"
+}
+
+func (o *localOperator) inspectContainmentLocked(permit recoveryPermit, checks *recoveryChecks) (recoveryReport, bool) {
+	j := o.local.journal
 	if permit == (recoveryPermit{}) {
 		return recoveryReport{}, false
 	}
@@ -141,7 +149,7 @@ func (o *localOperator) inspectContainment() (recoveryReport, bool) {
 	}
 	report := j.history()
 	if report.phase != "suspended" {
-		return o.inspectInterrupted(report, permit)
+		return o.inspectInterrupted(report, permit, checks)
 	}
 	src, ok := o.guard.operatorBackend.(containmentSource)
 	if !ok {
@@ -172,6 +180,7 @@ func (o *localOperator) inspectContainment() (recoveryReport, bool) {
 		return o.requireReopen(), true
 	}
 	if ok && v.matches(&c, old) {
+		checks.retain(func() bool { return v.matches(&c, old) })
 		report.containmentRun = c.run
 	}
 	return report, true

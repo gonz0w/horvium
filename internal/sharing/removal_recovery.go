@@ -98,7 +98,7 @@ func (v *removedSamples) matches(j *permissionJournal, c *removedControls, old *
 
 // A failed comparison warns without reopening the grant or publishing a
 // suspension. Validate borrowed sample rows after the last owner callback.
-func (o *localOperator) checkRemoved(report recoveryReport, permit recoveryPermit) (recoveryReport, bool) {
+func (o *localOperator) checkRemoved(report recoveryReport, permit recoveryPermit, checks *recoveryChecks) (recoveryReport, bool) {
 	j := o.local.journal
 	report.possibleExposure = true
 	key := recoveryKey{j.current.Installation, report.operation, j.head, report.selection}
@@ -130,6 +130,7 @@ func (o *localOperator) checkRemoved(report recoveryReport, permit recoveryPermi
 		return o.requireReopen(), true
 	}
 	if collected && v.matches(j, &c, old, &pins) {
+		checks.retain(func() bool { return v.matches(j, &c, old, &pins) })
 		report.removalRun, report.possibleExposure = c.run, false
 	}
 	return report, true

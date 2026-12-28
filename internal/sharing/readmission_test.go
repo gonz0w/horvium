@@ -64,6 +64,7 @@ func TestReadmissionConsumption(t *testing.T) {
 	if _, ok := next.review(rotateAccess, 10, f.request.selection); ok {
 		t.Error("reused cancelled operation")
 	}
+	f.autoPin = true
 	f.checks.run = start.report.accessRun - 1
 	reads := f.checks.reads
 	report, ok := next.reconcile()

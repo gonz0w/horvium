@@ -500,6 +500,17 @@ without attribution, recovery writes, replay, clearance, format change,
 native/network action, public API or #151 behavior. Native checks remain held and
 E2E remains last.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-RECOVERY-001 and
+M3-SMB-REVOKE-001, exercise retained-history checks and explicit catalog
+containment as an SMB-T02/T07/T08/T09 subset. Require history-commissioned
+operators to verify the retained prefix before and after direct reconciliation and
+explicit containment, accepting only an exact suspension append during reconciliation.
+Preflight all active pins, histories and recovery permits under one live administrator
+session before inspecting suspended grants and interrupted rotation or removal holds.
+Return all eligible reports or none. Verify no routine reconciliation during explicit
+inspection, no clearance, and preservation of consumed runs and holds. These synthetic
+tests add no format, public API, probe, native or #151 behavior.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
 populated-grant reconciliation and startup as an SMB-T02/T04/T07/T08 subset.
 Supply separate fresh run controls and bounded evidence for the exact installation,
