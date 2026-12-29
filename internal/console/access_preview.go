@@ -21,6 +21,7 @@ type accessPreviewView struct {
 	Chosen               bool
 	Rows                 []previewDataset
 	Next, Previous, Back string
+	Recheck              string
 	Filter, Sort, Desc   string
 	Offset, Limit, Total int
 }
@@ -110,6 +111,9 @@ func (a *app) accessPreview(w http.ResponseWriter, r *http.Request) {
 	}
 	v.Generation = preview.Result.Generation
 	preview.Chosen = selection.Dataset != ""
+	if preview.Chosen {
+		preview.Recheck = accessRecheckURL(selection)
+	}
 	backSelection := selection
 	backSelection.Dataset = ""
 	preview.Back = accessPreviewURL(backSelection)

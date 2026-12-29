@@ -24,8 +24,26 @@ ACLs or an export.
    be able to manage files within the share. Only the administrator could
    change its ACL. Review the outstanding checks before planning any change.
 
-The preview never grants access. A newer collection invalidates the selection.
-Return to **Users** and select again if the observation changes.
+The preview never grants access. To compare the selection with a newer observation,
+wait for the scheduled refresh, then choose **Recheck selection**. You can also
+request collection while the preview is open. If submitting the request returns
+you to Users, go back to the preview in your browser before rechecking.
+If there is no newer observation, the result says so. An unchanged selection shows
+an updated preview. Use its recheck link for the next comparison. If the selection
+changed, review the **Before** and **After** values. The comparison withholds
+proposed rights until you return to **Users** and select again. If the baseline has expired or
+an observation is stale or unavailable, obtain a current observation and reselect.
+Normal previews still require one matching generation.
+
+Recheck compares identity names and IDs, primary and supplementary groups and
+membership, pool and dataset GUIDs, pool health, visible mount checks and blockers.
+Usage counters do not affect the comparison. It uses only the current observation
+and retained prior baseline and does not extend retention or grant authority.
+
+The authenticated `GET /access-recheck` and `GET /api/access-recheck` accept the
+original `generation`, `user`, `group` and `dataset`. The CLI uses the same inputs
+with `inventory -resource access-recheck` and the existing endpoint and protected
+token input.
 
 The selected dataset also shows the observed mount point, read-only status and
 nested mount count when mounted. Missing, ambiguous or unavailable observations
@@ -51,7 +69,13 @@ horvium inventory -endpoint http://127.0.0.1:8088 -resource users < /protected/o
 horvium inventory -endpoint http://127.0.0.1:8088 -resource groups -generation GENERATION < /protected/operator/token
 horvium inventory -endpoint http://127.0.0.1:8088 -resource datasets -generation GENERATION < /protected/operator/token
 horvium inventory -endpoint http://127.0.0.1:8088 -resource access-preview -generation GENERATION -user USER -group GROUP -dataset DATASET < /protected/operator/token
+# After collection, use the original generation to compare the two observations.
+horvium inventory -endpoint http://127.0.0.1:8088 -resource access-recheck -generation GENERATION -user USER -group GROUP -dataset DATASET < /protected/operator/token
 ```
+
+If `Changes` is empty and `CurrentGeneration` differs from the original,
+`Preview` describes the current selection. Use `CurrentGeneration` on the next
+recheck. If `Changes` contains differences, `Preview` is absent or null.
 
 The authenticated API accepts `GET /api/access-preview` with all four parameters
 `generation`, `user`, `group` and `dataset`. If the generation expires, start

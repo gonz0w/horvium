@@ -24,6 +24,17 @@ independent checks. Reject missing or mixed selections and stale generations, an
 withhold intended rights for blocked records. Cover printable ASCII identity names.
 Verify no write or grant occurs. Native and browser qualification remain pending.
 
+For M3-SMB-ID-001, M3-SMB-SCOPE-001 and M3-SMB-ACCESS-001, exercise the
+partial SMB-T02 recheck through the Console, authenticated API and CLI. Cover no
+newer observation, unchanged selection with an updated preview, and changed
+selection with before and after differences, withheld rights and reselection.
+Vary selected names, IDs, primary and supplementary groups, membership, pool and
+dataset GUIDs, pool health, visible mount checks and blockers. Usage changes alone
+do not change the selection. Cover current and retained prior baseline, expired,
+stale and unavailable observations and unchanged normal preview generation rules.
+Verify no writes, retention extension or new authority. Native, browser and
+end-to-end qualification remain pending.
+
 For M3-SMB-SCOPE-001 and M3-SMB-ACCESS-001, cover the partial SMB-T01/T02
 mount observation in the permission preview. Exercise mounted, missing, ambiguous
 and unavailable states, including read-only and nested mounts. Withhold proposed

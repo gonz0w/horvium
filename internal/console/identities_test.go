@@ -24,6 +24,11 @@ func identityFixture(t *testing.T, unavailable bool) (http.Handler, *observation
 
 func identityFixtureConfig(t *testing.T, unavailable bool, config observation.Config) (http.Handler, *observation.Manager) {
 	t.Helper()
+	return identityFixtureSource(t, unavailable, config, fixtureSource{})
+}
+
+func identityFixtureSource(t *testing.T, unavailable bool, config observation.Config, source observation.Source) (http.Handler, *observation.Manager) {
+	t.Helper()
 	collect := func(context.Context) (sharing.LocalDirectory, error) {
 		if unavailable {
 			return sharing.LocalDirectory{}, errors.New("fixture identity unavailable")
@@ -33,7 +38,7 @@ func identityFixtureConfig(t *testing.T, unavailable bool, config observation.Co
 			Groups: []sharing.LocalGroup{{Name: "files", GID: 2001, PrimaryMembers: []string{"reader"}}, {Name: "archive", GID: 2003, SupplementaryMembers: []string{"reader"}}},
 		}, nil
 	}
-	m, err := observation.NewWithSharing(config, fixtureSource{}, nil, collect, func(context.Context) (observation.MountTable, error) {
+	m, err := observation.NewWithSharing(config, source, nil, collect, func(context.Context) (observation.MountTable, error) {
 		return observation.MountTable{StateDirectory: "/var/db/horvium", HelperSocket: "/var/run/h.sock", Records: []observation.MountRecord{{Type: "zfs", Source: "vault/photos", Path: "/vault/photos"}}}, nil
 	})
 	if err != nil {

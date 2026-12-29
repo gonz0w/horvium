@@ -27,46 +27,111 @@ type AccessPreview struct {
 // An empty dataset validates the candidate for the Console's dataset picker.
 // Inventory validation already guarantees distinct pool and dataset names and GUIDs.
 func (m *Manager) AccessPreview(ctx context.Context, s AccessSelection) (AccessPreview, error) {
+	r, err := m.access(ctx, s, false)
+	if err != nil {
+		return AccessPreview{}, err
+	}
+	return *r.Preview, nil
+}
+
+// Admission and freshness checks cover both lookups. A retained generation
+// supplies only comparison facts. Only the current one may propose rights.
+func (m *Manager) access(ctx context.Context, s AccessSelection, recheck bool) (AccessRecheck, error) {
 	if s.Generation == "" || len(s.Generation) > 64 || s.User == "" || s.Group == "" || len(s.Dataset) > m.config.Limits.MaxFieldBytes {
-		return AccessPreview{}, ErrQuery
+		return AccessRecheck{}, ErrQuery
 	}
 	if err := ctx.Err(); err != nil {
-		return AccessPreview{}, err
+		return AccessRecheck{}, err
 	}
 	select {
 	case m.readers <- struct{}{}:
 		defer func() { <-m.readers }()
 	default:
-		return AccessPreview{}, ErrBusy
+		return AccessRecheck{}, ErrBusy
 	}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	g, err := m.resolve(s.Generation)
-	if err != nil || g != m.current {
-		return AccessPreview{}, ErrExpired
+	baseline, err := m.resolve(s.Generation)
+	g := m.current
+	if err != nil || (!recheck && baseline != g) {
+		return AccessRecheck{}, ErrExpired
 	}
 	for _, section := range []int{identitySection, 2, 3} {
 		f := m.freshness(g, section)
-		if f.Status != inventory.OK {
-			return AccessPreview{}, ErrUnavailable
+		if f.Status != inventory.OK || (baseline != g && m.freshness(baseline, section).Status != inventory.OK) {
+			return AccessRecheck{}, ErrUnavailable
 		}
 		if f.Stale {
-			return AccessPreview{}, ErrExpired
+			return AccessRecheck{}, ErrExpired
 		}
 	}
-	d := g.identities.directory
-	ui := slices.IndexFunc(d.Users, func(u sharing.LocalUser) bool { return u.Name == s.User })
-	gi := slices.IndexFunc(d.Groups, func(v sharing.LocalGroup) bool { return v.Name == s.Group })
-	if ui < 0 || gi < 0 {
-		return AccessPreview{}, ErrQuery
+
+	if recheck && (len(baseline.mounts.Records) == 0 || len(g.mounts.Records) == 0) {
+		return AccessRecheck{}, ErrUnavailable
 	}
-	u, group := d.Users[ui], d.Groups[gi]
-	if len(u.Blockers) != 0 || len(group.Blockers) != 0 || !slices.Contains(u.Candidates, s.Group) ||
+	before, err := baseline.accessFacts(ctx, s)
+	if err != nil {
+		return AccessRecheck{}, err
+	}
+	if err = before.validateSelection(s); err != nil {
+		return AccessRecheck{}, err
+	}
+	result := AccessRecheck{Selection: s, CurrentGeneration: g.id}
+	current := before
+	if baseline != g {
+		current, err = g.accessFacts(ctx, s)
+		if err != nil {
+			return AccessRecheck{}, err
+		}
+		result.Changes = compareAccess(baseline, g, before, current)
+		if len(result.Changes) > 0 {
+			return result, nil
+		}
+		if err = current.validateSelection(s); err != nil {
+			return AccessRecheck{}, err
+		}
+	}
+	if s.Dataset != "" {
+		current.propose()
+	}
+	result.Preview = &current
+	return result, nil
+}
+
+func (p AccessPreview) validateSelection(s AccessSelection) error {
+	u, group := p.User, p.Group
+	if u.Name == "" || group.Name == "" || len(u.Blockers) != 0 || len(group.Blockers) != 0 || !slices.Contains(u.Candidates, s.Group) ||
 		len(group.PrimaryMembers)+len(group.SupplementaryMembers) != 1 ||
 		!(slices.Contains(group.PrimaryMembers, s.User) || slices.Contains(group.SupplementaryMembers, s.User)) {
-		return AccessPreview{}, ErrQuery
+		return ErrQuery
 	}
-	p := AccessPreview{Generation: g.id, User: detachUser(u), Group: detachGroup(group)}
+	if s.Dataset != "" {
+		if p.Dataset.Name == "" {
+			return ErrQuery
+		}
+		if p.Pool.Name == "" {
+			return ErrUnavailable
+		}
+	}
+	return nil
+}
+
+// Keep partial observations for explaining a removed or ineligible selection.
+func (g *generation) accessFacts(ctx context.Context, s AccessSelection) (AccessPreview, error) {
+	p := AccessPreview{Generation: g.id}
+	d := g.identities.directory
+	for _, u := range d.Users {
+		if u.Name == s.User {
+			p.User = detachUser(u)
+			break
+		}
+	}
+	for _, group := range d.Groups {
+		if group.Name == s.Group {
+			p.Group = detachGroup(group)
+			break
+		}
+	}
 	if s.Dataset == "" {
 		return p, nil
 	}
@@ -80,7 +145,7 @@ func (m *Manager) AccessPreview(ctx context.Context, s AccessSelection) (AccessP
 		}
 	}
 	if p.Dataset.Name == "" {
-		return AccessPreview{}, ErrQuery
+		return p, nil
 	}
 	pool, _, child := strings.Cut(p.Dataset.Name, "/")
 	for _, v := range g.snapshot.Pools.Data {
@@ -90,7 +155,7 @@ func (m *Manager) AccessPreview(ctx context.Context, s AccessSelection) (AccessP
 		}
 	}
 	if p.Pool.Name == "" {
-		return AccessPreview{}, ErrUnavailable
+		return p, nil
 	}
 	if !child {
 		p.Blockers = append(p.Blockers, "A pool root cannot be shared. Choose a dedicated child filesystem.")
@@ -99,7 +164,11 @@ func (m *Manager) AccessPreview(ctx context.Context, s AccessSelection) (AccessP
 		p.Blockers = append(p.Blockers, "The pool is not online and healthy. Resolve pool health before reviewing access.")
 	}
 	p.Mount, p.Blockers = g.mounts.inspect(s.Dataset, p.Blockers)
-	p.Pending = append(slices.Clone(u.Pending),
+	return p, nil
+}
+
+func (p *AccessPreview) propose() {
+	p.Pending = append(slices.Clone(p.User.Pending),
 		"Confirm the pool is enrolled and the filesystem is dedicated, empty on first use, writable and outside system or management storage.",
 		"Confirm the mounted filesystem identity and underlying directory. Rule out symbolic links, alternate access paths and overlapping exports.",
 		"Verify root ownership, the effective NFSv4 ACL and inheritance, then confirm allowed and denied access with real clients.")
@@ -114,5 +183,4 @@ func (m *Manager) AccessPreview(ctx context.Context, s AccessSelection) (AccessP
 			"No file execution, escape through links or access to snapshot views or unreviewed streams.",
 		}
 	}
-	return p, nil
 }

@@ -102,3 +102,21 @@ func TestAccessPreview(t *testing.T) {
 		t.Fatal("missing generation", e)
 	}
 }
+
+func TestAccessRecheck(t *testing.T) {
+	sel := observation.AccessSelection{Generation: "first", User: "reader", Group: "files", Dataset: "vault/a+b"}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		if r.Method != "GET" || r.URL.Path != "/api/access-recheck" || len(q) != 4 || q.Get("generation") != "first" || q.Get("user") != "reader" || q.Get("group") != "files" || q.Get("dataset") != "vault/a+b" {
+			t.Error("lost recheck selection")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"Selection":{"Generation":"first","User":"reader","Group":"files","Dataset":"vault/a+b"},"CurrentGeneration":"second","Changes":[{"Field":"UID","Before":"1001","After":"2001"}]}`))
+	}))
+	defer server.Close()
+	c, _ := New(server.URL)
+	out, err := c.AccessRecheck(context.Background(), sel)
+	if err != nil || out.CurrentGeneration != "second" || len(out.Changes) != 1 || out.Preview != nil {
+		t.Fatal("missing comparison", err)
+	}
+}
