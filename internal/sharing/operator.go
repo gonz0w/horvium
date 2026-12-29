@@ -261,6 +261,9 @@ func (o *localOperator) cancel(r operatorReview) bool {
 		return false
 	}
 	o.pending = nil
+	if r.action == prepareAccess {
+		o.local.clearPreview()
+	}
 	return true
 }
 
@@ -276,6 +279,9 @@ func (o *localOperator) confirm(r operatorReview) operatorOutcome {
 	// Consume a matching reference even if its summary was edited or its
 	// session expired. A stale reference cannot cancel a newer review.
 	o.pending = nil
+	if p.review.action == prepareAccess {
+		defer o.local.clearPreview()
+	}
 	if r != p.review || o.guard.liveSession() != p.session {
 		return accessRefused
 	}

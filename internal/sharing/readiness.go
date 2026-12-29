@@ -61,7 +61,7 @@ type readinessSample struct {
 	grant    grantReview
 }
 
-func (o *localOperator) assessBinding(checks *recoveryChecks, claim *operationClaim) readinessSample {
+func (o *localOperator) assessBinding(checks *recoveryChecks, claim *operationClaim, identities *identityPins) readinessSample {
 	j := o.local.journal
 	phase := j.current.Phase
 	missing := readinessSample{report: readinessReport{phase: phase}}
@@ -104,7 +104,11 @@ func (o *localOperator) assessBinding(checks *recoveryChecks, claim *operationCl
 		}
 		g = grantReview(plan.scope)
 		e.binding.acl = plan.desired
-		if phase == "reserved" && plan != j.review.plan {
+		// The journal carries the plan only. While the review is live,
+		// readiness must also agree with the owner's private preview.
+		pending := &o.local.pendingIdentities
+		if phase == "reserved" && (plan != j.review.plan ||
+			pending.groups != nil && (!pending.sameMembers(*e.members) || !pending.matches(e.mappings.live, g.binding.secretBinding))) {
 			failed = checkReservation
 		}
 	} else {
@@ -120,6 +124,12 @@ func (o *localOperator) assessBinding(checks *recoveryChecks, claim *operationCl
 		} else if g != j.establishedBinding() {
 			failed = checkRecordedGrant
 		}
+	}
+	// Compare complete inventories per installation, including entries
+	// that are deliberately absent from the grant and returned report.
+	if !identities.pin(g, *e.members, e.mappings.live) {
+		missing.report.failed = checkChangedInputs
+		return missing
 	}
 	if failed == "" {
 		failed = claim.resourceConflict(resourcesFor(permissionScope(g)))
@@ -161,17 +171,18 @@ func (o *operationOwner) permissionReadiness(c startupCatalog) (map[uint64]readi
 	}
 	var checks recoveryChecks
 	first := make([]readinessSample, len(ops))
+	identities := make([]identityPins, len(ops))
 	for n, op := range ops {
 		if !op.admissionCurrent(permits[n], pins[n]) {
 			return nil, false
 		}
-		first[n] = op.assessBinding(&checks, op.guard.claim)
+		first[n] = op.assessBinding(&checks, op.guard.claim, &identities[n])
 	}
 	if !c.pinned(c.revision, slices.Clone(pins)) {
 		return nil, false
 	}
 	for n, op := range ops {
-		if !op.admissionCurrent(permits[n], pins[n]) || op.assessBinding(&checks, op.guard.claim) != first[n] {
+		if !op.admissionCurrent(permits[n], pins[n]) || op.assessBinding(&checks, op.guard.claim, &identities[n]) != first[n] {
 			return nil, false
 		}
 	}

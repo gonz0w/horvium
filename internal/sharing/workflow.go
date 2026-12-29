@@ -50,6 +50,7 @@ type permissionWorkflow struct {
 	journal             *permissionJournal // Retain inspection access when mutation is disabled.
 	last, clock         uint64
 	pending, unresolved permissionReview
+	pendingIdentities   identityPins
 }
 
 // The owner supplies a monotonic clock and a bounded approval window for
@@ -91,16 +92,18 @@ func (w *permissionWorkflow) previewWith(operation uint64, resolve func() (permi
 	if !ok {
 		return permissionReview{}, false
 	}
-	plan, ok := planPermissions(i, w.owner.observe(i))
+	e := w.owner.observe(i)
+	plan, ok := planPermissions(i, e)
+	var checks preparationChecks
 	r := permissionReview{operation, a, plan}
-	if !ok || !w.authorized(r) {
+	if !ok || !checks.observe(plan, e) || !w.authorized(r) || !checks.borrowed.valid() {
 		return permissionReview{}, false
 	}
 	if w.claim != nil && !w.claim.stageResources(resourcesFor(plan.scope)) {
 		return permissionReview{}, false
 	}
 	// A lost reservation acknowledgement invalidates even the old preview.
-	w.pending = permissionReview{}
+	w.clearPreview()
 	if !w.owner.reserve(r) {
 		w.owner = nil // Require reopening from a trusted current head.
 		return permissionReview{}, false
@@ -109,15 +112,20 @@ func (w *permissionWorkflow) previewWith(operation uint64, resolve func() (permi
 		w.claim.commitResources()
 	}
 	w.last = operation
-	if !w.authorized(r) {
+	if !checks.borrowed.valid() || !w.authorized(r) || !checks.borrowed.valid() {
 		return permissionReview{}, false
 	}
+	w.pendingIdentities = checks.identities
 	w.pending = r
 	return r, true
 }
 
-func (w *permissionWorkflow) fresh(r permissionReview) bool {
-	return w.authorized(r) && r.plan.current(w.owner.observe(r.plan.intent)) && w.authorized(r)
+func (w *permissionWorkflow) fresh(r permissionReview, checks *preparationChecks) bool {
+	if !w.authorized(r) || !checks.borrowed.valid() {
+		return false
+	}
+	e := w.owner.observe(r.plan.intent)
+	return r.plan.current(e) && checks.observe(r.plan, e) && w.authorized(r) && checks.borrowed.valid()
 }
 
 func (w *permissionWorkflow) apply(r permissionReview) permissionOutcome {
@@ -128,26 +136,28 @@ func (w *permissionWorkflow) apply(r permissionReview) permissionOutcome {
 	if w.owner == nil || r.operation == 0 || w.unresolved.operation != 0 || r != w.pending {
 		return permissionRefused
 	}
-	w.pending = permissionReview{}
-	if !w.fresh(r) {
+	checks := preparationChecks{identities: w.pendingIdentities}
+	w.clearPreview()
+	if !w.fresh(r, &checks) {
 		return permissionRefused
 	}
 
 	// Even a lost intent acknowledgement can leave an outstanding record.
 	// Retain it through every failure or interruption until completion.
 	w.unresolved = r
-	if !w.owner.record(r) || !w.fresh(r) {
+	if !w.owner.record(r) || !checks.borrowed.valid() || !w.fresh(r, &checks) {
 		return permissionUncertain
 	}
 	outcome := permissionUnchanged
 	if r.plan.changes() {
-		if !w.owner.change(r) {
+		if !w.owner.change(r) || !checks.borrowed.valid() {
 			return permissionUncertain
 		}
 		outcome = permissionPrepared
 	}
 	actual := w.owner.observe(r.plan.intent)
-	if !r.plan.confirmed(actual) || !w.authorized(r) || !w.owner.finish(r, actual.binding.acl.generation) {
+	if !r.plan.confirmed(actual) || !checks.observe(r.plan, actual) || !w.authorized(r) ||
+		!checks.borrowed.valid() || !w.owner.finish(r, actual.binding.acl.generation) || !checks.borrowed.valid() {
 		return permissionUncertain
 	}
 	w.unresolved = permissionReview{}

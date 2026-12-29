@@ -197,6 +197,18 @@ are local between observations. Unrelated records are stored neither in the jour
 nor across runs. Existing suspension and no-replay rules remain. This adds no native
 qualification or new authority.
 
+First-use local ACL preparation also binds complete membership, SMB mappings and
+active bindings, including unrelated rows, to a detached preview. It compares them
+around intent, conditional change or no-op, confirmation and publication callbacks.
+Active and restore readiness require both valid passes to agree, including selective
+restore. While a preparation review is pending, a mismatch with its private
+inventory reports a stale reservation. Cancellation discards that inventory.
+Equivalent ordering and snapshot-local labels are allowed across observations.
+Drift before intent refuses the change. Drift afterward is uncertain and is not replayed.
+Unrelated rows are not retained durably or exposed in public diagnostics. Restart
+cannot recover approval or the volatile inventory. These synthetic checks add no new
+authority or native qualification.
+
 This integration uses supplied sources. It does not collect native records,
 handle secrets, provide a management interface or write ACLs. Trusted native
 acquisition, production authority and storage, and client access and denial

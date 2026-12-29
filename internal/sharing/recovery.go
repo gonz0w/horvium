@@ -164,7 +164,7 @@ func (j *permissionJournal) compareGrant(checks *recoveryChecks) (permissionFind
 // owner must independently establish the current head before reopening.
 func (o *localOperator) blockChanges() {
 	o.pending = nil
-	o.local.pending = permissionReview{}
+	o.local.clearPreview()
 	o.local.owner = nil
 }
 
