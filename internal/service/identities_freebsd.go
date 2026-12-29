@@ -12,7 +12,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// Only Serve's unprivileged collector reads these public records. No path
+// Serve and local share inspection read the same public records. No path
 // comes from the request or from the account data.
 func collectLocalIdentities(ctx context.Context) (sharing.LocalDirectory, error) {
 	const flags = unix.O_RDONLY | unix.O_NOFOLLOW | unix.O_CLOEXEC
