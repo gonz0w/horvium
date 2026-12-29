@@ -698,6 +698,15 @@ exclusion and corroborated identifier history. Preserve both accounts' reference
 evidence across callbacks, blocked status, possible exposure and no replay. These
 supplied checks do not qualify native behavior.
 
+For interrupted rotation and removal recovery, explicit interrupted and suspended
+containment, and terminal removal including catalog audit, keep original identity
+controls consistent with fresh evidence. Verify borrowed membership, mappings and
+active bindings before samples and through final admission. Allow membership
+reordering and independent mapping labels between observations, but reject changed
+mapping rows or labels within one borrowed snapshot. Preserve blocked history,
+exposure warnings, no replay and all-or-none catalog disclosure. Keep rows private
+and transient. These synthetic checks do not qualify native behavior.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
 M3-SMB-REVOKE-001 and M3-SMB-RECOVERY-001, exercise private
 [removal recovery](../../../internal/sharing/removal_recovery.go) as an

@@ -138,7 +138,7 @@ func (o *localOperator) compareInterrupted(r recoveryReport, permit recoveryPerm
 	if !j.currentHead() {
 		return o.requireReopen(), true
 	}
-	if !ready {
+	if !ready || !pins.sameControls(c.members, c.mappings) {
 		return r, true
 	}
 	v, ok := src.interruptedSamples(key, c.run)
@@ -149,8 +149,10 @@ func (o *localOperator) compareInterrupted(r recoveryReport, permit recoveryPerm
 	if ok && v.key == key {
 		current, state = v.candidate(j, prior, c.run)
 	}
+	mappings := v.mappings.captureRecovery()
 	valid := func() bool {
-		if state == 0 || !v.consistent(&pins, current, c.nonmember) ||
+		if state == 0 || !pins.sameControls(c.members, c.mappings) || !mappings.sameRows() ||
+			!v.consistent(&pins, current, c.nonmember) ||
 			!c.permissions.matchesPermissions(v.scope, v.removalSnapshot, state == observedWithdrawal) {
 			return false
 		}
