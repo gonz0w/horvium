@@ -107,6 +107,13 @@ func (objects preservationIndex) digest() [32]byte {
 	return [32]byte(h.Sum(nil))
 }
 
+// Keep each validated baseline local to its preview or execution. The
+// provider may return fresh storage on the next read, so recheck the
+// original rows too. The digest covers every row independent of order.
+func (p *withdrawalPins) retainTree(tree preservationTree, digest [32]byte) {
+	p.grants.retain(func() bool { return tree.index().digest() == digest })
+}
+
 func (h preservationTree) matches(scope sampleScope, pin [32]byte, review removalReview, activity *activityBaseline) bool {
 	if h.scope != scope || pin == [32]byte{} {
 		return false

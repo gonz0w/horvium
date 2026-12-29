@@ -41,6 +41,7 @@ func (p *localPermissions) rotationBaseline(j *permissionJournal, g grantReview,
 	if !r.preservesTree(tree, g.binding.acl, nil) {
 		return nil
 	}
+	bindings.retainTree(tree, r.control.treeDigest)
 	e := p.observeSelection(j, r.selection)
 	if e.target.current.contents != populatedTree || !g.matches(e) {
 		return nil
@@ -92,7 +93,7 @@ func (p *localPermissions) rotateReviewed(r rotationRequest, reviewed identityPi
 	next.Version, next.Phase, next.Rotation = 3, "rotating", &x
 	// Invalidate the owner before publication, including a lost reply.
 	p.owner = nil
-	if !j.replaceRecord(next, j.review) {
+	if !j.replaceRecord(next, j.review) || !bindings.grants.valid() {
 		return rotationUncertain
 	}
 	tree = b.rotationTree(r)

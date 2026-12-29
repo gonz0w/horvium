@@ -597,6 +597,12 @@ six samples and old handles, and borrowed evidence is rechecked across callbacks
 before intent refuses the change. Failure after intent remains uncertain and held,
 without replay.
 
+For rotation and permanent removal, borrowed baseline tree rows are checked against
+the approved digest throughout preview callbacks. Confirmation checks the separate
+pre-intent and post-intent trees through final publication. A clean later copy cannot
+replace an earlier tree that drifted. Equivalent row ordering is accepted. Preview
+slices are not retained between preview and confirmation.
+
 Before reporting credential rotation or permanent removal complete, recheck all five
 withdrawal stages, the final borrowed tree, session and handle observations, identity
 evidence and live lifecycle after the terminal journal publication callback. If the
