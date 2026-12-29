@@ -311,6 +311,16 @@ and in terminal recovery, require explicit disabled Samba results for A and
 active results for B. Reject a missing reverse result, reactivation or a
 directory observation from another run or stage. Native checks remain open.
 
+For portable SMB-T02/T03/T07/T08/T09, vary public account and group identity
+fields without advancing the revision. Verify refusal before intent, uncertainty
+after intent without replay, stale reservation reporting and no partial restore.
+Invalidate only the first nonmember lookup or passwd entry and require a denial
+failure before access sampling. Change one outage checkpoint, then all five in
+agreement with each other but in conflict with the access baseline. Neither
+exercise earns credit. Check the successor before cutover and each removal
+sample. Permit reordered rows, members and comments between observations while
+keeping paired byte comparisons around lookup.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
 M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise paired synthetic client and
 server SMB refusal evidence as an SMB-T02/T03/T07/T08/T09 subset. On both clients

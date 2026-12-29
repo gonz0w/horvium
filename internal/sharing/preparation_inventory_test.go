@@ -83,7 +83,7 @@ func TestPreparationInventoryAfterIntent(t *testing.T) {
 
 func TestInventoryReadinessAgreement(t *testing.T) {
 	for _, mode := range []string{"active", "released", "selected"} {
-		for _, kind := range []string{"membership", "mapping", "order"} {
+		for _, kind := range []string{"membership", "mapping", "directory", "order"} {
 			f, c, src := historyCatalog(t, prepareAccess)
 			owner := &operationOwner{requireHistory: true}
 			op := owner.start(c, src).installations[42].operator
@@ -102,6 +102,8 @@ func TestInventoryReadinessAgreement(t *testing.T) {
 					f.members.users[1].fileOnly = true
 				case "mapping":
 					f.adjustMappings = nil
+				case "directory":
+					addDirectoryAccount(f.records())
 				case "order":
 					slices.Reverse(f.members.users)
 					slices.Reverse(f.members.groups)

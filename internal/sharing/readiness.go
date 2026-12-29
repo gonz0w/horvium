@@ -109,6 +109,7 @@ func (o *localOperator) assessBinding(checks *recoveryChecks, claim *operationCl
 		pending := &o.local.pendingIdentities
 		if phase == "reserved" && (plan != j.review.plan ||
 			pending.groups != nil && (!pending.roles.sameGraph(e.baseline.roles.expected) ||
+				e.initialRecords == nil || !pending.directory.matches(g.sourceRevision, e.initialRecords.records) ||
 				!pending.sameMembers(*e.members) || !pending.matches(e.mappings.live, g.binding.secretBinding))) {
 			failed = checkReservation
 		}

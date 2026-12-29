@@ -156,7 +156,8 @@ func (p *localPermissions) removeReviewed(r removalRequest, reviewed identityPin
 		return removalUncertain
 	}
 	for _, sample := range results.access {
-		if !bindings.denial.retainGraph(sample.nonmemberRoles, &bindings.grants) {
+		if !bindings.directory.matches(g.sourceRevision, sample.directory.records) ||
+			!bindings.denial.retainGraph(sample.nonmemberRoles, &bindings.grants) {
 			live.hold()
 			return removalUncertain
 		}

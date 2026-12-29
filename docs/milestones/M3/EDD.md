@@ -312,6 +312,20 @@ observation to the run and stage. Check the group digest, exact GIDs, generation
 service epoch and source and membership revisions. Native acquisition remains
 unqualified. The journal format is unchanged.
 
+Before sampling populated access, recovery compares the first nonmember directory
+observation with independent controls. A private digest binds the source revision
+to every supplied account name, UID, primary GID and shell, and every group name,
+GID and supplementary member list. The comparison includes unrelated entries
+and preserves duplicate counts. Ordering and comments may differ between separate
+observations. Paired reads around each lookup still require byte equality.
+
+Local preparation and withdrawal previews retain only the digest and revision
+for this comparison. Readiness, access, all five outage checkpoints, rotation
+and all three removal samples must agree with their respective baselines. A
+fresh recovery run establishes its own baseline. Preparation and empty grants
+require no additional denial controls. The digest is transient and cannot
+establish trusted acquisition or detect drift across restarts.
+
 Paired client and server SMB refusal evidence is also required on both clients for
 anonymous, wrong file-label and management identity presentations during populated
 verification, the retired identity at rotation cutover, and the wrong label at each
