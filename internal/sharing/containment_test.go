@@ -17,11 +17,12 @@ type containmentFixture struct {
 func (f *containmentFixture) baselineFor(k recoveryKey, run uint64) containmentControls {
 	target := testTarget(f.lifecycle)
 	target.scope.run = run
-	return containmentControls{
+	file := f.before.index()[target.file]
+	return containmentControls{treeDigest: f.request.treeDigest,
 		key: k, run: run, target: target, profiles: fixtureSessions().sessionProfiles, contexts: fixtureContainmentContexts(false),
 		original: fixtureActivity(withdrawalObservation{target: target, stage: isolated, service: target.scope.epoch.service, incarnation: target.scope.epoch.incarnation, operation: target.scope.epoch.operation}),
 		clients:  [2]uint64{51, 52}, grantee: loginIdentity{1, 21}, outsider: loginIdentity{3, 23},
-		name: "sample café.txt", state: denialState{[32]byte{1}, target.content, [32]byte{2}},
+		name: file.name, state: denialState{[32]byte{1}, target.content, file.acl},
 		service: 101, incarnation: 501, unrelated: [32]byte{3},
 	}
 }
@@ -40,6 +41,7 @@ func (f *containmentFixture) containmentSamples(k recoveryKey, run uint64) (cont
 	f.reads++
 	c := f.baselineFor(k, run)
 	v := fixtureContainment(c, c.target.scope)
+	v.tree = preservationTree{true, c.target.scope, slices.Clone(f.before.rows)}
 	if f.duringCheck != nil {
 		f.duringCheck(&v)
 	}
@@ -47,7 +49,7 @@ func (f *containmentFixture) containmentSamples(k recoveryKey, run uint64) (cont
 }
 
 func fixtureContainment(c containmentControls, s sampleScope) containmentSamples {
-	v := containmentSamples{key: c.key, run: c.run, activity: fixtureActivity(withdrawalObservation{target: c.target, stage: denialVerified, service: s.epoch.service, incarnation: s.epoch.incarnation, operation: s.epoch.operation, sessionsClosed: true, handlesClosed: true, reconnectDenied: true})}
+	v := containmentSamples{target: fixtureTargetProof(s, denialVerified), key: c.key, run: c.run, activity: fixtureActivity(withdrawalObservation{target: c.target, stage: denialVerified, service: s.epoch.service, incarnation: s.epoch.incarnation, operation: s.epoch.operation, sessionsClosed: true, handlesClosed: true, reconnectDenied: true})}
 	n := 0
 	for j, id := range c.clients {
 		v.services[j] = serviceCheck{s, id, c.service, c.incarnation, c.unrelated, true}

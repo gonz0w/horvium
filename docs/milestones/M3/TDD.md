@@ -699,6 +699,16 @@ without attribution, recovery writes, replay, clearance, format change,
 native/network action, public API or #151 behavior. Native checks remain held and
 E2E remains last.
 
+For synthetic SMB-T01/T07/T08/T09, require populated dataset and bounded mount
+and other-export checks during interrupted rotation or removal reconciliation and
+explicit containment of suspended or interrupted grants. Extend independent tree
+digest and preservation checks to suspended grants, requiring the complete tree,
+root ownership, known-file name and ACL, and every held file's generation and content.
+Check borrowed results before and after callbacks, including catalog callbacks.
+Preserve blocked status and possible exposure, and retain the independent interrupted
+observation when only containment fails. These supplied observations establish no
+real effects, interfaces or qualification.
+
 For M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise paired fresh client
 and isolation-boundary refusals as an SMB-T08/T09 subset. Cover connect, list, read
 and write across both clients and IPv4 and IPv6 for grantee, outsider and anonymous,

@@ -22,7 +22,8 @@ func (f *isolationFixture) expectations(k recoveryKey, run uint64) isolationPins
 		original: fixtureActivity(withdrawalObservation{target: target, stage: isolated, service: target.scope.epoch.service, incarnation: target.scope.epoch.incarnation, operation: target.scope.epoch.operation}),
 		clients:  [2]uint64{51, 52}, grantee: loginIdentity{1, 21}, outsider: loginIdentity{3, 23},
 		name: file.name, state: denialState{[32]byte{1}, target.content, file.acl}, service: 101, incarnation: 501, unrelated: [32]byte{3}}
-	p := isolationPins{controls: c, treeDigest: f.request.treeDigest}
+	c.treeDigest = f.request.treeDigest
+	p := isolationPins{controls: c}
 	if f.action == rotateAccess {
 		p.successorLabel = 25
 	}
@@ -42,8 +43,9 @@ func (f *isolationFixture) inspectionSamples(k recoveryKey, run uint64) (interru
 	f.checks++
 	v, ok := f.interruptedSamples(k, run)
 	p := f.expectations(k, run)
-	x := isolationProof{samples: fixtureContainment(p.controls, v.scope), tree: preservationTree{true, v.scope, slices.Clone(f.before.rows)}}
-	slices.Reverse(x.tree.rows)
+	x := isolationProof{samples: fixtureContainment(p.controls, v.scope)}
+	x.samples.tree = preservationTree{true, v.scope, slices.Clone(f.before.rows)}
+	slices.Reverse(x.samples.tree.rows)
 	if f.action == rotateAccess {
 		n := 0
 		for _, a := range x.samples.attempts {
@@ -136,7 +138,7 @@ func TestInterruptedContainmentPins(t *testing.T) {
 		"run":            func(p *isolationPins) { p.controls.run-- },
 		"prior":          func(p *isolationPins) { p.controls.target.binding.generation++ },
 		"activity":       func(p *isolationPins) { p.controls.original.complete = false },
-		"tree":           func(p *isolationPins) { p.treeDigest = [32]byte{} },
+		"tree":           func(p *isolationPins) { p.controls.treeDigest = [32]byte{} },
 		"old label":      func(p *isolationPins) { p.successorLabel = p.controls.grantee.credentialLabel },
 		"outsider label": func(p *isolationPins) { p.successorLabel = p.controls.outsider.credentialLabel },
 		"no replacement": func(p *isolationPins) { p.successorLabel = 0 },
@@ -165,11 +167,11 @@ func TestInterruptedContainmentContradictions(t *testing.T) {
 		"service":          func(p *isolationProof) { p.samples.services[1].healthy = false },
 		"session":          func(p *isolationProof) { p.samples.activity.sessions[1].reconnectDenied = false },
 		"handle":           func(p *isolationProof) { p.samples.activity.handles[0].denial.returnedBytes++ },
-		"tree scope":       func(p *isolationProof) { p.tree.scope.credentialGeneration-- },
-		"partial":          func(p *isolationProof) { p.tree.complete = false },
-		"owner":            func(p *isolationProof) { p.tree.rows[0].uid++ },
-		"ACL":              func(p *isolationProof) { p.tree.rows[0].acl[0]++ },
-		"content":          func(p *isolationProof) { p.tree.rows[1].content[0]++ },
+		"tree scope":       func(p *isolationProof) { p.samples.tree.scope.credentialGeneration-- },
+		"partial":          func(p *isolationProof) { p.samples.tree.complete = false },
+		"owner":            func(p *isolationProof) { p.samples.tree.rows[0].uid++ },
+		"ACL":              func(p *isolationProof) { p.samples.tree.rows[0].acl[0]++ },
+		"content":          func(p *isolationProof) { p.samples.tree.rows[1].content[0]++ },
 	} {
 		t.Run(name, func(t *testing.T) {
 			o, f := isolationCase(t, rotateAccess)
@@ -197,7 +199,7 @@ func TestInterruptedContainmentFences(t *testing.T) {
 			f.alterProof = func(p *isolationProof) {
 				proof = p
 				if mode == "repaired" {
-					p.tree.rows[0].uid++
+					p.samples.tree.rows[0].uid++
 				}
 				if mode == "unexpected successor" {
 					p.successor[0] = p.samples.attempts[0]
@@ -213,9 +215,9 @@ func TestInterruptedContainmentFences(t *testing.T) {
 					case "identity":
 						v.members.users[1].generation++
 					case "tree":
-						proof.tree.rows[0].uid++
+						proof.samples.tree.rows[0].uid++
 					case "repaired":
-						proof.tree.rows[0].uid--
+						proof.samples.tree.rows[0].uid--
 					case "handle":
 						proof.samples.activity.handles[0].closed = false
 					case "busy":
@@ -273,8 +275,8 @@ func TestInterruptedContainmentTreeBindings(t *testing.T) {
 						row.acl[0]++
 					}
 				}
-				p.treeDigest = f.before.index().digest()
-				if p.treeDigest == [32]byte{} {
+				p.controls.treeDigest = f.before.index().digest()
+				if p.controls.treeDigest == [32]byte{} {
 					t.Fatal("invalid test inventory")
 				}
 			}

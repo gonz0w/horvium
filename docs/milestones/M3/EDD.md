@@ -693,6 +693,16 @@ exposure and attribute no effect. The synthetic inspection performs no recovery
 writes, replay, clearance or native/network action and adds no format change,
 public API or #151 behavior. Native checks remain held and E2E remains last.
 
+Interrupted rotation and removal reconciliation and explicit containment of
+suspended or interrupted grants require the populated dataset and bounded mount
+and other-export checks. Suspended-grant inspection also requires an independent
+tree digest and preservation comparison. It checks the complete tree, root
+ownership, known-file name and ACL, and each held file's generation and content.
+Borrowed results are checked before and after callbacks, including catalog callbacks.
+Blocked status and possible exposure remain. If only containment fails, the
+independent interrupted observation is preserved. These supplied synthetic checks
+establish no real effects, interfaces or qualification.
+
 Containment inspection requires paired fresh client and isolation-boundary refusal
 observations for connect, list, read and write across both clients and IPv4 and IPv6.
 The subjects are grantee, outsider and anonymous, with the proposed credential added
