@@ -25,6 +25,8 @@ func newStricterCase(t *testing.T) stricterCase {
 	h := smbInventory{complete: true, local: true, membership: 3, epoch: e.lifecycle.epoch(), mappings: []smbMapping{{e.binding.user, true}}, active: []activeBinding{{e.binding.secretBinding, 1}}}
 	addVisitorMapping(&h)
 	e.mappings = h.capture()
+	e.nonmemberRoles = fixtureVisitorRoles(e.lifecycle.epoch())
+	e.initialNonmember = e.nonmemberRoles.resolve(3, e.lifecycle.epoch())
 	context, logins := loginCase(e)
 	control := &rows[5]
 	control.content = [32]byte{1}

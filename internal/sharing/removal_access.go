@@ -25,11 +25,12 @@ type serviceCheck struct {
 }
 
 type removalAccessSample struct {
-	logins     [2]removalLogin
-	stage      credentialPhase
-	binding    credential
-	continuity [2]serviceCheck
-	attempts   [24]denialAttempt
+	nonmemberRoles roleInventory
+	logins         [2]removalLogin
+	stage          credentialPhase
+	binding        credential
+	continuity     [2]serviceCheck
+	attempts       [24]denialAttempt
 }
 
 func (c *removalAccessControl) valid(t withdrawalTarget, tree preservationTree) bool {
@@ -72,7 +73,7 @@ func (v *removalResults) accessVerified(r *removalRequest, old *activityBaseline
 func (a *removalAccessSample) matches(stage credentialPhase, disabled credential, scope sampleScope, r *removalRequest, sessions [2]uint64, contexts removalContexts, old *activityBaseline) bool {
 	c := &r.access
 	state := denialState{r.baseline.controls.namespace, c.file.content, c.file.acl}
-	if a.stage != stage || a.binding != disabled {
+	if a.stage != stage || a.binding != disabled || !c.nonmember.unprivileged(scope, a.nonmemberRoles) {
 		return false
 	}
 	var clients [2]denialClient

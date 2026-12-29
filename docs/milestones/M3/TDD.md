@@ -246,6 +246,14 @@ removal and terminal recovery, including run, epoch, client, session and context
 Reject identity on unauthenticated attempts. These tests establish no native
 acquisition.
 
+For authenticated nonmember B, require a separate supplied role inventory for the
+UID, SID and every effective GID at pinned generations. Exclude direct or inherited
+host administration, management, privileged helper and Samba administration authority
+under the same service epoch and privilege and membership revisions. Reject changes from
+granted to denied or denied to granted during lookup. Check both sides of access
+and cutover, the rotation and removal baselines, all three removal stages and
+terminal recovery. These synthetic checks establish no native qualification.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
 M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise paired synthetic client and
 server SMB refusal evidence as an SMB-T02/T03/T07/T08/T09 subset. On both clients

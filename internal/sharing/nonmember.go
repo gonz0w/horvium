@@ -6,6 +6,7 @@ import "slices"
 // Independently approved nonsecret expectations for the denial control.
 // Presentation labels are local to each observation, unlike the binding.
 type nonmemberControl struct {
+	generations            [maxGroups]uint64
 	user                   account
 	primary                uint32
 	groups                 [maxGroups]uint32
@@ -47,7 +48,42 @@ func (n nonmemberControl) matches(scope sampleScope, m *membershipInventory, act
 		}
 	}
 	slices.Sort(actual.groups[:actual.count])
+	for _, g := range m.groups {
+		if i, found := slices.BinarySearch(actual.groups[:actual.count], g.gid); found {
+			actual.generations[i] = g.generation
+		}
+	}
 	return actual == n
+}
+
+// Check the same effective authority classes as the grantee, using a
+// separate projection for the nonmember and its exact assigned groups.
+func (h roleInventory) resolve(membership uint64, epoch serviceEpoch) privilegeSnapshot {
+	source := localRoles{func() roleInventory { return h }, membership, epoch}
+	return source.privileges()
+}
+
+func (n nonmemberControl) unprivileged(scope sampleScope, roles roleInventory) bool {
+	return n.excluded(scope, roles.resolve(scope.userGroupsGeneration, scope.epoch))
+}
+
+func (n nonmemberControl) excluded(scope sampleScope, p privilegeSnapshot) bool {
+	if n.count < 1 || n.count > maxGroups {
+		return false
+	}
+	var groups [maxGroups]groupRef
+	for i := range n.count {
+		if n.generations[i] == 0 {
+			return false
+		}
+		groups[i] = groupRef{gid: n.groups[i], generation: n.generations[i]}
+	}
+	return p.revision == scope.privilegeRevision && p.excludesAdmin(n.user, groups[:n.count])
+}
+
+func (n nonmemberControl) verified(scope sampleScope, e grantEvidence) bool {
+	return e.mappings != nil && n.matches(scope, e.members, e.mappings.active) &&
+		n.excluded(scope, e.initialNonmember) && n.unprivileged(scope, e.nonmemberRoles)
 }
 
 func (n nonmemberControl) identity(scope sampleScope) sessionIdentity {

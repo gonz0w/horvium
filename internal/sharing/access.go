@@ -95,6 +95,9 @@ func (p *localPermissions) accessFailure(operation uint64, s localSelection, run
 	if before.target.current.contents != populatedTree || !g.matches(before) || !j.currentHead() {
 		return failedPreconditions
 	}
+	if !control.denial.nonmember.verified(g.sampleScope(run), before) {
+		return failedDenials
+	}
 	results, ok := collect()
 	if !ok {
 		return failedCollection
@@ -118,7 +121,7 @@ func (results *accessResults) failure(g grantReview, run uint64, control accessC
 	scope := g.sampleScope(run)
 	effective := g.fileIdentity(run)
 	switch {
-	case current.mappings == nil || !control.denial.nonmember.matches(scope, current.members, current.mappings.active) || !results.denied(control, scope):
+	case !control.denial.nonmember.verified(scope, current) || !results.denied(control, scope):
 		return failedDenials
 	case !results.exchanged(control) || !results.contentionMatches(control) || !results.nestedMatches(control):
 		return failedExchange
