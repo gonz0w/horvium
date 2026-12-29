@@ -23,10 +23,15 @@ ACLs or an export.
    candidate user to the permission preview. If there is no candidate, inspect
    the local blockers first. The selected user and group keep the same generation
    when you continue to the dataset picker.
-2. Filter the dataset list by name or move between pages. Choose the exact dataset.
+2. Filter the dataset list by name, sort it or move between pages. Compare the
+   observed pool health, mount path or state and blockers for each visible dataset.
+   Choose the exact dataset to open its permission preview. A blocked dataset can
+   still be opened for review. If its pool record is unavailable, refresh the
+   observation and retry before selecting it.
 3. Check the UID, GID, pool and dataset names and both GUIDs. A pool root or a
    pool whose health is anything other than `ONLINE` blocks the preview. An
-   empty list of blockers still leaves independent checks to complete.
+   empty list of blockers still leaves independent checks to complete, both in the
+   dataset list and in the selected preview.
 4. Compare proposed permissions with required denials. The selected user would
    be able to manage files within the share. Only the administrator could
    change its ACL. Review the outstanding checks before planning any change.

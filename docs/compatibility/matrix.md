@@ -11,6 +11,9 @@ rights only for unblocked selections. It grants no access and adds no native cla
 Read-only selection recheck compares the current observation with a retained prior
 baseline and reports changes without granting rights. Native, browser and end-to-end
 qualification remain pending.
+The Console dataset picker compares cached pool health, mount observations and
+blockers before selection. A missing pool record prevents selection. The list
+does not establish eligibility, actual permissions or native support.
 Selected Console previews with mount evidence that fit the form limit retain
 their comparison inputs when requesting collection. Ordinary forms redirect to
 recheck and HTMX provides a link. API and CLI contracts are unchanged.

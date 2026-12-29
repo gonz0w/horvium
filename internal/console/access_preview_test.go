@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gonz0w/horvium/internal/inventory"
 	"github.com/gonz0w/horvium/internal/observation"
 )
 
@@ -149,5 +150,70 @@ func TestAccessPreviewDatasetPaging(t *testing.T) {
 		if values.Get("generation") != m.State().CurrentID || values.Get("user") != "reader" || values.Get("group") != "files" {
 			t.Fatal("picker lost identity selection")
 		}
+	}
+}
+
+func TestAccessPreviewDatasetComparison(t *testing.T) {
+	for _, health := range []string{"ONLINE", "DEGRADED"} {
+		t.Run(health, func(t *testing.T) {
+			snapshot := fixtureSnapshot()
+			snapshot.Pools.Data[0].Health = health
+			snapshot.Datasets.Data = append(snapshot.Datasets.Data,
+				inventory.Dataset{Name: "vault", GUID: "22"},
+				inventory.Dataset{Name: "absent/photos", GUID: "23"})
+			h, m := identityFixtureSource(t, false, observation.DefaultConfig(), capacitySource{snapshot: snapshot})
+			cookie, _ := login(t, h)
+			selection := observation.AccessSelection{Generation: m.State().CurrentID, User: "reader", Group: "files"}
+			for _, fragment := range []bool{false, true} {
+				r := req("GET", accessPreviewURL(selection), "")
+				r.AddCookie(cookie)
+				if fragment {
+					r.Header.Set("HX-Request", "true")
+				}
+				w := serve(h, r)
+				body := w.Body.String()
+				for _, want := range []string{"Reported pool state", "Mount point", "Observed blockers", "Further checks remain"} {
+					if w.Code != 200 || !strings.Contains(body, want) {
+						t.Fatal("dataset comparison missing", want, w.Code)
+					}
+				}
+				if fragment && strings.Contains(body, "<!doctype") || strings.Contains(body, "Ready to share") {
+					t.Fatal("comparison context changed")
+				}
+				rows := regexp.MustCompile(`(?s)<tbody>(.*?)</tbody>`).FindStringSubmatch(body)
+				if len(rows) != 2 {
+					t.Fatal("missing comparison rows")
+				}
+				entries := regexp.MustCompile(`(?s)<tr>.*?</tr>`).FindAllString(rows[1], -1)
+				if len(entries) != 4 {
+					t.Fatal("expected all four dataset rows", len(entries))
+				}
+				for _, row := range entries {
+					switch {
+					case strings.Contains(row, ">vault/photos</a>"):
+						if !strings.Contains(row, "/vault/photos") || !strings.Contains(row, health) {
+							t.Fatal("mounted dataset facts missing", row)
+						}
+						if strings.Contains(row, "The pool is not online and healthy.") != (health != "ONLINE") {
+							t.Fatal("pool blockers differ from preview", row)
+						}
+					case strings.Contains(row, "vault/&lt;img"):
+						if !strings.Contains(row, "missing") || !strings.Contains(row, "No ZFS mount was observed for this dataset.") || !strings.Contains(row, `href="/access-preview?`) {
+							t.Fatal("blocked dataset cannot be inspected", row)
+						}
+					case strings.Contains(row, ">vault</a>"):
+						if !strings.Contains(row, "A pool root cannot be shared.") {
+							t.Fatal("pool root blocker missing", row)
+						}
+					case strings.Contains(row, "absent/photos"):
+						if !strings.Contains(row, "Pool unavailable") || strings.Contains(row, "href=") || strings.Contains(row, "/vault/photos") {
+							t.Fatal("unavailable pool offered a selection or mount facts", row)
+						}
+					default:
+						t.Fatal("unexpected comparison row", row)
+					}
+				}
+			}
+		})
 	}
 }
