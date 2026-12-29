@@ -71,3 +71,76 @@ func TestShareRootLocalNames(t *testing.T) {
 		})
 	}
 }
+
+func TestShareRootACLCandidates(t *testing.T) {
+	dir, err := sharing.ParseLocalDirectory(
+		"lee:*:42:42::/:/usr/sbin/nologin\npat:*:43:43::/:/usr/sbin/nologin\nadminuser:*:44:44::/:/bin/sh\n",
+		"files:*:42:\npics:*:43:\nlogin:*:44:\nextra:*:45:lee\nshared:*:46:lee,pat\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const special = ^uint32(0)
+	inspect := func() (ShareRootReport, error) {
+		rows, blockers, e := describeACL([]rootACE{
+			{Tag: 2, ID: 42, Type: 0x100, Perm: 8},
+			{Tag: 8, ID: 45, Type: 0x100, Perm: 8},
+			{Tag: 4, ID: special, Type: 0x100, Perm: 8},
+			{Tag: 8, ID: 43, Type: 0x100, Perm: 8},
+			{Tag: 8, ID: 46, Type: 0x100, Perm: 8},
+			{Tag: 2, ID: 44, Type: 0x100, Perm: 8},
+			{Tag: 4, ID: special, Type: 0x100, Perm: 8, Flags: 9},
+			{Tag: 4, ID: special, Type: 0x100, Perm: 8, Flags: 2},
+			{Tag: 2, ID: 43, Type: 0x200, Perm: 8},
+			{Tag: 8, ID: 46, Type: 0x100, Perm: 0x9240},
+		})
+		return ShareRootReport{OwnerGID: 42, ACL: rows, Blockers: blockers}, e
+	}
+	r, err := withLocalNames(context.Background(), func(context.Context) (sharing.LocalDirectory, error) { return dir, nil }, inspect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, row := range r.ACL {
+		b, err := json.Marshal(row)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := ""
+		switch i + 1 {
+		case 1, 2, 3, 8:
+			want = `"Candidate":{"Name":"lee","UID":42}`
+		case 4:
+			want = `"Candidate":{"Name":"pat","UID":43}`
+		}
+		if !strings.Contains(string(b), want) || (want == "" && strings.Contains(string(b), `"Candidate"`)) {
+			t.Fatalf("unexpected account for entry %d: %s", i+1, b)
+		}
+	}
+	if len(r.Blockers) != 5 {
+		t.Fatal(r.Blockers)
+	}
+	for i, want := range []string{"ACL entry 4", "ACL entry 5", "ACL entry 6", "ACL entry 7", "ACL entry 8"} {
+		if !strings.Contains(r.Blockers[i], want) {
+			t.Fatal(r.Blockers)
+		}
+	}
+	if !strings.Contains(r.Blockers[0], "entry 1") {
+		t.Fatal(r.Blockers)
+	}
+
+	calls := 0
+	changed, err := withLocalNames(context.Background(), func(context.Context) (sharing.LocalDirectory, error) {
+		calls++
+		if calls == 2 {
+			return sharing.LocalDirectory{}, ErrRuntime
+		}
+		return dir, nil
+	}, inspect)
+	if err != nil || len(changed.Blockers) != 1 {
+		t.Fatal(changed, err)
+	}
+	for _, entry := range changed.ACL {
+		if entry.Candidate != nil {
+			t.Fatal("candidate from unavailable directory", entry)
+		}
+	}
+}

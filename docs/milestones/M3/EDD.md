@@ -93,6 +93,22 @@ fails or the two differ, mark all matches `unavailable`, omit names and add one
 directory blocker while preserving the numeric inspection. No membership lists,
 NSS queries or preview generation binding are involved.
 
+For stable observations, review allow entries beyond ancillary reads
+(`read_named_attributes`, `read_attributes`, `read_acl` and `synchronize`).
+Use the existing unblocked local users with candidate groups. A named user
+maps directly to that account. A named group maps through the same sole-member
+candidate relationship used in the preview. For `group@`, use the current
+directory group only. Flag file or directory propagation and `inherit_only`
+on these `group@` entries because children can have different groups. Omit
+the current group comparison for `inherit_only`. Keep `owner@` and
+`everyone@` under their existing checks.
+
+Attach the optional `Candidate` account name (`Name`) and `UID` to each
+such match. Block an unmatched account or group by index and identify each
+candidate whose UID differs from the first, referencing both entries. The
+first match has no authority. Compare every candidate manually with the
+preview. Deny order and inherited outcomes still require separate review.
+
 ## Who owns each change
 
 Use a dedicated Samba instance for one share. This costs a separate service

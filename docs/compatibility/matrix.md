@@ -15,7 +15,9 @@ NFSv4 ACL capability. It does not prove GUID, enrollment or effective ACL rights
 When supported it also reports ordered ACL entries and conservative entry-indexed
 blockers. Local JSON adds owner and named ACL identity matches from public records.
 Changed or unavailable records leave numeric IDs visible and block first use.
-Strict consumers must accept the added fields. Inherited entries, deny order
+Allow entries can identify a candidate account for comparison with the preview.
+Conflicting candidates, groups without a single eligible account and owning
+group inheritance can add blockers. Strict consumers must accept the added fields. Inherited entries, deny order
 and effective rights require further review.
 Native, browser and end-to-end qualification remain pending.
 Use matching CLI and service versions for permission previews. The CLI rejects

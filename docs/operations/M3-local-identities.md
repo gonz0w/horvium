@@ -96,6 +96,21 @@ the result is `unavailable`, a blocker is reported, and numeric IDs remain
 available for review. Check the local directory as described below, then retry.
 Special principals such as `owner@`, `group@` and `everyone@` remain symbolic.
 
+Some allow entries also include a `Candidate` with a local account `Name` and
+`UID`. Compare every candidate with the user and UID in the permission preview.
+The candidate comes from the stable public local records and the existing
+unblocked inventory checks. Named users and groups can have a candidate, as can
+`group@` for the current directory's group. A group must have one eligible local
+member. Entries granting only `read_named_attributes`, `read_attributes`,
+`read_acl` or `synchronize` do not receive a candidate from this check.
+
+Review the indexed blockers for resolved entries without a candidate and for
+entries that identify conflicting candidate UIDs. Propagating or `inherit_only`
+`group@` entries are also flagged for review. An `inherit_only` `group@` entry
+does not include a candidate. This inspection does not evaluate inheritance or
+effective access, and it does not bind the local result to the preview generation.
+Review the ACL and complete the pending checks before taking further action.
+
 When supported, `ACL` lists entries in order with one-based `Index`, `Principal`,
 `Type`, `Rights` and `Flags`. Numeric named users and groups also have `ID`.
 Unsupported capability omits `ACL`. Read the entries in their original order.

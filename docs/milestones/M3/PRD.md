@@ -35,6 +35,8 @@ changing it. This inspection does not authorize a grant.
 When supported, inspection presents ordered NFSv4 ACL entries and conservative
 blockers for review. Operators can compare numeric owner and named ACL IDs
 with local names and identify missing, ambiguous or unavailable matches.
+They can also see which local file accounts the allow entries identify and
+spot conflicting candidates before comparing them with the selected user.
 Effective rights still require independent verification.
 
 | ID | Observable result |
