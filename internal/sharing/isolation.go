@@ -35,6 +35,7 @@ type isolationAttempt struct {
 }
 
 type isolationOutcome struct {
+	checkpoint                                  restrictedCheckpoint
 	scope                                       sampleScope
 	client, session                             uint64
 	key                                         isolationKey
@@ -54,6 +55,15 @@ func (d isolationControl) valid(scope sampleScope) bool {
 // restricted sibling and outsider identity. Both file-user sessions must
 // demonstrate each denial, even when the ACL already predicts it.
 func (r *accessResults) isolated(c accessControl, scope sampleScope) bool {
+	var sessions, contexts [2]uint64
+	for i, who := range r.exchange.logins {
+		sessions[i] = who.login.session
+		contexts[i] = c.sessions.contexts[i][0]
+	}
+	return r.isolationMatches(&c, scope, restrictedCheckpoint{}, sessions, contexts, &r.isolation)
+}
+
+func (r *accessResults) isolationMatches(c *accessControl, scope sampleScope, step restrictedCheckpoint, sessions, contexts [2]uint64, rows *[64]isolationAttempt) bool {
 	d := c.isolation
 	if !d.valid(scope) {
 		return false
@@ -62,10 +72,10 @@ func (r *accessResults) isolated(c accessControl, scope sampleScope) bool {
 		client, session uint64
 		key             isolationKey
 	}
-	pending := make(map[attempt]int, len(r.isolation))
+	pending := make(map[attempt]int, len(rows))
 	require := func(k isolationKey) {
 		for i, who := range r.exchange.logins {
-			pending[attempt{who.client, who.login.session, k}] = i
+			pending[attempt{who.client, sessions[i], k}] = i
 		}
 	}
 	direct := func(s accessSample) {
@@ -95,15 +105,15 @@ func (r *accessResults) isolated(c accessControl, scope sampleScope) bool {
 		require(isolationKey{alternateStream, d.stream, scope.filesystemGUID, c.control, c.controlGeneration, op, 0})
 	}
 	state := isolationState{c.denial.namespace, d.permissions, d.contents, d.sentinel, d.unrelated}
-	for i := range r.isolation {
-		a := &r.isolation[i]
+	for i := range rows {
+		a := &rows[i]
 		k := attempt{a.client, a.session, a.key}
 		client, ok := pending[k]
-		if !ok || a.scope != scope || !a.authenticated || !a.shareAllowed || a.result != aclDenied ||
+		if !ok || a.checkpoint != step || a.scope != scope || !a.authenticated || !a.shareAllowed || a.result != aclDenied ||
 			!a.countsObserved || a.entries != 0 || a.returned != 0 || a.committed != 0 || a.before != state || a.after != state {
 			return false
 		}
-		if !a.proof.matches(&c.sessions.sessionProfiles, client, c.login.file, c.sessions.contexts[client][0], a.isolationOutcome) {
+		if !a.proof.matches(&c.sessions.sessionProfiles, client, c.login.file, contexts[client], a.isolationOutcome) {
 			return false
 		}
 		delete(pending, k)

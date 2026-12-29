@@ -788,6 +788,16 @@ privilege exclusions against the reviewed identities at each step. Bind scope, e
 time and component state. Transient drift must hold startup or audit, including for
 rotated grants. These observations establish no real effects, interfaces or qualification.
 
+For synthetic SMB-T02/T03/T04/T07/T08 continuity, require 108 supplied ACL
+decisions at each checkpoint for the root and prospective inheritance, and the
+unchanged unordered six objects and restricted sibling from the ordinary comparison.
+Require 64 paired isolation attempts for held sessions and 64 for fresh sessions
+across both clients at each checkpoint, totaling 640 attempts across five steps.
+Cover the same direct forbidden operations and sibling-link, snapshot and alternate-
+stream routes as the ordinary comparison. Bind scope, elapsed time, component state
+and client sessions and contexts. These observations establish no real effects,
+interfaces or qualification.
+
 For M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and M3-SMB-RECOVERY-001,
 exercise paired restricted-file evidence as an SMB-T02/T03/T04/T07/T08 subset.
 On both file-user sessions require a fresh paired client/server uncached control read
