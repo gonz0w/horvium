@@ -48,6 +48,7 @@ type roster struct {
 }
 
 type grantEvidence struct {
+	nonmemberIDs     *identifierCheck
 	initialNonmember privilegeSnapshot
 	nonmemberRoles   roleInventory
 	mappings         *mappingCheck
@@ -63,7 +64,7 @@ type grantEvidence struct {
 	binding          observation
 	roster           roster
 	history          idHistory
-	ids              *identifierInventory
+	ids              *identifierCheck
 	lifecycle        *credentialLifecycle
 }
 
@@ -144,8 +145,8 @@ func (e grantEvidence) inputs() (grantInputs, bool) {
 	// Local observations carry the original enumerations as well as the
 	// projection taken before the first provider callback.
 	if e.ids != nil {
-		fresh, ok := e.ids.review(s.user, groups)
-		if !ok || fresh != history {
+		fresh, ok := e.ids.live.review(s.user, groups)
+		if !ok || fresh != history || !e.ids.unchanged() {
 			return grantInputs{}, false
 		}
 	}

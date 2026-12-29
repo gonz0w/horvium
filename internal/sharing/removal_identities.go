@@ -6,6 +6,7 @@ import "slices"
 // The provider supplies these together for the final removal scope.
 // Only the selected SMB mapping and its active credential may change.
 type removalIdentities struct {
+	nonmemberIDs     identifierInventory
 	members          membershipInventory
 	ids              identifierInventory
 	roles            roleInventory
@@ -85,11 +86,11 @@ func (p *identityPins) sameMembers(m membershipInventory) bool {
 		sameInventoryRows(p.members.supplementary, m.supplementary)
 }
 
-func (p *identityPins) preserved(x removalIdentities, scope sampleScope, g grantReview) bool {
+func (p *identityPins) preserved(x removalIdentities, scope sampleScope, g grantReview, n nonmemberControl) bool {
 	if !p.sameMembers(x.members) || !p.checkStep(x.finalDisposition, grantRemoved, scope, g.binding.secretBinding) {
 		return false
 	}
-	return p.sameAuthority(x.ids, x.roles, scope, g)
+	return p.sameAuthority(x.ids, x.roles, scope, g) && n.historyMatches(scope, p.members, x.ids, x.nonmemberIDs)
 }
 
 func (p *identityPins) sameAuthority(ids identifierInventory, roles roleInventory, scope sampleScope, g grantReview) bool {

@@ -83,8 +83,7 @@ func (p *localPermissions) removalBaseline(j *permissionJournal, g grantReview, 
 	tree := inheritanceFixture{g, r.run, g.binding.acl.location.root}
 	ok := staged.beginRemoval(r.operation, tree, e, r.baseline.snapshot(), r.target)
 	return live, staged, ok && *live == original && e.members != nil && e.mappings != nil &&
-		bindings.pin(g, *e.members, e.mappings.live) && r.access.nonmember.matches(r.target.scope, &bindings.members, bindings.active) &&
-		r.access.nonmember.excluded(r.target.scope, e.initialNonmember) && r.access.nonmember.unprivileged(r.target.scope, e.nonmemberRoles) && inventory.matches(r.target.scope, r.treeDigest, r.baseline, nil)
+		bindings.pin(g, *e.members, e.mappings.live) && r.access.nonmember.verified(r.target.scope, e) && inventory.matches(r.target.scope, r.treeDigest, r.baseline, nil)
 }
 
 func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
@@ -139,7 +138,7 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 	}
 	baseline := live.withdraw(results.withdrawalTrace, bindings.retirementBindings)
 	if !baseline.matches(results.finalActivity, grantRemoved, results.scope) || !results.accessVerified(&r, baseline) ||
-		!bindings.preserved(results.removalIdentities, results.scope, g) || !results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {
+		!bindings.preserved(results.removalIdentities, results.scope, g, r.access.nonmember) || !results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {
 		live.hold()
 		return removalUncertain
 	}
@@ -151,10 +150,11 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 	if !live.finishRemoval(end) {
 		return removalUncertain
 	}
+	unchanged := results.captureIdentifiers()
 	finished := *live
 	if p.removalDecision(b, r) != a || !j.currentHead() || *live != finished || *live.removal != r.baseline ||
 		!baseline.matches(results.finalActivity, grantRemoved, results.scope) || !results.accessVerified(&r, baseline) ||
-		!bindings.preserved(results.removalIdentities, results.scope, g) ||
+		!bindings.preserved(results.removalIdentities, results.scope, g, r.access.nonmember) || !unchanged() ||
 		!results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {
 		live.hold()
 		return removalUncertain

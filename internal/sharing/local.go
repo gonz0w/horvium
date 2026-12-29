@@ -7,6 +7,7 @@ type localSelection struct {
 }
 
 type localFacts struct {
+	nonmemberIDs                    identifierInventory
 	nonmemberRoles                  roleInventory
 	mappings                        smbInventory
 	evaluation                      aclEvaluation
@@ -96,6 +97,10 @@ func (p localProvider) observeChecked(i permissionIntent) (grantEvidence, readin
 	if !ok {
 		return grantEvidence{}, checkIdentifiers
 	}
+	ids, other := f.ids.capture(), f.nonmemberIDs.capture()
+	if ids == nil {
+		return grantEvidence{}, checkIdentifiers
+	}
 	first := firstRecords(f.source)
 	if first == nil {
 		return grantEvidence{}, checkPublicRecords
@@ -120,7 +125,7 @@ func (p localProvider) observeChecked(i permissionIntent) (grantEvidence, readin
 	}
 	return grantEvidence{initialNonmember: initialNonmember, nonmemberRoles: f.nonmemberRoles, requiredService: f.requiredService, target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: localRoles{f.roles, f.members.revision, f.evaluation.epoch},
 		source: f.source, initialRecords: first, members: &f.members, mappings: mappings, effective: f.effective, binding: binding,
-		roster: r, history: history, ids: &f.ids, lifecycle: f.lifecycle}, ""
+		roster: r, history: history, ids: ids, nonmemberIDs: other, lifecycle: f.lifecycle}, ""
 }
 
 func (f localFacts) localRoster(b observation, records publicRecords, groups []groupRef) (roster, bool) {

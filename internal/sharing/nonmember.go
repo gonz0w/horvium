@@ -6,6 +6,12 @@ import "slices"
 // Independently approved nonsecret expectations for the denial control.
 // Presentation labels are local to each observation, unlike the binding.
 type nonmemberControl struct {
+	history     retirementReview
+	groupDigest [32]byte
+	nonmemberAssignment
+}
+
+type nonmemberAssignment struct {
 	generations            [maxGroups]uint64
 	user                   account
 	primary                uint32
@@ -25,7 +31,7 @@ func (n nonmemberControl) matches(scope sampleScope, m *membershipInventory, act
 	if !slices.ContainsFunc(active, func(a activeBinding) bool { return a.binding == want }) {
 		return false
 	}
-	var actual nonmemberControl
+	var actual nonmemberAssignment
 	actual.user, actual.membership, actual.credential = n.user, m.revision, want.generation
 	for _, u := range m.users {
 		if u.uid == n.user.uid {
@@ -53,7 +59,7 @@ func (n nonmemberControl) matches(scope sampleScope, m *membershipInventory, act
 			actual.generations[i] = g.generation
 		}
 	}
-	return actual == n
+	return actual == n.nonmemberAssignment
 }
 
 // Check the same effective authority classes as the grantee, using a
@@ -83,7 +89,8 @@ func (n nonmemberControl) excluded(scope sampleScope, p privilegeSnapshot) bool 
 
 func (n nonmemberControl) verified(scope sampleScope, e grantEvidence) bool {
 	return e.mappings != nil && n.matches(scope, e.members, e.mappings.active) &&
-		n.excluded(scope, e.initialNonmember) && n.unprivileged(scope, e.nonmemberRoles)
+		n.excluded(scope, e.initialNonmember) && n.unprivileged(scope, e.nonmemberRoles) &&
+		e.ids != nil && e.nonmemberIDs != nil && n.historyMatches(scope, *e.members, e.ids.live, e.nonmemberIDs.live) && e.nonmemberIDs.unchanged()
 }
 
 func (n nonmemberControl) identity(scope sampleScope) sessionIdentity {

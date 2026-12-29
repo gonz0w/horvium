@@ -4,6 +4,7 @@ package sharing
 import "testing"
 
 type localFixture struct {
+	visitorIDs         identifierInventory
 	adjustVisitorRoles func(*roleInventory)
 	visitor            bool
 	adjustMappings     func(*smbInventory)
@@ -51,7 +52,7 @@ func (f *localFixture) collect(permissionIntent) (localFacts, bool) {
 			f.adjustVisitorRoles(&visitorRoles)
 		}
 	}
-	return localFacts{nonmemberRoles: visitorRoles, mappings: mappings, evaluation: evaluation, assignment: f.registration, members: m, unique: true, unprivileged: true, dedicated: true,
+	return localFacts{nonmemberIDs: f.visitorIDs, nonmemberRoles: visitorRoles, mappings: mappings, evaluation: evaluation, assignment: f.registration, members: m, unique: true, unprivileged: true, dedicated: true,
 		qualifiedGroup: func(g groupRef) bool { return g.gid != f.deny },
 		source:         f.source, effective: f.effective, roles: func() roleInventory {
 			h := fixtureRoles(f)
@@ -70,7 +71,7 @@ func localCase() (*localFixture, localSelection) {
 	// No preassembled roster, membership, account flags or credential copy.
 	f.roster = roster{}
 	f.binding = observation{acl: f.binding.acl}
-	return &localFixture{journalProvider: journalProvider{f, s}, registration: i, ids: fixtureIdentifiers(), members: membershipFixture(), revision: revision},
+	return &localFixture{visitorIDs: fixtureVisitorIDs(), journalProvider: journalProvider{f, s}, registration: i, ids: fixtureIdentifiers(), members: membershipFixture(), revision: revision},
 		localSelection{"reader", "files", i.target}
 }
 

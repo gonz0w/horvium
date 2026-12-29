@@ -37,10 +37,11 @@ type identifierInventory struct {
 	files, acls, restorable referenceInventory
 }
 
+const maxReferences = 4096
+
 // The collector must prove completeness outside the selected filesystem
 // too. An empty source is meaningful only at the same explicit revision.
 func (s referenceInventory) apply(revision uint64, records map[idKey]*idRecord, selectRef func(*referenceSet) *references) bool {
-	const maxReferences = 4096
 	if !s.complete || s.revision != revision || len(s.rows) > maxReferences {
 		return false
 	}
