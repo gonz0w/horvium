@@ -1265,6 +1265,13 @@ uncertain pending reconciliation. These synthetic tests perform no service effec
 or acquisition, use no credentials, change no journal format and establish no
 native qualification.
 
+For synthetic SMB-T02/T03/T04/T07/T08/T09, require complete filesystem preservation,
+six permission samples and effective ACL evidence at isolation, drain, retirement,
+denial and restart for rotation and permanent removal. Bind each stage to its scope
+and approved tree, verify old handles and recheck borrowed tree, activity and mapping
+evidence across callbacks before replacement and completion. Only final removal may
+withdraw root rights. Preserve uncertainty, holds and no replay.
+
 For M3-SMB-REVOKE-001 and M3-SMB-RECOVERY-001, exercise paired fresh client
 and server withdrawal refusals as an SMB-T08/T09 subset. From denial onward require
 evidence for every old session reconnect and every old handle uncached read and write.

@@ -137,7 +137,7 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 		live.hold()
 		return removalUncertain
 	}
-	baseline := live.withdraw(results.withdrawalTrace, bindings.retirementBindings)
+	baseline, preserved := live.withdraw(&results.withdrawalTrace, bindings.retirementBindings, g, j.review.plan.intent, r.treeDigest)
 	if !baseline.matches(results.finalActivity, grantRemoved, results.scope) || !results.accessVerified(&r, baseline) ||
 		!bindings.preserved(results.removalIdentities, results.scope, g, r.access.nonmember) || !results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {
 		live.hold()
@@ -154,7 +154,7 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 	}
 	unchanged := results.captureIdentifiers()
 	finished := *live
-	if p.removalDecision(b, r) != a || !j.currentHead() || *live != finished || *live.removal != r.baseline ||
+	if p.removalDecision(b, r) != a || !j.currentHead() || *live != finished || *live.removal != r.baseline || !preserved() ||
 		!baseline.matches(results.finalActivity, grantRemoved, results.scope) || !results.accessVerified(&r, baseline) ||
 		!bindings.preserved(results.removalIdentities, results.scope, g, r.access.nonmember) || !unchanged() ||
 		!results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {

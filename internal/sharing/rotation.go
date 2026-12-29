@@ -107,13 +107,14 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 	if !ok || *live != started {
 		return rotationUncertain
 	}
-	baseline := live.withdraw(trace, bindings)
+	baseline, preserved := live.withdraw(&trace, bindings, g, j.review.plan.intent, r.control.treeDigest)
 	if baseline == nil || !r.preservesTree(tree, g.binding.acl, baseline) {
 		return rotationUncertain
 	}
 	retiredState := *live
 	if live.phase != restartVerified || !j.currentHead() || decision() != a || *live != retiredState ||
-		!r.preservesTree(tree, g.binding.acl, baseline) || !b.replacement(r) || *live != retiredState || !live.replace(r.next) {
+		!r.preservesTree(tree, g.binding.acl, baseline) || !preserved() ||
+		!b.replacement(r) || *live != retiredState || !preserved() || !live.replace(r.next) {
 		return rotationUncertain
 	}
 
@@ -129,19 +130,19 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 	}
 	// Compare both sides of the change while the same intent and action
 	// authority still apply. Never publish success on mapping evidence alone.
-	if !j.currentHead() {
+	if !j.currentHead() || !preserved() {
 		return rotationUncertain
 	}
 	proof, ok := b.cutover(r)
 	scope := g.sampleScope(r.run)
-	if !ok || *live != successor || !proof.preservedTree(&r, g, baseline) || !proof.deniesOld(&r, scope, baseline) ||
+	if !ok || *live != successor || !preserved() || !proof.preservedTree(&r, g, baseline) || !proof.deniesOld(&r, scope, baseline) ||
 		decision() != a || !j.currentHead() || !proof.preservedTree(&r, g, baseline) || !baseline.matches(proof.activity, restartVerified, scope) {
 		return rotationUncertain
 	}
 	e = p.observeSelection(j, r.selection)
 	if e.lifecycle != live || proof.access.failure(g, r.run, r.control, e) != "" || !bindings.checkGrant(e) ||
 		!j.currentHead() || decision() != a || *live != successor || !baseline.matches(proof.activity, restartVerified, scope) ||
-		!proof.preservedTree(&r, g, baseline) {
+		!proof.preservedTree(&r, g, baseline) || !preserved() {
 		return rotationUncertain
 	}
 	x.Incarnation = live.incarnation

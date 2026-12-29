@@ -1286,6 +1286,13 @@ reconnect denial and every handle requires zero-byte uncached read and write
 denial. Evidence binds scope, operation, service incarnation and stage. Failure
 leaves the outcome uncertain pending reconciliation.
 
+Rotation and permanent removal require complete filesystem preservation, six
+permission samples and effective ACL evidence at isolation, drain, retirement,
+denial and restart. Each stage binds its scope to the approved tree and verifies
+old handles. Borrowed tree, activity and mapping evidence is rechecked across
+callbacks before replacement and completion. Only final removal may withdraw root
+rights. Uncertainty remains held without replay.
+
 From denial onward, every old session reconnect refusal and every old handle's
 uncached read and write refusals require paired fresh client and server evidence.
 The evidence binds stage, current sample scope, old credential generation and the
