@@ -7,8 +7,9 @@ import (
 )
 
 type removalBackend struct {
-	before     preservationTree
-	adjustTree func(*preservationTree)
+	finalWithdrawalCheck func()
+	before               preservationTree
+	adjustTree           func(*preservationTree)
 	*localFixture
 	request   removalRequest
 	decision  permissionAuthority
@@ -19,6 +20,10 @@ type removalBackend struct {
 }
 
 func (b *removalBackend) removalAuthority(r removalRequest) (permissionAuthority, uint64) {
+	if b.finalWithdrawalCheck != nil && b.lifecycle.phase == grantRemoved {
+		b.finalWithdrawalCheck()
+		b.finalWithdrawalCheck = nil
+	}
 	if r != b.request {
 		return permissionAuthority{}, b.now
 	}

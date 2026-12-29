@@ -5,6 +5,7 @@ package sharing
 // isolation, then supplies explicit dispositions, including closed entries.
 // IDs are unique within their respective namespaces for this withdrawal.
 type withdrawalTrace struct {
+	filesystems  [5]withdrawalFilesystem
 	targets      [5]targetProof
 	dispositions [5]mappingDisposition
 	steps        [5]withdrawalObservation
@@ -134,18 +135,40 @@ func (b *activityBaseline) matches(a withdrawalActivity, stage credentialPhase, 
 	return true
 }
 
-// Consume the trace without intervening callbacks. The lifecycle checks
-// step order, service epochs, credential retirement and login denial.
-func (c *credentialLifecycle) withdraw(trace withdrawalTrace, bindings retirementBindings) *activityBaseline {
-	b := trace.activity[0].baseline(c.target, c.removal)
-	for i, o := range trace.steps {
-		scope := c.target.scope
-		scope.epoch = serviceEpoch{o.service, o.incarnation, o.operation}
-		if !trace.targets[i].matches(scope, o.stage, restrictedCheckpoint{}) ||
-			!b.matches(trace.activity[i], o.stage, scope) || !bindings.checkStep(trace.dispositions[i], o.stage, scope, c.target.binding) || !c.observe(o) {
-			c.hold()
-			return nil
-		}
+// Consume lifecycle transitions once. Retain a read-only comparison for
+// the borrowed rows through replacement and the final owner callbacks.
+func (c *credentialLifecycle) withdraw(trace *withdrawalTrace, bindings retirementBindings, g grantReview, intent permissionIntent, digest [32]byte) (*activityBaseline, func() bool) {
+	target := c.target
+	b := trace.activity[0].baseline(target, c.removal)
+	if b == nil {
+		c.hold()
+		return nil, nil
 	}
-	return b
+	original := trace.filesystems[0].objects
+	if c.removal != nil {
+		original = c.removal.objects
+	}
+	validStep := func(i int, scope sampleScope, stage credentialPhase) bool {
+		return b.matches(trace.activity[i], stage, scope) &&
+			bindings.checkStep(trace.dispositions[i], stage, scope, target.binding) &&
+			trace.filesystems[i].matches(scope, stage, g, intent, digest, original, b)
+	}
+	var scopes [5]sampleScope
+	for i, o := range trace.steps {
+		scope := target.scope
+		scope.epoch = serviceEpoch{o.service, o.incarnation, o.operation}
+		if !trace.targets[i].matches(scope, o.stage, restrictedCheckpoint{}) || !validStep(i, scope, o.stage) || !c.observe(o) {
+			c.hold()
+			return nil, nil
+		}
+		scopes[i] = scope
+	}
+	return b, func() bool {
+		for i, scope := range scopes {
+			if !validStep(i, scope, trace.steps[i].stage) {
+				return false
+			}
+		}
+		return true
+	}
 }

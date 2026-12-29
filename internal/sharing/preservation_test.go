@@ -18,6 +18,7 @@ func (b *removalBackend) pinTree(t *testing.T) {
 	t.Helper()
 	h := fixturePreservedTree(b.request.target.scope, b.request.baseline.objects[:])
 	b.before = h
+	b.evidence.filesystems = b.stageFiles(h)
 	b.evidence.tree = preservationTree{true, b.evidence.scope, slices.Clone(h.rows)}
 	b.request.treeDigest = h.index().digest()
 	b.pinRemovalAccess()
@@ -157,6 +158,11 @@ func TestRemovalPreservationBounds(t *testing.T) {
 		h.rows = append(h.rows, o)
 	}
 	b.request.treeDigest = h.index().digest()
+	b.evidence.filesystems = b.stageFiles(*h)
+	for i := range b.evidence.filesystems {
+		slices.Reverse(b.evidence.filesystems[i].tree.rows)
+		slices.Reverse(b.evidence.filesystems[i].objects[:])
+	}
 	b.evidence.tree.rows = slices.Clone(h.rows)
 	slices.Reverse(b.evidence.tree.rows)
 	if p.removeLocal(b.request) != removalComplete {

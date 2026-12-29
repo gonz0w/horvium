@@ -4,6 +4,7 @@ package sharing
 import "testing"
 
 type rotationFixture struct {
+	rotationFiles     [5]withdrawalFilesystem
 	rotationInventory preservationTree
 	adjustInventory   func(*preservationTree)
 	sample            stricterCase
@@ -29,7 +30,9 @@ func (b *rotationFixture) retirement(r rotationRequest) (withdrawalTrace, bool) 
 	if b.beforeReplacement != nil {
 		b.beforeReplacement()
 	}
-	return b.evidence.withdrawalTrace, ok && record.Phase == "rotating" && r == b.approved && b.lifecycle.phase == withdrawing && b.available
+	trace := b.evidence.withdrawalTrace
+	trace.filesystems = b.rotationFiles
+	return trace, ok && record.Phase == "rotating" && r == b.approved && b.lifecycle.phase == withdrawing && b.available
 }
 
 func (b *rotationFixture) replacement(r rotationRequest) bool {
@@ -65,6 +68,7 @@ func rotationCase(t *testing.T) (*localPermissions, *rotationFixture) {
 	sample := newStricterCase(t)
 	b := &rotationFixture{sample: sample, removalBackend: f, approved: rotationRequest{retiredContexts: [3]uint64{401, 402, 403}, control: sample.f.accessControl, retiredLabel: 25, selection: f.request.selection, grant: 9, operation: 10, run: 77, target: f.request.target, next: next}}
 	b.pinRotationTree()
+	b.rotationFiles = b.stageFiles(b.rotationInventory)
 	return b.open(t), b
 }
 
@@ -86,6 +90,7 @@ func (b *rotationFixture) advance(g grantReview) {
 		step.incarnation++
 	}
 	b.evidence.populateActivity()
+	b.rotationFiles = b.stageFiles(b.rotationInventory)
 }
 
 func TestLocalRotation(t *testing.T) {
