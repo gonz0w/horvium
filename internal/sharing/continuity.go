@@ -48,6 +48,7 @@ type continuityClient struct {
 }
 
 type continuityStep struct {
+	identity               *continuityIdentity
 	adminDenials           [8]denialAttempt
 	denials                [24]denialAttempt
 	restricted             [2]restrictedContinuity
@@ -89,6 +90,7 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 	}
 	management := componentObservation{c.login.managementInstance, d.priorManagement, componentRunning}
 	helper := componentObservation{d.helper, d.priorHelper, componentRunning}
+	var pins identityPins
 	effective := g.fileIdentity(run)
 	for i := range t {
 		effective.checkpoint = i + 1
@@ -112,6 +114,9 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 			return false
 		}
 		step := restrictedCheckpoint{s.elapsedMS, management, helper}
+		if !s.identity.matches(&pins, g, c.denial.nonmember, scope, step) {
+			return false
+		}
 		expected := c.denialControls()
 		expected.checkpoint, expected.step = step, i+1
 		expected.controlSessions = d.sessions[i]

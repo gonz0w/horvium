@@ -779,6 +779,15 @@ and wrong-label presentations, without disclosure or changes. Bind the fresh
 per-client file session, context, elapsed time and component states. These supplied
 observations perform no actual outage and do not change ordinary access checks.
 
+For synthetic SMB-T02/T07/T08 continuity, supply identity evidence for A and B at
+all five optional checkpoints. Require complete stable membership, local SMB mappings
+and active bindings across steps while allowing enumeration reordering and changes to
+observation-local labels. Reconcile public records, effective user, group and Samba
+lookups, sole dedicated membership, identifier histories and direct and inherited
+privilege exclusions against the reviewed identities at each step. Bind scope, elapsed
+time and component state. Transient drift must hold startup or audit, including for
+rotated grants. These observations establish no real effects, interfaces or qualification.
+
 For M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and M3-SMB-RECOVERY-001,
 exercise paired restricted-file evidence as an SMB-T02/T03/T04/T07/T08 subset.
 On both file-user sessions require a fresh paired client/server uncached control read

@@ -42,7 +42,8 @@ func (d *directoryEvidence) matches(scope sampleScope, records publicRecords, us
 		return false
 	}
 	s := observation{user: user, group: membership{primaryGID: primary, gid: scope.group.gid}}
-	return records.projectAccount(s, groups, nil, retired)
+	// The dedicated group remains exclusive while the credential is active too.
+	return records.projectAccount(s, groups, nil, user == scope.subject)
 }
 
 func (d *directoryEvidence) nonmember(scope sampleScope, records publicRecords, n nonmemberControl) bool {

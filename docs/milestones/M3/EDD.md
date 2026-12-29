@@ -759,6 +759,15 @@ changes. Evidence binds the fresh per-client file session, context, elapsed time
 component states. These supplied observations perform no actual outage and do not
 change ordinary access checks.
 
+Each checkpoint also compares supplied identity evidence for A and B. Complete
+membership, local SMB mappings and active bindings must remain stable across steps,
+while enumeration may reorder and observation-local labels may change. Public
+records, effective user, group and Samba lookups, sole dedicated membership,
+identifier histories and direct and inherited privilege exclusions must match the
+reviewed identities at each step. Evidence binds scope, elapsed time and component
+state. Transient drift holds startup or audit, including for rotated grants. These
+synthetic observations establish no real effects, interfaces or qualification.
+
 Both file-user sessions require fresh paired client and server evidence for an
 uncached control read followed by distinct filesystem read, write and truncate
 denials on the restricted sibling. Evidence binds grant and run, object, generation,

@@ -108,8 +108,11 @@ func (o *localOperator) checkAccess(r *recoveryReport, authorized func() bool) s
 			return accessResults{}, false
 		}
 		v, ok := source.accessSamples(key, c.run)
-		return v.results, authorized() && ok && v.key == key && v.run == c.run &&
+		// Consume borrowed checkpoint inventories before the next provider
+		// callback. Only the value results and comparison outcome survive.
+		matched := ok && v.key == key && v.run == c.run &&
 			v.continuity.matches(c.continuity, c.control, j.establishedBinding(), c.run, &v.results)
+		return v.results, authorized() && matched
 	}
 	if check := o.local.accessFailure(r.operation, r.selection, c.run, c.control, collect); check != "" {
 		return suspensionDetail{check, c.run}
