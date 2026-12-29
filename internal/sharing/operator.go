@@ -58,6 +58,8 @@ type operatorReview struct {
 }
 
 type pendingAction struct {
+	// Detached values only. No provider callbacks survive the preview.
+	identities    identityPins
 	historyPolicy permissionAuthority
 	review        operatorReview
 	session       operatorSession
@@ -171,6 +173,7 @@ func (o *localOperator) review(action localAction, op uint64, s localSelection) 
 	}
 	defer o.endAction()
 	var g grantReview
+	var pins withdrawalPins
 	switch action {
 	case prepareAccess:
 		r, ok := o.local.selectLocal(op, s)
@@ -181,7 +184,7 @@ func (o *localOperator) review(action localAction, op uint64, s localSelection) 
 		g = grantReview(r.plan.scope)
 	case rotateAccess, removeAccess:
 		var ok bool
-		g, ok = o.reviewEstablished(p, action, op, s)
+		g, ok = o.reviewEstablished(p, action, op, s, &pins)
 		if !ok {
 			return operatorReview{}, false
 		}
@@ -191,6 +194,10 @@ func (o *localOperator) review(action localAction, op uint64, s localSelection) 
 	if o.historyPin.count != 0 && !o.checkActionHistory(p, false, 0) {
 		return operatorReview{}, false
 	}
+	if !pins.grants.valid() {
+		return operatorReview{}, false
+	}
+	p.identities = pins.identityPins
 	b := g.binding
 	r := operatorReview{reference: new(byte), action: action, operation: op, actor: session.actor, revision: p.policy.revision, expires: p.policy.expires, selection: s,
 		user: b.user, group: groupRef{b.group.group, b.group.gid, b.group.groupGeneration}, membershipRevision: b.group.userGroupsGeneration,
@@ -210,7 +217,7 @@ func (o *localOperator) review(action localAction, op uint64, s localSelection) 
 	return r, true
 }
 
-func (o *localOperator) reviewEstablished(p *pendingAction, action localAction, op uint64, s localSelection) (grantReview, bool) {
+func (o *localOperator) reviewEstablished(p *pendingAction, action localAction, op uint64, s localSelection, pins *withdrawalPins) (grantReview, bool) {
 	l := o.local
 	j, g, ok := l.completedGrant(l.last, s)
 	if !ok {
@@ -226,7 +233,7 @@ func (o *localOperator) reviewEstablished(p *pendingAction, action localAction, 
 			return grantReview{}, false
 		}
 		tree := o.guard.rotationTree(r)
-		if l.rotationBaseline(j, g, r, new(retirementBindings), tree) == nil || !j.currentHead() || decision() == (permissionAuthority{}) ||
+		if l.rotationBaseline(j, g, r, pins, tree) == nil || !j.currentHead() || decision() == (permissionAuthority{}) ||
 			!r.preservesTree(tree, g.binding.acl, nil) {
 			return grantReview{}, false
 		}
@@ -236,13 +243,13 @@ func (o *localOperator) reviewEstablished(p *pendingAction, action localAction, 
 		if !ok || r.selection != s || r.operation != op || r.preparation != l.last || l.removalDecision(o.guard, r) == (permissionAuthority{}) {
 			return grantReview{}, false
 		}
-		_, _, valid := l.removalBaseline(j, g, r, new(identityPins))
+		_, _, valid := l.removalBaseline(j, g, r, pins)
 		if !valid || !j.currentHead() || l.removalDecision(o.guard, r) == (permissionAuthority{}) {
 			return grantReview{}, false
 		}
 		p.remove = r
 	}
-	return g, true
+	return g, pins.grants.valid()
 }
 
 func (o *localOperator) cancel(r operatorReview) bool {
@@ -287,14 +294,14 @@ func (o *localOperator) confirm(r operatorReview) operatorOutcome {
 			return accessUncertain
 		}
 	case rotateAccess:
-		switch o.local.rotateLocal(p.rotate) {
+		switch o.local.rotateReviewed(p.rotate, p.identities) {
 		case rotationComplete:
 			return accessRotated
 		case rotationUncertain:
 			return accessUncertain
 		}
 	case removeAccess:
-		switch o.local.removeLocal(p.remove) {
+		switch o.local.removeReviewed(p.remove, p.identities) {
 		case removalComplete:
 			return accessRemoved
 		case removalUncertain:

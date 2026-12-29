@@ -1290,6 +1290,19 @@ and approved tree, verify old handles and recheck borrowed tree, activity and ma
 evidence across callbacks before replacement and completion. Only final removal may
 withdraw root rights. Preserve uncertainty, holds and no replay.
 
+Change an unrelated account between preview and confirmation, then refresh all
+supplied observations to match the change. Require refusal before intent for
+both rotation and removal. The consumed confirmation cannot be replayed.
+
+For synthetic rotation and permanent removal, require complete membership, identifier
+history checks and privilege exclusions for grantee and nonmember at isolation, drain,
+retirement, denial and restart. Bind scope and stage, and preserve unrelated users,
+groups and edges through rotation successor cutover. Recheck borrowed grant inventories
+and stage evidence around authority, replacement and completion. Allow equivalent
+ordering and keep identifier tokens within each observation. Refuse before intent and
+report uncertainty after intent without replay. These checks grant no new authority
+and establish no real credentials or native behavior.
+
 For M3-SMB-REVOKE-001 and M3-SMB-RECOVERY-001, exercise paired fresh client
 and server withdrawal refusals as an SMB-T08/T09 subset. From denial onward require
 evidence for every old session reconnect and every old handle uncached read and write.

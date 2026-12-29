@@ -1313,6 +1313,21 @@ old handles. Borrowed tree, activity and mapping evidence is rechecked across
 callbacks before replacement and completion. Only final removal may withdraw root
 rights. Uncertainty remains held without replay.
 
+The pending operator review holds a private copy of membership, mappings and
+active bindings. Confirmation must match that copy before writing intent. No
+borrowed rows or provider callbacks are needed from the preview. The journal
+format stays unchanged.
+
+At each of those five stages, rotation and permanent removal also require complete
+synthetic membership, identifier history checks and privilege exclusions for the
+grantee and nonmember. Evidence binds scope and stage. Unrelated users, groups and
+edges remain unchanged through rotation successor cutover. Borrowed grant inventories
+and stage evidence are rechecked around authority, replacement and completion.
+Equivalent ordering is allowed, and identifier tokens remain scoped to each
+observation. Failure before intent refuses the change. Failure afterward is uncertain
+and does not authorize replay. These checks grant no new authority and establish no
+real credentials or native behavior.
+
 From denial onward, every old session reconnect refusal and every old handle's
 uncached read and write refusals require paired fresh client and server evidence.
 The evidence binds stage, current sample scope, old credential generation and the

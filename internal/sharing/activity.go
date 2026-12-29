@@ -5,6 +5,7 @@ package sharing
 // isolation, then supplies explicit dispositions, including closed entries.
 // IDs are unique within their respective namespaces for this withdrawal.
 type withdrawalTrace struct {
+	identities   [5]withdrawalIdentity
 	filesystems  [5]withdrawalFilesystem
 	targets      [5]targetProof
 	dispositions [5]mappingDisposition
@@ -137,10 +138,10 @@ func (b *activityBaseline) matches(a withdrawalActivity, stage credentialPhase, 
 
 // Consume lifecycle transitions once. Retain a read-only comparison for
 // the borrowed rows through replacement and the final owner callbacks.
-func (c *credentialLifecycle) withdraw(trace *withdrawalTrace, bindings retirementBindings, g grantReview, intent permissionIntent, digest [32]byte) (*activityBaseline, func() bool) {
+func (c *credentialLifecycle) withdraw(trace *withdrawalTrace, bindings *withdrawalPins, n nonmemberControl, g grantReview, intent permissionIntent, digest [32]byte) (*activityBaseline, func() bool) {
 	target := c.target
 	b := trace.activity[0].baseline(target, c.removal)
-	if b == nil {
+	if b == nil || !bindings.grants.valid() {
 		c.hold()
 		return nil, nil
 	}
@@ -149,11 +150,12 @@ func (c *credentialLifecycle) withdraw(trace *withdrawalTrace, bindings retireme
 		original = c.removal.objects
 	}
 	validStep := func(i int, scope sampleScope, stage credentialPhase) bool {
-		return b.matches(trace.activity[i], stage, scope) &&
+		return trace.identities[i].matches(bindings, g, n, scope, stage) && b.matches(trace.activity[i], stage, scope) &&
 			bindings.checkStep(trace.dispositions[i], stage, scope, target.binding) &&
 			trace.filesystems[i].matches(scope, stage, g, intent, digest, original, b)
 	}
 	var scopes [5]sampleScope
+	var identifiers recoveryChecks
 	for i, o := range trace.steps {
 		scope := target.scope
 		scope.epoch = serviceEpoch{o.service, o.incarnation, o.operation}
@@ -161,9 +163,14 @@ func (c *credentialLifecycle) withdraw(trace *withdrawalTrace, bindings retireme
 			c.hold()
 			return nil, nil
 		}
+		x := &trace.identities[i]
+		identifiers.retain(captureIdentifiers(x.ids, x.visitorIDs))
 		scopes[i] = scope
 	}
 	return b, func() bool {
+		if !bindings.grants.valid() || !identifiers.valid() {
+			return false
+		}
 		for i, scope := range scopes {
 			if !validStep(i, scope, trace.steps[i].stage) {
 				return false

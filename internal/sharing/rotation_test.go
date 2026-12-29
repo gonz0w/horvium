@@ -90,6 +90,7 @@ func (b *rotationFixture) advance(g grantReview) {
 		step.incarnation++
 	}
 	b.evidence.populateActivity()
+	b.supplyIdentities()
 	b.rotationFiles = b.stageFiles(b.rotationInventory)
 }
 
