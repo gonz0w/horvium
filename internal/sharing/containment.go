@@ -94,7 +94,7 @@ func (v *containmentSamples) preserved(c *containmentControls, old *activityBase
 		return false
 	}
 	file := objects[c.target.file]
-	if file.name != c.name || file.acl != c.state.acl {
+	if file.name != c.name || file.acl != c.state.acl || !objects.uniquePath(file) {
 		return false
 	}
 	return true

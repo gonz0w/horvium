@@ -29,6 +29,9 @@ func (c *accessControl) matchesFiles(objects preservationIndex, scope sampleScop
 		sibling.acl != c.targetACL || sibling.content != c.targetContent || sibling.acl == file.acl {
 		return false
 	}
+	if !objects.availableExchangeNames(scope.location.root, c.control, c.target) {
+		return false
+	}
 	ids := c.temporaryIDs()
 	if len(ids) != len(c.exchange.files)+3*len(c.nested)+len(c.contention.trials) {
 		return false

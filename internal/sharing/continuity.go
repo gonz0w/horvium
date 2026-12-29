@@ -90,7 +90,7 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 		return *t == (continuityTrace{})
 	}
 	scope := g.sampleScope(run)
-	if !d.sessionsAndObjectsValid(c, r, scope) {
+	if !d.sessionsAndObjectsValid(c, r, scope) || !r.preserved(&c, scope, g.binding.acl, nil) {
 		return false
 	}
 	management := componentObservation{c.login.managementInstance, d.priorManagement, componentRunning}
