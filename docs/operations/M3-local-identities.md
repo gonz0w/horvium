@@ -79,6 +79,25 @@ The JSON reports `Dataset`, `Mount`, `OwnerUID`, `OwnerGID`, `Empty`, `NFSv4ACL`
 `Blockers` and `Pending`. Empty means no entry was visible in a one-entry check.
 NFSv4 ACL capability does not establish effective rights, and child names are not
 returned. Exit zero means the inspection completed, including when blockers remain.
+
+When supported, `ACL` lists entries in order with one-based `Index`, `Principal`,
+`Type`, `Rights` and `Flags`. Numeric named users and groups also have `ID`.
+Unsupported capability omits `ACL`. Read the entries in their original order.
+
+- Match each blocker to its `Index`. For example, an `allow` entry for
+  `everyone@` containing `list_directory` calls for review even if a preceding
+  `deny` entry might restrict that access.
+- Review `write_acl` and `write_owner` entries for non-owner principals and
+  inheritable owner entries. Check `file_inherit`, `directory_inherit` and
+  `inherit_only` before drawing conclusions about the directory or its children.
+  Rights use directory labels. An inherited file entry can give those bits a
+  different meaning.
+- Check `Pending` separately. These findings flag individual rules. They do
+  not resolve group membership, evaluate deny order or prove client access.
+
+The caller also needs permission to read the ACL when NFSv4 ACLs are supported.
+Failed, malformed, unknown or changed ACL observations return nonzero without a
+partial report. The inspection compares two reads from the held directory descriptor.
 An unavailable, mismatched or unsafe target or a changed collection returns nonzero.
 Check the mount and its ancestors, then refresh the preview. Only local ZFS or
 UFS ancestor mounts are supported.

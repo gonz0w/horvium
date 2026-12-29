@@ -21,7 +21,7 @@ func TestShareRootInspection(t *testing.T) {
 		}
 		return observation.MountTable{StateDirectory: "/var/db/horvium", HelperSocket: "/var/run/h.sock", Records: records}, nil
 	}
-	facts := rootFacts{gid: 1001, empty: true, nfs4: true}
+	facts := rootFacts{gid: 1001, empty: true, nfs4: true, acl: []rootACE{{Tag: 1, ID: ^uint32(0), Perm: 0xfff9, Type: 0x100}}}
 	inspect := func(_ context.Context, got observation.MountRecord) (rootFacts, error) {
 		opens++
 		if got != selected {
@@ -33,7 +33,7 @@ func TestShareRootInspection(t *testing.T) {
 		return inspectShareRoot(ctx, selected.Source, selected.Path, sample, inspect)
 	}
 	report, err := run()
-	if err != nil || calls != 2 || opens != 1 || report.Dataset != selected.Source || report.Mount != selected.Path || report.OwnerGID != 1001 || !report.Empty || !report.NFSv4ACL || len(report.Blockers) != 0 || len(report.Pending) == 0 {
+	if err != nil || calls != 2 || opens != 1 || report.Dataset != selected.Source || report.Mount != selected.Path || report.OwnerGID != 1001 || !report.Empty || !report.NFSv4ACL || len(report.ACL) != 1 || report.ACL[0].Principal != "owner@" || len(report.Blockers) != 0 || len(report.Pending) == 0 {
 		t.Fatal("incomplete root observation", report, err)
 	}
 	facts = rootFacts{uid: 1001}

@@ -32,6 +32,8 @@ The preview reports available mount observations and withholds proposed rights
 when those observations identify a blocker or cannot be used.
 An operator can inspect the selected filesystem locally before first use without
 changing it. This inspection does not authorize a grant.
+When supported, inspection presents ordered NFSv4 ACL entries and conservative
+blockers for review. Effective rights still require independent verification.
 
 | ID | Observable result |
 | --- | --- |

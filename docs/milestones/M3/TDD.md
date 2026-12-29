@@ -55,6 +55,17 @@ Exit zero indicates a completed inspection even when blocked. Unavailable,
 mismatched or unsafe targets and changed collection return nonzero. Verify no
 token, network or writes and retain the GUID, enrollment and qualification gates.
 
+For supported NFSv4 ACLs, verify the ordered array, one-based indices, principals,
+numeric named-user and named-group IDs, entry types, rights and flag lists. Require
+two matching reads from the held descriptor around the directory check and enforce
+the 254-entry bound. Failed, malformed, unknown or changed ACLs return nonzero with
+no partial report. Unsupported capability omits the array. Check entry-indexed
+blockers for explicit broad `everyone@` access and non-owner control grants,
+preserved earlier findings, separate pending checks and zero exit for completed
+blocked inspection. Inheritance, deny order and effective rights remain subject to
+independent ACL review. Verify no ACL data is exposed over HTTP and retain native,
+browser and end-to-end qualification gates.
+
 ## Evidence needed for each requirement
 
 | Requirement | Stable tests | Pass condition |

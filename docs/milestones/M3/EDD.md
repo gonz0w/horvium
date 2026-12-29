@@ -67,6 +67,21 @@ Exit zero means inspection completed even if blocked. An unavailable, mismatched
 unsafe target or changed collection returns nonzero. This is not GUID or enrollment
 proof and does not grant access or qualify native, browser or end-to-end behavior.
 
+When NFSv4 ACLs are supported, inspection returns an ordered `ACL` array.
+The descriptor reader uses the [FreeBSD 15.1 ACL layout and constants](https://github.com/freebsd/freebsd-src/blob/releng/15.1/sys/sys/acl.h). Each
+entry has a one-based `Index`, `Principal`, `Type`, `Rights` and `Flags`. Principals
+are `owner@`, `group@`, `everyone@`, `user` or `group`. Only numeric named users
+and groups carry `ID`. Types are `allow`, `deny`, `audit` and `alarm`. Rights and
+flags are string lists. Two ACL reads from the held descriptor must match around
+the directory check, with at most 254 entries. Failed, malformed, unknown or
+changed ACLs return nonzero without a partial report. Unsupported ACL capability
+omits the array. Entry-indexed blockers conservatively identify explicit broad
+`everyone@` access and ACL or ownership changes allowed to non-owner principals
+or inherited from a propagating owner entry. They do not evaluate effective
+rights. Review inherited entries, deny order and the ACL independently. Existing
+blockers and pending checks remain distinct, and a completed blocked inspection
+still exits zero. ACL data is not exposed over HTTP.
+
 ## Who owns each change
 
 Use a dedicated Samba instance for one share. This costs a separate service

@@ -36,7 +36,7 @@
 <section class="section" aria-labelledby="preview-pending-title"><h2 id="preview-pending-title">Still to verify</h2>
 <ul>{{range .Result.Pending}}<li>{{.}}</li>{{end}}</ul>
 <p>Verify the enrolled dataset, mount safety, effective identity, Samba credentials and actual NFSv4 ACL behavior before granting file access.</p>
-{{if not .Result.Blockers}}<p>For a local first-use inspection, use the exact dataset and mount point shown above with <code>horvium share-inspect -config CONFIG -dataset DATASET -mount MOUNT</code> on the host.</p>{{end}}
+{{if not .Result.Blockers}}<p>For a local first-use inspection, use the exact dataset and mount point shown above with <code>horvium share-inspect -config CONFIG -dataset DATASET -mount MOUNT</code> on the host. Review the ordered ACL entries and blockers, including inherited entries and deny order. Effective rights need independent verification.</p>{{end}}
 </section>
 {{else}}
 <section class="section" aria-labelledby="preview-picker-title">

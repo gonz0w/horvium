@@ -16,15 +16,18 @@ type ShareRootReport struct {
 	Dataset, Mount     string
 	OwnerUID, OwnerGID uint32
 	Empty, NFSv4ACL    bool
+	ACL                []ShareACE `json:",omitempty"`
 	Blockers, Pending  []string
 }
 
 type rootFacts struct {
 	uid, gid    uint32
 	empty, nfs4 bool
+	acl         []rootACE
 }
 
 var (
+	errRootACL        = errors.New("cannot read a stable NFSv4 ACL. Check ACL read permission and retry the inspection")
 	errMountSelection = errors.New("select the exact unblocked child filesystem and mount point from a current permission preview")
 	errMountChanged   = errors.New("mount observations changed or are unavailable. Refresh and select again")
 	errRootRead       = errors.New("cannot inspect a stable local ZFS root. Check directory access and mount identity")
@@ -61,6 +64,9 @@ func inspectShareRoot(ctx context.Context, dataset, mount string, sample func(co
 	}
 	before.Records = slices.Clone(before.Records)
 	facts, err := inspect(ctx, target)
+	if errors.Is(err, errRootACL) {
+		return ShareRootReport{}, errRootACL
+	}
 	if err != nil || ctx.Err() != nil {
 		return ShareRootReport{}, errRootRead
 	}
@@ -78,7 +84,14 @@ func inspectShareRoot(ctx context.Context, dataset, mount string, sample func(co
 	if !r.Empty {
 		r.Blockers = append(r.Blockers, "The directory contains visible entries. Select an empty dedicated filesystem for first use.")
 	}
-	if !r.NFSv4ACL {
+	if r.NFSv4ACL {
+		entries, findings, err := describeACL(facts.acl)
+		if err != nil {
+			return ShareRootReport{}, err
+		}
+		r.ACL = entries
+		r.Blockers = append(r.Blockers, findings...)
+	} else {
 		r.Blockers = append(r.Blockers, "NFSv4 ACL support was not reported. Review the filesystem ACL profile.")
 	}
 	r.Pending = []string{"Confirm enrollment, filesystem and pool GUIDs, underlying mount protection and export isolation.", "Verify effective identity, Samba mapping, ACL entries and inheritance, and real client access and denial."}
