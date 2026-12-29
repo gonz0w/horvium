@@ -83,7 +83,7 @@ func run(ctx context.Context, args []string, input io.Reader, out, errout io.Wri
 		return 0
 	case "inventory":
 		endpoint := flags.String("endpoint", "http://127.0.0.1:8088", "explicit loopback management endpoint")
-		kind := flags.String("resource", "overview", "overview, pools, datasets or providers")
+		kind := flags.String("resource", "overview", "overview, pools, datasets, providers, users or groups")
 		generation := flags.String("generation", "", "exact observation cursor")
 		filter := flags.String("filter", "", "literal name filter")
 		sort := flags.String("sort", "", "resource sort")

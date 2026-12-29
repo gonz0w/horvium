@@ -84,11 +84,13 @@ type Page[T any] struct {
 	Freshness     Freshness
 }
 type generation struct {
-	id       string
-	snapshot inventory.Snapshot
-	success  [4]time.Time
+	identities identityObservation
+	id         string
+	snapshot   inventory.Snapshot
+	success    [4]time.Time
 }
 type Manager struct {
+	identities                   identitySource
 	source                       Source
 	config                       Config
 	now                          func() time.Time
@@ -217,6 +219,10 @@ func (m *Manager) collect(parent context.Context) {
 			s, err = inventory.CloneBounded(s, m.config.Limits)
 		}
 	}
+	directory := identityObservation{state: Freshness{Status: inventory.Unavailable}}
+	if err == nil && m.identities != nil && ctx.Err() == nil {
+		directory = m.observeIdentities(ctx)
+	}
 	if ctx.Err() != nil {
 		err = ctx.Err()
 	}
@@ -247,7 +253,10 @@ func (m *Manager) collect(parent context.Context) {
 				m.successes[i] = finished[i]
 			}
 		}
-		next := &generation{id: id, snapshot: s, success: m.successes}
+		if directory.state.Status != inventory.OK && m.current != nil {
+			directory.state.LastSuccessfulAt = m.current.identities.state.LastSuccessfulAt
+		}
+		next := &generation{identities: directory, id: id, snapshot: s, success: m.successes}
 		// Keep the latest and last complete. Without a complete observation yet,
 		// retain the previous latest. Publication never combines section arrays.
 		retained := m.current
@@ -319,7 +328,11 @@ func (m *Manager) freshness(g *generation, index int) Freshness {
 	case 3:
 		f = sectionFreshness(s.Datasets)
 	}
-	f.LastSuccessfulAt = g.success[index]
+	if index == identitySection {
+		f = g.identities.state
+	} else {
+		f.LastSuccessfulAt = g.success[index]
+	}
 	f.Stale = g != m.current || m.completed.ErrorCode != "" || f.Status != inventory.OK || f.LastSuccessfulAt.IsZero() || m.now().Sub(f.LastSuccessfulAt) >= m.config.StaleAfter
 	return f
 }

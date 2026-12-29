@@ -63,7 +63,7 @@ func (m *Manager) Datasets(ctx context.Context, q Query) (Page[inventory.Dataset
 	default:
 		return Page[inventory.Dataset]{}, ErrQuery
 	}
-	return page(ctx, m, q, 3, func(s inventory.Snapshot) []inventory.Dataset { return s.Datasets.Data }, func(v inventory.Dataset) string { return v.Name }, compare, func(v inventory.Dataset) inventory.Dataset { return v })
+	return page(ctx, m, q, 3, func(g *generation) []inventory.Dataset { return g.snapshot.Datasets.Data }, func(v inventory.Dataset) string { return v.Name }, compare, func(v inventory.Dataset) inventory.Dataset { return v })
 }
 func (m *Manager) Pools(ctx context.Context, q Query) (Page[inventory.Pool], error) {
 	q, err := m.query(q)
@@ -99,7 +99,7 @@ func (m *Manager) Pools(ctx context.Context, q Query) (Page[inventory.Pool], err
 	default:
 		return Page[inventory.Pool]{}, ErrQuery
 	}
-	return page(ctx, m, q, 2, func(s inventory.Snapshot) []inventory.Pool { return s.Pools.Data }, func(v inventory.Pool) string { return v.Name }, compare, func(v inventory.Pool) inventory.Pool { return v })
+	return page(ctx, m, q, 2, func(g *generation) []inventory.Pool { return g.snapshot.Pools.Data }, func(v inventory.Pool) string { return v.Name }, compare, func(v inventory.Pool) inventory.Pool { return v })
 }
 func (m *Manager) Providers(ctx context.Context, q Query) (Page[inventory.Provider], error) {
 	q, err := m.query(q)
@@ -133,7 +133,7 @@ func (m *Manager) Providers(ctx context.Context, q Query) (Page[inventory.Provid
 	default:
 		return Page[inventory.Provider]{}, ErrQuery
 	}
-	return page(ctx, m, q, 1, func(s inventory.Snapshot) []inventory.Provider { return s.GEOM.Data.Providers }, func(v inventory.Provider) string { return v.Name }, compare, func(v inventory.Provider) inventory.Provider {
+	return page(ctx, m, q, 1, func(g *generation) []inventory.Provider { return g.snapshot.GEOM.Data.Providers }, func(v inventory.Provider) string { return v.Name }, compare, func(v inventory.Provider) inventory.Provider {
 		v.Identifiers = append([]inventory.Identifier(nil), v.Identifiers...)
 		return v
 	})
@@ -144,7 +144,7 @@ func guidCompare(a, b string) int {
 	}
 	return cmp.Compare(a, b)
 }
-func page[T any](ctx context.Context, m *Manager, q Query, section int, items func(inventory.Snapshot) []T, name func(T) string, compare func(T, T) int, detach func(T) T) (Page[T], error) {
+func page[T any](ctx context.Context, m *Manager, q Query, section int, items func(*generation) []T, name func(T) string, compare func(T, T) int, detach func(T) T) (Page[T], error) {
 	if err := ctx.Err(); err != nil {
 		return Page[T]{}, err
 	}
@@ -162,7 +162,7 @@ func page[T any](ctx context.Context, m *Manager, q Query, section int, items fu
 	if err != nil {
 		return Page[T]{}, err
 	}
-	rows := items(g.snapshot)
+	rows := items(g)
 	indices := make([]int, 0, len(rows))
 	for i, v := range rows {
 		if i%256 == 0 {

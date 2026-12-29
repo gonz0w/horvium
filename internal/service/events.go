@@ -20,7 +20,7 @@ func requestSection(r *http.Request) string {
 		return "pools"
 	case "/api/providers", "/storage/providers":
 		return "geom"
-	case "/", "/status", "/refresh", "/api/overview", "/api/refresh":
+	case "/users", "/groups", "/api/users", "/api/groups", "/", "/status", "/refresh", "/api/overview", "/api/refresh":
 		return "inventory"
 	case "/assets/console.css", "/assets/console.js", "/assets/htmx.min.js", "/assets/horvium.svg":
 		return "asset"

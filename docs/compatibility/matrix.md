@@ -1,5 +1,8 @@
 # Compatibility matrix
 
+Local identity discovery uses public FreeBSD passwd and group files through the
+read-only inventory generation. Native and browser qualification remain pending.
+
 The [FreeBSD 15-only decision](../project/charter.md#freebsd-15-only) selects
 FreeBSD 15 for current runtime, package and image work, with 15.1/amd64 as the
 current pinned qualification target. Earlier 14.x receipts below are historical.

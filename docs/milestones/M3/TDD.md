@@ -5,6 +5,16 @@ Cam adopted this test design at `5332e95` on 2026-12-26 in [PR #511](https://git
 [PRD](PRD.md) and [engineering design](EDD.md). Adoption does not authorize
 native or client tests or qualify a client. All native and client cases remain pending.
 
+## Local identity discovery
+
+Exercise authenticated Users and Groups pages, their APIs and the inventory CLI
+against one shared generation. Verify user and group details, sole-local-member
+candidates, blockers, pending checks, name and numeric-ID sorting, filtering and
+pagination. Check stale observations withhold candidates and unavailable observations
+are distinguishable from an empty successful result. Verify the fixed public file
+inputs and unprivileged read-only boundary. Native and browser qualification remain
+separate pending gates.
+
 ## Evidence needed for each requirement
 
 | Requirement | Stable tests | Pass condition |

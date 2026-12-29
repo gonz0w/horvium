@@ -34,6 +34,7 @@ type row struct {
 	Key, Name, URL string
 	Cells          []string
 	Facts          []fact
+	Eligibility    *identityEligibility
 	Selected       bool
 }
 type option struct{ Value, Label string }
@@ -51,6 +52,7 @@ type view struct {
 	OverviewPoolsMore                                                                             bool
 	State                                                                                         observation.State
 	Freshness                                                                                     observation.Freshness
+	Identity                                                                                      bool
 }
 
 func New(c admin.Config, a *admin.Auth, m *observation.Manager) (http.Handler, error) {
@@ -77,14 +79,14 @@ func New(c admin.Config, a *admin.Auth, m *observation.Manager) (http.Handler, e
 			http.Redirect(w, r, "/login", 303)
 		}
 	})
-	for _, path := range []string{"/", "/storage/pools", "/storage/datasets", "/storage/providers"} {
+	for _, path := range []string{"/", "/storage/pools", "/storage/datasets", "/storage/providers", "/users", "/groups"} {
 		pattern := path
 		if path == "/" {
 			pattern = "/{$}"
 		}
 		mux.Handle("GET "+pattern, g.ProtectPage(app.admit(http.HandlerFunc(app.page))))
 	}
-	for _, kind := range []string{"overview", "pools", "datasets", "providers"} {
+	for _, kind := range []string{"overview", "pools", "datasets", "providers", "users", "groups"} {
 		mux.Handle("GET /api/"+kind, g.Protect(app.admit(http.HandlerFunc(app.api))))
 	}
 	mux.Handle("GET /refresh", g.ProtectPage(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.Error(w, "Method not allowed", 405) })))
@@ -303,6 +305,10 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 		result, e = a.manager.Datasets(r.Context(), q)
 	case "/api/providers":
 		result, e = a.manager.Providers(r.Context(), q)
+	case "/api/users":
+		result, e = a.manager.Users(r.Context(), q)
+	case "/api/groups":
+		result, e = a.manager.Groups(r.Context(), q)
 	}
 	if e != nil {
 		a.fail(w, r, e, true, view{})
@@ -311,13 +317,13 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, result, 200)
 }
 func (a *app) page(w http.ResponseWriter, r *http.Request) {
-	titles := map[string]string{"/": "Overview", "/storage/pools": "Pools", "/storage/datasets": "Datasets", "/storage/providers": "Providers"}
+	titles := map[string]string{"/": "Overview", "/storage/pools": "Pools", "/storage/datasets": "Datasets", "/storage/providers": "Providers", "/users": "Users", "/groups": "Groups"}
 	title, ok := titles[r.URL.Path]
 	if !ok {
 		http.NotFound(w, r)
 		return
 	}
-	v := view{Title: title, Path: r.URL.Path, CSRF: admin.RequestCSRF(r), State: a.manager.State()}
+	v := view{Title: title, Path: r.URL.Path, CSRF: admin.RequestCSRF(r), State: a.manager.State(), Identity: r.URL.Path == "/users" || r.URL.Path == "/groups"}
 	q, selected, e := parseQuery(r, true)
 	if e != nil {
 		a.fail(w, r, e, false, v)
@@ -366,6 +372,10 @@ func (a *app) page(w http.ResponseWriter, r *http.Request) {
 	} else {
 		var more bool
 		switch r.URL.Path {
+		case "/users":
+			more, e = a.users(r, q, &v)
+		case "/groups":
+			more, e = a.groups(r, q, &v)
 		case "/storage/pools":
 			p, err := a.manager.Pools(r.Context(), q)
 			e = err
@@ -485,7 +495,7 @@ func (a *app) refresh(w http.ResponseWriter, r *http.Request) {
 		path = "/"
 	}
 	switch path {
-	case "/", "/storage/pools", "/storage/datasets", "/storage/providers":
+	case "/", "/storage/pools", "/storage/datasets", "/storage/providers", "/users", "/groups":
 	default:
 		a.fail(w, r, observation.ErrQuery, jsonMode, view{})
 		return
