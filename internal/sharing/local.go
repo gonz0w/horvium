@@ -7,6 +7,7 @@ type localSelection struct {
 }
 
 type localFacts struct {
+	nonmemberDirectory              directoryEvidence
 	nonmemberIDs                    identifierInventory
 	nonmemberRoles                  roleInventory
 	mappings                        smbInventory
@@ -123,7 +124,7 @@ func (p localProvider) observeChecked(i permissionIntent) (grantEvidence, readin
 	if !f.evaluation.matches(i, f.members.revision, f.acl, f.lifecycle.epoch()) {
 		return grantEvidence{}, checkEffectiveACL
 	}
-	return grantEvidence{initialNonmember: initialNonmember, nonmemberRoles: f.nonmemberRoles, requiredService: f.requiredService, target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: localRoles{f.roles, f.members.revision, f.evaluation.epoch},
+	return grantEvidence{nonmemberDirectory: f.nonmemberDirectory, initialNonmember: initialNonmember, nonmemberRoles: f.nonmemberRoles, requiredService: f.requiredService, target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: localRoles{f.roles, f.members.revision, f.evaluation.epoch},
 		source: f.source, initialRecords: first, members: &f.members, mappings: mappings, effective: f.effective, binding: binding,
 		roster: r, history: history, ids: ids, nonmemberIDs: other, lifecycle: f.lifecycle}, ""
 }

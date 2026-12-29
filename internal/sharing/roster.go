@@ -48,24 +48,25 @@ type roster struct {
 }
 
 type grantEvidence struct {
-	nonmemberIDs     *identifierCheck
-	initialNonmember privilegeSnapshot
-	nonmemberRoles   roleInventory
-	mappings         *mappingCheck
-	requiredService  uint64
-	target           targetEvidence
-	expectedProfile  aclProfile
-	inventory        targetInventory
-	roles            privilegeSource
-	source           publicSource
-	initialRecords   *recordBaseline
-	members          *membershipInventory
-	effective        identityView
-	binding          observation
-	roster           roster
-	history          idHistory
-	ids              *identifierCheck
-	lifecycle        *credentialLifecycle
+	nonmemberDirectory directoryEvidence
+	nonmemberIDs       *identifierCheck
+	initialNonmember   privilegeSnapshot
+	nonmemberRoles     roleInventory
+	mappings           *mappingCheck
+	requiredService    uint64
+	target             targetEvidence
+	expectedProfile    aclProfile
+	inventory          targetInventory
+	roles              privilegeSource
+	source             publicSource
+	initialRecords     *recordBaseline
+	members            *membershipInventory
+	effective          identityView
+	binding            observation
+	roster             roster
+	history            idHistory
+	ids                *identifierCheck
+	lifecycle          *credentialLifecycle
 }
 
 type grantReview struct {

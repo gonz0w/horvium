@@ -264,6 +264,16 @@ order. The checks cover access, rotation and removal baselines, final removal an
 terminal recovery. Recheck both inventories after final removal and recovery
 callbacks. Object tokens stay in memory and the journal format is unchanged.
 
+Check both accounts against the same supplied public passwd and group records.
+Compare independent user, effective group and Samba lookups before and after
+access and rotation cutover, and when establishing rotation and removal baselines.
+Both local users must remain enabled and file-only with the nologin shell.
+At each of the three removal stages and during terminal recovery, require both
+Samba lookup directions to show A disabled and B active. Bind the directory
+observation to the run and stage. Check the group digest, exact GIDs, generations,
+service epoch and source and membership revisions. Native acquisition remains
+unqualified. The journal format is unchanged.
+
 Paired client and server SMB refusal evidence is also required on both clients for
 anonymous, wrong file-label and management identity presentations during populated
 verification, the retired identity at rotation cutover, and the wrong label at each

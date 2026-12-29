@@ -22,6 +22,9 @@ func newStricterCase(t *testing.T) stricterCase {
 	m.revision = 3
 	addVisitor(&m)
 	e.members = &m
+	*e.records() = fixturePublicAccounts()
+	e.initialRecords = firstRecords(e.source)
+	e.nonmemberDirectory = fixtureDirectoryEvidence(e.lifecycle.epoch(), false, 4)
 	e.ids = fixtureIdentifiers().capture()
 	e.nonmemberIDs = fixtureVisitorIDs().capture()
 	h := smbInventory{complete: true, local: true, membership: 3, epoch: e.lifecycle.epoch(), mappings: []smbMapping{{e.binding.user, true}}, active: []activeBinding{{e.binding.secretBinding, 1}}}

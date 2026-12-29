@@ -44,10 +44,7 @@ func matchesResolution(view identityView, s observation, groups []groupRef, epoc
 		return false
 	}
 	u := s.user
-	want := resolvedUser{
-		name: u.name, uid: u.uid, primary: s.group.primaryGID, shell: "/usr/sbin/nologin",
-		generation: u.generation, enabled: true, fileOnly: true,
-	}
+	want := userResolution(u, s.group.primaryGID)
 	if got, ok := view.userByName(u.name); !ok || got != want {
 		return false
 	}
@@ -80,18 +77,29 @@ func matchesResolution(view identityView, s observation, groups []groupRef, epoc
 		}
 	}
 
+	samba := sambaResolution(u, s.secretBinding.generation, epoch, active)
+	if got, ok := view.sambaByName(u.name); !ok || got != samba {
+		return false
+	}
+	got, ok := view.sambaBySID(samba.sid)
+	return ok && got == samba
+}
+
+func userResolution(u account, primary uint32) resolvedUser {
+	return resolvedUser{
+		name: u.name, uid: u.uid, primary: primary, shell: "/usr/sbin/nologin",
+		generation: u.generation, enabled: true, fileOnly: true,
+	}
+}
+
+func sambaResolution(u account, generation uint64, epoch serviceEpoch, active bool) resolvedSamba {
 	// Derive the one permitted spelling from the reviewed local SID.
 	// Never use an unverified forward result as the reverse lookup key.
 	d := u.sid.domain
 	sid := fmt.Sprintf("S-1-5-21-%d-%d-%d-%d", d[0], d[1], d[2], u.sid.rid)
-	samba := resolvedSamba{
+	return resolvedSamba{
 		name: u.name, uid: u.uid, sid: sid, epoch: epoch,
-		accountGeneration: u.generation, credentialGeneration: s.secretBinding.generation,
+		accountGeneration: u.generation, credentialGeneration: generation,
 		enabled: active, credentialActive: active, smbOnly: true,
 	}
-	if got, ok := view.sambaByName(u.name); !ok || got != samba {
-		return false
-	}
-	got, ok := view.sambaBySID(sid)
-	return ok && got == samba
 }

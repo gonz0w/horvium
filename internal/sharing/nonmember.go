@@ -35,6 +35,9 @@ func (n nonmemberControl) matches(scope sampleScope, m *membershipInventory, act
 	actual.user, actual.membership, actual.credential = n.user, m.revision, want.generation
 	for _, u := range m.users {
 		if u.uid == n.user.uid {
+			if !u.enabled || !u.fileOnly || u.shell != "/usr/sbin/nologin" {
+				return false
+			}
 			actual.primary = u.primary
 			actual.groups[0] = u.primary
 			actual.count = 1
@@ -89,6 +92,7 @@ func (n nonmemberControl) excluded(scope sampleScope, p privilegeSnapshot) bool 
 
 func (n nonmemberControl) verified(scope sampleScope, e grantEvidence) bool {
 	return e.mappings != nil && n.matches(scope, e.members, e.mappings.active) &&
+		e.initialRecords != nil && e.initialRecords.revision == scope.sourceRevision && e.nonmemberDirectory.nonmember(scope, e.initialRecords.records, n) &&
 		n.excluded(scope, e.initialNonmember) && n.unprivileged(scope, e.nonmemberRoles) &&
 		e.ids != nil && e.nonmemberIDs != nil && n.historyMatches(scope, *e.members, e.ids.live, e.nonmemberIDs.live) && e.nonmemberIDs.unchanged()
 }

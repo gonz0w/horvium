@@ -24,7 +24,16 @@ type serviceCheck struct {
 	healthy                      bool
 }
 
+type removalDirectory struct {
+	run           uint64
+	stage         credentialPhase
+	records       publicRecords
+	retiredUser   directoryEvidence
+	nonmemberUser directoryEvidence
+}
+
 type removalAccessSample struct {
+	directory      removalDirectory
 	nonmemberRoles roleInventory
 	logins         [2]removalLogin
 	stage          credentialPhase
@@ -73,7 +82,10 @@ func (v *removalResults) accessVerified(r *removalRequest, old *activityBaseline
 func (a *removalAccessSample) matches(stage credentialPhase, disabled credential, scope sampleScope, r *removalRequest, sessions [2]uint64, contexts removalContexts, old *activityBaseline) bool {
 	c := &r.access
 	state := denialState{r.baseline.controls.namespace, c.file.content, c.file.acl}
-	if a.stage != stage || a.binding != disabled || !c.nonmember.unprivileged(scope, a.nonmemberRoles) {
+	if a.stage != stage || a.binding != disabled || !c.nonmember.unprivileged(scope, a.nonmemberRoles) ||
+		a.directory.run != scope.run || a.directory.stage != stage ||
+		!a.directory.retiredUser.matches(scope, a.directory.records, scope.subject, scope.credentialGeneration, scope.groupDigest, true) ||
+		!a.directory.nonmemberUser.nonmember(scope, a.directory.records, c.nonmember) {
 		return false
 	}
 	var clients [2]denialClient
