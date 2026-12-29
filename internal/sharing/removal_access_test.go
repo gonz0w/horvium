@@ -8,7 +8,7 @@ import (
 )
 
 func (b *removalBackend) pinRemovalAccess() {
-	c := removalAccessControl{nonmember: fixtureNonmember(),
+	c := removalAccessControl{login: loginContext{12, 5, loginIdentity{1, 21}, loginIdentity{2, 22}}, management: [3]managementControl{fixtureManagementControl(301, 601), fixtureManagementControl(302, 611), fixtureManagementControl(303, 621)}, nonmember: fixtureNonmember(),
 		profiles: fixtureSessions().sessionProfiles, contexts: [3]removalContexts{fixtureRemovalContexts(100), fixtureRemovalContexts(110), fixtureRemovalContexts(120)},
 		retired: loginIdentity{1, 21}, outsider: loginIdentity{3, 23},
 		clients: [2]uint64{51, 52}, sessions: [3][2]uint64{{61, 62}, {63, 64}, {65, 66}},
@@ -25,6 +25,7 @@ func (b *removalBackend) pinRemovalAccess() {
 		a.logins = fixtureRemovalLogins(c, scope, c.sessions[i], c.contexts[i])
 		a.stage = []credentialPhase{denialVerified, restartVerified, grantRemoved}[i]
 		a.directory.run, a.directory.stage = scope.run, a.stage
+		a.management = fixtureManagement(scope, a.stage, c.management[i])
 		a.binding = b.request.target.binding
 		a.binding.active = false
 		state := denialState{b.request.baseline.controls.namespace, c.file.content, c.file.acl}

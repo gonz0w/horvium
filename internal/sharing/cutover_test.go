@@ -31,6 +31,9 @@ func (b *rotationFixture) cutover(r rotationRequest) (cutoverProof, bool) {
 			scope:     loginScope{v.activity.scope, r.control.login.managementInstance, r.control.login.managementGeneration, old},
 			presented: loginIdentity{r.control.login.file.actor, r.retiredLabel}, service: smbLogin, result: authenticationRefused}}
 	}
+	retired := v.refusals[0].login
+	retired.service = managementLogin
+	v.retiredManagement = managementEvidence{client: retired, server: retired, context: r.retiredContexts[2], stage: restartVerified, cacheClean: true, fresh: true}
 	if b.duringCutover != nil {
 		b.duringCutover(&v)
 	}

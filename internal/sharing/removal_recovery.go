@@ -5,14 +5,15 @@ package sharing
 // isolation inventory. The journal alone cannot reconstruct either.
 // Fresh runs and sessions across reopen require trusted acquisition.
 type removedControls struct {
-	contexts removalContexts
-	key      recoveryKey
-	run      uint64
-	request  removalRequest
-	original withdrawalActivity
-	sessions [2]uint64
-	members  membershipInventory
-	mappings smbInventory
+	management managementControl
+	contexts   removalContexts
+	key        recoveryKey
+	run        uint64
+	request    removalRequest
+	original   withdrawalActivity
+	sessions   [2]uint64
+	members    membershipInventory
+	mappings   smbInventory
 }
 
 type removedSamples struct {
@@ -36,7 +37,7 @@ func (c *removedControls) baseline(j *permissionJournal, pins *identityPins) *ac
 	r := &c.request
 	t := r.target
 	prior := credentialLifecycle{binding: g.binding.secretBinding, service: g.epoch.service, incarnation: g.epoch.incarnation, operation: g.epoch.operation, phase: activeCredential}
-	if !r.access.validLogins(&c.contexts) || r.selection != c.key.selection || r.preparation != j.current.grantOperation() || r.operation != m.Operation || r.run != m.Run ||
+	if !r.access.validLogins(t.scope.epoch.service, c) || r.selection != c.key.selection || r.preparation != j.current.grantOperation() || r.operation != m.Operation || r.run != m.Run ||
 		t.scope != g.sampleScope(m.Run) || !prior.begin(m.Operation, t) || r.baseline.acl != g.binding.acl || r.treeDigest == [32]byte{} {
 		return nil
 	}
@@ -94,7 +95,7 @@ func (v *removedSamples) matches(j *permissionJournal, c *removedControls, old *
 		pins.preserved(v.identities, scope, j.establishedBinding(), r.access.nonmember) &&
 		old.matches(v.activity, grantRemoved, scope) && v.tree.matches(scope, r.treeDigest, after, old) &&
 		r.access.valid(r.target, v.tree) && v.evaluation.matches(j.review.plan.intent, scope.userGroupsGeneration, after.acl, scope.epoch) &&
-		v.access.matches(grantRemoved, disabled, scope, r, c.sessions, c.contexts, old)
+		v.access.matches(grantRemoved, disabled, scope, r, c.sessions, c.contexts, c.management, old)
 }
 
 // A failed comparison warns without reopening the grant or publishing a

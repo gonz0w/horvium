@@ -15,6 +15,7 @@ const (
 // Independently pinned, nonsecret fingerprints. Each client uses separate
 // credential contexts for the file user and authenticated nonmember.
 type sessionControls struct {
+	management managementControl
 	sessionProfiles
 	contexts [2][2]uint64
 	refused  [2][3]uint64 // Anonymous, wrong file label, management identity.
@@ -43,7 +44,7 @@ type negotiatedSession struct {
 // The client supplies its environment and cache state. The server
 // corroborates negotiation and reports the fresh authenticated principal.
 type sessionEvidence struct {
-	effective                       sessionIdentity // Only for the authorized file user.
+	effective                       sessionIdentity // Effective identity for either authenticated file account.
 	client, server                  negotiatedSession
 	build, software, mount, options [32]byte
 	context                         uint64
@@ -53,7 +54,7 @@ type sessionEvidence struct {
 
 // Session and credential context tokens occupy independent namespaces.
 // Check the entire exercise, including fresh logins after a disconnect.
-func (c *accessControl) sessionsDistinct(outage *continuityControl, logins []loginObservation, retired *[2]uint64) bool {
+func (c *accessControl) sessionsDistinct(outage *continuityControl, logins []loginObservation, retired *[3]uint64) bool {
 	d := &c.sessions
 	if !d.valid([2]uint64{c.denial.clients[0].id, c.denial.clients[1].id}) {
 		return false
@@ -73,7 +74,15 @@ func (c *accessControl) sessionsDistinct(outage *continuityControl, logins []log
 			}
 		}
 	}
-	sessions := map[uint64]bool{0: true}
+	for _, id := range d.management.contexts {
+		if !reserve(id) {
+			return false
+		}
+	}
+	if d.management.session == 0 {
+		return false
+	}
+	sessions := map[uint64]bool{0: true, d.management.session: true}
 	file := [2]uint64{c.session, c.exchange.peer}
 	for i := range d.clients {
 		outsider := c.denial.clients[i]
