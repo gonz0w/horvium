@@ -7,6 +7,7 @@ func completedLocal(t *testing.T, change bool) (*localPermissions, *localFixture
 	t.Helper()
 	f, s := localCase()
 	f.visitor = true
+	*f.records() = fixturePublicAccounts()
 	addVisitor(&f.members)
 	if change {
 		f.binding.acl.generation--

@@ -18,9 +18,13 @@ func (b *removalBackend) pinRemovalAccess() {
 	e := &b.evidence
 	for i, scope := range [...]sampleScope{e.activity[3].scope, e.activity[4].scope, e.scope} {
 		a := &e.access[i]
+		a.directory.records = fixturePublicAccounts()
+		a.directory.retiredUser = fixtureDirectoryEvidence(scope.epoch, true, scope.credentialGeneration)
+		a.directory.nonmemberUser = fixtureDirectoryEvidence(scope.epoch, false, 4)
 		a.nonmemberRoles = fixtureVisitorRoles(scope.epoch)
 		a.logins = fixtureRemovalLogins(c, scope, c.sessions[i], c.contexts[i])
 		a.stage = []credentialPhase{denialVerified, restartVerified, grantRemoved}[i]
+		a.directory.run, a.directory.stage = scope.run, a.stage
 		a.binding = b.request.target.binding
 		a.binding.active = false
 		state := denialState{b.request.baseline.controls.namespace, c.file.content, c.file.acl}

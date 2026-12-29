@@ -264,6 +264,16 @@ equivalent ordering. Cover access, rotation and removal baselines, final removal
 terminal recovery. Reject object replacement during final callbacks even when
 the reference count and generation match. Keep object tokens out of the journal.
 
+For synthetic SMB-T02/T03/T08/T09, check A and B against one public passwd
+and group snapshot. Test independent user, group and Samba results before and
+after access and rotation cutover and at rotation and removal baselines. Reject
+aliases, extra memberships, shell access, disabled local accounts and conflicting
+forward or reverse lookups. Verify exact GIDs, group digest, generations,
+service epoch and source and membership revisions. At all three removal stages
+and in terminal recovery, require explicit disabled Samba results for A and
+active results for B. Reject a missing reverse result, reactivation or a
+directory observation from another run or stage. Native checks remain open.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
 M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise paired synthetic client and
 server SMB refusal evidence as an SMB-T02/T03/T07/T08/T09 subset. On both clients

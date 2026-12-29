@@ -77,6 +77,12 @@ func (p publicRecords) matches(s observation, groups []groupRef) bool {
 // Populate reverse rows only from validated public records. Callers must
 // discard the entire projection if any later row fails validation.
 func (p publicRecords) project(s observation, groups []groupRef, reverse *roster) bool {
+	return p.projectAccount(s, groups, reverse, true)
+}
+
+// A denial control can share ordinary groups with other users. Only
+// the grant projection enforces sole membership of its dedicated group.
+func (p publicRecords) projectAccount(s observation, groups []groupRef, reverse *roster, dedicated bool) bool {
 	if !p.complete {
 		return false
 	}
@@ -89,7 +95,7 @@ func (p publicRecords) project(s observation, groups []groupRef, reverse *roster
 		}
 		if uid != s.user.uid && !strings.EqualFold(row[0], s.user.name) {
 			// Primary members need not appear in the group member list.
-			return gid != s.group.gid
+			return !dedicated || gid != s.group.gid
 		}
 		if found || row[0] != s.user.name || uid != s.user.uid ||
 			gid != s.group.primaryGID || row[6] != "/usr/sbin/nologin" {
@@ -136,7 +142,7 @@ func (p publicRecords) project(s observation, groups []groupRef, reverse *roster
 						return false
 					}
 					member = true
-				} else if gid == s.group.gid {
+				} else if dedicated && gid == s.group.gid {
 					return false
 				}
 			}

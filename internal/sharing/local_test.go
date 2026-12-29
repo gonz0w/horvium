@@ -4,6 +4,7 @@ package sharing
 import "testing"
 
 type localFixture struct {
+	adjustDirectory    func(*directoryEvidence)
 	visitorIDs         identifierInventory
 	adjustVisitorRoles func(*roleInventory)
 	visitor            bool
@@ -52,7 +53,11 @@ func (f *localFixture) collect(permissionIntent) (localFacts, bool) {
 			f.adjustVisitorRoles(&visitorRoles)
 		}
 	}
-	return localFacts{nonmemberIDs: f.visitorIDs, nonmemberRoles: visitorRoles, mappings: mappings, evaluation: evaluation, assignment: f.registration, members: m, unique: true, unprivileged: true, dedicated: true,
+	directory := fixtureDirectoryEvidence(f.lifecycle.epoch(), false, 4)
+	if f.adjustDirectory != nil {
+		f.adjustDirectory(&directory)
+	}
+	return localFacts{nonmemberDirectory: directory, nonmemberIDs: f.visitorIDs, nonmemberRoles: visitorRoles, mappings: mappings, evaluation: evaluation, assignment: f.registration, members: m, unique: true, unprivileged: true, dedicated: true,
 		qualifiedGroup: func(g groupRef) bool { return g.gid != f.deny },
 		source:         f.source, effective: f.effective, roles: func() roleInventory {
 			h := fixtureRoles(f)

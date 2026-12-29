@@ -32,6 +32,7 @@ func (f *recoveryFixture) removedSamples(k recoveryKey, run uint64) (removedSamp
 	f.removed.reads++
 	e := &f.evidence
 	v := removedSamples{key: k, run: run, tree: e.tree, activity: e.finalActivity, evaluation: e.evaluation, access: e.access[2], controls: e.after.controls, identities: e.removalIdentities}
+	v.access.directory.run = run
 	v.identities.finalDisposition.scope.run = run
 	v.tree.scope.run = run
 	v.activity.scope.run = run

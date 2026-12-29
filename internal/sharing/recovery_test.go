@@ -31,6 +31,7 @@ func recoveryCase(t *testing.T, a localAction) (*localOperator, *recoveryFixture
 	_, b, s := operatorCase(t, a)
 	if a == prepareAccess {
 		b.visitor = true
+		*b.records() = fixturePublicAccounts()
 		addVisitor(&b.members)
 	}
 	f := &recoveryFixture{b, permissionAuthority{b.session.actor, 33, 50}, accessFixture{run: 76, sample: newStricterCase(t)}, removedFixture{}}
