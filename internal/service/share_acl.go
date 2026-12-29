@@ -8,12 +8,14 @@ import (
 
 // ShareACE is one ordered NFSv4 access control entry, not an effective decision.
 type ShareACE struct {
-	Index         int
-	Principal     string
-	ID            *uint32     `json:",omitempty"`
-	LocalIdentity *LocalMatch `json:",omitempty"`
-	Type          string
-	Rights, Flags []string
+	Index             int
+	Principal         string
+	ID                *uint32         `json:",omitempty"`
+	LocalIdentity     *LocalMatch     `json:",omitempty"`
+	Candidate         *ShareCandidate `json:",omitempty"`
+	Type              string
+	Rights, Flags     []string
+	allowsBeyondReads bool
 }
 
 // FreeBSD 15 sys/sys/acl.h, struct acl_entry. This value stays local.
@@ -115,7 +117,8 @@ func describeACL(entries []rootACE) ([]ShareACE, []string, error) {
 			continue
 		}
 		const ancillaryReads = 0x0040 | 0x0200 | 0x1000 | 0x8000
-		if row.Principal == "everyone@" && raw.Perm&^ancillaryReads != 0 {
+		row.allowsBeyondReads = raw.Perm&^ancillaryReads != 0
+		if row.Principal == "everyone@" && row.allowsBeyondReads {
 			blockers = append(blockers, fmt.Sprintf("ACL entry %d lists broad rights for everyone@. Review its scope and inheritance.", row.Index))
 		}
 		if raw.Perm&(writeACL|writeOwner) != 0 && (row.Principal != "owner@" || raw.Flags&(fileInherit|directoryInherit) != 0) {
