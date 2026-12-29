@@ -110,22 +110,33 @@ func (c *accessControl) sessionsDistinct(outage *continuityControl, logins []log
 		sessions[session] = true
 		return true
 	}
-	for i, t := range c.contention.trials {
-		if !add(t.holder, t.contexts[0]) || !add(t.peer, t.contexts[1]) {
-			return false
-		}
-		if i%2 == 1 {
-			if !add(t.reconnect, t.contexts[2]) {
+	reserveTrials := func(control *contentionControl) bool {
+		for i, t := range control.trials {
+			if !add(t.holder, t.contexts[0]) || !add(t.peer, t.contexts[1]) {
 				return false
 			}
-		} else if t.reconnect != 0 || t.contexts[2] != 0 {
-			return false
+			if i%2 == 1 {
+				if !add(t.reconnect, t.contexts[2]) {
+					return false
+				}
+			} else if t.reconnect != 0 || t.contexts[2] != 0 {
+				return false
+			}
 		}
+		return true
+	}
+	if !reserveTrials(&c.contention) {
+		return false
 	}
 	if outage != nil {
 		// Outage sessions also exclude prior management logins.
 		for _, login := range logins {
 			sessions[login.session] = true
+		}
+		for i := range outage.locks {
+			if !reserveTrials(&outage.locks[i]) {
+				return false
+			}
 		}
 		for j, id := range outage.heldSessions {
 			if !add(id, outage.heldContexts[j]) {

@@ -5,6 +5,7 @@ package sharing
 // never stops a service or makes a connection. Zero controls and a zero
 // trace leave an ordinary populated comparison unchanged.
 type continuityControl struct {
+	locks                                            [2]contentionControl
 	objects                                          [5][2]continuityObjects // Held, then fresh.
 	logins                                           [5][2]outageLoginControl
 	deniedContexts                                   [5][2]uint64
@@ -49,6 +50,7 @@ type continuityClient struct {
 }
 
 type continuityStep struct {
+	locks                  *[8]lockTrial // Present at the two restart checkpoints.
 	exchanges              [2]*continuityExchange
 	policy                 *continuityPermissions
 	identity               *continuityIdentity
@@ -88,7 +90,7 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 		return *t == (continuityTrace{})
 	}
 	scope := g.sampleScope(run)
-	if !d.valid(c, scope, r.logins) || !d.objectsDistinct(&c, &r.tree) {
+	if !d.sessionsAndObjectsValid(c, r, scope) {
 		return false
 	}
 	management := componentObservation{c.login.managementInstance, d.priorManagement, componentRunning}
@@ -176,5 +178,5 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 			return false
 		}
 	}
-	return true
+	return t.locksMatch(&d, c, r, scope, effective)
 }

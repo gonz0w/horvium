@@ -11,6 +11,7 @@ type lockClaim struct {
 // Normalized observations use the reviewed trial's file, mode and grant.
 // The step includes the request, elapsed time and measured transfer result.
 type lockObservation struct {
+	checkpoint      restrictedCheckpoint
 	scope           sampleScope
 	file            exchangeFile
 	mode            lockMode
@@ -36,7 +37,7 @@ type lockEvidence struct {
 
 // Called after the independent step and metadata checks. The queued
 // request remains pending at release. A refused request never queues.
-func (t *lockTrial) ownership(c *accessControl, trial int) bool {
+func (t *lockTrial) ownership(c *accessControl, trial int, w lockWindow) bool {
 	b := c.contention.trials[trial]
 	holder, peer := trial/4, 1-trial/4
 	initial := lockClaim{client: t.holder.client, session: b.holder}
@@ -76,7 +77,7 @@ func (t *lockTrial) ownership(c *accessControl, trial int) bool {
 		default:
 			return false
 		}
-		event := lockObservation{
+		event := lockObservation{checkpoint: w[min(i, 2)],
 			scope: t.sample.scope, file: b.file, mode: t.mode,
 			server: c.sessions.server, network: c.sessions.network,
 			identity: c.login.file, context: context, step: step, fresh: true,

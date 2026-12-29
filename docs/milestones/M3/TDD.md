@@ -806,6 +806,16 @@ separate from the ordinary exercise. Bind run, component states, elapsed time, s
 peer contexts, inherited rights, contents, timestamps and cleanup. These observations
 establish no real effects, interfaces or qualification.
 
+For synthetic SMB-T06/T07/T08 continuity, require eight supplied lock trials
+across each optional management and helper outage, totaling 16 trials and 128
+paired steps. Cover both directions, byte-range and deny-write opens, and release
+or disconnect. Require the holder to acquire before stop, conflict or queued wait
+while stopped, release or disconnect after restart, then acquisition, write, close
+and both client reads. Measure trial times relative to the pre-stop checkpoint within
+the reviewed deadline and finish management trials before helper stop. Bind checkpoint
+states, distinct sessions, contexts, files and request IDs, reconnect and effective
+identities. These observations establish no real effects, interfaces or qualification.
+
 For M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and M3-SMB-RECOVERY-001,
 exercise paired restricted-file evidence as an SMB-T02/T03/T04/T07/T08 subset.
 On both file-user sessions require a fresh paired client/server uncached control read

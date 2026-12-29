@@ -24,6 +24,14 @@ func (d *continuityControl) objectsDistinct(c *accessControl, tree *[6]accessSam
 	for i, b := range c.nested {
 		used[c.exchange.files[i].id], used[b.outer.id], used[b.inner.id], used[b.file.id] = true, true, true, true
 	}
+	for _, locks := range d.locks {
+		for _, trial := range locks.trials {
+			if used[trial.file.id] || trial.file.generation == 0 {
+				return false
+			}
+			used[trial.file.id] = true
+		}
+	}
 	for _, pair := range d.objects {
 		for _, x := range pair {
 			for i, b := range x.nested {
