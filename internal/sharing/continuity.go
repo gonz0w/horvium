@@ -48,6 +48,7 @@ type continuityClient struct {
 }
 
 type continuityStep struct {
+	policy                 *continuityPermissions
 	identity               *continuityIdentity
 	adminDenials           [8]denialAttempt
 	denials                [24]denialAttempt
@@ -114,7 +115,8 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 			return false
 		}
 		step := restrictedCheckpoint{s.elapsedMS, management, helper}
-		if !s.identity.matches(&pins, g, c.denial.nonmember, scope, step) {
+		if !s.identity.matches(&pins, g, c.denial.nonmember, scope, step) ||
+			!s.policy.matches(r, &c, &d, i, scope, step, g.binding.acl) {
 			return false
 		}
 		expected := c.denialControls()

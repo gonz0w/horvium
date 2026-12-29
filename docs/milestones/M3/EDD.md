@@ -768,6 +768,15 @@ reviewed identities at each step. Evidence binds scope, elapsed time and compone
 state. Transient drift holds startup or audit, including for rotated grants. These
 synthetic observations establish no real effects, interfaces or qualification.
 
+Each checkpoint requires 108 supplied ACL decisions for the root and prospective
+inheritance, and the same unordered six objects and restricted sibling as the ordinary
+comparison. It also requires 64 paired isolation attempts for held sessions and 64
+for fresh sessions across both clients, totaling 640 attempts across five steps.
+These cover the same direct forbidden operations and sibling-link, snapshot and
+alternate-stream routes as the ordinary comparison. Evidence binds scope, elapsed
+time, component state and client sessions and contexts. The checks are synthetic and
+establish no real effects, interfaces or qualification.
+
 Both file-user sessions require fresh paired client and server evidence for an
 uncached control read followed by distinct filesystem read, write and truncate
 denials on the restricted sibling. Evidence binds grant and run, object, generation,

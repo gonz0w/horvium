@@ -42,6 +42,7 @@ func outageTrace(c accessControl, r *accessResults) continuityTrace {
 			s.helper.generation = 9
 		}
 		s.identity = fixtureContinuityIdentity(r.tree[0].scope, restrictedCheckpoint{s.elapsedMS, s.management, s.helper})
+		s.policy = fixtureContinuityPermissions(r, d, i, s.identity.checkpoint, c)
 		s.permissions = c.isolation.permissions
 		s.namespace = c.denial.namespace
 		controls := c
