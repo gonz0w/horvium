@@ -203,6 +203,13 @@ and explicit filesystem denials for a restricted sibling in the same file-user
 session. A fresh grant after the run must still match. Partial, stale, mixed or
 drifting evidence is refused.
 
+Populated access requires an independent complete tree digest and scoped inventory.
+The check cross-references the six samples, control and restricted sibling, root
+ownership and separation of temporary IDs, including outage objects. Borrowed tree
+evidence is rechecked across callbacks. The requirement applies to startup and live
+recovery, catalog audits, successor access and all five optional outage checkpoints.
+Existing suspension and audit semantics remain, and empty-grant checks are unchanged.
+
 These checks consume supplied synthetic observations. They do not acquire authority,
 read the host, write permissions or operate a service. Trusted acquisition,
 production authority and storage, native ACL behavior and real client access and

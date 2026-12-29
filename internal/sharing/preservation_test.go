@@ -16,8 +16,20 @@ func (b *removalBackend) preservation(r removalRequest) preservationTree {
 
 func (b *removalBackend) pinTree(t *testing.T) {
 	t.Helper()
-	h := preservationTree{complete: true, scope: b.request.target.scope}
-	for _, s := range b.request.baseline.objects {
+	h := fixturePreservedTree(b.request.target.scope, b.request.baseline.objects[:])
+	b.before = h
+	b.evidence.tree = preservationTree{true, b.evidence.scope, slices.Clone(h.rows)}
+	b.request.treeDigest = h.index().digest()
+	b.pinRemovalAccess()
+	b.supplyIdentities()
+	if b.request.treeDigest == [32]byte{} {
+		t.Fatal("fixture inventory")
+	}
+}
+
+func fixturePreservedTree(scope sampleScope, rows []accessSample) preservationTree {
+	h := preservationTree{complete: true, scope: scope}
+	for _, s := range rows {
 		o := preservedObject{id: s.id, generation: s.generation, parent: s.parent, parentGeneration: s.parentGeneration, kind: s.kind, uid: s.ownerUID, gid: 2001, content: s.content}
 		if s.parent != 0 {
 			o.name = fmt.Sprint(s.id)
@@ -29,14 +41,7 @@ func (b *removalBackend) pinTree(t *testing.T) {
 		preservedObject{id: 70, generation: 7, parent: 10, parentGeneration: 101, kind: directorySample, name: "archive", acl: [32]byte{5}},
 		preservedObject{id: 80, generation: 8, parent: 70, parentGeneration: 7, kind: fileSample, name: "a", acl: [32]byte{6}, content: [32]byte{9}},
 		preservedObject{id: 90, generation: 9, parent: 70, parentGeneration: 7, kind: fileSample, name: "b", acl: [32]byte{7}, content: [32]byte{10}})
-	b.before = h
-	b.evidence.tree = preservationTree{true, b.evidence.scope, slices.Clone(h.rows)}
-	b.request.treeDigest = h.index().digest()
-	b.pinRemovalAccess()
-	b.supplyIdentities()
-	if b.request.treeDigest == [32]byte{} {
-		t.Fatal("fixture inventory")
-	}
+	return h
 }
 
 func TestRemovalPreservationTopology(t *testing.T) {

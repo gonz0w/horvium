@@ -2,7 +2,6 @@
 package sharing
 
 type rotationRequest struct {
-	treeDigest            [32]byte
 	retiredContexts       [3]uint64
 	control               accessControl
 	retiredLabel          uint64
@@ -33,7 +32,7 @@ const (
 
 func (r rotationRequest) matches(g grantReview) bool {
 	old := g.binding.secretBinding
-	return r.treeDigest != [32]byte{} && r.validControls() && r.operation > r.grant && r.operation > g.epoch.operation && r.run != 0 &&
+	return r.control.treeDigest != [32]byte{} && r.validControls() && r.operation > r.grant && r.operation > g.epoch.operation && r.run != 0 &&
 		r.target.scope == g.sampleScope(r.run) && r.target.binding == old &&
 		r.next.subject == old.subject && r.next.generation > old.generation && r.next.active && r.next.smbOnly
 }

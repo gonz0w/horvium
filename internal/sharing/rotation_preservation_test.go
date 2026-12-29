@@ -23,8 +23,12 @@ func TestRotationUnopenedFileContent(t *testing.T) {
 }
 
 func (b *rotationFixture) pinRotationTree() {
-	c := b.approved.control
-	h := b.before
+	h := fixtureAccessInventory(b.before, b.approved.control)
+	b.rotationInventory = h
+	b.approved.control.treeDigest = h.index().digest()
+}
+
+func fixtureAccessInventory(h preservationTree, c accessControl) preservationTree {
 	h.rows = slices.Clone(h.rows)
 	for i := range h.rows {
 		row := &h.rows[i]
@@ -36,12 +40,7 @@ func (b *rotationFixture) pinRotationTree() {
 			h.rows = append(h.rows, sibling)
 		}
 	}
-	index := h.index()
-	for i, row := range b.sample.rows {
-		b.sample.rows[i].content = index[row.id].content
-	}
-	b.rotationInventory = h
-	b.approved.treeDigest = index.digest()
+	return h
 }
 
 func (b *rotationFixture) rotationTree(r rotationRequest) preservationTree {
@@ -71,7 +70,7 @@ func TestRotationTreeReview(t *testing.T) {
 	} {
 		o, b, s := operatorCase(t, rotateAccess)
 		change(b.rotationFixture)
-		b.approved.treeDigest = b.rotationInventory.index().digest()
+		b.approved.control.treeDigest = b.rotationInventory.index().digest()
 		if _, ok := o.review(rotateAccess, 10, s); ok || b.store.writes != 3 || b.retiredCalls != 0 {
 			t.Fatal(name)
 		}
@@ -102,11 +101,13 @@ func TestRotationTreeBoundaries(t *testing.T) {
 
 func TestRotationPreservedCutover(t *testing.T) {
 	for name, change := range map[string]func(*rotationFixture, *cutoverProof){
-		"scope":      func(_ *rotationFixture, v *cutoverProof) { v.tree.scope.epoch.incarnation-- },
-		"unrelated":  func(_ *rotationFixture, v *cutoverProof) { v.tree.rows[8].name = "renamed" },
-		"handle":     func(_ *rotationFixture, v *cutoverProof) { v.tree.rows[7].content[0]++ },
-		"restricted": func(_ *rotationFixture, v *cutoverProof) { v.tree.rows[9].acl[0]++ },
-		"lookup":     func(b *rotationFixture, v *cutoverProof) { b.localFixture.during = func(int) { v.tree.rows[8].uid++ } },
+		"scope":      func(_ *rotationFixture, v *cutoverProof) { v.access.inventory.scope.epoch.incarnation-- },
+		"unrelated":  func(_ *rotationFixture, v *cutoverProof) { v.access.inventory.rows[8].name = "renamed" },
+		"handle":     func(_ *rotationFixture, v *cutoverProof) { v.access.inventory.rows[7].content[0]++ },
+		"restricted": func(_ *rotationFixture, v *cutoverProof) { v.access.inventory.rows[9].acl[0]++ },
+		"lookup": func(b *rotationFixture, v *cutoverProof) {
+			b.localFixture.during = func(int) { v.access.inventory.rows[8].uid++ }
+		},
 	} {
 		p, b := rotationCase(t)
 		b.duringCutover = func(v *cutoverProof) { change(b, v) }
@@ -115,7 +116,7 @@ func TestRotationPreservedCutover(t *testing.T) {
 		}
 	}
 	p, b := rotationCase(t)
-	b.duringCutover = func(v *cutoverProof) { slices.Reverse(v.tree.rows) }
+	b.duringCutover = func(v *cutoverProof) { slices.Reverse(v.access.inventory.rows) }
 	if p.rotateLocal(b.approved) != rotationComplete {
 		t.Fatal("reordered")
 	}
@@ -128,14 +129,14 @@ func TestRotationIndependentTreeControls(t *testing.T) {
 		t.Fatal("preview")
 	}
 	b.rotationInventory.rows[8].name = "new"
-	b.approved.treeDigest = b.rotationInventory.index().digest()
+	b.approved.control.treeDigest = b.rotationInventory.index().digest()
 	if o.confirm(preview) != accessRefused || b.retiredCalls != 0 || b.store.writes != 3 {
 		t.Fatal("changed approval")
 	}
 
 	p, f := rotationCase(t)
 	f.rotationInventory.rows[7].generation++
-	f.approved.treeDigest = f.rotationInventory.index().digest()
+	f.approved.control.treeDigest = f.rotationInventory.index().digest()
 	if p.rotateLocal(f.approved) != rotationUncertain || f.retiredCalls != 1 || f.replacementCalls != 0 || f.lifecycle.phase != reconcile {
 		t.Fatal("uncorroborated second handle")
 	}

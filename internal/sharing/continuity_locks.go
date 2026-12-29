@@ -6,7 +6,7 @@ package sharing
 type lockWindow [3]restrictedCheckpoint
 
 func (d *continuityControl) sessionsAndObjectsValid(c accessControl, r *accessResults, scope sampleScope) bool {
-	if !d.valid(c, scope, r.logins) || !d.objectsDistinct(&c, &r.tree) {
+	if !d.valid(c, scope, r.logins) || !d.objectsDistinct(&c, &r.tree, r.inventory) {
 		return false
 	}
 	requests := map[uint64]bool{0: true}

@@ -144,7 +144,7 @@ func TestContinuityIdentityBeforeAuthorityCallback(t *testing.T) {
 		return true
 	}
 	r := recoveryReport{operation: 9, selection: s}
-	if got := o.checkAccess(&r, authorized); !repaired || got.Check != failedCollection || r.continuityRun != 0 || r.accessRun != 0 {
+	if got := o.checkAccess(&r, nil, authorized); !repaired || got.Check != failedCollection || r.continuityRun != 0 || r.accessRun != 0 {
 		t.Fatal("callback masked incomplete inventory", got, repaired)
 	}
 }
