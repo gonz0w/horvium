@@ -16,6 +16,7 @@ func (b *removalBackend) supplyIdentities() {
 	e.roles = fixtureRoles(b.localFixture)
 	e.roles.epoch = e.scope.epoch
 	e.ids = fixtureIdentifiers()
+	e.nonmemberIDs = fixtureVisitorIDs()
 }
 
 func TestRemovalIdentityPreservation(t *testing.T) {

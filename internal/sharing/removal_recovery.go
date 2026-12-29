@@ -91,7 +91,7 @@ func (v *removedSamples) matches(j *permissionJournal, c *removedControls, old *
 	disabled := r.target.binding
 	disabled.active = false
 	return v.key == c.key && v.run == c.run && v.controls == after.controls &&
-		pins.preserved(v.identities, scope, j.establishedBinding()) &&
+		pins.preserved(v.identities, scope, j.establishedBinding(), r.access.nonmember) &&
 		old.matches(v.activity, grantRemoved, scope) && v.tree.matches(scope, r.treeDigest, after, old) &&
 		r.access.valid(r.target, v.tree) && v.evaluation.matches(j.review.plan.intent, scope.userGroupsGeneration, after.acl, scope.epoch) &&
 		v.access.matches(grantRemoved, disabled, scope, r, c.sessions, c.contexts, old)
@@ -107,6 +107,7 @@ func (o *localOperator) checkRemoved(report recoveryReport, permit recoveryPermi
 	var v removedSamples
 	var old *activityBaseline
 	var collected bool
+	var unchanged func() bool
 	var pins identityPins
 	if src, ok := o.guard.operatorBackend.(removalRecoverySource); ok {
 		c, ok = src.removedControls(key)
@@ -121,6 +122,9 @@ func (o *localOperator) checkRemoved(report recoveryReport, permit recoveryPermi
 					return o.requireReopen(), true
 				}
 				v, collected = src.removedSamples(key, c.run)
+				if collected {
+					unchanged = v.identities.captureIdentifiers()
+				}
 			}
 		}
 	}
@@ -130,8 +134,9 @@ func (o *localOperator) checkRemoved(report recoveryReport, permit recoveryPermi
 	if !j.currentHead() {
 		return o.requireReopen(), true
 	}
-	if collected && v.matches(j, &c, old, &pins) {
-		checks.retain(func() bool { return v.matches(j, &c, old, &pins) })
+	valid := func() bool { return v.matches(j, &c, old, &pins) && unchanged() }
+	if collected && valid() {
+		checks.retain(valid)
 		report.removalRun, report.possibleExposure = c.run, false
 	}
 	return report, true

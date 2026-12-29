@@ -254,6 +254,16 @@ directory lookup. Check both sides of access and cutover, the rotation and remov
 baselines, all three removal stages and terminal recovery. Native qualification
 remains pending.
 
+The synthetic nonmember identifier quarantine pins B's group names through the
+assignment digest, history revision and reference presence for each identifier and
+source. A separate inventory checks exact current UID, SID and GID assignments and
+rejects retired or reused identifiers and stale file, ACL or restorable references.
+Within one observation, shared GIDs must agree on exact object tokens for each source.
+Borrowed identifier rows for both accounts are checked around lookup, independent of
+order. The checks cover access, rotation and removal baselines, final removal and
+terminal recovery. Recheck both inventories after final removal and recovery
+callbacks. Object tokens stay in memory and the journal format is unchanged.
+
 Paired client and server SMB refusal evidence is also required on both clients for
 anonymous, wrong file-label and management identity presentations during populated
 verification, the retired identity at rotation cutover, and the wrong label at each

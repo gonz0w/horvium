@@ -254,6 +254,16 @@ granted to denied or denied to granted during lookup. Check both sides of access
 and cutover, the rotation and removal baselines, all three removal stages and
 terminal recovery. These synthetic checks establish no native qualification.
 
+For B's synthetic identifier quarantine as an SMB-T02/T03/T08/T09 subset, pin group
+names through the assignment digest, history revision and reference presence per
+identifier and source. Require separate exact current UID, SID and GID assignments,
+rejecting retired or reused identifiers and stale file, ACL and restorable references.
+Within one observation require shared GIDs to agree on exact object tokens for each
+source. Check borrowed identifier rows for both accounts around lookup and accept
+equivalent ordering. Cover access, rotation and removal baselines, final removal and
+terminal recovery. Reject object replacement during final callbacks even when
+the reference count and generation match. Keep object tokens out of the journal.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
 M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise paired synthetic client and
 server SMB refusal evidence as an SMB-T02/T03/T07/T08/T09 subset. On both clients

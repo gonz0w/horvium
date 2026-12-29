@@ -106,7 +106,7 @@ func TestNonmemberLifecycle(t *testing.T) {
 }
 
 func fixtureNonmember() nonmemberControl {
-	return nonmemberControl{generations: [maxGroups]uint64{9, 10}, user: account{"visitor", 1002, 8, localSID{[3]uint32{1, 2, 3}, 1202}}, primary: 3001, groups: [maxGroups]uint32{3001, 3002}, count: 2, membership: 3, credential: 4}
+	return nonmemberControl{history: retirementReview{revision: 1}, groupDigest: assignmentDigest(3001, []groupRef{{"archive", 3001, 9}, {"photos", 3002, 10}}), nonmemberAssignment: nonmemberAssignment{generations: [maxGroups]uint64{9, 10}, user: account{"visitor", 1002, 8, localSID{[3]uint32{1, 2, 3}, 1202}}, primary: 3001, groups: [maxGroups]uint32{3001, 3002}, count: 2, membership: 3, credential: 4}}
 }
 
 func fixtureVisitor(s sampleScope, client, session, context uint64) sessionIdentity {
