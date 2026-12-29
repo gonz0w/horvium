@@ -165,11 +165,11 @@ func (p *localPermissions) removeReviewed(r removalRequest, reviewed identityPin
 	if !live.finishRemoval(end) {
 		return removalUncertain
 	}
-	unchanged := results.captureIdentifiers()
+	bindings.grants.retain(results.captureIdentifiers())
 	finished := *live
 	if p.removalDecision(b, r) != a || !j.currentHead() || *live != finished || *live.removal != r.baseline || !preserved() ||
 		!baseline.matches(results.finalActivity, grantRemoved, results.scope) || !results.accessVerified(&r, baseline) ||
-		!bindings.preserved(results.removalIdentities, results.scope, g, r.access.nonmember) || !unchanged() ||
+		!bindings.preserved(results.removalIdentities, results.scope, g, r.access.nonmember) ||
 		!results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {
 		live.hold()
 		return removalUncertain

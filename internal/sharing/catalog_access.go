@@ -26,7 +26,7 @@ func (s restoreSnapshot) auditOne(i int, checks *recoveryChecks) (recoveryReport
 		return recoveryReport{}, false
 	}
 	var contents treeContents
-	var pins identityPins
+	var pins recoveryGrant
 	r.finding, r.stage, contents = j.compareGrant(&pins, checks)
 	if r.finding == permissionUnknown {
 		r.failure.Check = failedGrant

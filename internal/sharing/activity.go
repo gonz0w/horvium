@@ -155,7 +155,6 @@ func (c *credentialLifecycle) withdraw(trace *withdrawalTrace, bindings *withdra
 			trace.filesystems[i].matches(scope, stage, g, intent, digest, original, b)
 	}
 	var scopes [5]sampleScope
-	var identifiers recoveryChecks
 	for i, o := range trace.steps {
 		scope := target.scope
 		scope.epoch = serviceEpoch{o.service, o.incarnation, o.operation}
@@ -164,7 +163,7 @@ func (c *credentialLifecycle) withdraw(trace *withdrawalTrace, bindings *withdra
 			return nil, nil
 		}
 		x := &trace.identities[i]
-		identifiers.retain(captureIdentifiers(x.ids, x.visitorIDs))
+		bindings.grants.retain(captureIdentifiers(x.ids, x.visitorIDs))
 		if !bindings.roles.retainGraph(x.roles, &bindings.grants) || !bindings.denial.retainGraph(x.visitorRoles, &bindings.grants) {
 			c.hold()
 			return nil, nil
@@ -172,7 +171,7 @@ func (c *credentialLifecycle) withdraw(trace *withdrawalTrace, bindings *withdra
 		scopes[i] = scope
 	}
 	return b, func() bool {
-		if !bindings.grants.valid() || !identifiers.valid() {
+		if !bindings.grants.valid() {
 			return false
 		}
 		for i, scope := range scopes {

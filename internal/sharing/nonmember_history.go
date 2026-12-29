@@ -26,10 +26,18 @@ func (h identifierInventory) capture() *identifierCheck {
 	return c
 }
 
-// The live projection has already established unique, bounded rows.
-// Compare the original rows without requiring enumeration order.
+// A callback can change borrowed rows after projection. Bound names
+// again before using them as map keys, and allow enumeration reordering.
 func (c *identifierCheck) unchanged() bool {
+	if c == nil {
+		return false
+	}
 	a, b := c.initial, c.live
+	for _, row := range b.assignments {
+		if len(row.name) > maxNameBytes {
+			return false
+		}
+	}
 	return sameInventoryRows(b.assignments, a.assignments) && sameInventoryRows(b.files.rows, a.files.rows) &&
 		sameInventoryRows(b.acls.rows, a.acls.rows) && sameInventoryRows(b.restorable.rows, a.restorable.rows)
 }
@@ -95,5 +103,5 @@ func (x removalIdentities) captureIdentifiers() func() bool {
 
 func captureIdentifiers(ids, nonmemberIDs identifierInventory) func() bool {
 	a, b := ids.capture(), nonmemberIDs.capture()
-	return func() bool { return a != nil && b != nil && a.unchanged() && b.unchanged() }
+	return func() bool { return a.unchanged() && b.unchanged() }
 }

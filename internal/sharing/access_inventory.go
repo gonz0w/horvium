@@ -10,12 +10,35 @@ type localInventoryBaseline struct {
 	target  [32]byte
 }
 
+// Only recovery needs to bridge the first populated observation and the
+// independently supplied denial controls. Never store these rows in a preview.
+type recoveryGrant struct {
+	identityPins
+	grantee, other *identifierCheck
+}
+
+func (p *recoveryGrant) observe(g grantReview, e grantEvidence, suspended bool, checks *recoveryChecks) bool {
+	if !p.pinGrant(g, e) {
+		return false
+	}
+	if suspended {
+		return true
+	}
+	p.grantee, p.other = e.ids, e.nonmemberIDs
+	return p.localDenial(e, checks)
+}
+
+func (p *recoveryGrant) historyMatches(n nonmemberControl, scope sampleScope) bool {
+	return p.grantee.unchanged() && p.other.unchanged() &&
+		n.historyMatches(scope, p.members, p.grantee.initial, p.other.initial)
+}
+
 // Retain the borrowed inventories without keeping public record text,
 // lookup providers or client traces alive through catalog admission.
 func (e grantEvidence) inventoryCheck(pins *identityPins, g grantReview) func() bool {
-	members, mappings, target, baseline := e.members, e.mappings, e.inventory, e.baseline
+	members, mappings, target, baseline, ids := e.members, e.mappings, e.inventory, e.baseline, e.ids
 	return func() bool {
-		return baseline != nil && baseline.roles.valid() && pins.roles.sameGraph(baseline.roles.expected) &&
+		return baseline != nil && ids.unchanged() && baseline.roles.valid() && pins.roles.sameGraph(baseline.roles.expected) &&
 			members != nil && pins.sameMembers(*members) &&
 			mappings.unchanged(*members, g.binding.secretBinding, g.epoch) &&
 			pins.matches(mappings.live, g.binding.secretBinding) &&
@@ -30,10 +53,12 @@ func (v *recoverySamples) identityCheck(pins *identityPins, g grantReview) func(
 	var members [len(v.continuity)]membershipInventory
 	var mappings [len(v.continuity)]*mappingCheck
 	var grantee, denial [len(v.continuity)]roleInventory
+	var identifiers recoveryChecks
 	for i := range v.continuity {
 		x := v.continuity[i].identity
 		members[i], mappings[i] = x.members, x.mappings.capture()
 		grantee[i], denial[i] = x.roles, x.visitorRoles
+		identifiers.retain(captureIdentifiers(x.ids, x.visitorIDs))
 	}
 	return func() bool {
 		for i, m := range members {
@@ -43,6 +68,6 @@ func (v *recoverySamples) identityCheck(pins *identityPins, g grantReview) func(
 				return false
 			}
 		}
-		return true
+		return identifiers.valid()
 	}
 }
