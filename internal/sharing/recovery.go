@@ -90,7 +90,7 @@ type recoveryAccessSource interface {
 	accessSamples(recoveryKey, uint64) (recoverySamples, bool)
 }
 
-func (o *localOperator) checkAccess(r *recoveryReport, pins identityPins, checks *recoveryChecks, authorized func() bool) suspensionDetail {
+func (o *localOperator) checkAccess(r *recoveryReport, pins recoveryGrant, checks *recoveryChecks, authorized func() bool) suspensionDetail {
 	j := o.local.journal
 	source, ok := o.guard.operatorBackend.(recoveryAccessSource)
 	if !ok || !authorized() || !j.currentHead() {
@@ -103,6 +103,9 @@ func (o *localOperator) checkAccess(r *recoveryReport, pins identityPins, checks
 	}
 	// Consume even a failed run. A later observation must be independent.
 	o.lastAccessRun = c.run
+	if !pins.historyMatches(c.control.denial.nonmember, j.establishedBinding().sampleScope(c.run)) {
+		return suspensionDetail{failedDenials, c.run}
+	}
 	var stable func() bool
 	collect := func(pins *identityPins) (accessResults, bool) {
 		if !authorized() || !j.currentHead() {
@@ -125,7 +128,7 @@ func (o *localOperator) checkAccess(r *recoveryReport, pins identityPins, checks
 		}
 		return v.results, authorized() && matched
 	}
-	if check := o.local.compareAccess(r.operation, r.selection, c.run, c.control, pins, checks, collect); check != "" {
+	if check := o.local.compareAccess(r.operation, r.selection, c.run, c.control, pins.identityPins, checks, collect); check != "" {
 		return suspensionDetail{check, c.run}
 	}
 	if !stable() {
@@ -149,7 +152,7 @@ func (e grantEvidence) retainInputs(checks *recoveryChecks) {
 	}
 }
 
-func (j *permissionJournal) compareGrant(pins *identityPins, checks *recoveryChecks) (permissionFinding, targetStage, treeContents) {
+func (j *permissionJournal) compareGrant(pins *recoveryGrant, checks *recoveryChecks) (permissionFinding, targetStage, treeContents) {
 	e := j.observe(j.review.plan.intent)
 	e.retainInputs(checks)
 	switch e.target.stage {
@@ -160,7 +163,7 @@ func (j *permissionJournal) compareGrant(pins *identityPins, checks *recoveryChe
 	case established:
 		g := j.establishedBinding()
 		if g.matches(e) && (e.target.current.contents != populatedTree ||
-			pins.pinGrant(g, e) && (j.current.Phase == "suspended" || pins.localDenial(e, checks))) {
+			pins.observe(g, e, j.current.Phase == "suspended", checks)) {
 			return permissionDesired, established, e.target.current.contents
 		}
 	}
@@ -238,7 +241,7 @@ func (o *localOperator) reconcileLocked(permit recoveryPermit, checks *recoveryC
 		report.finding = o.local.inspectWithChecks(report.operation, &grantChecks)
 	case "complete", "rotated", "suspended":
 		var contents treeContents
-		var pins identityPins
+		var pins recoveryGrant
 		report.finding, report.stage, contents = j.compareGrant(&pins, &grantChecks)
 		if report.finding == permissionUnknown {
 			failure.Check = failedGrant

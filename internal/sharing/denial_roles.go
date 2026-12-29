@@ -5,11 +5,12 @@ package sharing
 // Its role graph must survive lookup and agree with the later denial checks.
 // Preparation and empty grants do not need a denial account.
 func (p *identityPins) localDenial(e grantEvidence, checks *recoveryChecks) bool {
-	if e.baseline == nil || !e.baseline.denial.sameGraph(e.nonmemberRoles) {
+	if e.baseline == nil || !e.nonmemberIDs.unchanged() || !e.baseline.denial.sameGraph(e.nonmemberRoles) {
 		return false
 	}
 	if !p.denial.complete {
 		p.denial = e.baseline.denial
 	}
+	checks.retain(e.nonmemberIDs.unchanged)
 	return p.denial.retainGraph(e.nonmemberRoles, checks)
 }

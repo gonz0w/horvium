@@ -1281,6 +1281,16 @@ presence per source and key without object IDs. These synthetic tests perform no
 live reads or ID release and establish no durable registry, public API, native
 qualification or journal format change.
 
+For grantee and independent denial-account identifier quarantine, keep borrowed
+assignments and file, ACL and restorable references stable within each observation
+through first-use preparation, populated grant and access checks, five outage and
+withdrawal checkpoints, cutover, terminal removal, final publication and catalog
+admission. Validate initial populated denial history against independent controls.
+Allow reordered rows and distinct tokens between observations. Preserve shared-group
+checks, holds, uncertainty and no replay. Keep tokens private and transient, with no
+new denial-account requirement for preparation or empty grants. These synthetic tests
+do not establish native qualification.
+
 For M3-SMB-ID-001, exercise the portable synthetic retirement safeguard in
 `internal/sharing/retirement.go` through grant review and inheritance recheck
 as an SMB-T02/T09 subset. Require one row in its own namespace for the UID,

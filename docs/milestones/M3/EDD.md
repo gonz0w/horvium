@@ -1318,6 +1318,15 @@ establishes no durable registry or native qualification, and changes no public A
 or journal format.
 Trusted acquisition, freshness and real native and client qualification remain pending.
 
+For the grantee and independent denial account, borrowed assignments and file, ACL
+and restorable references remain stable within each observation through first-use
+preparation, populated grant and access checks, five outage and withdrawal checkpoints,
+cutover, terminal removal, final publication and catalog admission. Initial populated
+denial history is checked against independent controls. Rows may reorder and tokens
+may differ between observations. Shared-group checks, holds, uncertainty and no replay
+remain. Tokens stay private and transient. Preparation and empty grants gain no new
+denial-account requirement. These checks establish no native qualification.
+
 The private in-memory [credential lifecycle](../../../internal/sharing/credential.go)
 binds an account, credential generation, service identity, instance and operation.
 The portable SMB-T09 withdrawal comparison also binds the supplied pre-withdrawal
