@@ -5,6 +5,7 @@ package sharing
 // on existing objects. Both established and new sessions exercise the
 // forbidden operations at every checkpoint.
 type continuityPermissions struct {
+	inventory   preservationTree
 	target      targetProof
 	scope       sampleScope
 	checkpoint  restrictedCheckpoint
@@ -27,7 +28,7 @@ func (p *continuityPermissions) matches(r *accessResults, c *accessControl, d *c
 	intent := permissionIntent{scope.subject, scope.group, enrollment{scope.poolGUID, scope.filesystemGUID, scope.use.revision}}
 	// The ordinary access comparison separately validates the entire tree
 	// and both samples of the restricted sibling before reporting success.
-	return p.target.matches(scope, activeCredential, step) &&
+	return p.inventory.scope == scope && p.inventory.index().digest() == c.treeDigest && c.treeDigest != [32]byte{} && p.target.matches(scope, activeCredential, step) &&
 		p.evaluation.matches(intent, scope.userGroupsGeneration, acl, scope.epoch) &&
 		sameInventoryRows(r.tree[:], p.tree[:]) && p.restricted == r.before &&
 		r.isolationMatches(c, scope, step, d.heldSessions, d.heldContexts, &p.held) &&

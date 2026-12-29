@@ -7,6 +7,7 @@ import (
 )
 
 type stricterCase struct {
+	inventory     preservationTree
 	f             stricterFixture
 	e             grantEvidence
 	rows          []accessSample
@@ -33,6 +34,11 @@ func newStricterCase(t *testing.T) stricterCase {
 	e.nonmemberRoles = fixtureVisitorRoles(e.lifecycle.epoch())
 	e.initialNonmember = e.nonmemberRoles.resolve(3, e.lifecycle.epoch())
 	context, logins := loginCase(e)
+	for i, row := range rows {
+		if row.kind == fileSample {
+			rows[i].content[0] = byte(row.id)
+		}
+	}
 	control := &rows[5]
 	control.content = [32]byte{1}
 	f := stricterFixture{tree: tree, accessControl: accessControl{sessions: fixtureSessions(), nested: fixtureNestedControl(), contention: fixtureContentionControl(), isolation: fixtureIsolationControl(),
@@ -54,7 +60,9 @@ func newStricterCase(t *testing.T) stricterCase {
 		a.operation = op
 		attempts = append(attempts, a)
 	}
-	return stricterCase{f, e, rows, before, before, attempts, logins}
+	inventory := fixtureAccessInventory(fixturePreservedTree(control.scope, rows), f.accessControl)
+	f.treeDigest = inventory.index().digest()
+	return stricterCase{inventory, f, e, rows, before, before, attempts, logins}
 }
 
 func (c stricterCase) matches() bool {

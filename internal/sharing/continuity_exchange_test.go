@@ -79,7 +79,7 @@ func TestContinuityExchangeObjects(t *testing.T) {
 	for _, file := range []exchangeFile{{}, {9999, 0}, {0, 99}, {r.tree[0].id, 55}, {c.target, 55}, c.exchange.files[1], c.nested[0].inner, c.contention.trials[3].file, d.objects[0][0].files[0], d.objects[4][1].nested[0].outer} {
 		bad := d
 		bad.objects[4][1].nested[1].file = file
-		if bad.objectsDistinct(&c, &r.tree) {
+		if bad.objectsDistinct(&c, &r.tree, r.inventory) {
 			t.Fatal("aliased object", file)
 		}
 	}

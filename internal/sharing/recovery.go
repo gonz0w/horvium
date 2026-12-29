@@ -90,7 +90,7 @@ type recoveryAccessSource interface {
 	accessSamples(recoveryKey, uint64) (recoverySamples, bool)
 }
 
-func (o *localOperator) checkAccess(r *recoveryReport, authorized func() bool) suspensionDetail {
+func (o *localOperator) checkAccess(r *recoveryReport, checks *recoveryChecks, authorized func() bool) suspensionDetail {
 	j := o.local.journal
 	source, ok := o.guard.operatorBackend.(recoveryAccessSource)
 	if !ok || !authorized() || !j.currentHead() {
@@ -103,20 +103,29 @@ func (o *localOperator) checkAccess(r *recoveryReport, authorized func() bool) s
 	}
 	// Consume even a failed run. A later observation must be independent.
 	o.lastAccessRun = c.run
+	var stable func() bool
 	collect := func() (accessResults, bool) {
 		if !authorized() || !j.currentHead() {
 			return accessResults{}, false
 		}
 		v, ok := source.accessSamples(key, c.run)
-		// Consume borrowed checkpoint inventories before the next provider
-		// callback. Only the value results and comparison outcome survive.
+		// Validate before authority can repair a bad inventory. Keep only
+		// the bounded tree views through the last admission callback.
 		matched := ok && v.key == key && v.run == c.run &&
 			v.continuity.matches(c.continuity, c.control, j.establishedBinding(), c.run, &v.results)
+		if matched {
+			stable = v.treeCheck(c.control.treeDigest, j.establishedBinding().sampleScope(c.run), c.continuity.requested)
+			matched = stable()
+		}
 		return v.results, authorized() && matched
 	}
 	if check := o.local.accessFailure(r.operation, r.selection, c.run, c.control, collect); check != "" {
 		return suspensionDetail{check, c.run}
 	}
+	if !stable() {
+		return suspensionDetail{failedCollection, c.run}
+	}
+	checks.retain(stable)
 	r.accessRun = c.run
 	if c.continuity.requested {
 		r.continuityRun = c.run
@@ -204,6 +213,7 @@ func (o *localOperator) reconcileLocked(permit recoveryPermit, checks *recoveryC
 		return o.requireReopen(), true
 	}
 	report.pendingReview = o.pending != nil && o.pending.session == session
+	var accessChecks recoveryChecks
 	suspend := false
 	var failure suspensionDetail
 	switch report.phase {
@@ -221,7 +231,7 @@ func (o *localOperator) reconcileLocked(permit recoveryPermit, checks *recoveryC
 		}
 		if contents == populatedTree && report.phase != "suspended" {
 			valid := true
-			failure = o.checkAccess(&report, func() bool {
+			failure = o.checkAccess(&report, &accessChecks, func() bool {
 				valid = valid && o.recoveryPermit() == permit
 				return valid
 			})
@@ -247,6 +257,12 @@ func (o *localOperator) reconcileLocked(permit recoveryPermit, checks *recoveryC
 			o.requireReopen()
 		}
 		return recoveryReport{}, false
+	}
+	if !accessChecks.valid() {
+		return recoveryReport{}, false
+	}
+	if checks != nil {
+		*checks = append(*checks, accessChecks...)
 	}
 	if suspend {
 		next := j.current

@@ -5,7 +5,6 @@ package sharing
 // Activity describes the old inventory in the successor's current scope.
 // The login refusals name the disabled binding, never a credential value.
 type cutoverProof struct {
-	tree              preservationTree
 	retiredDenials    [8]denialAttempt
 	retiredManagement managementEvidence
 	retiredProof      [2]refusalEvidence

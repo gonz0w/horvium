@@ -192,6 +192,13 @@ trusted acquisition, authorization, production persistence, native ACL behavior
 or real client access and denial. End-to-end testing remains deferred to final
 integration.
 
+For synthetic SMB-T02/T03/T04/T07/T08/T09 populated access, require an independent
+complete tree digest and scoped inventory. Cross-check the six samples, control and
+restricted sibling, root ownership and temporary ID separation including outage
+objects. Recheck borrowed tree evidence across callbacks. Cover startup and live
+recovery, catalog audits, successor access and all five optional outage checkpoints.
+Preserve suspension and audit semantics and leave empty-grant checks unchanged.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and
 M3-SMB-RECOVERY-001, exercise corroborated synthetic SMB3 session evidence as an
 SMB-T02/T03/T04/T07/T08 subset. For each client require evidence for file-user

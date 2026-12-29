@@ -3,9 +3,11 @@ package sharing
 
 import "crypto/sha256"
 
-// One complete synthetic run, returned by value. The supplier must reject
-// extra or missing observations and establish run freshness independently.
+// The inventory rows remain borrowed through the final owner checks.
+// The supplier must reject extra or missing observations and establish
+// run freshness independently.
 type accessResults struct {
+	inventory     preservationTree
 	target        targetProof
 	adminDenials  [8]denialAttempt
 	management    managementProof
@@ -101,15 +103,25 @@ func (p *localPermissions) accessFailure(operation uint64, s localSelection, run
 	if !control.denial.nonmember.verified(g.sampleScope(run), before) {
 		return failedDenials
 	}
+	if control.treeDigest == [32]byte{} {
+		return failedPreconditions
+	}
 	results, ok := collect()
 	if !ok {
 		return failedCollection
+	}
+	scope := g.sampleScope(run)
+	if !results.preserved(&control, scope, g.binding.acl, nil) {
+		return failedInheritance
 	}
 	if check := results.failure(g, run, control, p.observeSelection(j, s)); check != "" {
 		return check
 	}
 	if !j.currentHead() {
 		return failedHead
+	}
+	if !results.preserved(&control, scope, g.binding.acl, nil) {
+		return failedInheritance
 	}
 	return ""
 }
@@ -124,6 +136,8 @@ func (results *accessResults) failure(g grantReview, run uint64, control accessC
 	scope := g.sampleScope(run)
 	effective := g.fileIdentity(run)
 	switch {
+	case !results.preserved(&control, scope, g.binding.acl, nil):
+		return failedInheritance
 	case !control.denial.nonmember.verified(scope, current) || !results.denied(control, scope):
 		return failedDenials
 	case !results.exchanged(control) || !results.contentionMatches(control) || !results.nestedMatches(control):

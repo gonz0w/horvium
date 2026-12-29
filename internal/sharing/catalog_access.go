@@ -31,7 +31,7 @@ func (s restoreSnapshot) auditOne(i int, checks *recoveryChecks) (recoveryReport
 		r.failure.Check = failedGrant
 	} else if contents == populatedTree {
 		valid := true
-		r.failure = op.checkAccess(&r, func() bool {
+		r.failure = op.checkAccess(&r, checks, func() bool {
 			valid = valid && s.current(i)
 			return valid
 		})

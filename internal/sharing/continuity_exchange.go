@@ -13,8 +13,14 @@ type continuityExchange struct {
 
 // Disposable IDs must be independent even when the same session uses
 // the same names again after a successful cleanup.
-func (d *continuityControl) objectsDistinct(c *accessControl, tree *[6]accessSample) bool {
+func (d *continuityControl) objectsDistinct(c *accessControl, tree *[6]accessSample, inventory preservationTree) bool {
 	used := map[uint64]bool{0: true, c.target: true}
+	if len(inventory.rows) > 4096 {
+		return false
+	}
+	for _, o := range inventory.rows {
+		used[o.id] = true
+	}
 	for _, s := range tree {
 		used[s.id] = true
 	}
