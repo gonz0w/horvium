@@ -127,6 +127,7 @@ func (r *removalReview) matchesPermissions(scope sampleScope, after removalSnaps
 		if withdrawn && row.id == scope.location.root {
 			row.user, row.group = 0, 0
 			// The reviewed guest mask already denies every root operation.
+			row.checks.group = row.checks.guest
 			row.checks.grantee = row.checks.guest
 		}
 		pending[row.id] = row

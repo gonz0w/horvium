@@ -7,6 +7,7 @@ import "crypto/sha256"
 // The supplier must reject extra or missing observations and establish
 // run freshness independently.
 type accessResults struct {
+	permissions   accessPermissions
 	inventory     preservationTree
 	target        targetProof
 	adminDenials  [8]denialAttempt
@@ -165,7 +166,8 @@ func (results *accessResults) failure(g grantReview, run uint64, control accessC
 	scope := g.sampleScope(run)
 	effective := g.fileIdentity(run)
 	switch {
-	case !results.preserved(&control, scope, g.binding.acl, nil):
+	case results.permissions.scope != scope || !results.permissions.evaluation.matchesScope(scope, g.binding.acl) ||
+		!results.preserved(&control, scope, g.binding.acl, nil):
 		return failedInheritance
 	case !control.denial.nonmember.verified(scope, current) || !results.denied(control, scope):
 		return failedDenials

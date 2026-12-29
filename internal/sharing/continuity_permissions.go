@@ -25,11 +25,10 @@ func (p *continuityPermissions) matches(r *accessResults, c *accessControl, d *c
 			return false
 		}
 	}
-	intent := permissionIntent{scope.subject, scope.group, enrollment{scope.poolGUID, scope.filesystemGUID, scope.use.revision}}
 	// The ordinary access comparison separately validates the entire tree
 	// and both samples of the restricted sibling before reporting success.
 	return p.inventory.scope == scope && p.inventory.index().digest() == c.treeDigest && c.treeDigest != [32]byte{} && p.target.matches(scope, activeCredential, step) &&
-		p.evaluation.matches(intent, scope.userGroupsGeneration, acl, scope.epoch) &&
+		p.evaluation.matchesScope(scope, acl) &&
 		sameInventoryRows(r.tree[:], p.tree[:]) && p.restricted == r.before &&
 		r.isolationMatches(c, scope, step, d.heldSessions, d.heldContexts, &p.held) &&
 		r.isolationMatches(c, scope, step, d.sessions[i], d.contexts[i], &p.fresh)

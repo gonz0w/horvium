@@ -38,7 +38,7 @@ type decisions struct {
 }
 
 type aclDecisions struct {
-	grantee, guest, outsider decisions
+	grantee, group, guest, outsider decisions
 }
 
 // Normalized effective rights, never raw ACEs or mode bits. inherited is
@@ -157,6 +157,7 @@ func (s *accessSample) decisionsMatch() bool {
 	denyAll := decisions{denied: operations}
 	return s.checks == (aclDecisions{
 		grantee: decisions{allowed: s.user, denied: operations &^ s.user},
+		group:   decisions{allowed: s.group, denied: operations &^ s.group},
 		guest:   denyAll, outsider: denyAll,
 	})
 }
