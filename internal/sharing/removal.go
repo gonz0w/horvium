@@ -64,15 +64,7 @@ func (c *credentialLifecycle) finishRemoval(e removalEvidence) bool {
 		return false
 	}
 	r := c.removal
-	if r == nil || c.phase != restartVerified || c.binding.active ||
-		e.after.acl.generation <= r.acl.generation || e.after.controls != r.controls ||
-		len(e.after.objects) != len(r.objects) {
-		return c.hold()
-	}
-	want := r.acl
-	want.generation = e.after.acl.generation
-	want.root, want.childDirs, want.childFiles = 0, 0, 0
-	if e.after.acl != want {
+	if r == nil || c.phase != restartVerified || c.binding.active {
 		return c.hold()
 	}
 
@@ -81,7 +73,7 @@ func (c *credentialLifecycle) finishRemoval(e removalEvidence) bool {
 	scope := r.objects[0].scope
 	scope.epoch.incarnation = c.incarnation
 	scope.epoch.operation = c.operation
-	scope.aclGeneration = want.generation
+	scope.aclGeneration = e.after.acl.generation
 	denial := withdrawalObservation{
 		subject: scope.subject, generation: scope.credentialGeneration, service: scope.epoch.service,
 		incarnation: c.incarnation, operation: c.operation, stage: grantRemoved,
@@ -89,10 +81,26 @@ func (c *credentialLifecycle) finishRemoval(e removalEvidence) bool {
 		target: c.target, denial: c.target.expectedDenial(),
 		reconnectDenied: true, loginDenied: true,
 	}
-	if e.denialScope != scope || e.denial != denial {
+	if e.denialScope != scope || e.denial != denial || !r.matchesWithdrawal(scope, e.after) {
 		return c.hold()
 	}
 
+	c.phase = grantRemoved
+	return true
+}
+
+// Removal and later recovery require the same transition, each at its
+// independently established scope and run.
+func (r removalReview) matchesWithdrawal(scope sampleScope, after removalSnapshot) bool {
+	want := r.acl
+	if scope.aclGeneration <= want.generation || after.controls != r.controls || len(after.objects) != len(r.objects) {
+		return false
+	}
+	want.generation = scope.aclGeneration
+	want.root, want.childDirs, want.childFiles = 0, 0, 0
+	if after.acl != want {
+		return false
+	}
 	// The parent grant changes, not the existing descendants. Match by
 	// object identity and consume each record exactly once, in any order.
 	pending := make(map[uint64]accessSample, len(r.objects))
@@ -105,13 +113,12 @@ func (c *credentialLifecycle) finishRemoval(e removalEvidence) bool {
 		}
 		pending[row.id] = row
 	}
-	for _, row := range e.after.objects {
+	for _, row := range after.objects {
 		expected, ok := pending[row.id]
 		if !ok || row != expected {
-			return c.hold()
+			return false
 		}
 		delete(pending, row.id)
 	}
-	c.phase = grantRemoved
 	return true
 }
