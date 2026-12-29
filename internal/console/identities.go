@@ -12,9 +12,12 @@ import (
 // These are observations for an administrator to inspect before commissioning
 // file access. A candidate group alone cannot establish sharing readiness.
 type identityEligibility struct {
-	Candidates, Blockers, Pending []string
-	Stale                         bool
+	Candidates        []identityCandidate
+	Blockers, Pending []string
+	Stale             bool
 }
+
+type identityCandidate struct{ Name, URL string }
 
 func identityNames(names []string) string {
 	if len(names) == 0 {
@@ -56,7 +59,10 @@ func (a *app) users(r *http.Request, q observation.Query, v *view) (bool, error)
 		}
 		eligibility := &identityEligibility{Blockers: user.Blockers, Pending: user.Pending, Stale: p.Freshness.Stale}
 		if !p.Freshness.Stale {
-			eligibility.Candidates = user.Candidates
+			for _, name := range user.Candidates {
+				selection := observation.AccessSelection{Generation: p.Generation, User: user.Name, Group: name}
+				eligibility.Candidates = append(eligibility.Candidates, identityCandidate{Name: name, URL: accessPreviewURL(selection)})
+			}
 		}
 		v.Rows = append(v.Rows, row{
 			Key: user.Name, Name: user.Name,

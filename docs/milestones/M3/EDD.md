@@ -18,6 +18,20 @@ inventory contract. Stale data withholds candidates and unavailable data is not 
 empty successful result. This observation does not establish NSS authority, enabled
 or non-administrator status, Samba or SID mapping, ACLs or an export.
 
+## Read-only permission preview
+
+An authenticated operator follows a candidate group from user detail to
+`/access-preview`, filters and pages observed datasets, and selects one exact dataset.
+The preview binds the user and UID, group and GID, dataset and pool names and GUIDs
+to one inventory generation. It presents the intended rights and denials described
+by this design, blockers and independent checks still pending. Pool roots and pools without `ONLINE`
+health withhold intended rights. The observation supplies no evidence of
+enrollment, emptiness or actual permissions. The authenticated `GET /api/access-preview` requires
+`generation`, `user`, `group` and `dataset`. The inventory CLI accepts the same
+selection. A stale generation requires a fresh selection. Public records are limited
+to printable ASCII as in local discovery. The preview does not write or grant access
+and does not establish native or client qualification.
+
 ## Who owns each change
 
 Use a dedicated Samba instance for one share. This costs a separate service

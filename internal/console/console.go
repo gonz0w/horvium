@@ -53,6 +53,7 @@ type view struct {
 	State                                                                                         observation.State
 	Freshness                                                                                     observation.Freshness
 	Identity                                                                                      bool
+	Preview                                                                                       *accessPreviewView
 }
 
 func New(c admin.Config, a *admin.Auth, m *observation.Manager) (http.Handler, error) {
@@ -89,6 +90,8 @@ func New(c admin.Config, a *admin.Auth, m *observation.Manager) (http.Handler, e
 	for _, kind := range []string{"overview", "pools", "datasets", "providers", "users", "groups"} {
 		mux.Handle("GET /api/"+kind, g.Protect(app.admit(http.HandlerFunc(app.api))))
 	}
+	mux.Handle("GET /access-preview", g.ProtectPage(app.admit(http.HandlerFunc(app.accessPreview))))
+	mux.Handle("GET /api/access-preview", g.Protect(app.admit(http.HandlerFunc(app.accessPreviewAPI))))
 	mux.Handle("GET /refresh", g.ProtectPage(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.Error(w, "Method not allowed", 405) })))
 	mux.Handle("POST /refresh", g.ProtectPage(http.HandlerFunc(app.refresh)))
 	mux.Handle("POST /api/refresh", g.Protect(http.HandlerFunc(app.refresh)))

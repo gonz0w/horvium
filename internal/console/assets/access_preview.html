@@ -1,0 +1,63 @@
+<!-- SPDX-License-Identifier: BSD-3-Clause -->
+{{define "access-preview"}}<section class="section access-preview" aria-labelledby="preview-context-title">
+<h2 id="preview-context-title">Read-only permission preview</h2>
+<p class="notice"><strong>No access granted.</strong> This preview uses the selected inventory observation. It does not change accounts, filesystem permissions or file services.</p>
+<dl class="facts">
+<div><dt>User</dt><dd>{{.Result.User.Name}}</dd></div>
+<div><dt>UID</dt><dd class="mono">{{.Result.User.UID}}</dd></div>
+<div><dt>Dedicated group candidate</dt><dd>{{.Result.Group.Name}}</dd></div>
+<div><dt>GID</dt><dd class="mono">{{.Result.Group.GID}}</dd></div>
+</dl>
+<p><a href="/users">Back to Users</a>{{if .Chosen}} · <a href="{{.Back}}" hx-get="{{.Back}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Choose another dataset</a>{{end}}</p>
+{{if .Chosen}}
+<section class="section" aria-labelledby="preview-dataset-title">
+<h2 id="preview-dataset-title">Selected dataset</h2>
+<dl class="facts">
+<div><dt>Name</dt><dd class="mono">{{.Result.Dataset.Name}}</dd></div>
+<div><dt>Dataset GUID</dt><dd class="mono">{{.Result.Dataset.GUID}}</dd></div>
+<div><dt>Pool</dt><dd class="mono">{{.Result.Pool.Name}}</dd></div>
+<div><dt>Pool GUID</dt><dd class="mono">{{.Result.Pool.GUID}}</dd></div>
+<div><dt>Reported pool state</dt><dd>{{.Result.Pool.Health}}</dd></div>
+<div><dt>Used</dt><dd class="mono">{{bytes .Result.Dataset.Used}}</dd></div>
+</dl>
+</section>
+<div class="preview-permissions">
+<section aria-labelledby="preview-allowed-title"><h2 id="preview-allowed-title">Proposed permissions</h2>
+{{if .Result.Allowed}}<ul>{{range .Result.Allowed}}<li>{{.}}</li>{{end}}</ul>{{else}}<p>No permissions proposed for this selection.</p>{{end}}</section>
+<section aria-labelledby="preview-denied-title"><h2 id="preview-denied-title">Required denials</h2>
+{{if .Result.Denied}}<ul>{{range .Result.Denied}}<li>{{.}}</li>{{end}}</ul>{{else}}<p>No denial set is proposed for this selection.</p>{{end}}</section>
+</div>
+<section class="section" aria-labelledby="preview-blockers-title"><h2 id="preview-blockers-title">Blockers</h2>
+{{if .Result.Blockers}}<ul>{{range .Result.Blockers}}<li>{{.}}</li>{{end}}</ul>{{else}}<p>No blocker observed in the available inventory. The checks below still need verification.</p>{{end}}</section>
+<section class="section" aria-labelledby="preview-pending-title"><h2 id="preview-pending-title">Still to verify</h2>
+<ul>{{range .Result.Pending}}<li>{{.}}</li>{{end}}</ul>
+<p>Verify the enrolled dataset, mount safety, effective identity, Samba credentials and actual NFSv4 ACL behavior before granting file access.</p>
+</section>
+{{else}}
+<section class="section" aria-labelledby="preview-picker-title">
+<h2 id="preview-picker-title">Choose dataset</h2>
+<p>Select an observed dataset to compare it with the one-user sharing policy. Choosing a row performs an inspection only.</p>
+<form class="filters" action="/access-preview" method="get" hx-get="/access-preview" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">
+<input type="hidden" name="generation" value="{{.Selection.Generation}}">
+<input type="hidden" name="user" value="{{.Selection.User}}">
+<input type="hidden" name="group" value="{{.Selection.Group}}">
+<div><label for="filter">Filter datasets by name</label><input id="filter" name="filter" value="{{.Filter}}" maxlength="4096" type="search"></div>
+<div><label for="sort">Sort by</label><select id="sort" name="sort">
+<option value="name" {{if same .Sort "name"}}selected{{end}}>Name</option>
+<option value="guid" {{if same .Sort "guid"}}selected{{end}}>GUID</option>
+<option value="used" {{if same .Sort "used"}}selected{{end}}>Used</option>
+<option value="available" {{if same .Sort "available"}}selected{{end}}>Available</option>
+<option value="referenced" {{if same .Sort "referenced"}}selected{{end}}>Referenced</option>
+</select></div>
+<div><label for="descending">Order</label><select id="descending" name="descending"><option value="false" {{if same .Desc "false"}}selected{{end}}>Ascending</option><option value="true" {{if same .Desc "true"}}selected{{end}}>Descending</option></select></div>
+<div><label for="limit">Page size</label><input type="number" id="limit" name="limit" min="1" max="500" value="{{.Limit}}"></div>
+<button id="apply-filters" type="submit">Filter datasets</button>
+</form>
+<p>{{.Total}} matching datasets in observation <code>{{.Selection.Generation}}</code>.</p>
+<div class="table-scroll"><table><caption>Observed datasets for this permission preview</caption>
+<thead><tr><th scope="col">Name</th><th scope="col">Dataset GUID</th><th scope="col">Used</th></tr></thead>
+<tbody>{{range .Rows}}<tr><th scope="row"><a href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">{{.Name}}</a></th><td class="mono">{{.GUID}}</td><td class="mono">{{.Used}}</td></tr>{{else}}<tr><td colspan="3">No matching datasets. Change the filter to inspect other rows in this observation.</td></tr>{{end}}</tbody>
+</table></div>
+<nav class="pagination" aria-label="Dataset pages">{{if .Previous}}<a href="{{.Previous}}" hx-get="{{.Previous}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Previous page</a>{{end}}<span>Offset {{.Offset}} · Up to {{.Limit}} items</span>{{if .Next}}<a href="{{.Next}}" hx-get="{{.Next}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Next page</a>{{end}}</nav>
+</section>
+{{end}}</section>{{end}}

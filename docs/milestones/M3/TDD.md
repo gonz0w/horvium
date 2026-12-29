@@ -15,6 +15,15 @@ are distinguishable from an empty successful result. Verify the fixed public fil
 inputs and unprivileged read-only boundary. Native and browser qualification remain
 separate pending gates.
 
+For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-SCOPE-001, exercise the
+partial SMB-T02 read-only permission preview. Follow a candidate group from user
+detail, filter and page datasets, select an exact dataset and compare its preview
+with the authenticated API and CLI at the same generation. Verify identities,
+dataset and pool names and GUIDs, intended rights and denials, blockers and pending
+independent checks. Reject missing or mixed selections and stale generations, and
+withhold intended rights for blocked records. Cover printable ASCII identity names.
+Verify no write or grant occurs. Native and browser qualification remain pending.
+
 ## Evidence needed for each requirement
 
 | Requirement | Stable tests | Pass condition |

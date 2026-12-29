@@ -98,8 +98,9 @@
 <h2>{{.Error}}</h2>
 <p class="mono">{{.ErrorCode}}</p>
 <a href="{{.Path}}">Reload current observation</a>
+{{if .Preview}}<p><a href="/users">Choose from the current Users observation</a> to start a fresh permission preview.</p>{{end}}
 </section>{{else}}<p class="generation">Observation <code>{{.Generation}}</code>
-</p>{{if .Overview}}{{template "overview" .}}{{else}}{{template "storage" .}}{{end}}{{end}}</main>{{end}}
+</p>{{if .Preview}}{{template "access-preview" .Preview}}{{else if .Overview}}{{template "overview" .}}{{else}}{{template "storage" .}}{{end}}{{end}}</main>{{end}}
 
 {{define "overview"}}<section class="section">
 <div class="section-heading">
@@ -283,7 +284,7 @@ Section read {{time .Freshness.FinishedAt}}; last successful read {{time .Freshn
 <h3 id="identity-eligibility-title">Sharing eligibility</h3>
 {{if .Stale}}<p>Local identity checks are stale. Candidate groups are withheld until a fresh observation is loaded.</p>{{else}}
 <h4>Candidate dedicated groups</h4>
-{{if .Candidates}}<ul>{{range .Candidates}}<li class="mono">{{.}}</li>{{end}}</ul>{{else}}<p>No candidate dedicated group observed.</p>{{end}}{{end}}
+{{if .Candidates}}<ul>{{range .Candidates}}<li><a class="mono" href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">{{.Name}}</a> · Preview permissions</li>{{end}}</ul>{{else}}<p>No candidate dedicated group observed.</p>{{end}}{{end}}
 <h4>Local blockers</h4>
 {{if .Blockers}}<ul>{{range .Blockers}}<li>{{.}}</li>{{end}}</ul>{{else}}<p>No local blocker observed in these records.</p>{{end}}
 <h4>Still to verify</h4>

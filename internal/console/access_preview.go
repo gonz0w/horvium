@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package console
+
+import (
+	"net/http"
+	"net/url"
+	"strconv"
+
+	"github.com/gonz0w/horvium/internal/admin"
+	"github.com/gonz0w/horvium/internal/inventory"
+	"github.com/gonz0w/horvium/internal/observation"
+)
+
+type previewDataset struct {
+	Name, GUID, Used, URL string
+}
+
+type accessPreviewView struct {
+	Selection            observation.AccessSelection
+	Result               observation.AccessPreview
+	Chosen               bool
+	Rows                 []previewDataset
+	Next, Previous, Back string
+	Filter, Sort, Desc   string
+	Offset, Limit, Total int
+}
+
+func parseAccessSelection(r *http.Request, picker bool) (observation.AccessSelection, observation.Query, error) {
+	values, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil {
+		return observation.AccessSelection{}, observation.Query{}, observation.ErrQuery
+	}
+	for name, entries := range values {
+		allowed := name == "generation" || name == "user" || name == "group" || name == "dataset"
+		if picker {
+			allowed = allowed || name == "filter" || name == "sort" || name == "descending" || name == "offset" || name == "limit"
+		}
+		if !allowed || len(entries) != 1 || len(entries[0]) > 4096 {
+			return observation.AccessSelection{}, observation.Query{}, observation.ErrQuery
+		}
+	}
+	selection := observation.AccessSelection{Generation: values.Get("generation"), User: values.Get("user"), Group: values.Get("group"), Dataset: values.Get("dataset")}
+	if selection.Generation == "" || selection.User == "" || selection.Group == "" || !picker && selection.Dataset == "" {
+		return selection, observation.Query{}, observation.ErrQuery
+	}
+	if selection.Dataset != "" {
+		for _, name := range []string{"filter", "sort", "descending", "offset", "limit"} {
+			if _, present := values[name]; present {
+				return selection, observation.Query{}, observation.ErrQuery
+			}
+		}
+	}
+	q := observation.Query{Generation: selection.Generation, Filter: values.Get("filter"), Sort: values.Get("sort")}
+	for name, target := range map[string]*int{"offset": &q.Offset, "limit": &q.Limit} {
+		if entries, ok := values[name]; ok {
+			n, err := strconv.Atoi(entries[0])
+			if err != nil || n < 0 {
+				return selection, q, observation.ErrQuery
+			}
+			*target = n
+		}
+	}
+	if entries, ok := values["descending"]; ok {
+		if entries[0] != "true" && entries[0] != "false" {
+			return selection, q, observation.ErrQuery
+		}
+		q.Descending = entries[0] == "true"
+	}
+	return selection, q, nil
+}
+
+func accessPreviewURL(s observation.AccessSelection) string {
+	values := url.Values{"generation": {s.Generation}, "user": {s.User}, "group": {s.Group}}
+	if s.Dataset != "" {
+		values.Set("dataset", s.Dataset)
+	}
+	return "/access-preview?" + values.Encode()
+}
+
+func previewPickerURL(s observation.AccessSelection, q observation.Query) string {
+	values := url.Values{"generation": {s.Generation}, "user": {s.User}, "group": {s.Group}, "filter": {q.Filter}, "sort": {q.Sort}, "descending": {strconv.FormatBool(q.Descending)}, "offset": {strconv.Itoa(q.Offset)}, "limit": {strconv.Itoa(q.Limit)}}
+	return "/access-preview?" + values.Encode()
+}
+
+func (a *app) accessPreviewAPI(w http.ResponseWriter, r *http.Request) {
+	selection, _, err := parseAccessSelection(r, false)
+	if err != nil {
+		a.fail(w, r, err, true, view{})
+		return
+	}
+	result, err := a.manager.AccessPreview(r.Context(), selection)
+	if err != nil {
+		a.fail(w, r, err, true, view{})
+		return
+	}
+	writeJSON(w, result, http.StatusOK)
+}
+
+func (a *app) accessPreview(w http.ResponseWriter, r *http.Request) {
+	preview := &accessPreviewView{}
+	v := view{Title: "Permission preview", Path: "/users", CSRF: admin.RequestCSRF(r), State: a.manager.State(), Identity: true, Preview: preview}
+	selection, q, err := parseAccessSelection(r, true)
+	if err == nil {
+		preview.Selection = selection
+		preview.Result, err = a.manager.AccessPreview(r.Context(), selection)
+	}
+	if err != nil {
+		a.fail(w, r, err, false, v)
+		return
+	}
+	v.Generation = preview.Result.Generation
+	preview.Chosen = selection.Dataset != ""
+	backSelection := selection
+	backSelection.Dataset = ""
+	preview.Back = accessPreviewURL(backSelection)
+	if !preview.Chosen {
+		if q.Sort == "" {
+			q.Sort = "name"
+		}
+		if q.Limit == 0 {
+			q.Limit = 100
+		}
+		page, err := a.manager.Datasets(r.Context(), q)
+		if err == nil && page.Freshness.Status != inventory.OK {
+			err = observation.ErrUnavailable
+		}
+		if err == nil && page.Freshness.Stale {
+			err = observation.ErrExpired
+		}
+		if err != nil {
+			a.fail(w, r, err, false, v)
+			return
+		}
+		preview.Filter, preview.Sort, preview.Desc = q.Filter, q.Sort, strconv.FormatBool(q.Descending)
+		preview.Limit, preview.Offset, preview.Total = q.Limit, q.Offset, page.Total
+		for _, dataset := range page.Rows {
+			s := selection
+			s.Dataset = dataset.Name
+			preview.Rows = append(preview.Rows, previewDataset{Name: dataset.Name, GUID: dataset.GUID, Used: bytesValue(dataset.Used), URL: accessPreviewURL(s)})
+		}
+		if page.More {
+			next := q
+			next.Offset += len(page.Rows)
+			preview.Next = previewPickerURL(selection, next)
+		}
+		if q.Offset > 0 {
+			previous := q
+			previous.Offset = max(0, q.Offset-q.Limit)
+			preview.Previous = previewPickerURL(selection, previous)
+		}
+	}
+	if r.Header.Get("HX-Request") == "true" {
+		a.render(w, "workspace", v, http.StatusOK)
+	} else {
+		a.render(w, "page", v, http.StatusOK)
+	}
+}
