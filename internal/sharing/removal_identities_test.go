@@ -17,6 +17,15 @@ func (b *removalBackend) supplyIdentities() {
 	e.roles.epoch = e.scope.epoch
 	e.ids = fixtureIdentifiers()
 	e.nonmemberIDs = fixtureVisitorIDs()
+	for i, a := range e.activity {
+		members, ok := e.members.snapshot()
+		if !ok {
+			panic("invalid membership fixture")
+		}
+		roles := fixtureRoles(b.localFixture)
+		roles.epoch = a.scope.epoch
+		e.identities[i] = withdrawalIdentity{scope: a.scope, stage: a.stage, members: members, roles: roles, visitorRoles: fixtureVisitorRoles(a.scope.epoch), ids: fixtureIdentifiers(), visitorIDs: fixtureVisitorIDs()}
+	}
 }
 
 func TestRemovalIdentityPreservation(t *testing.T) {

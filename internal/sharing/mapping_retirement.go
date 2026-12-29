@@ -14,18 +14,6 @@ type retirementBindings struct {
 	active   []activeBinding
 }
 
-func (b *retirementBindings) checkGrant(e grantEvidence) bool {
-	if e.mappings == nil {
-		return false
-	}
-	if b.mappings == nil {
-		b.mappings = e.mappings.mappings
-		b.active = e.mappings.active
-		return true
-	}
-	return b.matches(e.mappings.live, e.binding.secretBinding)
-}
-
 func (b retirementBindings) checkStep(d mappingDisposition, stage credentialPhase, scope sampleScope, old credential) bool {
 	h := d.inventory
 	if d.stage != stage || d.scope != scope || h.membership != scope.userGroupsGeneration || h.epoch != scope.epoch {

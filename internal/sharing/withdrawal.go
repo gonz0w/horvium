@@ -62,7 +62,7 @@ func (r removalReview) snapshot() removalSnapshot {
 
 // Validate on a private copy so a rejected request cannot disturb an
 // active credential. Rebuild the baseline again after publishing intent.
-func (p *localPermissions) removalBaseline(j *permissionJournal, g grantReview, r removalRequest, bindings *identityPins) (*credentialLifecycle, credentialLifecycle, bool) {
+func (p *localPermissions) removalBaseline(j *permissionJournal, g grantReview, r removalRequest, bindings *withdrawalPins) (*credentialLifecycle, credentialLifecycle, bool) {
 	source, available := p.backend.(removalSource)
 	if !available {
 		return nil, credentialLifecycle{}, false
@@ -83,11 +83,14 @@ func (p *localPermissions) removalBaseline(j *permissionJournal, g grantReview, 
 	e.lifecycle = &staged
 	tree := inheritanceFixture{g, r.run, g.binding.acl.location.root}
 	ok := staged.beginRemoval(r.operation, tree, e, r.baseline.snapshot(), r.target)
-	return live, staged, ok && *live == original && e.members != nil && e.mappings != nil &&
-		bindings.pin(g, *e.members, e.mappings.live) && r.access.nonmember.verified(r.target.scope, e) && inventory.matches(r.target.scope, r.treeDigest, r.baseline, nil)
+	return live, staged, ok && *live == original && bindings.checkGrant(g, e) && r.access.nonmember.verified(r.target.scope, e) && inventory.matches(r.target.scope, r.treeDigest, r.baseline, nil)
 }
 
 func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
+	return p.removeReviewed(r, identityPins{})
+}
+
+func (p *localPermissions) removeReviewed(r removalRequest, reviewed identityPins) removalOutcome {
 	if !p.mu.TryLock() {
 		return removalRefused
 	}
@@ -104,9 +107,9 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 	if a == (permissionAuthority{}) {
 		return removalRefused
 	}
-	var bindings identityPins
+	bindings := withdrawalPins{identityPins: reviewed}
 	live, _, valid := p.removalBaseline(j, g, r, &bindings)
-	if !valid || p.removalDecision(b, r) != a {
+	if !valid || p.removalDecision(b, r) != a || !bindings.grants.valid() {
 		return removalRefused
 	}
 
@@ -128,7 +131,7 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 		return removalUncertain
 	}
 	original := *live
-	if !j.currentHead() || p.removalDecision(b, r) != a || *live != original {
+	if !j.currentHead() || p.removalDecision(b, r) != a || *live != original || !bindings.grants.valid() {
 		return removalUncertain
 	}
 	*live = staged
@@ -137,7 +140,7 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 		live.hold()
 		return removalUncertain
 	}
-	baseline, preserved := live.withdraw(&results.withdrawalTrace, bindings.retirementBindings, g, j.review.plan.intent, r.treeDigest)
+	baseline, preserved := live.withdraw(&results.withdrawalTrace, &bindings, r.access.nonmember, g, j.review.plan.intent, r.treeDigest)
 	if !baseline.matches(results.finalActivity, grantRemoved, results.scope) || !results.accessVerified(&r, baseline) ||
 		!bindings.preserved(results.removalIdentities, results.scope, g, r.access.nonmember) || !results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {
 		live.hold()

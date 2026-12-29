@@ -37,7 +37,7 @@ func (r rotationRequest) matches(g grantReview) bool {
 		r.next.subject == old.subject && r.next.generation > old.generation && r.next.active && r.next.smbOnly
 }
 
-func (p *localPermissions) rotationBaseline(j *permissionJournal, g grantReview, r rotationRequest, bindings *retirementBindings, tree preservationTree) *credentialLifecycle {
+func (p *localPermissions) rotationBaseline(j *permissionJournal, g grantReview, r rotationRequest, bindings *withdrawalPins, tree preservationTree) *credentialLifecycle {
 	if !r.preservesTree(tree, g.binding.acl, nil) {
 		return nil
 	}
@@ -47,13 +47,17 @@ func (p *localPermissions) rotationBaseline(j *permissionJournal, g grantReview,
 	}
 	// Validate the handle without withdrawing before conditional publication.
 	staged := *e.lifecycle
-	if !staged.begin(r.operation, r.target) || !bindings.checkGrant(e) || !r.control.denial.nonmember.verified(r.target.scope, e) {
+	if !staged.begin(r.operation, r.target) || !bindings.checkGrant(g, e) || !r.control.denial.nonmember.verified(r.target.scope, e) {
 		return nil
 	}
 	return e.lifecycle
 }
 
 func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
+	return p.rotateReviewed(r, identityPins{})
+}
+
+func (p *localPermissions) rotateReviewed(r rotationRequest, reviewed identityPins) rotationOutcome {
 	if !p.mu.TryLock() {
 		return rotationRefused
 	}
@@ -71,14 +75,14 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 	if a == (permissionAuthority{}) {
 		return rotationRefused
 	}
-	var bindings retirementBindings
+	bindings := withdrawalPins{identityPins: reviewed}
 	tree := b.rotationTree(r)
 	live := p.rotationBaseline(j, g, r, &bindings, tree)
 	if live == nil {
 		return rotationRefused
 	}
 	original := *live
-	if decision() != a || *live != original || !r.preservesTree(tree, g.binding.acl, nil) {
+	if decision() != a || *live != original || !bindings.grants.valid() || !r.preservesTree(tree, g.binding.acl, nil) {
 		return rotationRefused
 	}
 
@@ -92,7 +96,7 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 		return rotationUncertain
 	}
 	tree = b.rotationTree(r)
-	if p.rotationBaseline(j, g, r, &bindings, tree) != live || !j.currentHead() || decision() != a || *live != original ||
+	if p.rotationBaseline(j, g, r, &bindings, tree) != live || !j.currentHead() || decision() != a || *live != original || !bindings.grants.valid() ||
 		!r.preservesTree(tree, g.binding.acl, nil) || !live.begin(r.operation, r.target) {
 		return rotationUncertain
 	}
@@ -107,7 +111,7 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 	if !ok || *live != started {
 		return rotationUncertain
 	}
-	baseline, preserved := live.withdraw(&trace, bindings, g, j.review.plan.intent, r.control.treeDigest)
+	baseline, preserved := live.withdraw(&trace, &bindings, r.control.denial.nonmember, g, j.review.plan.intent, r.control.treeDigest)
 	if baseline == nil || !r.preservesTree(tree, g.binding.acl, baseline) {
 		return rotationUncertain
 	}
@@ -124,7 +128,7 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 	g.binding.secretBinding = r.next
 	g.epoch = live.epoch()
 	e := p.observeSelection(j, r.selection)
-	if e.lifecycle != live || e.target.current.contents != populatedTree || !g.matches(e) || !bindings.checkGrant(e) ||
+	if e.lifecycle != live || e.target.current.contents != populatedTree || !g.matches(e) || !bindings.checkGrant(g, e) ||
 		decision() != a || *live != successor || !r.control.denial.nonmember.verified(g.sampleScope(r.run), e) {
 		return rotationUncertain
 	}
@@ -140,7 +144,7 @@ func (p *localPermissions) rotateLocal(r rotationRequest) rotationOutcome {
 		return rotationUncertain
 	}
 	e = p.observeSelection(j, r.selection)
-	if e.lifecycle != live || proof.access.failure(g, r.run, r.control, e) != "" || !bindings.checkGrant(e) ||
+	if e.lifecycle != live || proof.access.failure(g, r.run, r.control, e) != "" || !bindings.checkGrant(g, e) ||
 		!j.currentHead() || decision() != a || *live != successor || !baseline.matches(proof.activity, restartVerified, scope) ||
 		!proof.preservedTree(&r, g, baseline) || !preserved() {
 		return rotationUncertain
