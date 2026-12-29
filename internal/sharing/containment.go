@@ -42,9 +42,25 @@ type containmentSamples struct {
 	attempts [48]containmentAttempt
 }
 
+// Suspended grants retain the established credential and ACL. Interrupted
+// changes supply their own comparison against candidate states instead.
+type suspendedControls struct {
+	containmentControls
+	members   membershipInventory
+	mappings  smbInventory
+	nonmember nonmemberControl
+}
+
+type suspendedSamples struct {
+	containmentSamples
+	identity   continuityIdentity
+	acl        rootACL
+	evaluation aclEvaluation
+}
+
 type containmentSource interface {
-	containmentControls(recoveryKey) (containmentControls, bool)
-	containmentSamples(recoveryKey, uint64) (containmentSamples, bool)
+	containmentControls(recoveryKey) (suspendedControls, bool)
+	containmentSamples(recoveryKey, uint64) (suspendedSamples, bool)
 }
 
 func (c *containmentControls) baseline(g grantReview, rotating bool) *activityBaseline {
@@ -190,10 +206,14 @@ func (o *localOperator) inspectContainmentLocked(permit recoveryPermit, checks *
 	key := recoveryKey{j.current.Installation, report.operation, j.head, report.selection}
 	c, ok := src.containmentControls(key)
 	// Capture the borrowed inventory before any further owner callback.
+	g := j.establishedBinding()
+	var pins identityPins
 	var old *activityBaseline
 	if ok && c.key == key && c.run > report.failure.Run && c.run > o.lastAccessRun {
 		o.lastAccessRun = c.run
-		old = c.baseline(j.establishedBinding(), false)
+		if pins.pin(g, c.members, c.mappings) && c.nonmember.matches(g.sampleScope(c.run), &pins.members, pins.active) {
+			old = c.baseline(g, false)
+		}
 	}
 	if o.recoveryPermit() != permit {
 		return recoveryReport{}, false
@@ -207,8 +227,14 @@ func (o *localOperator) inspectContainmentLocked(permit recoveryPermit, checks *
 	v, ok := src.containmentSamples(key, c.run)
 	// Compare borrowed rows before any provider can change them, then
 	// again after authority, head and catalog callbacks.
-	acl := j.establishedBinding().binding.acl
-	valid := func() bool { return v.matches(&c, old, acl) }
+	scope := g.sampleScope(c.run)
+	unchanged := captureIdentifiers(v.identity.ids, v.identity.visitorIDs)
+	valid := func() bool {
+		return v.acl == g.binding.acl &&
+			v.evaluation.matches(j.review.plan.intent, scope.userGroupsGeneration, v.acl, scope.epoch) &&
+			v.identity.matches(&pins, g, c.nonmember, scope, restrictedCheckpoint{}) && unchanged() &&
+			v.matches(&c.containmentControls, old, v.acl)
+	}
 	initial := ok && valid()
 	if o.recoveryPermit() != permit {
 		return recoveryReport{}, false
