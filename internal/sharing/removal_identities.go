@@ -16,6 +16,7 @@ type removalIdentities struct {
 // Preserve independent, bounded copies across callbacks. Recovery must
 // obtain the original inventories separately from the fresh observations.
 type identityPins struct {
+	directory directoryPin
 	retirementBindings
 	denial  roleInventory
 	roles   roleInventory

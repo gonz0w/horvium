@@ -47,7 +47,8 @@ func (r *grantRoleReads) valid() bool {
 }
 
 func (p *identityPins) pinGrant(g grantReview, e grantEvidence) bool {
-	if e.baseline == nil || e.members == nil || e.mappings == nil || !p.pin(g, *e.members, e.mappings.live) {
+	if e.baseline == nil || e.members == nil || e.mappings == nil || !p.pin(g, *e.members, e.mappings.live) ||
+		e.initialRecords == nil || e.initialRecords.revision != g.sourceRevision || !p.directory.observe(g.sourceRevision, e.initialRecords.records) {
 		return false
 	}
 	r := &e.baseline.roles

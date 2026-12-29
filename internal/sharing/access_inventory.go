@@ -15,6 +15,8 @@ type localInventoryBaseline struct {
 type recoveryGrant struct {
 	identityPins
 	grantee, other *identifierCheck
+	visitor        directoryEvidence
+	records        publicRecords
 }
 
 func (p *recoveryGrant) observe(g grantReview, e grantEvidence, suspended bool, checks *recoveryChecks) bool {
@@ -25,11 +27,13 @@ func (p *recoveryGrant) observe(g grantReview, e grantEvidence, suspended bool, 
 		return true
 	}
 	p.grantee, p.other = e.ids, e.nonmemberIDs
+	p.visitor, p.records = e.nonmemberDirectory, e.initialRecords.records
 	return p.retainDenial(e, checks)
 }
 
-func (p *recoveryGrant) historyMatches(n nonmemberControl, scope sampleScope) bool {
-	return p.grantee.unchanged() && p.other.unchanged() &&
+func (p *recoveryGrant) denialMatches(n nonmemberControl, scope sampleScope) bool {
+	return n.matches(scope, &p.members, p.active) && p.visitor.nonmember(scope, p.records, n) &&
+		p.grantee.unchanged() && p.other.unchanged() &&
 		n.historyMatches(scope, p.members, p.grantee.initial, p.other.initial)
 }
 
@@ -54,6 +58,10 @@ func (v *recoverySamples) identityCheck(pins *identityPins, g grantReview) func(
 	var mappings [len(v.continuity)]*mappingCheck
 	var grantee, denial [len(v.continuity)]roleInventory
 	var identifiers recoveryChecks
+	// The trace already compared all five directories against the first.
+	if !pins.directory.matches(g.sourceRevision, v.continuity[0].identity.records) {
+		return func() bool { return false }
+	}
 	for i := range v.continuity {
 		x := v.continuity[i].identity
 		members[i], mappings[i] = x.members, x.mappings.capture()

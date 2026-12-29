@@ -130,6 +130,9 @@ func (p *localPermissions) compareAccess(operation uint64, s localSelection, run
 	if check := results.failure(g, run, control, after); check != "" {
 		return check
 	}
+	if after.initialRecords == nil || !pins.directory.matches(g.sourceRevision, after.initialRecords.records) {
+		return failedCollection
+	}
 	if !pins.localDenial(after, &denials) {
 		return failedDenials
 	}
