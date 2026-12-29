@@ -51,6 +51,7 @@ func (s restoreSnapshot) readBindings(c startupCatalog, checks *recoveryChecks, 
 		return false
 	}
 	first := make([]readinessSample, len(s.ops))
+	identities := make([]identityPins, len(s.ops))
 	for pass := range 2 {
 		if pass == 1 && !c.pinned(c.revision, slices.Clone(s.pins)) {
 			return false
@@ -64,7 +65,7 @@ func (s restoreSnapshot) readBindings(c startupCatalog, checks *recoveryChecks, 
 			if !s.current(i) {
 				return false
 			}
-			sample := op.assessBinding(checks, claims[i])
+			sample := op.assessBinding(checks, claims[i], &identities[i])
 			if pass == 0 {
 				first[i] = sample
 			} else if first[i] != sample {

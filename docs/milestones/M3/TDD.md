@@ -186,6 +186,18 @@ membership reordering and observation-local mapping labels. Keep unrelated recor
 out of the journal and across runs. Preserve suspension and no replay. These checks
 establish no native qualification or new authority.
 
+For portable SMB-T02/T09 first-use local ACL preparation, bind complete membership,
+SMB mappings and active bindings, including unrelated rows, to a detached preview.
+Compare them around intent, conditional change or no-op, confirmation and publication
+callbacks. Require both valid passes to agree for active and restore readiness,
+including selective restore. Check that two matching passes still report a stale
+reservation when a pending preview differs. Cancel it and verify that readiness
+uses only the recorded plan and fresh observations. Allow equivalent ordering and snapshot-local labels
+across observations. Refuse before intent and report uncertainty afterward without
+replay. Keep unrelated rows out of durable storage and public diagnostics, and verify
+restart cannot recover approval or volatile inventory. These synthetic checks add no
+new authority or native qualification.
+
 For M3-SMB-ID-001 and M3-SMB-ACCESS-001, exercise the private portable
 [established access verification](../../../internal/sharing/access.go) as an
 SMB-T02/T04 subset. Bind a completed permission operation and current journal
