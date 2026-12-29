@@ -86,7 +86,7 @@ func (v *removedSamples) matches(j *permissionJournal, c *removedControls, old *
 		old.matches(v.activity, grantRemoved, scope) && v.tree.matches(scope, r.treeDigest, after, old) &&
 		r.access.valid(r.target, v.tree) && v.evaluation.matches(j.review.plan.intent, scope.userGroupsGeneration, after.acl, scope.epoch) &&
 		v.access.matches(grantRemoved, disabled, scope, r, c.sessions, c.contexts, c.management, old) &&
-		pins.pinDenial(v.access.nonmemberRoles)
+		pins.denial.pinGraph(v.access.nonmemberRoles)
 }
 
 // A failed comparison warns without reopening the grant or publishing a

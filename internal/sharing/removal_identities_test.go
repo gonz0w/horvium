@@ -106,7 +106,12 @@ func TestRemovalIdentityContinuity(t *testing.T) {
 	slices.Reverse(e.members.supplementary)
 	slices.Reverse(e.finalDisposition.inventory.mappings)
 	e.finalDisposition.inventory.active[0].label = 91
+	f.adjustRoles = func(h *roleInventory) { nestedRoles(h, 0, 0) }
+	for i := range e.identities {
+		nestedRoles(&e.identities[i].roles, 0, 0)
+	}
 	nestedRoles(&e.roles, 0, 0)
+	slices.Reverse(e.roles.links)
 	preview, ok := o.review(removeAccess, 10, s)
 	if !ok || o.confirm(preview) != accessRemoved {
 		t.Fatal("reordering")

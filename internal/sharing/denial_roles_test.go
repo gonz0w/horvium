@@ -146,6 +146,11 @@ func TestDenialRolesAudit(t *testing.T) {
 }
 
 func TestDenialRolesHeld(t *testing.T) {
+	checkHeldRoles(t, func(_, denial *roleInventory) *roleInventory { return denial })
+}
+
+func checkHeldRoles(t *testing.T, selectGraph func(*roleInventory, *roleInventory) *roleInventory) {
+	t.Helper()
 	_, f := isolationCase(t, rotateAccess)
 	f.state = observedSuccessor
 	h := &heldAuthority{isolationFixture: f}
@@ -154,8 +159,9 @@ func TestDenialRolesHeld(t *testing.T) {
 		t.Fatal("open")
 	}
 	f.duringRead = func(v *interruptedSamples) {
-		nestedRoles(&v.nonmemberRoles, 0, 0)
-		h.onAuthority = func() { v.nonmemberRoles.roles[4].ref.generation++ }
+		roles := selectGraph(&v.roles, &v.nonmemberRoles)
+		nestedRoles(roles, 0, 0)
+		h.onAuthority = func() { roles.roles[4].ref.generation++ }
 	}
 	if r, ok := op.inspectContainment(); !ok || !r.possibleExposure || !r.blocked || r.interrupted.run != 0 || r.containmentRun != 0 {
 		t.Error("interrupted", r)
@@ -175,12 +181,12 @@ func TestDenialRolesHeld(t *testing.T) {
 			c = cat
 			c.pins[0].head = b.dir.pin
 			b.removed.run = b.checks.run
-			b.removed.sample = func(v *removedSamples) { borrow(&v.access.nonmemberRoles) }
+			b.removed.sample = func(v *removedSamples) { borrow(selectGraph(&v.identities.roles, &v.access.nonmemberRoles)) }
 			collect = func() liveResult { return owner.auditAccess(c, nil) }
 		} else {
 			owner, b, _, cat, src := releasedSuspension(t, false)
 			c = cat
-			b.sampleGrant = func(v *suspendedSamples) { borrow(&v.identity.visitorRoles) }
+			b.sampleGrant = func(v *suspendedSamples) { borrow(selectGraph(&v.identity.roles, &v.identity.visitorRoles)) }
 			collect = func() liveResult { return owner.catalogContainment(c, src) }
 		}
 		pin := c.pinned
