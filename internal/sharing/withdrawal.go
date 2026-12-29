@@ -141,8 +141,12 @@ func (p *localPermissions) removeReviewed(r removalRequest, reviewed identityPin
 		return removalUncertain
 	}
 	baseline, preserved := live.withdraw(&results.withdrawalTrace, &bindings, r.access.nonmember, g, j.review.plan.intent, r.treeDigest)
-	if !baseline.matches(results.finalActivity, grantRemoved, results.scope) || !results.accessVerified(&r, baseline) ||
-		!bindings.preserved(results.removalIdentities, results.scope, g, r.access.nonmember) || !results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {
+	finalEvidence := func() bool {
+		return baseline.matches(results.finalActivity, grantRemoved, results.scope) && results.accessVerified(&r, baseline) &&
+			bindings.preserved(results.removalIdentities, results.scope, g, r.access.nonmember) &&
+			results.tree.matches(results.scope, r.treeDigest, results.after, baseline)
+	}
+	if !finalEvidence() {
 		live.hold()
 		return removalUncertain
 	}
@@ -168,21 +172,21 @@ func (p *localPermissions) removeReviewed(r removalRequest, reviewed identityPin
 	}
 	bindings.grants.retain(results.captureIdentifiers())
 	finished := *live
-	if p.removalDecision(b, r) != a || !j.currentHead() || *live != finished || *live.removal != r.baseline || !preserved() ||
-		!baseline.matches(results.finalActivity, grantRemoved, results.scope) || !results.accessVerified(&r, baseline) ||
-		!bindings.preserved(results.removalIdentities, results.scope, g, r.access.nonmember) ||
-		!results.tree.matches(results.scope, r.treeDigest, results.after, baseline) {
+	stillVerified := func() bool {
+		return *live == finished && *live.removal == r.baseline && preserved() && finalEvidence()
+	}
+	if p.removalDecision(b, r) != a || !j.currentHead() || !stillVerified() {
 		live.hold()
 		return removalUncertain
 	}
 	m.Generation, m.Incarnation = results.after.acl.generation, live.incarnation
 	next.Phase = "removed"
 	// Publication can invoke history callbacks. Keep the durable record
-	// but withhold success if borrowed grant evidence changed.
+	// but withhold success if the observed outcome changed.
 	if !j.replaceRecord(next, j.review) {
 		return removalUncertain
 	}
-	if !bindings.grants.valid() {
+	if !stillVerified() {
 		live.hold()
 		return removalUncertain
 	}

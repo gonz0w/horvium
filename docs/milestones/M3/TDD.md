@@ -594,6 +594,13 @@ cutover compare the successor tree with the six samples and old handles, and rec
 borrowed evidence across callbacks. Preserve refusal before intent and uncertainty,
 hold and no replay after intent.
 
+For synthetic SMB-T08/T09 credential rotation and permanent removal, change each of
+the five withdrawal stages, the final borrowed tree, session and handle observations,
+identity evidence and live lifecycle during terminal journal publication. After an
+acknowledged write, require an uncertain result and a reconciliation hold without
+replay. Retain the historical `rotated` or `removed` record. Verify unchanged evidence
+can complete and preserve the existing journal format and native qualification limits.
+
 For M3-SMB-ID-001, M3-SMB-APPLY-001 and M3-SMB-REVOKE-001, exercise the
 private [operator review](../../../internal/sharing/operator.go) as an
 SMB-T01/T02/T08/T09 subset. Cover preparation, rotation and permanent removal

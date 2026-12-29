@@ -597,6 +597,13 @@ six samples and old handles, and borrowed evidence is rechecked across callbacks
 before intent refuses the change. Failure after intent remains uncertain and held,
 without replay.
 
+Before reporting credential rotation or permanent removal complete, recheck all five
+withdrawal stages, the final borrowed tree, session and handle observations, identity
+evidence and live lifecycle after the terminal journal publication callback. If the
+write was acknowledged but this evidence drifted, retain the historical `rotated` or
+`removed` record, return uncertain and hold for reconciliation without replay.
+These checks add no journal format or native behavior.
+
 This synthetic comparison handles no secrets, performs no actual service effects
 and adds no public API, journal change, clearance or #151 behavior.
 
