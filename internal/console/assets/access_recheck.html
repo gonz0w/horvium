@@ -1,0 +1,22 @@
+<!-- SPDX-License-Identifier: BSD-3-Clause -->
+{{define "access-recheck"}}<section class="section" aria-labelledby="recheck-status-title">
+<h2 id="recheck-status-title">{{.Status}}</h2>
+<dl class="facts">
+<div><dt>Selected user</dt><dd>{{.Result.Selection.User}}</dd></div>
+<div><dt>Selected group</dt><dd>{{.Result.Selection.Group}}</dd></div>
+<div><dt>Selected dataset</dt><dd class="mono">{{.Result.Selection.Dataset}}</dd></div>
+<div><dt>Original observation</dt><dd class="mono">{{.Result.Selection.Generation}}</dd></div>
+<div><dt>Current observation</dt><dd class="mono">{{.Result.CurrentGeneration}}</dd></div>
+</dl>
+{{if .Result.Changes}}
+<p class="notice"><strong>No access granted.</strong> The selected records changed. Choose the identity and dataset again before reviewing proposed permissions.</p>
+<div class="table-scroll"><table>
+<caption>Changes to the selected identity and dataset</caption>
+<thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+<tbody>{{range .Result.Changes}}<tr><th scope="row">{{.Field}}</th><td class="mono">{{.Before}}</td><td class="mono">{{.After}}</td></tr>{{end}}</tbody>
+</table></div>
+<p><a href="/users">Choose from the current Users observation</a> to start a fresh preview.</p>
+{{else if .Preview}}
+{{if eq .Status "No newer observation"}}<p>This selection still uses the same observation. Request collection or wait for a scheduled refresh, then recheck the selection.</p>{{else}}<p>The selected records match the newer observation. Review the current preview and its remaining checks below.</p>{{end}}
+{{else}}<p class="notice">A current preview is unavailable. <a href="/users">Choose from the current Users observation</a> to start again.</p>{{end}}
+</section>{{if .Preview}}{{template "access-preview" .Preview}}{{end}}{{end}}

@@ -4,6 +4,9 @@ Local identity discovery uses public FreeBSD passwd and group files through the
 read-only inventory generation. Native and browser qualification remain pending.
 The authenticated permission preview uses that same generation and reports intended
 rights only for unblocked selections. It grants no access and adds no native claim.
+Read-only selection recheck compares the current observation with a retained prior
+baseline and reports changes without granting rights. Native, browser and end-to-end
+qualification remain pending.
 The preview includes a bounded unprivileged `getfsstat` mount observation and
 withholds proposed rights for specified mount blockers. Native behavior and browser
 qualification remain pending, as do independent mount identity and safety checks.

@@ -200,33 +200,77 @@ func (c *Client) Logout(ctx context.Context) error {
 	return e
 }
 
-func (c *Client) AccessPreview(ctx context.Context, s observation.AccessSelection) (observation.AccessPreview, error) {
+func accessQuery(s observation.AccessSelection) (string, error) {
 	if s.Generation == "" || s.User == "" || s.Group == "" || s.Dataset == "" {
-		return observation.AccessPreview{}, observation.ErrQuery
+		return "", observation.ErrQuery
 	}
-	values := url.Values{"generation": {s.Generation}, "user": {s.User}, "group": {s.Group}, "dataset": {s.Dataset}}
-	var p observation.AccessPreview
-	if err := c.exchange(ctx, "GET", "/api/access-preview?"+values.Encode(), nil, &p); err != nil {
+	return url.Values{"generation": {s.Generation}, "user": {s.User}, "group": {s.Group}, "dataset": {s.Dataset}}.Encode(), nil
+}
+
+func (c *Client) AccessPreview(ctx context.Context, s observation.AccessSelection) (observation.AccessPreview, error) {
+	query, err := accessQuery(s)
+	if err != nil {
 		return observation.AccessPreview{}, err
 	}
-	if p.Generation != s.Generation || p.User.Name != s.User || p.Group.Name != s.Group || p.Dataset.Name != s.Dataset {
+	var p observation.AccessPreview
+	if err = c.exchange(ctx, "GET", "/api/access-preview?"+query, nil, &p); err != nil {
+		return observation.AccessPreview{}, err
+	}
+	if !validPreview(p, s) {
 		return observation.AccessPreview{}, ErrResponse
+	}
+	return p, nil
+}
+
+func validPreview(p observation.AccessPreview, s observation.AccessSelection) bool {
+	if p.Generation != s.Generation || p.User.Name != s.User || p.Group.Name != s.Group || p.Dataset.Name != s.Dataset {
+		return false
 	}
 	mount := p.Mount
 	switch mount.State {
 	case "mounted":
 		if mount.Path == "" || mount.ReadOnly == nil || mount.Nested == nil || *mount.Nested < 0 {
-			return observation.AccessPreview{}, ErrResponse
+			return false
 		}
 	case "missing", "ambiguous", "unavailable":
 		if mount.Path != "" || mount.ReadOnly != nil || mount.Nested != nil || len(p.Blockers) == 0 {
-			return observation.AccessPreview{}, ErrResponse
+			return false
 		}
 	default:
-		return observation.AccessPreview{}, ErrResponse
+		return false
 	}
 	if (len(p.Blockers) > 0 || mount.IsReadOnly() || (mount.Nested != nil && *mount.Nested > 0)) && (len(p.Allowed) > 0 || len(p.Denied) > 0) {
-		return observation.AccessPreview{}, ErrResponse
+		return false
 	}
-	return p, nil
+	return true
+}
+
+func (c *Client) AccessRecheck(ctx context.Context, s observation.AccessSelection) (observation.AccessRecheck, error) {
+	query, err := accessQuery(s)
+	if err != nil {
+		return observation.AccessRecheck{}, err
+	}
+	var result observation.AccessRecheck
+	if err = c.exchange(ctx, "GET", "/api/access-recheck?"+query, nil, &result); err != nil {
+		return observation.AccessRecheck{}, err
+	}
+	if result.Selection != s || result.CurrentGeneration == "" {
+		return observation.AccessRecheck{}, ErrResponse
+	}
+	if len(result.Changes) > 0 {
+		if result.CurrentGeneration == s.Generation || result.Preview != nil {
+			return observation.AccessRecheck{}, ErrResponse
+		}
+		for _, change := range result.Changes {
+			if change.Field == "" || change.Before == change.After {
+				return observation.AccessRecheck{}, ErrResponse
+			}
+		}
+	} else {
+		s.Generation = result.CurrentGeneration
+		if result.Preview == nil || !validPreview(*result.Preview, s) {
+			return observation.AccessRecheck{}, ErrResponse
+		}
+	}
+	return result, nil
 }

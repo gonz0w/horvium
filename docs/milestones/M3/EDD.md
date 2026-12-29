@@ -32,6 +32,19 @@ selection. A stale generation requires a fresh selection. Public records are lim
 to printable ASCII as in local discovery. The preview does not write or grant access
 and does not establish native or client qualification.
 
+The selected preview offers **Recheck selection** after a collection request or a
+scheduled refresh. Authenticated `GET /access-recheck` and `/api/access-recheck`,
+and the `access-recheck` inventory resource, take the original generation, user,
+group and dataset. The comparison uses the current observation and the retained
+prior baseline only. It compares selected names, UID and GID, primary and
+supplementary groups, membership, pool and dataset GUIDs, pool health, visible mount
+checks and blockers. Usage counters are excluded. With no newer observation it
+reports that state. An unchanged selection returns an updated preview. A changed
+selection shows before and after differences, withholds rights and requires a new
+selection. Expired, stale or unavailable observations do not establish a match.
+Normal previews keep their same-generation rules. Recheck adds no writes, retention
+extension or authority and does not qualify native, browser or end-to-end behavior.
+
 The collection worker obtains a bounded unprivileged FreeBSD mount observation
 using `getfsstat` with `MNT_NOWAIT`, with two samples bracketing inventory collection.
 The selected dataset displays the mount point,

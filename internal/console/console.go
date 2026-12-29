@@ -54,6 +54,7 @@ type view struct {
 	Freshness                                                                                     observation.Freshness
 	Identity                                                                                      bool
 	Preview                                                                                       *accessPreviewView
+	Recheck                                                                                       *accessRecheckView
 }
 
 func New(c admin.Config, a *admin.Auth, m *observation.Manager) (http.Handler, error) {
@@ -92,6 +93,8 @@ func New(c admin.Config, a *admin.Auth, m *observation.Manager) (http.Handler, e
 	}
 	mux.Handle("GET /access-preview", g.ProtectPage(app.admit(http.HandlerFunc(app.accessPreview))))
 	mux.Handle("GET /api/access-preview", g.Protect(app.admit(http.HandlerFunc(app.accessPreviewAPI))))
+	mux.Handle("GET /access-recheck", g.ProtectPage(app.admit(http.HandlerFunc(app.accessRecheck))))
+	mux.Handle("GET /api/access-recheck", g.Protect(app.admit(http.HandlerFunc(app.accessRecheckAPI))))
 	mux.Handle("GET /refresh", g.ProtectPage(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.Error(w, "Method not allowed", 405) })))
 	mux.Handle("POST /refresh", g.ProtectPage(http.HandlerFunc(app.refresh)))
 	mux.Handle("POST /api/refresh", g.Protect(http.HandlerFunc(app.refresh)))
