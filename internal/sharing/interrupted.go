@@ -18,24 +18,28 @@ type interruptedObservation struct {
 }
 
 type interruptedControls struct {
-	key      recoveryKey
-	run      uint64
-	members  membershipInventory
-	mappings smbInventory
+	nonmember nonmemberControl
+	key       recoveryKey
+	run       uint64
+	members   membershipInventory
+	mappings  smbInventory
 }
 
 type interruptedSamples struct {
-	target     targetProof
-	key        recoveryKey
-	scope      sampleScope
-	members    membershipInventory
-	mappings   smbInventory
-	ids        identifierInventory
-	roles      roleInventory
-	acl        rootACL
-	evaluation aclEvaluation
-	source     publicSource
-	effective  identityView
+	nonmemberIDs       identifierInventory
+	nonmemberRoles     roleInventory
+	nonmemberDirectory directoryEvidence
+	target             targetProof
+	key                recoveryKey
+	scope              sampleScope
+	members            membershipInventory
+	mappings           smbInventory
+	ids                identifierInventory
+	roles              roleInventory
+	acl                rootACL
+	evaluation         aclEvaluation
+	source             publicSource
+	effective          identityView
 }
 
 type interruptedSource interface {
@@ -94,10 +98,12 @@ func (v *interruptedSamples) candidate(j *permissionJournal, g grantReview, run 
 	return g, state
 }
 
-func (v *interruptedSamples) consistent(p *identityPins, g grantReview) bool {
+func (v *interruptedSamples) consistent(p *identityPins, g grantReview, n nonmemberControl) bool {
 	h := v.mappings
 	return p.sameMembers(v.members) && h.membership == v.scope.userGroupsGeneration && h.epoch == g.epoch &&
-		p.matches(h, g.binding.secretBinding) && p.sameAuthority(v.ids, v.roles, v.scope, g)
+		p.matches(h, g.binding.secretBinding) && p.sameAuthority(v.ids, v.roles, v.scope, g) &&
+		n.matches(v.scope, &v.members, h.active) && n.unprivileged(v.scope, v.nonmemberRoles) &&
+		n.historyMatches(v.scope, v.members, v.ids, v.nonmemberIDs)
 }
 
 // Optional evidence for an unresolved intent. All paths retain the
@@ -119,7 +125,8 @@ func (o *localOperator) compareInterrupted(r recoveryReport, permit recoveryPerm
 	ready := ok && c.key == key && c.run > intentRun && c.run > o.lastAccessRun
 	if ready {
 		o.lastAccessRun = c.run
-		ready = pins.pin(prior, c.members, c.mappings)
+		ready = pins.pin(prior, c.members, c.mappings) &&
+			c.nonmember.matches(prior.sampleScope(c.run), &pins.members, pins.active)
 	}
 	if o.recoveryPermit() != permit {
 		return recoveryReport{}, false
@@ -131,29 +138,42 @@ func (o *localOperator) compareInterrupted(r recoveryReport, permit recoveryPerm
 		return r, true
 	}
 	v, ok := src.interruptedSamples(key, c.run)
+	// Validate borrowed rows before the first authority callback. Pin object
+	// tokens too, since the durable history only records reference presence.
+	var current grantReview
+	var state interruptedState
+	if ok && v.key == key {
+		current, state = v.candidate(j, prior, c.run)
+	}
+	valid := func() bool { return state != 0 && v.consistent(&pins, current, c.nonmember) }
+	initialMatch := valid()
+	unchanged := captureIdentifiers(v.ids, v.nonmemberIDs)
+	consistent := func() bool { return initialMatch && valid() && unchanged() }
 	if o.recoveryPermit() != permit {
 		return recoveryReport{}, false
 	}
 	if !j.currentHead() {
 		return o.requireReopen(), true
 	}
-	if !ok || v.key != key {
+	if !consistent() {
 		return r, true
 	}
-	current, state := v.candidate(j, prior, c.run)
-	if state == 0 || !v.consistent(&pins, current) {
-		return r, true
+	e := grantEvidence{binding: current.binding, source: v.source, effective: v.effective, initialRecords: firstRecords(v.source)}
+	var revision uint64
+	first := e.initialRecords
+	ok = first != nil && first.revision == current.sourceRevision && v.nonmemberDirectory.nonmember(v.scope, first.records, c.nonmember)
+	if ok && consistent() {
+		revision, ok = e.mappingSnapshot(pins.groups, current.epoch, current.binding.secretBinding.active)
+		ok = ok && consistent()
 	}
-	e := grantEvidence{binding: current.binding, source: v.source, effective: v.effective}
-	revision, ok := e.mappingSnapshot(pins.groups, current.epoch, current.binding.secretBinding.active)
 	if o.recoveryPermit() != permit {
 		return recoveryReport{}, false
 	}
 	if !j.currentHead() {
 		return o.requireReopen(), true
 	}
-	if ok && revision == current.sourceRevision && v.consistent(&pins, current) {
-		checks.retain(func() bool { return v.consistent(&pins, current) })
+	if ok && revision == current.sourceRevision && consistent() {
+		checks.retain(consistent)
 		r.interrupted = interruptedObservation{state, c.run, current.epoch.incarnation, current.binding.acl.generation, current.binding.secretBinding.generation}
 	}
 	return r, true

@@ -634,6 +634,13 @@ possible exposure. It attributes no effect and performs no login probes, replay,
 completion, clearance, journal changes or native effects. It adds no public API or
 #151 behavior. Native checks remain held and E2E remains last.
 
+Interrupted rotation and removal recovery and containment also require independent
+nonmember controls, active mapping and membership, directory resolution against the
+same public records as the grantee, exclusion from privileged roles and corroborated
+identifier history. Reference evidence for both accounts remains stable across
+callbacks. Findings remain blocked with possible exposure and authorize no replay.
+These supplied checks are synthetic and do not qualify native behavior.
+
 The private [removal recovery comparison](../../../internal/sharing/removal_recovery.go)
 checks supplied fresh evidence at restart and live reconciliation. It requires an
 independently supplied original request and isolated activity, separate authority,

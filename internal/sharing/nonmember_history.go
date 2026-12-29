@@ -90,6 +90,10 @@ func (n nonmemberControl) historyMatches(scope sampleScope, m membershipInventor
 // Recheck both views after the final authority and journal callbacks.
 // Callers validate the live inventories before comparing the rows.
 func (x removalIdentities) captureIdentifiers() func() bool {
-	a, b := x.ids.capture(), x.nonmemberIDs.capture()
+	return captureIdentifiers(x.ids, x.nonmemberIDs)
+}
+
+func captureIdentifiers(ids, nonmemberIDs identifierInventory) func() bool {
+	a, b := ids.capture(), nonmemberIDs.capture()
 	return func() bool { return a != nil && b != nil && a.unchanged() && b.unchanged() }
 }
