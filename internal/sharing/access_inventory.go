@@ -4,6 +4,7 @@ package sharing
 // These copies live only as long as the local observation. The reviewed
 // grant contains the selected groups and target digest, never other users.
 type localInventoryBaseline struct {
+	denial  roleInventory
 	roles   grantRoleReads
 	members membershipInventory
 	target  [32]byte
@@ -28,13 +29,14 @@ func (e grantEvidence) inventoryCheck(pins *identityPins, g grantReview) func() 
 func (v *recoverySamples) identityCheck(pins *identityPins, g grantReview) func() bool {
 	var members [len(v.continuity)]membershipInventory
 	var mappings [len(v.continuity)]*mappingCheck
+	var roles [len(v.continuity)]roleInventory
 	for i := range v.continuity {
 		x := v.continuity[i].identity
-		members[i], mappings[i] = x.members, x.mappings.capture()
+		members[i], mappings[i], roles[i] = x.members, x.mappings.capture(), x.visitorRoles
 	}
 	return func() bool {
 		for i, m := range members {
-			if !pins.sameMembers(m) || !mappings[i].unchanged(m, g.binding.secretBinding, g.epoch) ||
+			if !pins.denial.sameGraph(roles[i]) || !pins.sameMembers(m) || !mappings[i].unchanged(m, g.binding.secretBinding, g.epoch) ||
 				!pins.matches(mappings[i].live, g.binding.secretBinding) {
 				return false
 			}

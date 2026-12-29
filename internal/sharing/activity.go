@@ -165,6 +165,10 @@ func (c *credentialLifecycle) withdraw(trace *withdrawalTrace, bindings *withdra
 		}
 		x := &trace.identities[i]
 		identifiers.retain(captureIdentifiers(x.ids, x.visitorIDs))
+		if !bindings.retainDenial(x.visitorRoles, &bindings.grants) {
+			c.hold()
+			return nil, nil
+		}
 		scopes[i] = scope
 	}
 	return b, func() bool {
