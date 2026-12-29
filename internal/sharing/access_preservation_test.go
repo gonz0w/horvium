@@ -146,7 +146,7 @@ func TestAccessTreeAuthority(t *testing.T) {
 			return true
 		}
 		r := recoveryReport{operation: 9, selection: s}
-		if got := o.checkAccess(&r, nil, authorized); got.Check != failedCollection || r.accessRun != 0 || r.continuityRun != 0 || row != nil {
+		if got := o.checkAccess(&r, identityPins{}, nil, authorized); got.Check != failedCollection || r.accessRun != 0 || r.continuityRun != 0 || row != nil {
 			t.Fatal(repair, got)
 		}
 	}

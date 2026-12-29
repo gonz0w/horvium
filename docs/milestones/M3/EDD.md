@@ -209,6 +209,15 @@ Unrelated rows are not retained durably or exposed in public diagnostics. Restar
 cannot recover approval or the volatile inventory. These synthetic checks add no new
 authority or native qualification.
 
+The initial grant observation remains bound to complete local membership, SMB
+mappings and active bindings through populated access checks in startup, live and
+direct reconciliation, and read-only catalog audit. Borrowed observations are
+rechecked through final admission, including for unpopulated grants and interrupted
+preparation findings. Equivalent ordering and snapshot-local labels remain allowed.
+Inconsistent evidence is refused while holds, no replay and all-or-none catalog
+disclosure remain in effect. Unrelated rows stay private and transient. These synthetic
+checks grant no new authority or native qualification.
+
 This integration uses supplied sources. It does not collect native records,
 handle secrets, provide a management interface or write ACLs. Trusted native
 acquisition, production authority and storage, and client access and denial

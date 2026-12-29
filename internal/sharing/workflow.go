@@ -175,6 +175,10 @@ const (
 // Inspect an outstanding operation without authorizing retry or attributing
 // the observed state to this operation. For a no-op both profiles are desired.
 func (w *permissionWorkflow) inspect(operation uint64) permissionFinding {
+	return w.inspectWithChecks(operation, nil)
+}
+
+func (w *permissionWorkflow) inspectWithChecks(operation uint64, checks *recoveryChecks) permissionFinding {
 	if !w.mu.TryLock() {
 		return permissionUnknown
 	}
@@ -186,8 +190,12 @@ func (w *permissionWorkflow) inspect(operation uint64) permissionFinding {
 	e := w.owner.observe(p.intent)
 	switch {
 	case e.binding.acl == p.before && p.changes() && p.current(e):
+		// Recheck the same private projection used by planPermissions.
+		e.binding.acl = p.desired
+		e.retainInputs(checks)
 		return permissionPrior
 	case p.confirmed(e):
+		e.retainInputs(checks)
 		return permissionDesired
 	default:
 		return permissionUnknown
