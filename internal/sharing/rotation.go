@@ -143,17 +143,23 @@ func (p *localPermissions) rotateReviewed(r rotationRequest, reviewed identityPi
 		decision() != a || !j.currentHead() || !proof.preservedTree(&r, g, baseline) || !baseline.matches(proof.activity, restartVerified, scope) {
 		return rotationUncertain
 	}
+	// The terminal write can invoke history callbacks while the provider
+	// still owns the withdrawal and cutover inventories.
+	stillVerified := func() bool {
+		return *live == successor && preserved() &&
+			baseline.matches(proof.activity, restartVerified, scope) &&
+			proof.preservedTree(&r, g, baseline)
+	}
 	e = p.observeSelection(j, r.selection)
 	if e.lifecycle != live || proof.access.failure(g, r.run, r.control, e) != "" || !bindings.checkGrant(g, e) ||
-		!j.currentHead() || decision() != a || *live != successor || !baseline.matches(proof.activity, restartVerified, scope) ||
-		!proof.preservedTree(&r, g, baseline) || !preserved() {
+		!j.currentHead() || decision() != a || !stillVerified() {
 		return rotationUncertain
 	}
 	x.Incarnation = live.incarnation
 	next.Phase = "rotated"
 	// Publication can invoke history callbacks. Keep the durable record
-	// but withhold success if borrowed grant evidence changed.
-	if !j.replaceRecord(next, j.review) || !bindings.grants.valid() {
+	// but withhold success if the observed outcome changed.
+	if !j.replaceRecord(next, j.review) || !stillVerified() {
 		return rotationUncertain
 	}
 	p.owner, p.last = j, r.operation
