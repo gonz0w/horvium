@@ -37,7 +37,7 @@ func (f *containmentFixture) containmentControls(k recoveryKey) (suspendedContro
 		f.adjust(&c)
 	}
 	x := fixtureContinuityIdentity(c.target.scope, restrictedCheckpoint{})
-	controls := suspendedControls{c, x.members, x.mappings, fixtureNonmember()}
+	controls := suspendedControls{f.originalPermissions(c.target.scope), c, x.members, x.mappings, fixtureNonmember()}
 	if f.adjustGrant != nil {
 		f.adjustGrant(&controls)
 	}
@@ -53,7 +53,7 @@ func (f *containmentFixture) containmentSamples(k recoveryKey, run uint64) (susp
 		f.duringCheck(&v)
 	}
 	scope := c.target.scope
-	sample := suspendedSamples{v, *fixtureContinuityIdentity(scope, restrictedCheckpoint{}), f.binding.acl, fixtureEvaluation(f.registration, f.revision, f.binding.acl, scope.epoch)}
+	sample := suspendedSamples{v, *fixtureContinuityIdentity(scope, restrictedCheckpoint{}), f.livePermissions(scope, f.binding.acl, false), fixtureEvaluation(f.registration, f.revision, f.binding.acl, scope.epoch)}
 	if f.sampleGrant != nil {
 		f.sampleGrant(&sample)
 	}

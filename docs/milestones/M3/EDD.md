@@ -726,6 +726,14 @@ Blocked status and possible exposure remain. If only containment fails, the
 independent interrupted observation is preserved. These supplied synthetic checks
 establish no real effects, interfaces or qualification.
 
+Interrupted rotation and removal recovery and explicit containment of interrupted
+and suspended grants require independently supplied original permissions and fresh
+six-object evidence tied to a complete preserved tree. Only observed withdrawal may
+clear the root grant. Descendants remain unchanged in every state, and independent
+tree controls must agree. Borrowed evidence is rechecked across callbacks. Blocked
+history and possible exposure remain, with the independent interrupted finding
+preserved if only containment fails. No operation is replayed.
+
 Containment inspection requires paired fresh client and isolation-boundary refusal
 observations for connect, list, read and write across both clients and IPv4 and IPv6.
 The subjects are grantee, outsider and anonymous, with the proposed credential added

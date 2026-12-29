@@ -259,6 +259,10 @@ func TestInterruptedContainmentTreeBindings(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			o, f := isolationCase(t, removeAccess)
 			f.state = observedWithdrawal
+			// Keep the separate interrupted observation intact while the
+			// containment provider changes both its tree and its control.
+			original := slices.Clone(f.before.rows)
+			f.duringRead = func(v *interruptedSamples) { v.tree.rows = original }
 			// Even a matching inventory digest cannot override independent
 			// ownership, handle or known-file controls.
 			f.alterPins = func(p *isolationPins) {

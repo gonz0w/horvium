@@ -30,6 +30,8 @@ type interruptedInspection struct {
 	proof        isolationProof
 	scope        sampleScope
 	initialMatch bool
+	treeDigest   [32]byte
+	objects      []accessSample
 }
 
 func (i *interruptedInspection) interruptedControls(key recoveryKey) (interruptedControls, bool) {
@@ -39,6 +41,7 @@ func (i *interruptedInspection) interruptedControls(key recoveryKey) (interrupte
 		i.rotating != (p.successorLabel != 0) || p.successorLabel == a.grantee.credentialLabel || p.successorLabel == a.outsider.credentialLabel {
 		return c, false
 	}
+	i.treeDigest = c.treeDigest
 	i.pins = p
 	i.old = a.baseline(i.prior, i.rotating)
 	return c, i.old != nil
@@ -46,7 +49,7 @@ func (i *interruptedInspection) interruptedControls(key recoveryKey) (interrupte
 
 func (i *interruptedInspection) interruptedSamples(key recoveryKey, run uint64) (interruptedSamples, bool) {
 	v, p, ok := i.source.inspectionSamples(key, run)
-	i.proof, i.scope = p, v.scope
+	i.proof, i.scope, i.objects = p, v.scope, v.objects
 	i.initialMatch = ok && i.matches()
 	return v, ok
 }
@@ -56,7 +59,7 @@ func (i *interruptedInspection) matches() bool {
 	// disposition and of new attempts belong to the corroborated live scope.
 	c := i.pins.controls
 	c.target.scope = i.scope
-	if !i.proof.samples.matches(&c, i.old, i.prior.binding.acl) {
+	if c.treeDigest != i.treeDigest || !i.proof.samples.matches(&c, i.old, i.prior.binding.acl, i.objects) {
 		return false
 	}
 	if !i.rotating {

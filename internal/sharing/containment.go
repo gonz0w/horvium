@@ -45,6 +45,7 @@ type containmentSamples struct {
 // Suspended grants retain the established credential and ACL. Interrupted
 // changes supply their own comparison against candidate states instead.
 type suspendedControls struct {
+	permissions removalReview
 	containmentControls
 	members   membershipInventory
 	mappings  smbInventory
@@ -53,8 +54,8 @@ type suspendedControls struct {
 
 type suspendedSamples struct {
 	containmentSamples
-	identity   continuityIdentity
-	acl        rootACL
+	identity continuityIdentity
+	removalSnapshot
 	evaluation aclEvaluation
 }
 
@@ -83,37 +84,26 @@ func (c *containmentControls) baseline(g grantReview, rotating bool) *activityBa
 	return old
 }
 
-func (v *containmentSamples) preserved(c *containmentControls, old *activityBaseline, acl rootACL) bool {
+func (v *containmentSamples) preserved(c *containmentControls, old *activityBaseline, acl rootACL, samples []accessSample) bool {
 	tree := v.tree
 	if tree.scope != c.target.scope {
 		return false
 	}
 	objects := tree.index()
-	if objects.digest() != c.treeDigest {
+	if !objects.matches(tree.scope, c.treeDigest, acl, samples, old) {
 		return false
 	}
-	root := objects[c.target.scope.location.root]
-	if root.uid != acl.ownerUID || root.gid != acl.groupGID {
-		return false
-	}
-
 	file := objects[c.target.file]
 	if file.name != c.name || file.acl != c.state.acl {
 		return false
 	}
-	for _, h := range old.handles {
-		o := objects[h.file]
-		if o.kind != fileSample || o.generation != h.generation || o.content != h.content {
-			return false
-		}
-	}
 	return true
 }
 
-func (v *containmentSamples) matches(c *containmentControls, old *activityBaseline, acl rootACL) bool {
+func (v *containmentSamples) matches(c *containmentControls, old *activityBaseline, acl rootACL, samples []accessSample) bool {
 	t := c.target
 	if v.key != c.key || v.run != c.run || !v.target.matches(t.scope, denialVerified, restrictedCheckpoint{}) ||
-		!old.matches(v.activity, denialVerified, t.scope) || !v.preserved(c, old, acl) {
+		!old.matches(v.activity, denialVerified, t.scope) || !v.preserved(c, old, acl, samples) {
 		return false
 	}
 	for i, id := range c.clients {
@@ -211,7 +201,7 @@ func (o *localOperator) inspectContainmentLocked(permit recoveryPermit, checks *
 	var old *activityBaseline
 	if ok && c.key == key && c.run > report.failure.Run && c.run > o.lastAccessRun {
 		o.lastAccessRun = c.run
-		if pins.pin(g, c.members, c.mappings) && c.nonmember.matches(g.sampleScope(c.run), &pins.members, pins.active) {
+		if c.permissions.originalPermissions(g, c.run) && pins.pin(g, c.members, c.mappings) && c.nonmember.matches(g.sampleScope(c.run), &pins.members, pins.active) {
 			old = c.baseline(g, false)
 		}
 	}
@@ -230,10 +220,10 @@ func (o *localOperator) inspectContainmentLocked(permit recoveryPermit, checks *
 	scope := g.sampleScope(c.run)
 	unchanged := captureIdentifiers(v.identity.ids, v.identity.visitorIDs)
 	valid := func() bool {
-		return v.acl == g.binding.acl &&
+		return c.permissions.matchesPermissions(scope, v.removalSnapshot, false) &&
 			v.evaluation.matches(j.review.plan.intent, scope.userGroupsGeneration, v.acl, scope.epoch) &&
 			v.identity.matches(&pins, g, c.nonmember, scope, restrictedCheckpoint{}) && unchanged() &&
-			v.matches(&c.containmentControls, old, v.acl)
+			v.matches(&c.containmentControls, old, v.acl, v.objects)
 	}
 	initial := ok && valid()
 	if o.recoveryPermit() != permit {

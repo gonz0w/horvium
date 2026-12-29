@@ -31,7 +31,7 @@ func (f *interruptedFixture) original() (membershipInventory, smbInventory) {
 func (f *interruptedFixture) interruptedControls(k recoveryKey) (interruptedControls, bool) {
 	f.run++
 	m, h := f.original()
-	c := interruptedControls{fixtureNonmember(), k, f.run, m, h}
+	c := interruptedControls{f.originalPermissions(f.prior.sampleScope(f.run)), f.request.treeDigest, fixtureNonmember(), k, f.run, m, h}
 	if f.adjust != nil {
 		f.adjust(&c)
 	}
@@ -73,7 +73,8 @@ func (f *interruptedFixture) interruptedSamples(k recoveryKey, run uint64) (inte
 	roles.epoch = g.epoch
 	v := interruptedSamples{nonmemberIDs: fixtureVisitorIDs(), nonmemberRoles: fixtureVisitorRoles(g.epoch),
 		nonmemberDirectory: fixtureDirectoryEvidence(g.epoch, false, 4), target: fixtureTargetProof(g.sampleScope(run), reconcile), key: k, scope: g.sampleScope(run), members: m, mappings: h, ids: fixtureIdentifiers(), roles: roles,
-		acl: g.binding.acl, evaluation: fixtureEvaluation(f.registration, f.revision, g.binding.acl, g.epoch), effective: view, source: d.source}
+		removalSnapshot: f.livePermissions(g.sampleScope(run), g.binding.acl, f.state == observedWithdrawal),
+		tree:            preservationTree{true, g.sampleScope(run), slices.Clone(f.before.rows)}, evaluation: fixtureEvaluation(f.registration, f.revision, g.binding.acl, g.epoch), effective: view, source: d.source}
 	if f.duringRead != nil {
 		f.duringRead(&v)
 	}
