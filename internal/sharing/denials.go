@@ -95,7 +95,8 @@ func (r *accessResults) denied(c accessControl, scope sampleScope) bool {
 		return false
 	}
 	expected := c.denialControls()
-	return expected.matches(scope, &r.denials)
+	admin := [2]uint64{c.sessions.refused[0][2], c.sessions.refused[1][2]}
+	return expected.matches(scope, &r.denials) && expected.refusedOperations(scope, c.login.admin, admin, &r.adminDenials)
 }
 
 func (c *accessControl) denialControls() denialExpectations {
@@ -127,6 +128,31 @@ type denialExpectations struct {
 }
 
 func (d denialExpectations) matches(scope sampleScope, rows *[24]denialAttempt) bool {
+	return d.matchesRows(scope, rows[:])
+}
+
+// A separate refusal has its own two clean login contexts. Restrict the
+// shared matrix to one presentation so neither anonymous nor nonmember
+// attempts can fill a missing administrator or retired credential row.
+func (d denialExpectations) refusedOperations(scope sampleScope, id loginIdentity, contexts [2]uint64, rows *[8]denialAttempt) bool {
+	if id.actor == 0 || id.credentialLabel == 0 || id == d.outsider {
+		return false
+	}
+	for i := range rows {
+		if rows[i].presented != id {
+			return false
+		}
+	}
+	d.refused = id
+	for i, context := range contexts {
+		d.contexts[i][1] = context
+	}
+	return d.matchesRows(scope, rows[:])
+}
+
+// Fixed array callers supply exactly four operations for each allowed
+// client and identity pair. Rejecting duplicates ensures full coverage.
+func (d denialExpectations) matchesRows(scope sampleScope, rows []denialAttempt) bool {
 	type key struct {
 		client   uint64
 		identity loginIdentity
@@ -182,5 +208,5 @@ func (d denialExpectations) matches(scope sampleScope, rows *[24]denialAttempt) 
 			return false
 		}
 	}
-	return len(seen) == 2*3*4
+	return true
 }

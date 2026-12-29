@@ -48,6 +48,7 @@ type continuityClient struct {
 }
 
 type continuityStep struct {
+	adminDenials           [8]denialAttempt
 	denials                [24]denialAttempt
 	restricted             [2]restrictedContinuity
 	elapsedMS              uint64
@@ -157,7 +158,8 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 				return false
 			}
 		}
-		if !expected.matches(scope, &s.denials) {
+		admin := [2]uint64{d.logins[i][0].admin, d.logins[i][1].admin}
+		if !expected.matches(scope, &s.denials) || !expected.refusedOperations(scope, c.login.admin, admin, &s.adminDenials) {
 			return false
 		}
 	}

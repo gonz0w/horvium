@@ -56,6 +56,7 @@ func (f *recoveryFixture) removedSamples(k recoveryKey, run uint64) (removedSamp
 		a.fixtureRemovalProof(f.request.access, contexts)
 	}
 	v.access.logins = fixtureRemovalLogins(f.request.access, v.activity.scope, [2]uint64{2 * run, 2*run + 1}, contexts)
+	v.access.fixtureAdminDenials(f.request.access, contexts)
 	if f.removed.sample != nil {
 		f.removed.sample(&v)
 	}

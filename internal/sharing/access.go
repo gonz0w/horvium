@@ -6,6 +6,7 @@ import "crypto/sha256"
 // One complete synthetic run, returned by value. The supplier must reject
 // extra or missing observations and establish run freshness independently.
 type accessResults struct {
+	adminDenials  [8]denialAttempt
 	management    managementProof
 	restricted    [2]restrictedTrace
 	refusals      [2][3]refusalEvidence
