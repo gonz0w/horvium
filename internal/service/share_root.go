@@ -13,11 +13,12 @@ import (
 
 // ShareRootReport describes first-use prerequisites, never an effective ACL.
 type ShareRootReport struct {
-	Dataset, Mount     string
-	OwnerUID, OwnerGID uint32
-	Empty, NFSv4ACL    bool
-	ACL                []ShareACE `json:",omitempty"`
-	Blockers, Pending  []string
+	Dataset, Mount         string
+	OwnerUID, OwnerGID     uint32
+	LocalOwner, LocalGroup LocalMatch
+	Empty, NFSv4ACL        bool
+	ACL                    []ShareACE `json:",omitempty"`
+	Blockers, Pending      []string
 }
 
 type rootFacts struct {
@@ -47,7 +48,9 @@ func InspectShareRoot(ctx context.Context, config, dataset, mount string) (Share
 		records, e := collectMounts(ctx)
 		return observation.MountTable{Records: records, StateDirectory: c.StateDirectory, HelperSocket: c.HelperSocket}, e
 	}
-	return inspectShareRoot(ctx, dataset, mount, sample, readShareRoot)
+	return withLocalNames(ctx, collectLocalIdentities, func() (ShareRootReport, error) {
+		return inspectShareRoot(ctx, dataset, mount, sample, readShareRoot)
+	})
 }
 
 func inspectShareRoot(ctx context.Context, dataset, mount string, sample func(context.Context) (observation.MountTable, error), inspect func(context.Context, observation.MountRecord) (rootFacts, error)) (ShareRootReport, error) {

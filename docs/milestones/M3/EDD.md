@@ -64,7 +64,7 @@ directories by descriptor without following symlinks. It reports `Dataset`, `Mou
 limited to whether one directory entry is visible. Root ownership and NFSv4 ACL
 `fpathconf` capability do not establish actual rights. Child names are not returned.
 Exit zero means inspection completed even if blocked. An unavailable, mismatched or
-unsafe target or changed collection returns nonzero. This is not GUID or enrollment
+unsafe target or changed mount observation returns nonzero. This is not GUID or enrollment
 proof and does not grant access or qualify native, browser or end-to-end behavior.
 
 When NFSv4 ACLs are supported, inspection returns an ordered `ACL` array.
@@ -81,6 +81,17 @@ or inherited from a propagating owner entry. They do not evaluate effective
 rights. Review inherited entries, deny order and the ACL independently. Existing
 blockers and pending checks remain distinct, and a completed blocked inspection
 still exits zero. ACL data is not exposed over HTTP.
+
+The CLI compares two independent observations from the public local directory
+collector before and after root inspection. Only identical parsed observations
+supply names. Look up UIDs and GIDs separately. Report `LocalOwner` and
+`LocalGroup` for the directory and `LocalIdentity` only on named ACL entries.
+Each has a `State` of `matched` with a unique `Name`, `missing` or `ambiguous`.
+Missing or ambiguous named entries add indexed blockers. Ownership checks still
+use the numeric UID even when several names share UID zero. If either observation
+fails or the two differ, mark all matches `unavailable`, omit names and add one
+directory blocker while preserving the numeric inspection. No membership lists,
+NSS queries or preview generation binding are involved.
 
 ## Who owns each change
 

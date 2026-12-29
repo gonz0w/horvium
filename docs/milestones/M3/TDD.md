@@ -52,7 +52,7 @@ directory, exact unique unblocked mount checks before and after, and descriptor
 walking without symlinks. Check the bounded one-entry emptiness observation,
 root ownership, NFSv4 ACL capability, output fields and omission of child names.
 Exit zero indicates a completed inspection even when blocked. Unavailable,
-mismatched or unsafe targets and changed collection return nonzero. Verify no
+mismatched or unsafe targets and changed mounts return nonzero. Verify no
 token, network or writes and retain the GUID, enrollment and qualification gates.
 
 For supported NFSv4 ACLs, verify the ordered array, one-based indices, principals,
@@ -65,6 +65,13 @@ preserved earlier findings, separate pending checks and zero exit for completed
 blocked inspection. Inheritance, deny order and effective rights remain subject to
 independent ACL review. Verify no ACL data is exposed over HTTP and retain native,
 browser and end-to-end qualification gates.
+
+For local name matching, bracket the inspection with directory observations.
+Check duplicate UID zero, equal user and group numbers, missing and duplicate
+named IDs, symbolic principals, and preservation of existing blockers. With
+changed or unavailable observations require one directory blocker, no names,
+and unchanged numeric IDs. Confirm local matches independently on FreeBSD
+before relying on them during the client access and denial checks.
 
 ## Evidence needed for each requirement
 

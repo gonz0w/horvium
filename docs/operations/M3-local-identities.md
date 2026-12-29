@@ -75,10 +75,26 @@ Read `Blockers` first. A non-root owner, a visible entry or missing NFSv4 ACL
 support blocks first use. Select a different empty filesystem if the directory
 contains data. Do not clear an existing directory to make this check pass.
 
-The JSON reports `Dataset`, `Mount`, `OwnerUID`, `OwnerGID`, `Empty`, `NFSv4ACL`,
-`Blockers` and `Pending`. Empty means no entry was visible in a one-entry check.
+The JSON reports `Dataset`, `Mount`, `OwnerUID`, `OwnerGID`, `LocalOwner`,
+`LocalGroup`, `Empty`, `NFSv4ACL`, `Blockers` and `Pending`. Empty means no entry
+was visible in a one-entry check.
 NFSv4 ACL capability does not establish effective rights, and child names are not
 returned. Exit zero means the inspection completed, including when blockers remain.
+
+`LocalOwner` and `LocalGroup` compare the numeric owner IDs with the public local
+user and group records. Named user and group ACL entries also have a
+`LocalIdentity` result. Compare their IDs and any matched names with the user and
+group in the preview. The command samples the local directory around inspection,
+independently of the preview generation. A match does not establish effective NSS
+identity, Samba mapping, group membership or client access.
+
+Each result has a `State`. `matched` includes the unique matching `Name`.
+`missing` means no local record has that ID, and `ambiguous` means more than one
+does. Review an entry's index in `Blockers` when a named ACL identity is missing
+or ambiguous. If the local directory is unavailable or changes during inspection,
+the result is `unavailable`, a blocker is reported, and numeric IDs remain
+available for review. Check the local directory as described below, then retry.
+Special principals such as `owner@`, `group@` and `everyone@` remain symbolic.
 
 When supported, `ACL` lists entries in order with one-based `Index`, `Principal`,
 `Type`, `Rights` and `Flags`. Numeric named users and groups also have `ID`.
@@ -93,12 +109,12 @@ Unsupported capability omits `ACL`. Read the entries in their original order.
   Rights use directory labels. An inherited file entry can give those bits a
   different meaning.
 - Check `Pending` separately. These findings flag individual rules. They do
-  not resolve group membership, evaluate deny order or prove client access.
+  not evaluate group membership or deny order or prove client access.
 
 The caller also needs permission to read the ACL when NFSv4 ACLs are supported.
 Failed, malformed, unknown or changed ACL observations return nonzero without a
 partial report. The inspection compares two reads from the held directory descriptor.
-An unavailable, mismatched or unsafe target or a changed collection returns nonzero.
+An unavailable, mismatched or unsafe target or a changed mount observation returns nonzero.
 Check the mount and its ancestors, then refresh the preview. Only local ZFS or
 UFS ancestor mounts are supported.
 The command checks the exact unique unblocked mount before and after and does not

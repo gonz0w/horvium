@@ -10,7 +10,8 @@ import (
 type ShareACE struct {
 	Index         int
 	Principal     string
-	ID            *uint32 `json:",omitempty"`
+	ID            *uint32     `json:",omitempty"`
+	LocalIdentity *LocalMatch `json:",omitempty"`
 	Type          string
 	Rights, Flags []string
 }
