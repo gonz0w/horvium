@@ -39,6 +39,7 @@ type denialAttempt struct {
 }
 
 type denialOutcome struct {
+	checkpoint                   restrictedCheckpoint
 	scope                        sampleScope
 	client, controlSession       uint64
 	presented                    loginIdentity
@@ -93,14 +94,20 @@ func (r *accessResults) denied(c accessControl, scope sampleScope) bool {
 	if !d.valid(c, r.logins) {
 		return false
 	}
+	expected := c.denialControls()
+	return expected.matches(scope, &r.denials)
+}
+
+func (c *accessControl) denialControls() denialExpectations {
+	d := c.denial
 	expected := denialExpectations{nonmember: d.nonmember, clients: d.clients, outsider: d.outsider, refused: loginIdentity{c.login.file.actor, d.wrongLabel},
-		controlSession: c.session, file: exchangeFile{c.control, c.controlGeneration}, name: d.name,
+		controlSessions: [2]uint64{c.session, c.session}, file: exchangeFile{c.control, c.controlGeneration}, name: d.name,
 		state: denialState{d.namespace, c.controlContent, c.controlACL}}
 	expected.profiles = &c.sessions.sessionProfiles
 	for i := range d.clients {
 		expected.contexts[i] = [3]uint64{c.sessions.contexts[i][1], c.sessions.refused[i][1], c.sessions.refused[i][0]}
 	}
-	return expected.matches(scope, &r.denials)
+	return expected
 }
 
 // The caller validates independent identities and session controls. During
@@ -111,7 +118,9 @@ type denialExpectations struct {
 	contexts          [2][3]uint64 // Outsider, wrong or retired label, anonymous.
 	clients           [2]denialClient
 	outsider, refused loginIdentity
-	controlSession    uint64
+	controlSessions   [2]uint64
+	checkpoint        restrictedCheckpoint
+	step              int
 	file              exchangeFile
 	name              string
 	state             denialState
@@ -132,7 +141,7 @@ func (d denialExpectations) matches(scope sampleScope, rows *[24]denialAttempt) 
 		}
 		client := d.clients[index]
 		k := key{a.client, a.presented, a.operation}
-		if a.client != client.id || seen[k] || a.scope != scope || a.controlSession != d.controlSession ||
+		if a.client != client.id || seen[k] || a.scope != scope || a.controlSession != d.controlSessions[index] || a.checkpoint != d.checkpoint ||
 			!a.countsObserved || a.entries != 0 || a.returned != 0 || a.committed != 0 || a.before != d.state || a.after != d.state {
 			return false
 		}
@@ -141,7 +150,9 @@ func (d denialExpectations) matches(scope sampleScope, rows *[24]denialAttempt) 
 		switch a.presented {
 		case d.outsider:
 			context = d.contexts[index][0]
-			if a.effective != d.nonmember.identity(scope).at(client.id, client.session, context) || a.login != authenticatedLogin || a.principal != d.outsider.actor || a.session != client.session || a.reason != accessRejected {
+			identity := d.nonmember.identity(scope).at(client.id, client.session, context)
+			identity.checkpoint = d.step
+			if a.effective != identity || a.login != authenticatedLogin || a.principal != d.outsider.actor || a.session != client.session || a.reason != accessRejected {
 				return false
 			}
 		case loginIdentity{}, d.refused:

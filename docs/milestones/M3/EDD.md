@@ -742,6 +742,14 @@ reconciliation include rotated grants. A separate `continuityRun` is reported on
 on success. Missing requested, unsolicited or contradictory evidence triggers the
 existing sample-collection hold without replay.
 
+At each of the five checkpoints, both clients also require fresh authenticated B
+with effective identity and SMB refusals for anonymous, wrong-label and administrator
+presentations. Each checkpoint requires 24 paired connect, list, read and write
+denials across B, anonymous and wrong-label presentations, without disclosure or
+changes. Evidence binds the fresh per-client file session, context, elapsed time and
+component states. These supplied observations perform no actual outage and do not
+change ordinary access checks.
+
 Both file-user sessions require fresh paired client and server evidence for an
 uncached control read followed by distinct filesystem read, write and truncate
 denials on the restricted sibling. Evidence binds grant and run, object, generation,

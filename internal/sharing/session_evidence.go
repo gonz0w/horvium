@@ -134,7 +134,9 @@ func (c *accessControl) sessionsDistinct(outage *continuityControl, logins []log
 		}
 		for i, pair := range outage.sessions {
 			for j, id := range pair {
-				if !add(id, outage.contexts[i][j]) || !reserve(outage.deniedContexts[i][j]) {
+				login := outage.logins[i][j]
+				if !add(id, outage.contexts[i][j]) || !reserve(outage.deniedContexts[i][j]) ||
+					!add(login.session, login.context) || !reserve(login.anonymous) || !reserve(login.admin) {
 					return false
 				}
 			}

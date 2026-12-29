@@ -4,7 +4,7 @@ package sharing
 import "testing"
 
 func outageControls() continuityControl {
-	return continuityControl{
+	d := continuityControl{
 		deniedContexts: [5][2]uint64{{901, 902}, {903, 904}, {905, 906}, {907, 908}, {909, 910}},
 		heldContexts:   [2]uint64{801, 802},
 		contexts:       [5][2]uint64{{803, 804}, {805, 806}, {807, 808}, {809, 810}, {811, 812}},
@@ -12,6 +12,13 @@ func outageControls() continuityControl {
 		unrelated: 14, incarnation: 6, handles: [2]uint64{81, 82}, heldSessions: [2]uint64{91, 92},
 		sessions: [5][2]uint64{{101, 102}, {103, 104}, {105, 106}, {107, 108}, {109, 110}},
 	}
+	for i := range d.logins {
+		for j := range d.logins[i] {
+			n := uint64(2*i + j)
+			d.logins[i][j] = outageLoginControl{session: 2100 + n, context: 2200 + n, anonymous: 2300 + n, admin: 2400 + n}
+		}
+	}
+	return d
 }
 
 func outageTrace(c accessControl, r *accessResults) continuityTrace {
@@ -36,8 +43,30 @@ func outageTrace(c accessControl, r *accessResults) continuityTrace {
 		}
 		s.permissions = c.isolation.permissions
 		s.namespace = c.denial.namespace
+		controls := c
+		for j, login := range d.logins[i] {
+			controls.denial.clients[j].session = login.session
+			controls.sessions.contexts[j][1] = login.context
+			controls.sessions.refused[j] = [3]uint64{login.anonymous, d.deniedContexts[i][j], login.admin}
+		}
+		s.denials = fixtureDenials(controls, r.tree[0].scope)
+		for k := range s.denials {
+			row := &s.denials[k]
+			j := k / 12
+			row.controlSession = d.sessions[i][j]
+			row.checkpoint = restrictedCheckpoint{s.elapsedMS, s.management, s.helper}
+			if row.login == authenticatedLogin {
+				row.effective.checkpoint = i + 1
+			}
+			row.proof.client.outcome, row.proof.server.outcome = row.denialOutcome, row.denialOutcome
+		}
+		sessions := fixtureSessionEvidence(controls, r)
+		refusals := fixtureAccessRefusals(controls, r.tree[0].scope)
 		for j, who := range r.exchange.logins {
 			a := &s.clients[j]
+			a.outsider = sessions[2*j+1]
+			a.outsider.effective.checkpoint = i + 1
+			a.anonymous, a.admin = refusals[j][0], refusals[j][2]
 			a.client = who.client
 			a.handle = d.handles[j]
 			a.uncached = true
