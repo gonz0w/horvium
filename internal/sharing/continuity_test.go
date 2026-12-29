@@ -15,6 +15,7 @@ func outageControls() continuityControl {
 	for i := range d.logins {
 		for j := range d.logins[i] {
 			n := uint64(2*i + j)
+			d.objects[i][j] = fixtureContinuityObjects(3000 + 8*n)
 			d.logins[i][j] = outageLoginControl{session: 2100 + n, context: 2200 + n, anonymous: 2300 + n, admin: 2400 + n}
 		}
 	}
@@ -43,6 +44,8 @@ func outageTrace(c accessControl, r *accessResults) continuityTrace {
 		}
 		s.identity = fixtureContinuityIdentity(r.tree[0].scope, restrictedCheckpoint{s.elapsedMS, s.management, s.helper})
 		s.policy = fixtureContinuityPermissions(r, d, i, s.identity.checkpoint, c)
+		s.exchanges[0] = fixtureContinuityExchange(c, r, d.objects[i][0], d.heldSessions, d.heldContexts, s.identity.checkpoint)
+		s.exchanges[1] = fixtureContinuityExchange(c, r, d.objects[i][1], d.sessions[i], d.contexts[i], s.identity.checkpoint)
 		s.permissions = c.isolation.permissions
 		s.namespace = c.denial.namespace
 		controls := c

@@ -798,6 +798,14 @@ stream routes as the ordinary comparison. Bind scope, elapsed time, component st
 and client sessions and contexts. These observations establish no real effects,
 interfaces or qualification.
 
+For synthetic SMB-T03/T04/T07/T08 continuity, compare supplied bidirectional ordinary
+file exchanges and nested lifecycles on held and fresh session pairs at all five
+checkpoints. Require 440 steps across two directions, eight file and fourteen nested
+steps, two session pairs and five checkpoints. Use 80 distinct disposable object IDs
+separate from the ordinary exercise. Bind run, component states, elapsed time, sessions,
+peer contexts, inherited rights, contents, timestamps and cleanup. These observations
+establish no real effects, interfaces or qualification.
+
 For M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and M3-SMB-RECOVERY-001,
 exercise paired restricted-file evidence as an SMB-T02/T03/T04/T07/T08 subset.
 On both file-user sessions require a fresh paired client/server uncached control read

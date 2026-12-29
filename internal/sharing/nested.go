@@ -26,6 +26,7 @@ type directoryView struct {
 // sample and empty describe the directory just before the operation.
 // Both client views and the server view describe the result.
 type directoryStep struct {
+	checkpoint                                             restrictedCheckpoint
 	peer                                                   peerDirectory
 	operation                                              directoryOperation
 	client, session                                        uint64
@@ -44,12 +45,18 @@ type nestedTrace struct {
 // Derive the directory rights from an already verified child and the file
 // rights from the ordinary exchange. Rebind each parent from the root down.
 func (r *accessResults) nestedMatches(c accessControl) bool {
+	observers := exchangeObservers{control: &c, logins: r.exchange.logins}
+	return observers.nestedMatch(&r.tree, &r.exchange.traces, &r.nested)
+}
+
+func (o *exchangeObservers) nestedMatch(tree *[6]accessSample, files *[2]exchangeTrace, nested *[2]nestedTrace) bool {
+	c := o.control
 	if !c.exchange.precision.valid() {
 		return false
 	}
 	used := map[uint64]bool{0: true, c.target: true}
 	var root, dir accessSample
-	for _, s := range r.tree {
+	for _, s := range tree {
 		used[s.id] = true
 		if s.kind == directorySample {
 			if s.parent == 0 {
@@ -79,28 +86,27 @@ func (r *accessResults) nestedMatches(c accessControl) bool {
 		inner := outer
 		inner.id, inner.generation = b.inner.id, b.inner.generation
 		inner.parent, inner.parentGeneration = outer.id, outer.generation
-		file := r.exchange.traces[i][0].sample
+		file := files[i][0].sample
 		file.id, file.generation = b.file.id, b.file.generation
 		file.parent, file.parentGeneration = inner.id, inner.generation
-		x := &r.nested[i]
+		x := &nested[i]
 		folder := [2]string{"équipe east", "équipe west"}[i]
 		if strings.EqualFold(folder, c.denial.name) {
 			return false
 		}
 		old, renamed := folder+"/first child", folder+"/second child"
 		p := c.exchange.precision
-		observers := exchangeObservers{&c, r.exchange.logins}
 		first, second := x.setup[0].server.modifiedNS, x.setup[1].server.modifiedNS
 		if !p.advances(0, first) || second < first || x.files[0].server.modifiedNS < second {
 			return false
 		}
-		if !x.setup[0].matches(makeDirectory, outer, folder, "", first, i, &observers) ||
-			!x.setup[1].matches(makeDirectory, inner, old, "", second, i, &observers) ||
-			!x.setup[2].matches(moveDirectory, inner, old, renamed, second, 1-i, &observers) ||
-			!x.setup[3].matches(findDirectory, inner, renamed, "", second, i, &observers) ||
-			!x.files.direction(i, file, renamed, "", &observers) ||
-			!x.cleanup[0].matches(dropDirectory, inner, renamed, "", 0, 1-i, &observers) ||
-			!x.cleanup[1].matches(dropDirectory, outer, folder, "", 0, i, &observers) {
+		if !x.setup[0].matches(makeDirectory, outer, folder, "", first, i, o) ||
+			!x.setup[1].matches(makeDirectory, inner, old, "", second, i, o) ||
+			!x.setup[2].matches(moveDirectory, inner, old, renamed, second, 1-i, o) ||
+			!x.setup[3].matches(findDirectory, inner, renamed, "", second, i, o) ||
+			!x.files.direction(i, file, renamed, "", o) ||
+			!x.cleanup[0].matches(dropDirectory, inner, renamed, "", 0, 1-i, o) ||
+			!x.cleanup[1].matches(dropDirectory, outer, folder, "", 0, i, o) {
 			return false
 		}
 	}
@@ -110,7 +116,7 @@ func (r *accessResults) nestedMatches(c accessControl) bool {
 func (s *directoryStep) matches(op directoryOperation, sample accessSample, name, dest string, ns uint64, actor int, observers *exchangeObservers) bool {
 	who := observers.logins[actor]
 	precision := observers.control.exchange.precision
-	want := directoryStep{operation: op, client: who.client, session: who.login.session, requested: name, destination: dest,
+	want := directoryStep{checkpoint: observers.checkpoint, operation: op, client: who.client, session: who.login.session, requested: name, destination: dest,
 		sample: sample, empty: true, closed: true, success: true, destinationFree: op == makeDirectory || op == moveDirectory, oldNameAbsent: op == moveDirectory || op == dropDirectory}
 	if op == moveDirectory {
 		name = dest
