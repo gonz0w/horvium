@@ -4,6 +4,7 @@ package console
 import (
 	"context"
 	"encoding/json"
+	"html"
 	"net/url"
 	"strings"
 	"sync"
@@ -112,7 +113,7 @@ func TestAccessRecheckChangedSelection(t *testing.T) {
 			t.Fatal("changed selection missing", want, w.Code)
 		}
 	}
-	for _, forbidden := range []string{"Proposed permissions", "Required denials", "Choose another dataset"} {
+	for _, forbidden := range []string{"Proposed permissions", "Required denials", "Choose another dataset", `name="return" value="/access-recheck"`} {
 		if strings.Contains(w.Body.String(), forbidden) {
 			t.Fatal("changed selection retained preview", forbidden)
 		}
@@ -154,5 +155,109 @@ func TestAccessRecheckQueryAndRecovery(t *testing.T) {
 	w := serve(h, r)
 	if w.Code != 409 || !strings.Contains(w.Body.String(), "Choose from the current Users observation") || strings.Contains(w.Body.String(), "Proposed permissions") {
 		t.Fatal("recheck recovery", w.Code)
+	}
+}
+
+func TestAccessRefreshSelection(t *testing.T) {
+	for _, hx := range []bool{false, true} {
+		source := &recheckConsoleSource{}
+		h, m := identityFixtureSource(t, false, observation.DefaultConfig(), source)
+		cookie, csrf := login(t, h)
+		id := m.State().CurrentID
+		sel := observation.AccessSelection{Generation: id, User: "reader", Group: "files", Dataset: "vault/photos"}
+		r := req("GET", accessPreviewURL(sel), "")
+		r.AddCookie(cookie)
+		w := serve(h, r)
+		for _, field := range []string{`name="return" value="/access-recheck"`, `name="generation" value="` + id + `"`, `name="dataset" value="vault/photos"`, `name="user" value="reader"`, `name="group" value="files"`} {
+			if w.Code != 200 || !strings.Contains(w.Body.String(), field) {
+				t.Fatal("missing refresh selection", field, w.Code)
+			}
+		}
+		form := url.Values{"return": {"/access-recheck"}, "generation": {id}, "user": {"reader"}, "group": {"files"}, "dataset": {"vault/photos"}, "csrf": {csrf}}
+		post := func() {
+			r = req("POST", "/refresh", form.Encode())
+			r.AddCookie(cookie)
+			if hx {
+				r.Header.Set("HX-Request", "true")
+			}
+			w = serve(h, r)
+			want := accessRecheckURL(sel)
+			if hx {
+				if w.Code != 200 || !strings.Contains(w.Body.String(), `href="`+html.EscapeString(want)+`"`) || !strings.Contains(w.Body.String(), "Recheck selection") || strings.Contains(w.Body.String(), "Load current observation") {
+					t.Fatal("fragment lost selection", w.Code, w.Body.String())
+				}
+			} else if w.Code != 303 || w.Header().Get("Location") != want {
+				t.Fatal("wrong refresh destination", w.Code, w.Header())
+			}
+		}
+		// Hold the source so a repeated submission sees the in-flight collection.
+		func() {
+			source.mu.Lock()
+			defer source.mu.Unlock()
+			post()
+			if !m.State().Collecting || hx && !strings.Contains(w.Body.String(), "Collection requested") {
+				t.Fatal("missing collection reservation")
+			}
+			post()
+			if hx && strings.Contains(w.Body.String(), "Collection requested") {
+				t.Fatal("duplicate reservation")
+			}
+		}()
+		for deadline := time.Now().Add(time.Second); m.State().CurrentID == id; {
+			if time.Now().After(deadline) {
+				t.Fatal("collection not published")
+			}
+			time.Sleep(time.Millisecond)
+		}
+		current := m.State().CurrentID
+		post()
+		if m.State().Collecting || m.State().CurrentID != current || hx && strings.Contains(w.Body.String(), "Collection requested") {
+			t.Fatal("redundant collection")
+		}
+		r = req("GET", accessRecheckURL(sel), "")
+		r.AddCookie(cookie)
+		w = serve(h, r)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), "Selection unchanged") || !strings.Contains(w.Body.String(), `name="generation" value="`+current+`"`) {
+			t.Fatal("did not advance refresh baseline", w.Code)
+		}
+	}
+}
+
+func TestAccessRefreshFallback(t *testing.T) {
+	p := &accessPreviewView{Chosen: true, Selection: observation.AccessSelection{Generation: "g", User: "reader", Group: "files", Dataset: "vault/photos"}}
+	v := view{Preview: p}
+	p.Result.Mount.State = "unavailable"
+	if v.RefreshSelection() != nil {
+		t.Fatal("missing mount evidence offered comparison")
+	}
+	p.Result.Mount.State = "mounted"
+	p.Selection.Dataset = "vault/" + strings.Repeat("~", 1500)
+	if v.RefreshSelection() != nil {
+		t.Fatal("oversized encoded selection offered comparison")
+	}
+}
+
+func TestAccessRefreshRejectsInvalidSelection(t *testing.T) {
+	h, m := identityFixture(t, false)
+	cookie, csrf := login(t, h)
+	id := m.State().CurrentID
+	for _, tc := range []struct {
+		path, key, value string
+		code             int
+	}{
+		{"/refresh", "return", "//other", 400}, {"/refresh", "group", "archive", 400}, {"/refresh", "dataset", "", 400}, {"/refresh", "generation", "expired", 409}, {"/refresh", "return", "/users", 400}, {"/api/refresh", "return", "/access-recheck", 400}, {"/refresh", "extra", "x", 400}, {"/refresh", "duplicate", "x", 400},
+	} {
+		form := url.Values{"return": {"/access-recheck"}, "generation": {id}, "user": {"reader"}, "group": {"files"}, "dataset": {"vault/photos"}, "csrf": {csrf}}
+		if tc.key == "duplicate" {
+			form.Add("dataset", tc.value)
+		} else {
+			form.Set(tc.key, tc.value)
+		}
+		r := req("POST", tc.path, form.Encode())
+		r.AddCookie(cookie)
+		w := serve(h, r)
+		if w.Code != tc.code || m.State().Collecting || m.State().CurrentID != id {
+			t.Fatal("invalid selection", tc, w.Code)
+		}
 	}
 }

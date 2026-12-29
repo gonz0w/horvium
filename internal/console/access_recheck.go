@@ -4,6 +4,7 @@ package console
 import (
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/gonz0w/horvium/internal/admin"
 	"github.com/gonz0w/horvium/internal/observation"
@@ -67,4 +68,46 @@ func (a *app) accessRecheck(w http.ResponseWriter, r *http.Request) {
 	} else {
 		a.render(w, "page", v, http.StatusOK)
 	}
+}
+
+// RefreshSelection carries only a displayed comparison baseline. A changed
+// selection must be chosen again. Keep ordinary refresh available otherwise.
+func (v view) RefreshSelection() *observation.AccessSelection {
+	p := v.Preview
+	if v.Recheck != nil {
+		p = v.Recheck.Preview
+	}
+	if v.Error != "" || p == nil || !p.Chosen || p.Result.Mount.State == "unavailable" {
+		return nil
+	}
+	s := p.Selection
+	fields := url.Values{"csrf": {v.CSRF}, "return": {"/access-recheck"}, "generation": {s.Generation}, "user": {s.User}, "group": {s.Group}, "dataset": {s.Dataset}}
+	// A browser may percent-encode tilde, which url.Values leaves intact.
+	encoded := fields.Encode()
+	if len(encoded)+2*strings.Count(encoded, "~") > admin.MaxBodyBytes {
+		return nil
+	}
+	return &s
+}
+
+func (a *app) refreshAccess(w http.ResponseWriter, r *http.Request) {
+	form := r.PostForm
+	s := observation.AccessSelection{Generation: form.Get("generation"), User: form.Get("user"), Group: form.Get("group"), Dataset: form.Get("dataset")}
+	requested, err := a.manager.RefreshAccess(r.Context(), s)
+	v := view{Path: "/users", Title: "Recheck selection", Identity: true, CSRF: admin.RequestCSRF(r), State: a.manager.State()}
+	if r.Header.Get("HX-Request") == "true" {
+		if err != nil {
+			_, v.ErrorCode, v.Error = resultError(err)
+		} else {
+			v.RefreshLink = accessRecheckURL(s)
+			v.CollectionRequested = requested
+		}
+		a.render(w, "refresh", v, http.StatusOK)
+		return
+	}
+	if err != nil {
+		a.fail(w, r, err, false, v)
+		return
+	}
+	http.Redirect(w, r, accessRecheckURL(s), http.StatusSeeOther)
 }

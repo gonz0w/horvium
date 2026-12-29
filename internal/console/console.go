@@ -39,6 +39,8 @@ type row struct {
 }
 type option struct{ Value, Label string }
 type view struct {
+	RefreshLink                                                                                   string
+	CollectionRequested                                                                           bool
 	Title, Path, Generation, CSRF, Selected, Error, ErrorCode, Filter, Sort, Desc, Next, Previous string
 	Offset, Limit, Total                                                                          int
 	Columns                                                                                       []string
@@ -485,6 +487,11 @@ func (a *app) refresh(w http.ResponseWriter, r *http.Request) {
 	allowed := map[string]bool{"csrf": true}
 	if !jsonMode {
 		allowed["return"] = true
+		if r.PostForm.Get("return") == "/access-recheck" {
+			for _, key := range []string{"generation", "user", "group", "dataset"} {
+				allowed[key] = true
+			}
+		}
 	}
 	if r.URL.RawQuery != "" {
 		a.fail(w, r, observation.ErrQuery, jsonMode, view{})
@@ -501,6 +508,9 @@ func (a *app) refresh(w http.ResponseWriter, r *http.Request) {
 		path = "/"
 	}
 	switch path {
+	case "/access-recheck":
+		a.refreshAccess(w, r)
+		return
 	case "/", "/storage/pools", "/storage/datasets", "/storage/providers", "/users", "/groups":
 	default:
 		a.fail(w, r, observation.ErrQuery, jsonMode, view{})

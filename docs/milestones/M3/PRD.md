@@ -29,7 +29,9 @@ An authenticated operator can review a read-only permission preview for an exact
 observed user, candidate group and dataset. Blockers and independent pending checks
 remain visible. This partial SMB-T02 outcome grants no access.
 An operator can recheck the selected preview against a newer observation and see
-whether the selection changed before choosing it again.
+whether the selection changed before choosing it again. An operator can request
+collection from a selected preview and continue to the same comparison without
+recovering the original selection from browser history.
 The preview reports available mount observations and withholds proposed rights
 when those observations identify a blocker or cannot be used.
 An operator can inspect the selected filesystem locally before first use without

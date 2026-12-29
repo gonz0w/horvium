@@ -89,12 +89,19 @@
 </div>
 <form action="/refresh" method="post" hx-post="/refresh" hx-target="#refresh-status" hx-swap="outerHTML">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
-<input type="hidden" name="return" value="{{.Path}}">
+{{with .RefreshSelection}}<input type="hidden" name="return" value="/access-recheck">
+<input type="hidden" name="generation" value="{{.Generation}}">
+<input type="hidden" name="user" value="{{.User}}">
+<input type="hidden" name="group" value="{{.Group}}">
+<input type="hidden" name="dataset" value="{{.Dataset}}">
+{{else}}<input type="hidden" name="return" value="{{.Path}}">{{end}}
 <button class="secondary" type="submit">Request collection</button>
 </form>
 </div>
 <p id="refresh-status" role="status" aria-live="polite">
-</p>{{template "collector" .}}{{if .Error}}<section class="notice" role="alert">
+</p>{{template "collector" .}}
+{{if and .Preview .Preview.Chosen (not .Error) (not .RefreshSelection)}}<p>Requesting collection will return you to Users. Choose the selection again after collection finishes.</p>{{end}}
+{{if .Error}}<section class="notice" role="alert">
 <h2>{{.Error}}</h2>
 <p class="mono">{{.ErrorCode}}</p>
 <a href="{{.Path}}">Reload current observation</a>
@@ -228,7 +235,10 @@
 <p class="muted">{{if .Identity}}Read-only local observation. Refresh and repeat independent checks before commissioning file access.{{else}}Observation only. Collection-local IDs are not durable device identities. No resource is adopted.{{end}}</p>
 </aside>{{end}}</div>{{end}}
 
-{{define "refresh"}}<p id="refresh-status" role="status" aria-live="polite">{{if .Error}}{{.Error}}{{else}}Collection requested. This view remains on its displayed generation.{{end}} <a href="{{.Path}}">Load current observation</a>
+{{define "refresh"}}<p id="refresh-status" role="status" aria-live="polite">{{if .RefreshLink}}
+{{if .CollectionRequested}}Collection requested.{{else}}Collection is already in progress or a newer observation is available.{{end}}
+<a href="{{.RefreshLink}}" hx-get="{{.RefreshLink}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Recheck selection</a> after collection finishes.
+{{else}}{{if .Error}}{{.Error}}{{else}}Collection requested. This view remains on its displayed generation.{{end}} <a href="{{.Path}}">Load current observation</a>{{end}}
 </p>{{end}}
 
 {{define "capacity"}}<section class="capacity-section" aria-labelledby="capacity-title">
