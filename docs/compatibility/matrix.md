@@ -10,6 +10,9 @@ qualification remain pending.
 The preview includes a bounded unprivileged `getfsstat` mount observation and
 withholds proposed rights for specified mount blockers. Native behavior and browser
 qualification remain pending, as do independent mount identity and safety checks.
+Local read-only first-use inspection reports visible emptiness, root ownership and
+NFSv4 ACL capability. It does not prove GUID, enrollment or effective ACL rights.
+Native, browser and end-to-end qualification remain pending.
 Use matching CLI and service versions for permission previews. The CLI rejects
 older previews without mount evidence. Older strict clients reject the new field.
 
