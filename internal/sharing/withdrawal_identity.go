@@ -10,7 +10,7 @@ type withdrawalPins struct {
 }
 
 func (p *withdrawalPins) checkGrant(g grantReview, e grantEvidence) bool {
-	if !p.pinGrant(g, e) {
+	if !p.pinGrant(g, e) || !p.localDenial(e, &p.grants) {
 		return false
 	}
 	p.grants.retain(e.inventoryCheck(&p.identityPins, g))
@@ -27,6 +27,6 @@ type withdrawalIdentity struct {
 
 func (x *withdrawalIdentity) matches(p *withdrawalPins, g grantReview, n nonmemberControl, scope sampleScope, stage credentialPhase) bool {
 	return x.stage == stage && x.scope == scope && p.sameMembers(x.members) &&
-		p.sameAuthority(x.ids, x.roles, scope, g) && n.unprivileged(scope, x.visitorRoles) &&
+		p.sameAuthority(x.ids, x.roles, scope, g) && n.unprivileged(scope, x.visitorRoles) && p.denial.sameGraph(x.visitorRoles) &&
 		n.historyMatches(scope, x.members, x.ids, x.visitorIDs)
 }

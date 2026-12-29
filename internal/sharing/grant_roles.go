@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package sharing
 
-import "slices"
-
 // One local grant has exactly two role reads around the effective lookup.
 // Only detached, validated rows may outlive that observation in a preview.
 type grantRoleReads struct {
@@ -29,10 +27,7 @@ func (s grantRoleSource) privileges() privilegeSnapshot {
 	}
 	// Resolution bounded the graph and rejected duplicate nodes and edges.
 	if r.count == 0 {
-		r.expected = h
-		r.expected.principals = slices.Clone(h.principals)
-		r.expected.roles = slices.Clone(h.roles)
-		r.expected.links = slices.Clone(h.links)
+		r.expected = h.detached()
 	}
 	r.live[r.count] = h
 	r.count++

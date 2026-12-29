@@ -110,6 +110,9 @@ func (p localProvider) observeChecked(i permissionIntent) (grantEvidence, readin
 		return grantEvidence{}, checkGrantInputs
 	}
 	baseline := &localInventoryBaseline{members: members, target: f.inventory.digest()}
+	if initialNonmember.complete {
+		baseline.denial = f.nonmemberRoles.detached()
+	}
 	first := firstRecords(f.source)
 	if first == nil {
 		return grantEvidence{}, checkPublicRecords

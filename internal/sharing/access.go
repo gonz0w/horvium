@@ -107,7 +107,8 @@ func (p *localPermissions) compareAccess(operation uint64, s localSelection, run
 	if before.target.current.contents != populatedTree || !g.matches(before) || !j.currentHead() {
 		return failedPreconditions
 	}
-	if !control.denial.nonmember.verified(g.sampleScope(run), before) {
+	var denials recoveryChecks
+	if !control.denial.nonmember.verified(g.sampleScope(run), before) || !pins.localDenial(before, &denials) {
 		return failedDenials
 	}
 	if control.treeDigest == [32]byte{} {
@@ -129,8 +130,11 @@ func (p *localPermissions) compareAccess(operation uint64, s localSelection, run
 	if check := results.failure(g, run, control, after); check != "" {
 		return check
 	}
+	if !pins.localDenial(after, &denials) {
+		return failedDenials
+	}
 	afterCheck := after.inventoryCheck(&pins, g)
-	stable := func() bool { return beforeCheck() && afterCheck() }
+	stable := func() bool { return denials.valid() && beforeCheck() && afterCheck() }
 	// A journal read must not repair inconsistent observations.
 	if !stable() {
 		return failedCollection

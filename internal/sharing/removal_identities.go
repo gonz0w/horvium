@@ -17,6 +17,7 @@ type removalIdentities struct {
 // obtain the original inventories separately from the fresh observations.
 type identityPins struct {
 	retirementBindings
+	denial  roleInventory
 	roles   roleInventory
 	members membershipInventory
 	groups  []groupRef
