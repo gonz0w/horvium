@@ -222,7 +222,12 @@ func (o *localOperator) reviewEstablished(p *pendingAction, action localAction, 
 			return grantReview{}, false
 		}
 		decision := func() permissionAuthority { return l.validDecision(o.guard.rotationAuthority(r)) }
-		if decision() == (permissionAuthority{}) || l.rotationBaseline(j, g, r, new(retirementBindings)) == nil || !j.currentHead() || decision() == (permissionAuthority{}) {
+		if decision() == (permissionAuthority{}) {
+			return grantReview{}, false
+		}
+		tree := o.guard.rotationTree(r)
+		if l.rotationBaseline(j, g, r, new(retirementBindings), tree) == nil || !j.currentHead() || decision() == (permissionAuthority{}) ||
+			!r.preservesTree(tree, g.binding.acl, nil) {
 			return grantReview{}, false
 		}
 		p.rotate = r

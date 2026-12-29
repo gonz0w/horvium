@@ -521,6 +521,14 @@ rotation, restart and history. Historical rotated records do not retroactively p
 these checks. These synthetic tests handle no secrets, perform no actual service
 effects and add no public API, journal change, clearance or #151 behavior.
 
+For synthetic SMB-T02/T03/T04/T06/T07/T08/T09 rotation, require an independently
+approved complete tree digest. Check the tree, root ownership, reviewed handle file,
+known control and restricted sibling, and disjoint temporary IDs at preview and
+before and after intent. Corroborate every retired handle before replacement. At
+cutover compare the successor tree with the six samples and old handles, and recheck
+borrowed evidence across callbacks. Preserve refusal before intent and uncertainty,
+hold and no replay after intent.
+
 For M3-SMB-ID-001, M3-SMB-APPLY-001 and M3-SMB-REVOKE-001, exercise the
 private [operator review](../../../internal/sharing/operator.go) as an
 SMB-T01/T02/T08/T09 subset. Cover preparation, rotation and permanent removal

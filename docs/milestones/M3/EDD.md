@@ -516,6 +516,14 @@ rechecks authority, grant and journal. Failure after intent remains uncertain,
 without replay or automatic regrant. Historical rotated records remain history
 and do not prove these later checks were performed.
 
+Rotation requires an independently approved complete tree digest. Preview and the
+checks before and after intent compare the tree, root ownership, reviewed handle file,
+known control and restricted sibling, and disjoint temporary IDs. Every retired handle
+is corroborated before replacement. At cutover the successor tree is compared with the
+six samples and old handles, and borrowed evidence is rechecked across callbacks. Drift
+before intent refuses the change. Failure after intent remains uncertain and held,
+without replay.
+
 This synthetic comparison handles no secrets, performs no actual service effects
 and adds no public API, journal change, clearance or #151 behavior.
 

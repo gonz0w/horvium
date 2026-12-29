@@ -4,10 +4,12 @@ package sharing
 import "testing"
 
 type rotationFixture struct {
-	sample         stricterCase
-	duringCutover  func(*cutoverProof)
-	cutoverCalls   int
-	missingCutover bool
+	rotationInventory preservationTree
+	adjustInventory   func(*preservationTree)
+	sample            stricterCase
+	duringCutover     func(*cutoverProof)
+	cutoverCalls      int
+	missingCutover    bool
 	*removalBackend
 	approved                            rotationRequest
 	retiredCalls, replacementCalls      int
@@ -62,6 +64,7 @@ func rotationCase(t *testing.T) (*localPermissions, *rotationFixture) {
 	next.generation++
 	sample := newStricterCase(t)
 	b := &rotationFixture{sample: sample, removalBackend: f, approved: rotationRequest{retiredContexts: [3]uint64{401, 402, 403}, control: sample.f.accessControl, retiredLabel: 25, selection: f.request.selection, grant: 9, operation: 10, run: 77, target: f.request.target, next: next}}
+	b.pinRotationTree()
 	return b.open(t), b
 }
 
@@ -72,6 +75,7 @@ func (b *rotationFixture) advance(g grantReview) {
 	r.run++
 	r.target.binding = r.next
 	r.target.scope = g.sampleScope(r.run)
+	b.rotationInventory.scope = r.target.scope
 	r.target.handle++
 	r.next.generation++
 	for i := range b.evidence.steps {

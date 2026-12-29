@@ -131,12 +131,14 @@ func (objects preservationIndex) matches(scope sampleScope, pin [32]byte, acl ro
 			return false
 		}
 	}
-	if activity != nil {
-		for _, handle := range activity.handles {
-			o := objects[handle.file]
-			if o.kind != fileSample || o.generation != handle.generation || o.content != handle.content {
-				return false
-			}
+	return activity == nil || objects.matchesHandles(activity)
+}
+
+func (objects preservationIndex) matchesHandles(activity *activityBaseline) bool {
+	for _, handle := range activity.handles {
+		o := objects[handle.file]
+		if o.kind != fileSample || o.generation != handle.generation || o.content != handle.content {
+			return false
 		}
 	}
 	return true

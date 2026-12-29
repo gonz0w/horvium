@@ -5,6 +5,7 @@ package sharing
 // Activity describes the old inventory in the successor's current scope.
 // The login refusals name the disabled binding, never a credential value.
 type cutoverProof struct {
+	tree              preservationTree
 	retiredDenials    [8]denialAttempt
 	retiredManagement managementEvidence
 	retiredProof      [2]refusalEvidence
@@ -42,14 +43,7 @@ func (c *accessControl) usesSession(id uint64) bool {
 	return false
 }
 
-// A newly created fixture cannot reuse an old handle's object. For any
-// shared existing object require the same generation and unchanged bytes.
-func (v *cutoverProof) preserves(b *activityBaseline, c *accessControl) bool {
-	for id := range b.sessions {
-		if c.usesSession(id) {
-			return false
-		}
-	}
+func (c *accessControl) temporaryIDs() map[uint64]bool {
 	newIDs := make(map[uint64]bool)
 	for _, f := range c.exchange.files {
 		newIDs[f.id] = true
@@ -60,6 +54,18 @@ func (v *cutoverProof) preserves(b *activityBaseline, c *accessControl) bool {
 	for _, t := range c.contention.trials {
 		newIDs[t.file.id] = true
 	}
+	return newIDs
+}
+
+// A newly created fixture cannot reuse an old handle's object. For any
+// shared existing object require the same generation and unchanged bytes.
+func (v *cutoverProof) preserves(b *activityBaseline, c *accessControl) bool {
+	for id := range b.sessions {
+		if c.usesSession(id) {
+			return false
+		}
+	}
+	newIDs := c.temporaryIDs()
 	existing := make(map[uint64]accessSample)
 	for _, s := range v.access.tree {
 		existing[s.id] = s

@@ -18,6 +18,7 @@ func (b *rotationFixture) cutover(r rotationRequest) (cutoverProof, bool) {
 			s.content = [32]byte{11}
 		}
 	}
+	v.tree = preservationTree{true, v.access.tree[0].scope, slices.Clone(b.rotationInventory.rows)}
 	v.activity = b.evidence.activity[4]
 	v.activity.sessions = slices.Clone(v.activity.sessions)
 	v.activity.handles = slices.Clone(v.activity.handles)
