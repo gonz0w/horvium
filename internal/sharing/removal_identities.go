@@ -29,19 +29,15 @@ func (p *identityPins) pin(g grantReview, m membershipInventory, h smbInventory)
 		!h.matches(m, b.secretBinding, g.epoch) {
 		return false
 	}
-	for _, u := range m.users {
-		if len(u.shell) > maxPublicLine {
-			return false
-		}
-	}
 	if p.groups != nil {
 		return p.sameMembers(m) && p.matches(h, b.secretBinding)
 	}
+	members, ok := m.snapshot()
+	if !ok {
+		return false
+	}
 	p.groups = groups
-	p.members = m
-	p.members.users = slices.Clone(m.users)
-	p.members.groups = slices.Clone(m.groups)
-	p.members.supplementary = slices.Clone(m.supplementary)
+	p.members = members
 	p.mappings = slices.Clone(h.mappings)
 	p.active = slices.Clone(h.active)
 	return true
@@ -67,8 +63,25 @@ func sameInventoryRows[T comparable](original, current []T) bool {
 }
 
 func (p *identityPins) sameMembers(m membershipInventory) bool {
+	return p.members.sameRows(m)
+}
+
+// Call only after project has validated row counts, names and edges.
+func (m membershipInventory) snapshot() (membershipInventory, bool) {
+	for _, u := range m.users {
+		if len(u.shell) > maxPublicLine {
+			return membershipInventory{}, false
+		}
+	}
+	m.users = slices.Clone(m.users)
+	m.groups = slices.Clone(m.groups)
+	m.supplementary = slices.Clone(m.supplementary)
+	return m, true
+}
+
+func (original membershipInventory) sameRows(m membershipInventory) bool {
 	// Bound incoming strings before using whole rows as map keys.
-	if len(m.users) != len(p.members.users) || len(m.groups) != len(p.members.groups) {
+	if len(m.users) != len(original.users) || len(m.groups) != len(original.groups) {
 		return false
 	}
 	for _, u := range m.users {
@@ -81,9 +94,9 @@ func (p *identityPins) sameMembers(m membershipInventory) bool {
 			return false
 		}
 	}
-	return m.complete && m.local && m.revision == p.members.revision &&
-		sameInventoryRows(p.members.users, m.users) && sameInventoryRows(p.members.groups, m.groups) &&
-		sameInventoryRows(p.members.supplementary, m.supplementary)
+	return m.complete && m.local && m.revision == original.revision &&
+		sameInventoryRows(original.users, m.users) && sameInventoryRows(original.groups, m.groups) &&
+		sameInventoryRows(original.supplementary, m.supplementary)
 }
 
 func (p *identityPins) preserved(x removalIdentities, scope sampleScope, g grantReview, n nonmemberControl) bool {

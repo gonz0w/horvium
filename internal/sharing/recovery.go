@@ -104,22 +104,28 @@ func (o *localOperator) checkAccess(r *recoveryReport, checks *recoveryChecks, a
 	// Consume even a failed run. A later observation must be independent.
 	o.lastAccessRun = c.run
 	var stable func() bool
-	collect := func() (accessResults, bool) {
+	collect := func(pins *identityPins) (accessResults, bool) {
 		if !authorized() || !j.currentHead() {
 			return accessResults{}, false
 		}
 		v, ok := source.accessSamples(key, c.run)
 		// Validate before authority can repair a bad inventory. Keep only
-		// the bounded tree views through the last admission callback.
+		// the bounded tree and identity inventories through the last admission callback.
 		matched := ok && v.key == key && v.run == c.run &&
 			v.continuity.matches(c.continuity, c.control, j.establishedBinding(), c.run, &v.results)
 		if matched {
-			stable = v.treeCheck(c.control.treeDigest, j.establishedBinding().sampleScope(c.run), c.continuity.requested)
+			g := j.establishedBinding()
+			trees := v.treeCheck(c.control.treeDigest, g.sampleScope(c.run), c.continuity.requested)
+			stable = trees
+			if c.continuity.requested {
+				identities := v.identityCheck(pins, g)
+				stable = func() bool { return trees() && identities() }
+			}
 			matched = stable()
 		}
 		return v.results, authorized() && matched
 	}
-	if check := o.local.accessFailure(r.operation, r.selection, c.run, c.control, collect); check != "" {
+	if check := o.local.compareAccess(r.operation, r.selection, c.run, c.control, checks, collect); check != "" {
 		return suspensionDetail{check, c.run}
 	}
 	if !stable() {

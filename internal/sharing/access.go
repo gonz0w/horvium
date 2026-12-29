@@ -88,7 +88,14 @@ func (p *localPermissions) verifyAccess(operation uint64, s localSelection, run 
 }
 
 func (p *localPermissions) accessFailure(operation uint64, s localSelection, run uint64, control accessControl, collect func() (accessResults, bool)) failedCheck {
-	if run == 0 || collect == nil || !p.mu.TryLock() {
+	if collect == nil {
+		return failedPreconditions
+	}
+	return p.compareAccess(operation, s, run, control, nil, func(*identityPins) (accessResults, bool) { return collect() })
+}
+
+func (p *localPermissions) compareAccess(operation uint64, s localSelection, run uint64, control accessControl, checks *recoveryChecks, collect func(*identityPins) (accessResults, bool)) failedCheck {
+	if run == 0 || !p.mu.TryLock() {
 		return failedPreconditions
 	}
 	defer p.mu.Unlock()
@@ -106,7 +113,12 @@ func (p *localPermissions) accessFailure(operation uint64, s localSelection, run
 	if control.treeDigest == [32]byte{} {
 		return failedPreconditions
 	}
-	results, ok := collect()
+	var pins identityPins
+	beforeCheck := before.inventoryCheck(&pins, g)
+	if inputs, valid := before.inputs(); !valid || inputs != g.grantInputs || !pins.pin(g, *before.members, before.mappings.live) {
+		return failedPreconditions
+	}
+	results, ok := collect(&pins)
 	if !ok {
 		return failedCollection
 	}
@@ -114,15 +126,26 @@ func (p *localPermissions) accessFailure(operation uint64, s localSelection, run
 	if !results.preserved(&control, scope, g.binding.acl, nil) {
 		return failedInheritance
 	}
-	if check := results.failure(g, run, control, p.observeSelection(j, s)); check != "" {
+	after := p.observeSelection(j, s)
+	if check := results.failure(g, run, control, after); check != "" {
 		return check
+	}
+	afterCheck := after.inventoryCheck(&pins, g)
+	stable := func() bool { return beforeCheck() && afterCheck() }
+	// A journal read must not repair inconsistent observations.
+	if !stable() {
+		return failedCollection
 	}
 	if !j.currentHead() {
 		return failedHead
 	}
+	if !stable() {
+		return failedCollection
+	}
 	if !results.preserved(&control, scope, g.binding.acl, nil) {
 		return failedInheritance
 	}
+	checks.retain(stable)
 	return ""
 }
 
