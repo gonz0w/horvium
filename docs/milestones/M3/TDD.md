@@ -762,6 +762,14 @@ evidence must trigger the existing sample-collection hold without replay. These
 synthetic tests perform no actual outage, service action or probe, add no public API,
 format change or #151 behavior, and do not replace held native and final E2E checks.
 
+For synthetic SMB-T02/T03/T07/T08 continuity, require both clients at all five
+optional outage checkpoints to show fresh authenticated B with effective identity
+and SMB refusals for anonymous, wrong-label and administrator presentations. Require
+24 paired connect, list, read and write denials per checkpoint across B, anonymous
+and wrong-label presentations, without disclosure or changes. Bind the fresh
+per-client file session, context, elapsed time and component states. These supplied
+observations perform no actual outage and do not change ordinary access checks.
+
 For M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and M3-SMB-RECOVERY-001,
 exercise paired restricted-file evidence as an SMB-T02/T03/T04/T07/T08 subset.
 On both file-user sessions require a fresh paired client/server uncached control read

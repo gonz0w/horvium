@@ -5,6 +5,7 @@ package sharing
 // never stops a service or makes a connection. Zero controls and a zero
 // trace leave an ordinary populated comparison unchanged.
 type continuityControl struct {
+	logins                                           [5][2]outageLoginControl
 	deniedContexts                                   [5][2]uint64
 	heldContexts                                     [2]uint64
 	contexts                                         [5][2]uint64
@@ -27,7 +28,15 @@ type componentObservation struct {
 	state                componentState
 }
 
+// The wrong-label context is already part of the continuity control.
+type outageLoginControl struct {
+	session, context uint64
+	anonymous, admin uint64
+}
+
 type continuityClient struct {
+	outsider                    sessionEvidence
+	anonymous, admin            refusalEvidence
 	heldIdentity                sessionIdentity // After baseline, recheck the still-open session.
 	deniedProof                 refusalEvidence
 	openedProof, connectedProof sessionEvidence
@@ -39,6 +48,7 @@ type continuityClient struct {
 }
 
 type continuityStep struct {
+	denials                [24]denialAttempt
 	restricted             [2]restrictedContinuity
 	elapsedMS              uint64
 	management, helper     componentObservation
@@ -100,6 +110,12 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 			s.permissions != c.isolation.permissions || s.namespace != c.denial.namespace {
 			return false
 		}
+		step := restrictedCheckpoint{s.elapsedMS, management, helper}
+		expected := c.denialControls()
+		expected.checkpoint, expected.step = step, i+1
+		expected.controlSessions = d.sessions[i]
+		visitor := c.denial.nonmember.identity(scope)
+		visitor.checkpoint = i + 1
 		for j, who := range r.exchange.logins {
 			existing := r.attempts[0]
 			existing.session = d.heldSessions[j]
@@ -127,13 +143,22 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 			want.connectedProof = c.sessions.expectedSession(scope, j, c.login.file, connected.session, d.contexts[i][j])
 			want.connectedProof.bindIdentity(effective)
 			want.deniedProof = c.sessions.expectedRefusal(scope, j, denied.presented, d.deniedContexts[i][j])
-			step := restrictedCheckpoint{s.elapsedMS, management, helper}
+			login := d.logins[i][j]
+			want.outsider = c.sessions.expectedSession(scope, j, c.denial.outsider, login.session, login.context)
+			want.outsider.bindIdentity(visitor)
+			want.anonymous = c.sessions.expectedRefusal(scope, j, loginIdentity{}, login.anonymous)
+			want.admin = c.sessions.expectedRefusal(scope, j, c.login.admin, login.admin)
+			expected.clients[j].session = login.session
+			expected.contexts[j] = [3]uint64{login.context, d.deniedContexts[i][j], login.anonymous}
 			files := &s.restricted[j]
 			if s.clients[j] != want ||
 				!files.held.matches(&c, scope, j, d.heldSessions[j], d.heldContexts[j], d.handles[j], step) ||
 				!files.fresh.matches(&c, scope, j, d.sessions[i][j], d.contexts[i][j], 0, step) {
 				return false
 			}
+		}
+		if !expected.matches(scope, &s.denials) {
+			return false
 		}
 	}
 	return true
