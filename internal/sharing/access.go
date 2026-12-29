@@ -76,7 +76,12 @@ func (p *localPermissions) establishedGrant(operation uint64, s localSelection) 
 	}
 	defer p.mu.Unlock()
 	j, g, ok := p.completedGrant(operation, s)
-	if !ok || !g.matches(p.observeSelection(j, s)) || !j.currentHead() {
+	if !ok {
+		return grantReview{}, false
+	}
+	e := p.observeSelection(j, s)
+	active := g.activeCheck(e.lifecycle)
+	if !g.matches(e) || !j.currentHead() || !active() {
 		return grantReview{}, false
 	}
 	return g, true
@@ -105,7 +110,8 @@ func (p *localPermissions) compareAccess(operation uint64, s localSelection, run
 		return failedPreconditions
 	}
 	before := p.observeSelection(j, s)
-	if before.target.current.contents != populatedTree || !g.matches(before) || !j.currentHead() {
+	beforeActive := g.activeCheck(before.lifecycle)
+	if before.target.current.contents != populatedTree || !g.matches(before) || !j.currentHead() || !beforeActive() {
 		return failedPreconditions
 	}
 	var denials recoveryChecks
@@ -120,7 +126,7 @@ func (p *localPermissions) compareAccess(operation uint64, s localSelection, run
 		return failedPreconditions
 	}
 	results, ok := collect(&pins)
-	if !ok {
+	if !ok || !beforeActive() {
 		return failedCollection
 	}
 	scope := g.sampleScope(run)
@@ -138,7 +144,10 @@ func (p *localPermissions) compareAccess(operation uint64, s localSelection, run
 		return failedDenials
 	}
 	afterCheck := after.inventoryCheck(&pins, g)
-	stable := func() bool { return denials.valid() && beforeCheck() && afterCheck() }
+	afterActive := g.activeCheck(after.lifecycle)
+	stable := func() bool {
+		return beforeActive() && afterActive() && denials.valid() && beforeCheck() && afterCheck()
+	}
 	// A journal read must not repair inconsistent observations.
 	if !stable() {
 		return failedCollection

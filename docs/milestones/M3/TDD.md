@@ -216,6 +216,15 @@ Refuse inconsistent evidence, preserve holds and no replay, and disclose no part
 catalog result. Keep unrelated rows private and transient. These checks grant no new
 authority or native qualification.
 
+For portable active credential continuity, change eligibility, the reviewed
+credential and the service epoch independently during callbacks in local preparation,
+established access including recovery admission, and rotation and removal preview
+and intent. Supply a clean later observation and require detection of earlier drift.
+Refuse before intent and report uncertainty without replay after intent, until
+deliberate withdrawal begins. Exercise the intended lifecycle transitions, detached
+previews and unchanged journal format. These synthetic checks do not qualify native
+behavior.
+
 For M3-SMB-ID-001 and M3-SMB-ACCESS-001, exercise the private portable
 [established access verification](../../../internal/sharing/access.go) as an
 SMB-T02/T04 subset. Bind a completed permission operation and current journal

@@ -91,6 +91,13 @@ func (c *credentialLifecycle) eligible(binding credential) bool {
 		c.service != 0 && c.incarnation != 0
 }
 
+// Only retain this check while the grant must remain active. Withdrawal
+// deliberately changes the live credential and uses its own stage checks.
+func (g grantReview) activeCheck(live *credentialLifecycle) func() bool {
+	binding, epoch := g.binding.secretBinding, g.epoch
+	return func() bool { return live.eligible(binding) && live.epoch() == epoch }
+}
+
 // An ambiguous or repeated operation cannot restore an earlier grant.
 // This model deliberately has no automatic exit from reconciliation.
 func (c *credentialLifecycle) hold() bool {

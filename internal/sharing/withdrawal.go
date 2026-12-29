@@ -110,7 +110,11 @@ func (p *localPermissions) removeReviewed(r removalRequest, reviewed identityPin
 	}
 	bindings := withdrawalPins{identityPins: reviewed}
 	live, _, valid := p.removalBaseline(j, g, r, &bindings)
-	if !valid || p.removalDecision(b, r) != a || !bindings.grants.valid() {
+	if !valid {
+		return removalRefused
+	}
+	original := *live
+	if p.removalDecision(b, r) != a || *live != original || !bindings.grants.valid() {
 		return removalRefused
 	}
 
@@ -123,7 +127,7 @@ func (p *localPermissions) removeReviewed(r removalRequest, reviewed identityPin
 		next.Version = 2
 	}
 	next.Phase, next.Removal = "removing", &m
-	if !j.replaceRecord(next, j.review) || !bindings.grants.valid() {
+	if !j.replaceRecord(next, j.review) || *live != original || !bindings.grants.valid() {
 		return removalUncertain
 	}
 
@@ -131,7 +135,6 @@ func (p *localPermissions) removeReviewed(r removalRequest, reviewed identityPin
 	if !valid || current != live {
 		return removalUncertain
 	}
-	original := *live
 	if !j.currentHead() || p.removalDecision(b, r) != a || *live != original || !bindings.grants.valid() {
 		return removalUncertain
 	}
