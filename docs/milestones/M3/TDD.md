@@ -637,6 +637,13 @@ evidence must be unknown. Every finding remains blocked with possible exposure,
 without attribution, login probes, replay, completion, clearance, journal changes,
 native effects, public API or #151 behavior. Native checks remain held and E2E is last.
 
+For synthetic SMB-T02/T08/T09 interrupted rotation and removal recovery and
+containment, require independent nonmember controls, active mapping and membership,
+directory resolution against the same public records as the grantee, privileged-role
+exclusion and corroborated identifier history. Preserve both accounts' reference
+evidence across callbacks, blocked status, possible exposure and no replay. These
+supplied checks do not qualify native behavior.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
 M3-SMB-REVOKE-001 and M3-SMB-RECOVERY-001, exercise private
 [removal recovery](../../../internal/sharing/removal_recovery.go) as an

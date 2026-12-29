@@ -25,12 +25,13 @@ func (f *interruptedFixture) original() (membershipInventory, smbInventory) {
 	old := f.prior.binding.secretBinding
 	h := smbInventory{complete: true, local: true, membership: f.revision, epoch: f.prior.epoch, mappings: []smbMapping{{old.subject, true}}, active: []activeBinding{{old, 1}}}
 	f.adjustMappings(&h)
+	addVisitorMapping(&h)
 	return m, h
 }
 func (f *interruptedFixture) interruptedControls(k recoveryKey) (interruptedControls, bool) {
 	f.run++
 	m, h := f.original()
-	c := interruptedControls{k, f.run, m, h}
+	c := interruptedControls{fixtureNonmember(), k, f.run, m, h}
 	if f.adjust != nil {
 		f.adjust(&c)
 	}
@@ -60,6 +61,7 @@ func (f *interruptedFixture) interruptedSamples(k recoveryKey, run uint64) (inte
 	slices.Reverse(h.mappings)
 	slices.Reverse(h.active)
 	d := multiGroup()
+	*d.records() = fixturePublicAccounts()
 	view := d.effective.(*testDirectory)
 	row := view.sids[testSID]
 	row.enabled = f.state != observedDisabled && f.state != observedWithdrawal
@@ -69,7 +71,8 @@ func (f *interruptedFixture) interruptedSamples(k recoveryKey, run uint64) (inte
 	view.sids[testSID], view.smbNames["reader"] = row, row
 	roles := fixtureRoles(f.localFixture)
 	roles.epoch = g.epoch
-	v := interruptedSamples{target: fixtureTargetProof(g.sampleScope(run), reconcile), key: k, scope: g.sampleScope(run), members: m, mappings: h, ids: fixtureIdentifiers(), roles: roles,
+	v := interruptedSamples{nonmemberIDs: fixtureVisitorIDs(), nonmemberRoles: fixtureVisitorRoles(g.epoch),
+		nonmemberDirectory: fixtureDirectoryEvidence(g.epoch, false, 4), target: fixtureTargetProof(g.sampleScope(run), reconcile), key: k, scope: g.sampleScope(run), members: m, mappings: h, ids: fixtureIdentifiers(), roles: roles,
 		acl: g.binding.acl, evaluation: fixtureEvaluation(f.registration, f.revision, g.binding.acl, g.epoch), effective: view, source: d.source}
 	if f.duringRead != nil {
 		f.duringRead(&v)
@@ -166,8 +169,8 @@ func TestInterruptedDrift(t *testing.T) {
 		"group":      func(v *interruptedSamples) { v.members.supplementary = nil },
 		"id":         func(v *interruptedSamples) { v.ids.restorable.complete = false },
 		"role":       func(v *interruptedSamples) { nestedRoles(&v.roles, 1, hostAdmin) },
-		"active":     func(v *interruptedSamples) { v.mappings.mappings[1].enabled = true },
-		"other":      func(v *interruptedSamples) { v.mappings.active[0].binding.generation++ },
+		"active":     func(v *interruptedSamples) { v.mappings.mappings[2].enabled = true },
+		"other":      func(v *interruptedSamples) { v.mappings.active[1].binding.generation++ },
 		"epoch":      func(v *interruptedSamples) { v.mappings.epoch.incarnation++ },
 		"acl":        func(v *interruptedSamples) { v.acl.root = dirRights },
 		"evaluation": func(v *interruptedSamples) { v.evaluation.rows[0].result = aclAllowed },
@@ -183,7 +186,7 @@ func TestInterruptedDrift(t *testing.T) {
 			v.effective = lookupHook{v.effective, func() { v.source.(*publicRecords).group += "new:*:9999:\n" }}
 		},
 		"changed mapping": func(v *interruptedSamples) {
-			v.effective = lookupHook{v.effective, func() { v.mappings.mappings[1].enabled = true }}
+			v.effective = lookupHook{v.effective, func() { v.mappings.mappings[2].enabled = true }}
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
