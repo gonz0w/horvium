@@ -4,8 +4,12 @@ Use an authenticated Horvium session to inspect local identity observations befo
 reviewing a share. The Users and Groups pages show the current inventory generation.
 Open a user to inspect the UID, primary GID and group, no-login status, supplementary
 groups, candidate groups, blockers and pending checks. Open a group to inspect its
-GID, primary and supplementary members, and blockers. Sort by name or numeric ID,
-filter results and use pagination to find an entry.
+GID, primary and supplementary members, candidate user and blockers. Sort by name,
+numeric ID or **Candidates first**, filter results and use pagination to find an
+entry. Filtering happens before pagination. In ascending candidate order, entries
+with candidates appear first, then names are sorted within each group. Descending
+order reverses both. When the observation is stale, candidates are withheld and
+candidate sorting uses name order. Refresh and reload to inspect candidates again.
 
 A candidate group has the selected user as its sole local member. A candidate is
 an observation for review, not approval to share. The public local files do not
@@ -15,7 +19,10 @@ ACLs or an export.
 ## Preview permissions in the Console
 
 1. In **Users**, open an account and follow a candidate group under **Sharing
-   eligibility**. If there are no candidates, inspect the local blockers first.
+   eligibility**. Alternatively, open a group in **Groups** and follow its
+   candidate user to the permission preview. If there is no candidate, inspect
+   the local blockers first. The selected user and group keep the same generation
+   when you continue to the dataset picker.
 2. Filter the dataset list by name or move between pages. Choose the exact dataset.
 3. Check the UID, GID, pool and dataset names and both GUIDs. A pool root or a
    pool whose health is anything other than `ONLINE` blocks the preview. An
@@ -163,8 +170,16 @@ again with the current users result.
 Use the existing `-sort`,
 `-filter`, `-offset` and `-limit` options to navigate lists. See the
 [development inventory guide](M1-development.md) for token and refresh handling.
-Sort users by `name` or `uid` and groups by `name` or `gid`. The name filter is
-case-sensitive. Follow the link between Users and Groups to keep the same observation.
+Sort users by `name`, `uid` or `candidates` and groups by `name`, `gid` or
+`candidates`. For example, add `-sort candidates` to either inventory command to
+list candidates first. The name filter is case-sensitive. Follow the link between
+Users and Groups to keep the same observation.
+
+The group list API and CLI include an optional `CandidateUser` when an unblocked
+group has exactly one unblocked local member and that user's candidate groups
+include the group. The member may be primary or supplementary. Stale observations
+withhold the field. Strict JSON consumers must accept the added optional field. A
+candidate is a starting point for review and does not grant permissions.
 
 ## If the directory is unavailable
 

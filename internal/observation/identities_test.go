@@ -3,7 +3,9 @@ package observation
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -71,5 +73,54 @@ func TestLocalDirectoryGenerations(t *testing.T) {
 	m.collect(ctx)
 	if _, err = m.Users(ctx, Query{Generation: first}); !errors.Is(err, ErrExpired) {
 		t.Fatal("expired generation")
+	}
+}
+
+func TestIdentityCandidateOrder(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now().UTC()
+	dir, err := sharing.ParseLocalDirectory(
+		"adminuser:*:40:40::/:/bin/sh\nzoe:*:42:42::/:/usr/sbin/nologin\n",
+		"accounts:*:40:\nphotos:*:41:zoe\nwork:*:42:\nfamily:*:43:zoe,adminuser\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := NewWithIdentities(DefaultConfig(), sourceFunc(func(context.Context, string) (inventory.Snapshot, error) { return sample(now, 0), nil }), nil, func(context.Context) (sharing.LocalDirectory, error) { return dir, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.now = func() time.Time { return now }
+	m.collect(ctx)
+	q := Query{Generation: m.State().CurrentID, Sort: "candidates", Limit: 1}
+	users, err := m.Users(ctx, q)
+	if err != nil || !users.More || users.Rows[0].Name != "zoe" {
+		t.Fatal("user candidate order", users, err)
+	}
+	for i, name := range []string{"photos", "work", "accounts", "family"} {
+		q.Offset = i
+		groups, e := m.Groups(ctx, q)
+		if e != nil || groups.Total != 4 || len(groups.Rows) != 1 || groups.Rows[0].Name != name {
+			t.Fatal("group candidate order", groups, e)
+		}
+		b, _ := json.Marshal(groups.Rows[0])
+		if strings.Contains(string(b), `"CandidateUser":"zoe"`) != (i < 2) || i >= 2 && strings.Contains(string(b), "CandidateUser") {
+			t.Fatal(string(b))
+		}
+	}
+	q.Offset, q.Descending, q.Filter = 0, true, "o"
+	groups, err := m.Groups(ctx, q)
+	if err != nil || groups.Total != 3 || groups.Rows[0].Name != "accounts" {
+		t.Fatal("reverse filtered order", groups, err)
+	}
+	now = now.Add(2 * time.Minute)
+	q.Descending, q.Filter, q.Limit = false, "", 10
+	groups, err = m.Groups(ctx, q)
+	b, _ := json.Marshal(groups.Rows)
+	if err != nil || !groups.Freshness.Stale || groups.Rows[0].Name != "accounts" || strings.Contains(string(b), "CandidateUser") {
+		t.Fatal("stale group candidates", groups, err)
+	}
+	users, err = m.Users(ctx, q)
+	if err != nil || users.Rows[0].Name != "adminuser" || len(users.Rows[1].Candidates) != 0 {
+		t.Fatal("stale user candidates", users, err)
 	}
 }

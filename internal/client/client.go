@@ -175,7 +175,7 @@ func (c *Client) Query(ctx context.Context, kind string, q observation.Query) (a
 		e := c.exchange(ctx, "GET", path, nil, &out)
 		return out, e
 	case "groups":
-		var out observation.Page[sharing.LocalGroup]
+		var out observation.Page[observation.GroupRow]
 		e := c.exchange(ctx, "GET", path, nil, &out)
 		return out, e
 	case "providers":

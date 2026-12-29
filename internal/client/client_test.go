@@ -56,15 +56,19 @@ func TestIdentityInventoryQuery(t *testing.T) {
 	for _, kind := range []string{"users", "groups"} {
 		t.Run(kind, func(t *testing.T) {
 			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.Method != "GET" || r.URL.Path != "/api/"+kind || r.URL.Query().Get("generation") != "first" || r.URL.Query().Get("filter") != "local" {
+				if r.Method != "GET" || r.URL.Path != "/api/"+kind || r.URL.Query().Get("generation") != "first" || r.URL.Query().Get("filter") != "local" || r.URL.Query().Get("sort") != "candidates" {
 					t.Error("lost inventory selection")
 				}
 				w.Header().Set("Content-Type", "application/json")
+				if kind == "groups" {
+					_, _ = w.Write([]byte(`{"Generation":"first","Rows":[{"Name":"local","PrimaryMembers":["lee"],"CandidateUser":"lee"}]}`))
+					return
+				}
 				_, _ = w.Write([]byte(`{"Generation":"first","Rows":[{"Name":"local"}]}`))
 			}))
 			defer s.Close()
 			c, _ := New(s.URL)
-			out, err := c.Query(context.Background(), kind, observation.Query{Generation: "first", Filter: "local"})
+			out, err := c.Query(context.Background(), kind, observation.Query{Generation: "first", Filter: "local", Sort: "candidates"})
 			if err != nil || out == nil {
 				t.Fatal("identity resource unavailable", err)
 			}
