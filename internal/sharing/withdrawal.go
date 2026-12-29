@@ -13,7 +13,8 @@ type removalRequest struct {
 }
 
 type removalResults struct {
-	access [3]removalAccessSample
+	finalTarget targetProof
+	access      [3]removalAccessSample
 	removalIdentities
 	tree       preservationTree
 	evaluation aclEvaluation
@@ -142,7 +143,8 @@ func (p *localPermissions) removeLocal(r removalRequest) removalOutcome {
 		live.hold()
 		return removalUncertain
 	}
-	if !results.evaluation.matches(j.review.plan.intent, g.binding.group.userGroupsGeneration, results.after.acl, live.epoch()) {
+	if !results.finalTarget.matches(results.scope, grantRemoved, restrictedCheckpoint{}) ||
+		!results.evaluation.matches(j.review.plan.intent, g.binding.group.userGroupsGeneration, results.after.acl, live.epoch()) {
 		live.hold()
 		return removalUncertain
 	}

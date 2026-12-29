@@ -36,6 +36,7 @@ func (f *recoveryFixture) removedSamples(k recoveryKey, run uint64) (removedSamp
 	v.identities.finalDisposition.scope.run = run
 	v.tree.scope.run = run
 	v.activity.scope.run = run
+	v.target = fixtureTargetProof(v.activity.scope, grantRemoved)
 	v.access.management = fixtureManagement(v.activity.scope, grantRemoved, fixtureRecoveryManagement(run))
 	v.activity.sessions = slices.Clone(v.activity.sessions)
 	v.activity.handles = slices.Clone(v.activity.handles)

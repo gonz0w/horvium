@@ -17,6 +17,7 @@ type removedControls struct {
 }
 
 type removedSamples struct {
+	target     targetProof
 	key        recoveryKey
 	run        uint64
 	tree       preservationTree
@@ -92,6 +93,7 @@ func (v *removedSamples) matches(j *permissionJournal, c *removedControls, old *
 	disabled := r.target.binding
 	disabled.active = false
 	return v.key == c.key && v.run == c.run && v.controls == after.controls &&
+		v.target.matches(scope, grantRemoved, restrictedCheckpoint{}) &&
 		pins.preserved(v.identities, scope, j.establishedBinding(), r.access.nonmember) &&
 		old.matches(v.activity, grantRemoved, scope) && v.tree.matches(scope, r.treeDigest, after, old) &&
 		r.access.valid(r.target, v.tree) && v.evaluation.matches(j.review.plan.intent, scope.userGroupsGeneration, after.acl, scope.epoch) &&

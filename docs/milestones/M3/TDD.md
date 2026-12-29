@@ -1304,6 +1304,16 @@ mount or path check, write, client or service execution. Trusted acquisition,
 prior-use authority, and real native and client access and denial qualification
 remain pending under #150.
 
+For synthetic SMB-T01/T02/T07/T08/T09, check a supplied populated dataset and
+complete mount and other-export inventories against the enrolled target, reviewed
+inventory revision and order-independent digest. Bound each inventory to 256 rows
+with explicit counts and zero unused slots. Cover ordinary and successor access,
+all five optional outage checkpoints, all five withdrawal stages for rotation and
+removal, final removal and terminal recovery. Bind scope, stage and optional
+checkpoint. Reject transient remounts, overlapping exports, stale or alternate
+backing and surplus rows. These observations establish no real effects, interfaces
+or qualification.
+
 The portable synthetic [overlap comparison](../../../internal/sharing/overlap.go)
 covers SMB-T01/T02 for M3-SMB-SCOPE-001. Supply a separate complete,
 revisioned inventory of mounts and other effective exports across protocols,
