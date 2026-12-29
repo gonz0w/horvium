@@ -8,6 +8,8 @@ import (
 
 type containmentFixture struct {
 	*recoveryFixture
+	adjustGrant     func(*suspendedControls)
+	sampleGrant     func(*suspendedSamples)
 	run             uint64
 	controls, reads int
 	adjust          func(*containmentControls)
@@ -27,17 +29,22 @@ func (f *containmentFixture) baselineFor(k recoveryKey, run uint64) containmentC
 	}
 }
 
-func (f *containmentFixture) containmentControls(k recoveryKey) (containmentControls, bool) {
+func (f *containmentFixture) containmentControls(k recoveryKey) (suspendedControls, bool) {
 	f.controls++
 	f.run++
 	c := f.baselineFor(k, f.run)
 	if f.adjust != nil {
 		f.adjust(&c)
 	}
-	return c, true
+	x := fixtureContinuityIdentity(c.target.scope, restrictedCheckpoint{})
+	controls := suspendedControls{c, x.members, x.mappings, fixtureNonmember()}
+	if f.adjustGrant != nil {
+		f.adjustGrant(&controls)
+	}
+	return controls, true
 }
 
-func (f *containmentFixture) containmentSamples(k recoveryKey, run uint64) (containmentSamples, bool) {
+func (f *containmentFixture) containmentSamples(k recoveryKey, run uint64) (suspendedSamples, bool) {
 	f.reads++
 	c := f.baselineFor(k, run)
 	v := fixtureContainment(c, c.target.scope)
@@ -45,7 +52,12 @@ func (f *containmentFixture) containmentSamples(k recoveryKey, run uint64) (cont
 	if f.duringCheck != nil {
 		f.duringCheck(&v)
 	}
-	return v, true
+	scope := c.target.scope
+	sample := suspendedSamples{v, *fixtureContinuityIdentity(scope, restrictedCheckpoint{}), f.binding.acl, fixtureEvaluation(f.registration, f.revision, f.binding.acl, scope.epoch)}
+	if f.sampleGrant != nil {
+		f.sampleGrant(&sample)
+	}
+	return sample, true
 }
 
 func fixtureContainment(c containmentControls, s sampleScope) containmentSamples {

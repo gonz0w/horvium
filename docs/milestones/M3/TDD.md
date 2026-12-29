@@ -688,6 +688,13 @@ probe a suspended grant. These synthetic tests perform no actual containment,
 network or native effect, grant no clearance and add no journal change, public API
 or #151 behavior. Native checks remain held and E2E remains last.
 
+For synthetic SMB-T02/T07/T08/T09 suspended-grant containment, independently pin
+original memberships, SMB mappings and nonmember controls. Require fresh two-account
+identity, shared directory records, roles, history, established root ACL and effective
+root and inherited ACL decisions, including after rotation. Preserve both accounts'
+reference evidence across callbacks. Verify routine reconciliation and interrupted
+comparisons remain unchanged and successful inspection grants no clearance.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
 M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise private
 [interrupted containment inspection](../../../internal/sharing/interrupted_containment.go)

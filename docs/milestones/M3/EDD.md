@@ -682,6 +682,13 @@ native effect, grants no clearance and adds no journal change, public API or #15
 behavior. Native checks remain held and end-to-end testing remains deferred to
 final integration.
 
+Explicit containment inspection of a suspended grant also requires independently
+pinned original memberships, SMB mappings and nonmember controls. It compares fresh
+two-account identity, shared directory records, roles, history, established root ACL
+and effective root and inherited ACL decisions, including after rotation. Reference
+evidence for both accounts remains stable across callbacks. This synthetic check adds
+no routine reconciliation, interrupted-change handling or clearance.
+
 The private [interrupted containment inspection](../../../internal/sharing/interrupted_containment.go)
 extends the explicit inspection to `rotating` and `removing` intents. It requires
 the same fresh interrupted identity and ACL comparison, authority, head and run,
