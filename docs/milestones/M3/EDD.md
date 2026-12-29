@@ -1309,6 +1309,16 @@ This comparison does not guarantee freshness.
 Trusted collection, alias resolution, mount safety and real native and client
 access and denial remain open under #150.
 
+The supplied populated dataset and complete mount and other-export inventories
+are checked against the enrolled target, reviewed inventory revision and
+order-independent digest during ordinary and successor access, all five optional
+outage checkpoints, all five withdrawal stages for rotation and removal, final
+removal and terminal recovery. Each inventory has at most 256 rows with an explicit
+count and zero unused slots. Evidence binds scope, stage and any optional checkpoint.
+Transient remounts, overlapping exports, stale or alternate backing and surplus
+rows are refused. These synthetic observations establish no real effects, interfaces
+or qualification.
+
 The private in-memory synthetic [stricter-file comparison](../../../internal/sharing/stricter.go)
 requires that valid six-object inheritance fixture and a distinct restricted sibling
 file. Supplied observations bind the review, objects and ACL fingerprints to the

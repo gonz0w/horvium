@@ -5,6 +5,7 @@ package sharing
 // isolation, then supplies explicit dispositions, including closed entries.
 // IDs are unique within their respective namespaces for this withdrawal.
 type withdrawalTrace struct {
+	targets      [5]targetProof
 	dispositions [5]mappingDisposition
 	steps        [5]withdrawalObservation
 	activity     [5]withdrawalActivity
@@ -140,7 +141,8 @@ func (c *credentialLifecycle) withdraw(trace withdrawalTrace, bindings retiremen
 	for i, o := range trace.steps {
 		scope := c.target.scope
 		scope.epoch = serviceEpoch{o.service, o.incarnation, o.operation}
-		if !b.matches(trace.activity[i], o.stage, scope) || !bindings.checkStep(trace.dispositions[i], o.stage, scope, c.target.binding) || !c.observe(o) {
+		if !trace.targets[i].matches(scope, o.stage, restrictedCheckpoint{}) ||
+			!b.matches(trace.activity[i], o.stage, scope) || !bindings.checkStep(trace.dispositions[i], o.stage, scope, c.target.binding) || !c.observe(o) {
 			c.hold()
 			return nil
 		}

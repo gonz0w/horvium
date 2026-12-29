@@ -49,8 +49,10 @@ func (a *withdrawalActivity) observeEndpoints(original uint64) {
 func (r *removalResults) populateActivity() {
 	for i, o := range r.steps {
 		r.activity[i] = fixtureActivity(o)
+		r.targets[i] = fixtureTargetProof(r.activity[i].scope, o.stage)
 		r.dispositions[i] = fixtureDisposition(o, r.activity[i].scope)
 	}
+	r.finalTarget = fixtureTargetProof(r.scope, grantRemoved)
 	r.finalActivity = fixtureActivity(r.denial)
 	r.finalActivity.scope = r.scope
 	r.finalActivity.observeEndpoints(r.denial.target.scope.credentialGeneration)

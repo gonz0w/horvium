@@ -128,6 +128,8 @@ func fixtureContinuityPermissions(r *accessResults, d continuityControl, i int, 
 	scope := r.tree[0].scope
 	intent := permissionIntent{scope.subject, scope.group, enrollment{31, 32, 12}}
 	p := &continuityPermissions{scope: scope, checkpoint: step, tree: r.tree, restricted: r.before, evaluation: fixtureEvaluation(intent, 3, syntheticGrant().acl, scope.epoch)}
+	p.target = fixtureTargetProof(scope, activeCredential)
+	p.target.checkpoint = step
 	bind := func(rows *[64]isolationAttempt, sessions, contexts [2]uint64) {
 		for k := range rows {
 			j := k / 32
