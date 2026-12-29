@@ -47,6 +47,7 @@ type exchangeState struct {
 }
 
 type exchangeStep struct {
+	checkpoint                     restrictedCheckpoint
 	peer                           peerFile
 	directory                      string
 	requested                      string
@@ -64,7 +65,7 @@ type exchangeStep struct {
 func (r *accessResults) exchanged(c accessControl) bool {
 	x := &r.exchange
 	peer := c.exchange.peer
-	if !c.exchange.precision.valid() || peer == 0 || peer == c.session || c.exchange.files[0].id == c.exchange.files[1].id {
+	if peer == 0 || peer == c.session || c.exchange.files[0].id == c.exchange.files[1].id {
 		return false
 	}
 	var login loginObservation
@@ -87,8 +88,17 @@ func (r *accessResults) exchanged(c accessControl) bool {
 			return false
 		}
 	}
+	observers := exchangeObservers{control: &c, logins: x.logins}
+	return observers.filesMatch(&r.tree, &x.traces)
+}
+
+func (o *exchangeObservers) filesMatch(tree *[6]accessSample, traces *[2]exchangeTrace) bool {
+	c := o.control
+	if !c.exchange.precision.valid() {
+		return false
+	}
 	var control accessSample
-	for _, row := range r.tree {
+	for _, row := range tree {
 		if row.id == c.exchange.files[0].id || row.id == c.exchange.files[1].id {
 			return false
 		}
@@ -96,7 +106,6 @@ func (r *accessResults) exchanged(c accessControl) bool {
 			control = row
 		}
 	}
-	observers := exchangeObservers{&c, x.logins}
 	for i, file := range c.exchange.files {
 		if file.id == 0 || file.generation == 0 || file.id == c.target {
 			return false
@@ -105,7 +114,7 @@ func (r *accessResults) exchanged(c accessControl) bool {
 		// permissions and explicit decisions as the verified control file.
 		sibling := control
 		sibling.id, sibling.generation = file.id, file.generation
-		if !x.traces[i].direction(i, sibling, "", c.denial.name, &observers) {
+		if !traces[i].direction(i, sibling, "", c.denial.name, o) {
 			return false
 		}
 	}
@@ -174,7 +183,7 @@ func (trace *exchangeTrace) direction(i int, sample accessSample, directory, con
 		peerState.modifiedNS = precision.visible(modified, 1-actor)
 		absent := op == renameClosed || op == deleteClosed
 		peer := peerFile{peerObservation: observers.peer(actor, sample, a.requested, absent), directory: directory, operation: op, state: peerState}
-		if a.peer != peer || a.operation != op || !a.success || !a.closed || a.client != who.client || a.session != who.login.session ||
+		if a.checkpoint != observers.checkpoint || a.peer != peer || a.operation != op || !a.success || !a.closed || a.client != who.client || a.session != who.login.session ||
 			a.sample != sample || a.transferred != uint64(count) || a.oldNameAbsent != absent ||
 			a.observed != clientState || a.server != state {
 			return false

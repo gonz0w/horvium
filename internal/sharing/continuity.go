@@ -5,6 +5,7 @@ package sharing
 // never stops a service or makes a connection. Zero controls and a zero
 // trace leave an ordinary populated comparison unchanged.
 type continuityControl struct {
+	objects                                          [5][2]continuityObjects // Held, then fresh.
 	logins                                           [5][2]outageLoginControl
 	deniedContexts                                   [5][2]uint64
 	heldContexts                                     [2]uint64
@@ -48,6 +49,7 @@ type continuityClient struct {
 }
 
 type continuityStep struct {
+	exchanges              [2]*continuityExchange
 	policy                 *continuityPermissions
 	identity               *continuityIdentity
 	adminDenials           [8]denialAttempt
@@ -86,7 +88,7 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 		return *t == (continuityTrace{})
 	}
 	scope := g.sampleScope(run)
-	if !d.valid(c, scope, r.logins) {
+	if !d.valid(c, scope, r.logins) || !d.objectsDistinct(&c, &r.tree) {
 		return false
 	}
 	management := componentObservation{c.login.managementInstance, d.priorManagement, componentRunning}
@@ -164,6 +166,10 @@ func (t *continuityTrace) matches(d continuityControl, c accessControl, g grantR
 				!files.fresh.matches(&c, scope, j, d.sessions[i][j], d.contexts[i][j], 0, step) {
 				return false
 			}
+		}
+		if !s.exchanges[0].matches(c, r, d.objects[i][0], d.heldSessions, d.heldContexts, step) ||
+			!s.exchanges[1].matches(c, r, d.objects[i][1], d.sessions[i], d.contexts[i], step) {
+			return false
 		}
 		admin := [2]uint64{d.logins[i][0].admin, d.logins[i][1].admin}
 		if !expected.matches(scope, &s.denials) || !expected.refusedOperations(scope, c.login.admin, admin, &s.adminDenials) {

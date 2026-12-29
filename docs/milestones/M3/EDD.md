@@ -777,6 +777,14 @@ alternate-stream routes as the ordinary comparison. Evidence binds scope, elapse
 time, component state and client sessions and contexts. The checks are synthetic and
 establish no real effects, interfaces or qualification.
 
+Each checkpoint also compares supplied bidirectional ordinary file exchanges and
+nested lifecycles on held and fresh session pairs. The five steps cover 440 operation
+steps, with two directions of eight file and fourteen nested steps for each session
+pair, and 80 distinct disposable object IDs separate from the ordinary exercise.
+Evidence binds run, component states, elapsed time, sessions, peer contexts,
+inherited rights, contents, timestamps and cleanup. These synthetic observations
+establish no real effects, interfaces or qualification.
+
 Both file-user sessions require fresh paired client and server evidence for an
 uncached control read followed by distinct filesystem read, write and truncate
 denials on the restricted sibling. Evidence binds grant and run, object, generation,
