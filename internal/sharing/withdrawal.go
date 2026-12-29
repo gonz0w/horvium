@@ -166,7 +166,13 @@ func (p *localPermissions) removeReviewed(r removalRequest, reviewed identityPin
 	}
 	m.Generation, m.Incarnation = results.after.acl.generation, live.incarnation
 	next.Phase = "removed"
+	// Publication can invoke history callbacks. Keep the durable record
+	// but withhold success if borrowed grant evidence changed.
 	if !j.replaceRecord(next, j.review) {
+		return removalUncertain
+	}
+	if !bindings.grants.valid() {
+		live.hold()
 		return removalUncertain
 	}
 	return removalComplete

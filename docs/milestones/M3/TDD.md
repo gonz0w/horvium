@@ -1210,7 +1210,9 @@ preparation and readiness, rotation and removal grant rechecks, populated access
 recovery and catalog audit. Recheck borrowed principal decisions, role definitions
 and inheritance links through admission. Reject differing graphs at the same revision
 even when effective exclusions agree. Allow reordered rows and separately validated
-authorized epoch transitions. Preserve holds, refusal, no replay and private transient
+authorized epoch transitions. Change a borrowed role decision during final rotation
+and removal publication. Require uncertainty without replay and preserve the
+published history. Preserve holds, refusal, no replay and private transient
 evidence. Independent nonmember and non-grant sample projections are outside this
 check. These synthetic tests do not establish native qualification.
 

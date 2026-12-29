@@ -182,3 +182,31 @@ func TestGrantRolesLookupRepair(t *testing.T) {
 		t.Fatal("second read repaired borrowed rows")
 	}
 }
+
+func TestGrantRolesFinalPublication(t *testing.T) {
+	for _, action := range []localAction{rotateAccess, removeAccess} {
+		p, f := rotationCase(t)
+		var first *privilegeRow
+		f.adjustRoles = func(h *roleInventory) {
+			if first == nil {
+				first = &h.principals[0]
+			}
+		}
+		p.journal.afterPublish = func() bool {
+			if f.store.writes == 5 {
+				first.generation++
+			}
+			return true
+		}
+		if action == rotateAccess {
+			if p.rotateLocal(f.approved) != rotationUncertain || p.journal.current.Phase != "rotated" || p.rotateLocal(f.approved) != rotationRefused {
+				t.Error("rotation reported success or replayed")
+			}
+		} else if p.removeLocal(f.request) != removalUncertain || p.journal.current.Phase != "removed" || p.removeLocal(f.request) != removalRefused {
+			t.Error("removal reported success or replayed")
+		}
+		if f.lifecycle.phase != reconcile || p.owner != nil || f.store.writes != 5 || f.retiredCalls+f.calls != 1 {
+			t.Error("missing hold or replay", action)
+		}
+	}
+}
