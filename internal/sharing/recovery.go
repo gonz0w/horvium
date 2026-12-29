@@ -159,8 +159,7 @@ func (j *permissionJournal) compareGrant(pins *identityPins, checks *recoveryChe
 		}
 	case established:
 		g := j.establishedBinding()
-		if g.matches(e) && (e.target.current.contents != populatedTree ||
-			e.members != nil && e.mappings != nil && pins.pin(g, *e.members, e.mappings.live)) {
+		if g.matches(e) && (e.target.current.contents != populatedTree || pins.pinGrant(g, e)) {
 			return permissionDesired, established, e.target.current.contents
 		}
 	}

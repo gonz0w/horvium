@@ -16,7 +16,7 @@ func (p *preparationChecks) observe(plan permissionPlan, e grantEvidence) bool {
 		return e.baseline == nil && e.mappings == nil && p.identities.groups == nil
 	}
 	g := grantReview(plan.scope)
-	if e.mappings == nil || !p.identities.pin(g, *e.members, e.mappings.live) {
+	if !p.identities.pinGrant(g, e) {
 		return false
 	}
 	p.borrowed.retain(e.inventoryCheck(&p.identities, g))

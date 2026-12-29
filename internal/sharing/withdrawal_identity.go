@@ -10,7 +10,7 @@ type withdrawalPins struct {
 }
 
 func (p *withdrawalPins) checkGrant(g grantReview, e grantEvidence) bool {
-	if e.members == nil || e.mappings == nil || !p.pin(g, *e.members, e.mappings.live) {
+	if !p.pinGrant(g, e) {
 		return false
 	}
 	p.grants.retain(e.inventoryCheck(&p.identityPins, g))

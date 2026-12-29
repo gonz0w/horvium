@@ -1205,6 +1205,15 @@ and after lookups and through preparation, rotation, withdrawal and recovery.
 These synthetic tests do not establish actual role policy, queries, enforcement,
 credentials, native qualification or a journal format change.
 
+For grantee role continuity, bind the complete graph across local grant lookup,
+preparation and readiness, rotation and removal grant rechecks, populated access,
+recovery and catalog audit. Recheck borrowed principal decisions, role definitions
+and inheritance links through admission. Reject differing graphs at the same revision
+even when effective exclusions agree. Allow reordered rows and separately validated
+authorized epoch transitions. Preserve holds, refusal, no replay and private transient
+evidence. Independent nonmember and non-grant sample projections are outside this
+check. These synthetic tests do not establish native qualification.
+
 For synthetic access, cutover, removal and recovery, require paired management
 client and server results with fresh clean contexts, a successful management
 administrator session and explicit management refusals for A and B, including

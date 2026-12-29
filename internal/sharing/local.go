@@ -109,7 +109,7 @@ func (p localProvider) observeChecked(i permissionIntent) (grantEvidence, readin
 	if !f.inventory.isolated(f.acl) {
 		return grantEvidence{}, checkGrantInputs
 	}
-	baseline := &localInventoryBaseline{members, f.inventory.digest()}
+	baseline := &localInventoryBaseline{members: members, target: f.inventory.digest()}
 	first := firstRecords(f.source)
 	if first == nil {
 		return grantEvidence{}, checkPublicRecords
@@ -132,7 +132,7 @@ func (p localProvider) observeChecked(i permissionIntent) (grantEvidence, readin
 	if !f.evaluation.matches(i, f.members.revision, f.acl, f.lifecycle.epoch()) {
 		return grantEvidence{}, checkEffectiveACL
 	}
-	return grantEvidence{baseline: baseline, nonmemberDirectory: f.nonmemberDirectory, initialNonmember: initialNonmember, nonmemberRoles: f.nonmemberRoles, requiredService: f.requiredService, target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: localRoles{f.roles, f.members.revision, f.evaluation.epoch},
+	return grantEvidence{baseline: baseline, nonmemberDirectory: f.nonmemberDirectory, initialNonmember: initialNonmember, nonmemberRoles: f.nonmemberRoles, requiredService: f.requiredService, target: f.target, expectedProfile: f.profile, inventory: f.inventory, roles: grantRoleSource{localRoles{f.roles, f.members.revision, f.evaluation.epoch}, &baseline.roles},
 		source: f.source, initialRecords: first, members: &f.members, mappings: mappings, effective: f.effective, binding: binding,
 		roster: r, history: history, ids: ids, nonmemberIDs: other, lifecycle: f.lifecycle}, ""
 }
