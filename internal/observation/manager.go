@@ -84,12 +84,14 @@ type Page[T any] struct {
 	Freshness     Freshness
 }
 type generation struct {
+	mounts     MountTable
 	identities identityObservation
 	id         string
 	snapshot   inventory.Snapshot
 	success    [4]time.Time
 }
 type Manager struct {
+	mounts                       mountSource
 	identities                   identitySource
 	source                       Source
 	config                       Config
@@ -211,6 +213,7 @@ func (m *Manager) collect(parent context.Context) {
 	m.mu.Unlock()
 	ctx, cancel := context.WithTimeout(parent, m.config.Timeout)
 	defer cancel()
+	mounts := m.readMounts(ctx)
 	s, err := m.source.Collect(ctx, id)
 	if err == nil {
 		if ctx.Err() != nil {
@@ -222,6 +225,9 @@ func (m *Manager) collect(parent context.Context) {
 	directory := identityObservation{state: Freshness{Status: inventory.Unavailable}}
 	if err == nil && m.identities != nil && ctx.Err() == nil {
 		directory = m.observeIdentities(ctx)
+	}
+	if err == nil && len(mounts.Records) > 0 && !mounts.matches(m.readMounts(ctx)) {
+		mounts = MountTable{}
 	}
 	if ctx.Err() != nil {
 		err = ctx.Err()
@@ -256,7 +262,7 @@ func (m *Manager) collect(parent context.Context) {
 		if directory.state.Status != inventory.OK && m.current != nil {
 			directory.state.LastSuccessfulAt = m.current.identities.state.LastSuccessfulAt
 		}
-		next := &generation{identities: directory, id: id, snapshot: s, success: m.successes}
+		next := &generation{mounts: mounts, identities: directory, id: id, snapshot: s, success: m.successes}
 		// Keep the latest and last complete. Without a complete observation yet,
 		// retain the previous latest. Publication never combines section arrays.
 		retained := m.current

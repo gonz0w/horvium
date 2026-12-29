@@ -27,6 +27,18 @@ ACLs or an export.
 The preview never grants access. A newer collection invalidates the selection.
 Return to **Users** and select again if the observation changes.
 
+The selected dataset also shows the observed mount point, read-only status and
+nested mount count when mounted. Missing, ambiguous or unavailable observations
+are reported without those details. Mount blockers withhold proposed rights. The
+observation does not establish mount identity, path safety, exports, enrollment or
+ACL behavior. Those checks remain independent.
+
+In JSON, check `Mount.State` first. Only `mounted` includes `Path`, `ReadOnly`
+and `Nested`. For `missing`, check the selected filesystem on the host. For
+`ambiguous`, resolve duplicate or stacked mounts. For `unavailable`, refresh
+and retry. Collection requires stable samples with at most 4,096 visible mounts.
+Use matching service and CLI versions.
+
 ## Inspect the same selection from the CLI
 
 Use your management endpoint and a protected token file. Start with the users

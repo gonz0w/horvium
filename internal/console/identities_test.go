@@ -33,7 +33,9 @@ func identityFixtureConfig(t *testing.T, unavailable bool, config observation.Co
 			Groups: []sharing.LocalGroup{{Name: "files", GID: 2001, PrimaryMembers: []string{"reader"}}, {Name: "archive", GID: 2003, SupplementaryMembers: []string{"reader"}}},
 		}, nil
 	}
-	m, err := observation.NewWithIdentities(config, fixtureSource{}, nil, collect)
+	m, err := observation.NewWithSharing(config, fixtureSource{}, nil, collect, func(context.Context) (observation.MountTable, error) {
+		return observation.MountTable{StateDirectory: "/var/db/horvium", HelperSocket: "/var/run/h.sock", Records: []observation.MountRecord{{Type: "zfs", Source: "vault/photos", Path: "/vault/photos"}}}, nil
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

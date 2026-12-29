@@ -74,19 +74,28 @@ func TestIdentityInventoryQuery(t *testing.T) {
 
 func TestAccessPreview(t *testing.T) {
 	sel := observation.AccessSelection{Generation: "first", User: "reader", Group: "files", Dataset: "vault/a+b & c"}
+	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
 		q := r.URL.Query()
 		if r.Method != "GET" || r.URL.Path != "/api/access-preview" || len(q) != 4 || q.Get("generation") != sel.Generation || q.Get("user") != sel.User || q.Get("group") != sel.Group || q.Get("dataset") != sel.Dataset {
 			t.Error("lost exact selection")
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"Generation":"first","User":{"Name":"reader"},"Group":{"Name":"files"},"Dataset":{"name":"vault/a+b & c"},"Pending":["Verify ACL"]}`))
+		if calls > 1 {
+			_, _ = w.Write([]byte(`{"Generation":"first","User":{"Name":"reader"},"Group":{"Name":"files"},"Dataset":{"name":"vault/a+b & c"},"Allowed":["older preview"]}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"Mount":{"State":"mounted","Path":"/data","ReadOnly":false,"Nested":0},"Generation":"first","User":{"Name":"reader"},"Group":{"Name":"files"},"Dataset":{"name":"vault/a+b & c"},"Pending":["Verify ACL"]}`))
 	}))
 	defer server.Close()
 	c, _ := New(server.URL)
 	p, err := c.AccessPreview(context.Background(), sel)
 	if err != nil || len(p.Pending) != 1 {
 		t.Fatal("preview unavailable", err)
+	}
+	if _, e := c.AccessPreview(context.Background(), sel); !errors.Is(e, ErrResponse) {
+		t.Fatal("preview missing mount evidence", e)
 	}
 	sel.Generation = ""
 	if _, e := c.AccessPreview(context.Background(), sel); !errors.Is(e, observation.ErrQuery) {

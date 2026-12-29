@@ -212,5 +212,21 @@ func (c *Client) AccessPreview(ctx context.Context, s observation.AccessSelectio
 	if p.Generation != s.Generation || p.User.Name != s.User || p.Group.Name != s.Group || p.Dataset.Name != s.Dataset {
 		return observation.AccessPreview{}, ErrResponse
 	}
+	mount := p.Mount
+	switch mount.State {
+	case "mounted":
+		if mount.Path == "" || mount.ReadOnly == nil || mount.Nested == nil || *mount.Nested < 0 {
+			return observation.AccessPreview{}, ErrResponse
+		}
+	case "missing", "ambiguous", "unavailable":
+		if mount.Path != "" || mount.ReadOnly != nil || mount.Nested != nil || len(p.Blockers) == 0 {
+			return observation.AccessPreview{}, ErrResponse
+		}
+	default:
+		return observation.AccessPreview{}, ErrResponse
+	}
+	if (len(p.Blockers) > 0 || mount.IsReadOnly() || (mount.Nested != nil && *mount.Nested > 0)) && (len(p.Allowed) > 0 || len(p.Denied) > 0) {
+		return observation.AccessPreview{}, ErrResponse
+	}
 	return p, nil
 }

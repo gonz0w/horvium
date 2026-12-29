@@ -58,7 +58,7 @@ func TestAccessPreviewJourney(t *testing.T) {
 	r = req("GET", "/access-preview?"+query.Encode(), "")
 	r.AddCookie(cookie)
 	w = serve(h, r)
-	for _, want := range []string{"Permission preview", "No access granted", "reader", "files", "vault/photos", "1001", "2001", "18446744073709551614", "Proposed permissions", "Required denials", "Blockers", "Still to verify"} {
+	for _, want := range []string{"Permission preview", "No access granted", "reader", "files", "vault/photos", "1001", "2001", "18446744073709551614", "Mount point", "/vault/photos", "Read-only mount", "Nested mounts", "Proposed permissions", "Required denials", "Blockers", "Still to verify"} {
 		if w.Code != 200 || !strings.Contains(w.Body.String(), want) {
 			t.Fatal("permission preview missing", want, w.Code)
 		}
@@ -75,7 +75,7 @@ func TestAccessPreviewJourney(t *testing.T) {
 	r.AddCookie(cookie)
 	w = serve(h, r)
 	var preview observation.AccessPreview
-	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &preview) != nil || preview.Generation != id || preview.User.Name != "reader" || preview.Group.Name != "files" || preview.Dataset.Name != "vault/photos" || len(preview.Allowed) == 0 || len(preview.Denied) == 0 || len(preview.Pending) == 0 {
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &preview) != nil || preview.Generation != id || preview.User.Name != "reader" || preview.Group.Name != "files" || preview.Mount.State != "mounted" || preview.Mount.Path != "/vault/photos" || preview.Dataset.Name != "vault/photos" || len(preview.Allowed) == 0 || len(preview.Denied) == 0 || len(preview.Pending) == 0 {
 		t.Fatal("preview JSON parity", w.Code)
 	}
 }
