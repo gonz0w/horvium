@@ -93,7 +93,7 @@ func (p *localPermissions) rotateReviewed(r rotationRequest, reviewed identityPi
 	next.Version, next.Phase, next.Rotation = 3, "rotating", &x
 	// Invalidate the owner before publication, including a lost reply.
 	p.owner = nil
-	if !j.replaceRecord(next, j.review) || !bindings.grants.valid() {
+	if !j.replaceRecord(next, j.review) || *live != original || !bindings.grants.valid() {
 		return rotationUncertain
 	}
 	tree = b.rotationTree(r)

@@ -19,6 +19,7 @@ func (p *preparationChecks) observe(plan permissionPlan, e grantEvidence) bool {
 	if !p.identities.pinGrant(g, e) {
 		return false
 	}
+	p.borrowed.retain(g.activeCheck(e.lifecycle))
 	p.borrowed.retain(e.inventoryCheck(&p.identities, g))
 	return p.borrowed.valid()
 }

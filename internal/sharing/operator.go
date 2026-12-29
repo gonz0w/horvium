@@ -233,20 +233,23 @@ func (o *localOperator) reviewEstablished(p *pendingAction, action localAction, 
 			return grantReview{}, false
 		}
 		tree := o.guard.rotationTree(r)
-		if l.rotationBaseline(j, g, r, pins, tree) == nil || !j.currentHead() || decision() == (permissionAuthority{}) ||
+		live := l.rotationBaseline(j, g, r, pins, tree)
+		if live == nil || !j.currentHead() || decision() == (permissionAuthority{}) ||
 			!r.preservesTree(tree, g.binding.acl, nil) {
 			return grantReview{}, false
 		}
+		pins.grants.retain(g.activeCheck(live))
 		p.rotate = r
 	} else {
 		r, ok := o.guard.removalDetails(s, op)
 		if !ok || r.selection != s || r.operation != op || r.preparation != l.last || l.removalDecision(o.guard, r) == (permissionAuthority{}) {
 			return grantReview{}, false
 		}
-		_, _, valid := l.removalBaseline(j, g, r, pins)
+		live, _, valid := l.removalBaseline(j, g, r, pins)
 		if !valid || !j.currentHead() || l.removalDecision(o.guard, r) == (permissionAuthority{}) {
 			return grantReview{}, false
 		}
+		pins.grants.retain(g.activeCheck(live))
 		p.remove = r
 	}
 	return g, pins.grants.valid()

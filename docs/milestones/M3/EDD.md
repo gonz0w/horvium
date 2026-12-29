@@ -227,6 +227,15 @@ Inconsistent evidence is refused while holds, no replay and all-or-none catalog
 disclosure remain in effect. Unrelated rows stay private and transient. These synthetic
 checks grant no new authority or native qualification.
 
+The supplied active credential lifecycle is also rechecked across callbacks. Local
+preparation, established access and recovery admission, and rotation and removal
+preview and intent require the reviewed credential, eligibility and service epoch
+to remain consistent until deliberate withdrawal begins. A clean later observation
+cannot conceal drift in an earlier borrowed observation. Drift before intent refuses
+the change. Drift after intent leaves the outcome uncertain without replay. Deliberate lifecycle
+transitions remain valid. Preview state remains detached and the journal format is
+unchanged. These comparisons do not establish native behavior.
+
 This integration uses supplied sources. It does not collect native records,
 handle secrets, provide a management interface or write ACLs. Trusted native
 acquisition, production authority and storage, and client access and denial
