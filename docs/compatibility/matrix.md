@@ -12,6 +12,8 @@ withholds proposed rights for specified mount blockers. Native behavior and brow
 qualification remain pending, as do independent mount identity and safety checks.
 Local read-only first-use inspection reports visible emptiness, root ownership and
 NFSv4 ACL capability. It does not prove GUID, enrollment or effective ACL rights.
+When supported it also reports ordered ACL entries and conservative entry-indexed
+blockers. Inherited entries, deny order and effective rights require further review.
 Native, browser and end-to-end qualification remain pending.
 Use matching CLI and service versions for permission previews. The CLI rejects
 older previews without mount evidence. Older strict clients reject the new field.

@@ -7,7 +7,9 @@ import (
 	"context"
 	"io"
 	"os"
+	"runtime"
 	"strings"
+	"unsafe"
 
 	"github.com/gonz0w/horvium/internal/observation"
 	"golang.org/x/sys/unix"
@@ -69,10 +71,23 @@ func readShareRoot(ctx context.Context, target observation.MountRecord) (rootFac
 	if err != nil || (capability != 0 && capability != 1) || ctx.Err() != nil {
 		return rootFacts{}, errRootRead
 	}
-	names, err := held.Readdirnames(1)
-	empty := err == io.EOF && len(names) == 0
-	if !empty && (err != nil || len(names) != 1) {
-		return rootFacts{}, errRootRead
+	empty, acl, err := inspectContents(capability == 1, func() ([]rootACE, error) {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return readRootACL(int(held.Fd()))
+	}, func() (bool, error) {
+		names, e := held.Readdirnames(1)
+		if e == io.EOF && len(names) == 0 {
+			return true, nil
+		}
+		if e != nil || len(names) != 1 {
+			return false, errRootRead
+		}
+		return false, nil
+	})
+	if err != nil {
+		return rootFacts{}, err
 	}
 	// Prove the original path still resolves to the object held across the read.
 	reopened, err := openShareRoot(ctx, target.Path)
@@ -88,5 +103,23 @@ func readShareRoot(ctx context.Context, target observation.MountRecord) (rootFac
 	if err != nil || !sameShareRoot(before, after) {
 		return rootFacts{}, errRootRead
 	}
-	return rootFacts{uid: before.Uid, gid: before.Gid, empty: empty, nfs4: capability == 1}, nil
+	return rootFacts{uid: before.Uid, gid: before.Gid, empty: empty, nfs4: capability == 1, acl: acl}, nil
+}
+
+// Same fixed FreeBSD ABI as the private storage state reader, but only
+// ACL_TYPE_NFS4 and only on the directory held by this inspection.
+func readRootACL(fd int) ([]rootACE, error) {
+	const nfs4 = 4
+	var acl struct {
+		Max, Count uint32
+		Spare      [4]int32
+		Entries    [maxRootEntries]rootACE
+	}
+	acl.Max = maxRootEntries
+	_, _, errno := unix.Syscall(unix.SYS___ACL_GET_FD, uintptr(fd), nfs4, uintptr(unsafe.Pointer(&acl)))
+	runtime.KeepAlive(&acl)
+	if errno != 0 || acl.Max != maxRootEntries || acl.Count == 0 || acl.Count > maxRootEntries || acl.Spare != [4]int32{} {
+		return nil, errRootACL
+	}
+	return acl.Entries[:acl.Count], nil
 }

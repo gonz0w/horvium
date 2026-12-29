@@ -12,9 +12,8 @@ The evidence summaries below retain their original candidate boundaries.
 Current native qualification uses FreeBSD 15.1/amd64. See the
 [compatibility matrix](docs/compatibility/matrix.md) for verified capabilities.
 The [local identity walkthrough](docs/operations/M3-local-identities.md) describes
-the read-only Users and Groups inventory, permission preview, selection recheck, mount observations
-and local first-use inspection
-and their limits.
+the read-only Users and Groups inventory, permission preview, selection recheck,
+mount observations and local first-use ACL inspection and their limits.
 
 The [admitted storage-control contract](docs/milestones/M2/storage-control-contract.md)
 now has a [complete unregistered source consumer](docs/testing/M2/storage-control.md):
