@@ -69,7 +69,7 @@ func (f *interruptedFixture) interruptedSamples(k recoveryKey, run uint64) (inte
 	view.sids[testSID], view.smbNames["reader"] = row, row
 	roles := fixtureRoles(f.localFixture)
 	roles.epoch = g.epoch
-	v := interruptedSamples{key: k, scope: g.sampleScope(run), members: m, mappings: h, ids: fixtureIdentifiers(), roles: roles,
+	v := interruptedSamples{target: fixtureTargetProof(g.sampleScope(run), reconcile), key: k, scope: g.sampleScope(run), members: m, mappings: h, ids: fixtureIdentifiers(), roles: roles,
 		acl: g.binding.acl, evaluation: fixtureEvaluation(f.registration, f.revision, g.binding.acl, g.epoch), effective: view, source: d.source}
 	if f.duringRead != nil {
 		f.duringRead(&v)

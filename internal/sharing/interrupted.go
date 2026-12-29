@@ -25,6 +25,7 @@ type interruptedControls struct {
 }
 
 type interruptedSamples struct {
+	target     targetProof
 	key        recoveryKey
 	scope      sampleScope
 	members    membershipInventory
@@ -87,7 +88,7 @@ func (v *interruptedSamples) candidate(j *permissionJournal, g grantReview, run 
 			state = observedDisabled
 		}
 	}
-	if s != g.sampleScope(run) || v.acl != g.binding.acl || !v.evaluation.matches(j.review.plan.intent, s.userGroupsGeneration, v.acl, g.epoch) {
+	if s != g.sampleScope(run) || !v.target.matches(s, reconcile, restrictedCheckpoint{}) || v.acl != g.binding.acl || !v.evaluation.matches(j.review.plan.intent, s.userGroupsGeneration, v.acl, g.epoch) {
 		return grantReview{}, 0
 	}
 	return g, state

@@ -10,13 +10,11 @@ type interruptedInspectionSource interface {
 
 type isolationPins struct {
 	controls       containmentControls
-	treeDigest     [32]byte
 	successorLabel uint64
 }
 
 type isolationProof struct {
 	samples   containmentSamples
-	tree      preservationTree
 	successor [16]containmentAttempt
 }
 
@@ -37,7 +35,7 @@ type interruptedInspection struct {
 func (i *interruptedInspection) interruptedControls(key recoveryKey) (interruptedControls, bool) {
 	c, p, ok := i.source.inspectionControls(key)
 	a := &p.controls
-	if !ok || a.key != key || a.run != c.run || p.treeDigest == [32]byte{} ||
+	if !ok || a.key != key || a.run != c.run ||
 		i.rotating != (p.successorLabel != 0) || p.successorLabel == a.grantee.credentialLabel || p.successorLabel == a.outsider.credentialLabel {
 		return c, false
 	}
@@ -53,40 +51,12 @@ func (i *interruptedInspection) interruptedSamples(key recoveryKey, run uint64) 
 	return v, ok
 }
 
-func (i *interruptedInspection) preserved() bool {
-	tree := i.proof.tree
-	if tree.scope != i.scope {
-		return false
-	}
-	objects := tree.index()
-	if objects.digest() != i.pins.treeDigest {
-		return false
-	}
-	root := objects[i.scope.location.root]
-	acl := i.prior.binding.acl
-	if root.uid != acl.ownerUID || root.gid != acl.groupGID {
-		return false
-	}
-	c := &i.pins.controls
-	file := objects[c.target.file]
-	if file.name != c.name || file.acl != c.state.acl {
-		return false
-	}
-	for _, h := range i.old.handles {
-		o := objects[h.file]
-		if o.kind != fileSample || o.generation != h.generation || o.content != h.content {
-			return false
-		}
-	}
-	return true
-}
-
 func (i *interruptedInspection) matches() bool {
 	// The handles belong to the old grant. All observations of their
 	// disposition and of new attempts belong to the corroborated live scope.
 	c := i.pins.controls
 	c.target.scope = i.scope
-	if !i.proof.samples.matches(&c, i.old) || !i.preserved() {
+	if !i.proof.samples.matches(&c, i.old, i.prior.binding.acl) {
 		return false
 	}
 	if !i.rotating {

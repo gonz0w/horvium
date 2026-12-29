@@ -7,6 +7,7 @@ import "slices"
 // inventory at isolation. The journal identifies the affected grant,
 // not the current rights or the cause of suspension.
 type containmentControls struct {
+	treeDigest           [32]byte
 	profiles             sessionProfiles
 	contexts             [4]containmentContexts // Grantee, outsider, anonymous, optional successor.
 	key                  recoveryKey
@@ -32,6 +33,8 @@ type containmentAttempt struct {
 }
 
 type containmentSamples struct {
+	target   targetProof
+	tree     preservationTree
 	key      recoveryKey
 	run      uint64
 	activity withdrawalActivity
@@ -46,7 +49,7 @@ type containmentSource interface {
 
 func (c *containmentControls) baseline(g grantReview, rotating bool) *activityBaseline {
 	t := c.target
-	if t.scope != g.sampleScope(c.run) || t.binding != g.binding.secretBinding ||
+	if c.treeDigest == [32]byte{} || t.scope != g.sampleScope(c.run) || t.binding != g.binding.secretBinding ||
 		!t.writable || !t.reconnectPending || t.file == 0 || t.fileGeneration == 0 || t.content == [32]byte{} ||
 		!denialFileName(c.name) || c.state.content != t.content || c.state.namespace == [32]byte{} || c.state.acl == [32]byte{} {
 		return nil
@@ -64,9 +67,37 @@ func (c *containmentControls) baseline(g grantReview, rotating bool) *activityBa
 	return old
 }
 
-func (v *containmentSamples) matches(c *containmentControls, old *activityBaseline) bool {
+func (v *containmentSamples) preserved(c *containmentControls, old *activityBaseline, acl rootACL) bool {
+	tree := v.tree
+	if tree.scope != c.target.scope {
+		return false
+	}
+	objects := tree.index()
+	if objects.digest() != c.treeDigest {
+		return false
+	}
+	root := objects[c.target.scope.location.root]
+	if root.uid != acl.ownerUID || root.gid != acl.groupGID {
+		return false
+	}
+
+	file := objects[c.target.file]
+	if file.name != c.name || file.acl != c.state.acl {
+		return false
+	}
+	for _, h := range old.handles {
+		o := objects[h.file]
+		if o.kind != fileSample || o.generation != h.generation || o.content != h.content {
+			return false
+		}
+	}
+	return true
+}
+
+func (v *containmentSamples) matches(c *containmentControls, old *activityBaseline, acl rootACL) bool {
 	t := c.target
-	if v.key != c.key || v.run != c.run || !old.matches(v.activity, denialVerified, t.scope) {
+	if v.key != c.key || v.run != c.run || !v.target.matches(t.scope, denialVerified, restrictedCheckpoint{}) ||
+		!old.matches(v.activity, denialVerified, t.scope) || !v.preserved(c, old, acl) {
 		return false
 	}
 	for i, id := range c.clients {
@@ -174,14 +205,19 @@ func (o *localOperator) inspectContainmentLocked(permit recoveryPermit, checks *
 		return report, true
 	}
 	v, ok := src.containmentSamples(key, c.run)
+	// Compare borrowed rows before any provider can change them, then
+	// again after authority, head and catalog callbacks.
+	acl := j.establishedBinding().binding.acl
+	valid := func() bool { return v.matches(&c, old, acl) }
+	initial := ok && valid()
 	if o.recoveryPermit() != permit {
 		return recoveryReport{}, false
 	}
 	if !j.currentHead() {
 		return o.requireReopen(), true
 	}
-	if ok && v.matches(&c, old) {
-		checks.retain(func() bool { return v.matches(&c, old) })
+	if initial && valid() {
+		checks.retain(valid)
 		report.containmentRun = c.run
 	}
 	return report, true
