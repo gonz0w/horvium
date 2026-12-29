@@ -697,6 +697,14 @@ identifier history. Reference evidence for both accounts remains stable across
 callbacks. Findings remain blocked with possible exposure and authorize no replay.
 These supplied checks are synthetic and do not qualify native behavior.
 
+Original identity controls and fresh evidence remain consistent through interrupted
+rotation and removal recovery, explicit interrupted and suspended containment, and
+terminal removal including catalog audit. Borrowed membership, mappings and active
+bindings are verified before samples and through final admission. Membership may
+reorder and mapping labels may differ between observations, but changed mapping rows
+or labels within one borrowed snapshot fail. Blocked history, exposure warnings, no
+replay and all-or-none catalog disclosure remain. Rows are neither durable nor public.
+
 The private [removal recovery comparison](../../../internal/sharing/removal_recovery.go)
 checks supplied fresh evidence at restart and live reconciliation. It requires an
 independently supplied original request and isolated activity, separate authority,

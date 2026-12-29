@@ -43,6 +43,12 @@ func (p *identityPins) pin(g grantReview, m membershipInventory, h smbInventory)
 	return true
 }
 
+// Original controls remain borrowed through admission. Compare them to
+// the validated copies even when the fresh sample uses separate storage.
+func (p *identityPins) sameControls(m membershipInventory, h smbInventory) bool {
+	return p.sameMembers(m) && slices.Equal(h.mappings, p.mappings) && slices.Equal(h.active, p.active)
+}
+
 // The original projection has already rejected duplicate users, groups
 // and edges. Consume each exactly once regardless of enumeration order.
 func sameInventoryRows[T comparable](original, current []T) bool {

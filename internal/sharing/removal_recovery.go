@@ -112,10 +112,17 @@ func (o *localOperator) checkRemoved(report recoveryReport, permit recoveryPermi
 				if !j.currentHead() {
 					return o.requireReopen(), true
 				}
+				if !pins.sameControls(c.members, c.mappings) {
+					return report, true
+				}
 				v, collected = src.removedSamples(key, c.run)
 				if collected {
 					unchanged := v.identities.captureIdentifiers()
-					valid = func() bool { return v.matches(j, &c, old, &pins) && unchanged() }
+					mappings := v.identities.finalDisposition.inventory.captureRecovery()
+					valid = func() bool {
+						return pins.sameControls(c.members, c.mappings) && mappings.sameRows() &&
+							v.matches(j, &c, old, &pins) && unchanged()
+					}
 					// An authority callback must not repair invalid supplied rows.
 					collected = valid()
 				}

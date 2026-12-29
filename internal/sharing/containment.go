@@ -211,7 +211,7 @@ func (o *localOperator) inspectContainmentLocked(permit recoveryPermit, checks *
 	if !j.currentHead() {
 		return o.requireReopen(), true
 	}
-	if old == nil {
+	if old == nil || !pins.sameControls(c.members, c.mappings) {
 		return report, true
 	}
 	v, ok := src.containmentSamples(key, c.run)
@@ -219,8 +219,10 @@ func (o *localOperator) inspectContainmentLocked(permit recoveryPermit, checks *
 	// again after authority, head and catalog callbacks.
 	scope := g.sampleScope(c.run)
 	unchanged := captureIdentifiers(v.identity.ids, v.identity.visitorIDs)
+	mappings := v.identity.mappings.captureRecovery()
 	valid := func() bool {
-		return c.permissions.matchesPermissions(scope, v.removalSnapshot, false) &&
+		return pins.sameControls(c.members, c.mappings) && mappings.sameRows() &&
+			c.permissions.matchesPermissions(scope, v.removalSnapshot, false) &&
 			v.evaluation.matches(j.review.plan.intent, scope.userGroupsGeneration, v.acl, scope.epoch) &&
 			v.identity.matches(&pins, g, c.nonmember, scope, restrictedCheckpoint{}) && unchanged() &&
 			v.matches(&c.containmentControls, old, v.acl, v.objects)

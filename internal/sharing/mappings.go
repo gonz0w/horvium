@@ -87,6 +87,20 @@ func (h smbInventory) capture() *mappingCheck {
 	return &mappingCheck{h, slices.Clone(h.mappings), slices.Clone(h.active)}
 }
 
+// Held and removed samples may change the selected credential. Their
+// transition checks validate that change separately. Bound untrusted rows
+// before copying and compare labels only within this one observation.
+func (h smbInventory) captureRecovery() *mappingCheck {
+	if len(h.mappings) > maxMembershipRows || len(h.active) > len(h.mappings) {
+		return nil
+	}
+	return h.capture()
+}
+
+func (c *mappingCheck) sameRows() bool {
+	return c != nil && slices.Equal(c.live.mappings, c.mappings) && slices.Equal(c.live.active, c.active)
+}
+
 func (c *mappingCheck) unchanged(m membershipInventory, want credential, epoch serviceEpoch) bool {
-	return c != nil && slices.Equal(c.live.mappings, c.mappings) && slices.Equal(c.live.active, c.active) && c.live.matches(m, want, epoch)
+	return c.sameRows() && c.live.matches(m, want, epoch)
 }
