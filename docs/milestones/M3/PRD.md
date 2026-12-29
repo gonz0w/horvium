@@ -30,6 +30,8 @@ An operator can recheck the selected preview against a newer observation and see
 whether the selection changed before choosing it again.
 The preview reports available mount observations and withholds proposed rights
 when those observations identify a blocker or cannot be used.
+An operator can inspect the selected filesystem locally before first use without
+changing it. This inspection does not authorize a grant.
 
 | ID | Observable result |
 | --- | --- |

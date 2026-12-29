@@ -51,11 +51,40 @@ are reported without those details. Mount blockers withhold proposed rights. The
 observation does not establish mount identity, path safety, exports, enrollment or
 ACL behavior. Those checks remain independent.
 
-In JSON, check `Mount.State` first. Only `mounted` includes `Path`, `ReadOnly`
+In the permission preview JSON, check `Mount.State` first. Only `mounted` includes `Path`, `ReadOnly`
 and `Nested`. For `missing`, check the selected filesystem on the host. For
 `ambiguous`, resolve duplicate or stacked mounts. For `unavailable`, refresh
 and retry. Collection requires stable samples with at most 4,096 visible mounts.
 Use matching service and CLI versions.
+
+## Inspect first use on the host
+
+For an unblocked selected preview, use its exact dataset name and mount point on
+the FreeBSD host. The caller needs access to the protected configuration and the
+directory, including read access to the parent directories. Use the absolute
+path to the same configuration used by the service. The local command does
+not contact the management API or require a token. It checks the current
+mount independently of the preview generation.
+
+```sh
+horvium share-inspect -config "$CONFIG" -dataset "$DATASET" -mount "$MOUNT"
+```
+
+Set the three variables to the reviewed values before running the command.
+Read `Blockers` first. A non-root owner, a visible entry or missing NFSv4 ACL
+support blocks first use. Select a different empty filesystem if the directory
+contains data. Do not clear an existing directory to make this check pass.
+
+The JSON reports `Dataset`, `Mount`, `OwnerUID`, `OwnerGID`, `Empty`, `NFSv4ACL`,
+`Blockers` and `Pending`. Empty means no entry was visible in a one-entry check.
+NFSv4 ACL capability does not establish effective rights, and child names are not
+returned. Exit zero means the inspection completed, including when blockers remain.
+An unavailable, mismatched or unsafe target or a changed collection returns nonzero.
+Check the mount and its ancestors, then refresh the preview. Only local ZFS or
+UFS ancestor mounts are supported.
+The command checks the exact unique unblocked mount before and after and does not
+follow symlinks in its descriptor walk. It does not prove GUID or enrollment and
+does not change files or grant access. Native and browser qualification remain pending.
 
 ## Inspect the same selection from the CLI
 

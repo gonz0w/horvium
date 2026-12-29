@@ -46,6 +46,15 @@ Exercise two mount samples bracketing inventory collection and overlap with
 Mount identity, path safety, exports, enrollment and ACL checks remain independent.
 Native, browser and end-to-end qualification remain pending.
 
+For M3-SMB-SCOPE-001 and M3-SMB-ACCESS-001, cover partial SMB-T01/T02 local
+first-use inspection. Require caller access to protected configuration and the
+directory, exact unique unblocked mount checks before and after, and descriptor
+walking without symlinks. Check the bounded one-entry emptiness observation,
+root ownership, NFSv4 ACL capability, output fields and omission of child names.
+Exit zero indicates a completed inspection even when blocked. Unavailable,
+mismatched or unsafe targets and changed collection return nonzero. Verify no
+token, network or writes and retain the GUID, enrollment and qualification gates.
+
 ## Evidence needed for each requirement
 
 | Requirement | Stable tests | Pass condition |

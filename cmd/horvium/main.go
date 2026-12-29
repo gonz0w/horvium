@@ -62,6 +62,11 @@ func run(ctx context.Context, args []string, input io.Reader, out, errout io.Wri
 	flags := flag.NewFlagSet("horvium", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	switch args[0] {
+	case "share-inspect":
+		if err := runShareInspect(ctx, args[1:], out, service.InspectShareRoot); err != nil {
+			return fail(err)
+		}
+		return 0
 	case "storage-assess":
 		path := flags.String("state-dir", "", "absolute existing root-provisioned storage ledger")
 		id := flags.String("job-id", "", "canonical retained property job ID")

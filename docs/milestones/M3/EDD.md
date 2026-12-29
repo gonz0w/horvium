@@ -56,6 +56,17 @@ overlap with management paths or `/etc`, `/boot`, `/dev` or `/root`.
 These checks do not establish mount identity, path safety,
 export isolation, enrollment or ACL behavior. No privileged helper is added.
 
+The local FreeBSD `share-inspect` command reads a protected configuration and an
+exact dataset and mount under the caller's permissions. It uses no token or network.
+It requires an exact unique unblocked mount before and after inspection and walks
+directories by descriptor without following symlinks. It reports `Dataset`, `Mount`,
+`OwnerUID`, `OwnerGID`, `Empty`, `NFSv4ACL`, `Blockers` and `Pending`. Emptiness is
+limited to whether one directory entry is visible. Root ownership and NFSv4 ACL
+`fpathconf` capability do not establish actual rights. Child names are not returned.
+Exit zero means inspection completed even if blocked. An unavailable, mismatched or
+unsafe target or changed collection returns nonzero. This is not GUID or enrollment
+proof and does not grant access or qualify native, browser or end-to-end behavior.
+
 ## Who owns each change
 
 Use a dedicated Samba instance for one share. This costs a separate service

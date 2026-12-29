@@ -56,15 +56,8 @@ func (m *Manager) readMounts(ctx context.Context) MountTable {
 		return MountTable{}
 	}
 	table, err := m.mounts(ctx)
-	if err != nil || len(table.Records) == 0 || len(table.Records) > MaxMountRecords ||
-		!validMountPath(table.StateDirectory) || !validMountPath(table.HelperSocket) {
+	if err != nil || !table.valid() {
 		return MountTable{}
-	}
-	for _, r := range table.Records {
-		if r.Type == "" || !validMountPath(r.Path) || len(r.Path) > 1023 || len(r.Source) > 1023 ||
-			(r.Type == "zfs" && r.Source == "") || (r.Type == "nullfs" && !validMountPath(r.Source)) {
-			return MountTable{}
-		}
 	}
 	table.Records = slices.Clone(table.Records)
 	return table
@@ -129,4 +122,47 @@ func (t MountTable) inspect(dataset string, blockers []string) (MountSummary, []
 		}
 	}
 	return out, blockers
+}
+
+func (table MountTable) valid() bool {
+	if len(table.Records) == 0 || len(table.Records) > MaxMountRecords ||
+		!validMountPath(table.StateDirectory) || !validMountPath(table.HelperSocket) {
+		return false
+	}
+	for _, r := range table.Records {
+		if r.Type == "" || !validMountPath(r.Path) || len(r.Path) > 1023 || len(r.Source) > 1023 ||
+			(r.Type == "zfs" && r.Source == "") || (r.Type == "nullfs" && !validMountPath(r.Source)) {
+			return false
+		}
+	}
+	return true
+}
+
+// ShareRoot requires the same unambiguous, unblocked ZFS mount as the preview.
+// Avoid walking through automounters or remote filesystem ancestors.
+func (t MountTable) ShareRoot(dataset, mount string) (MountRecord, bool) {
+	if !t.valid() || !strings.Contains(dataset, "/") || strings.HasPrefix(dataset, "/") ||
+		path.Clean(dataset) != dataset || strings.ContainsAny(dataset, "@#") ||
+		!utf8.ValidString(dataset) || strings.IndexFunc(dataset, unicode.IsControl) >= 0 {
+		return MountRecord{}, false
+	}
+	for _, v := range strings.Split(dataset, "/") {
+		if v == ".." || v == "." || v == ".zfs" {
+			return MountRecord{}, false
+		}
+	}
+	summary, blockers := t.inspect(dataset, nil)
+	if len(blockers) != 0 || summary.Path != mount || summary.State != "mounted" {
+		return MountRecord{}, false
+	}
+	var target MountRecord
+	for _, r := range t.Records {
+		if below(r.Path, mount) && r.Type != "zfs" && r.Type != "ufs" {
+			return MountRecord{}, false
+		}
+		if r.Path == mount {
+			target = r
+		}
+	}
+	return target, target.Type == "zfs" && target.Source == dataset
 }
