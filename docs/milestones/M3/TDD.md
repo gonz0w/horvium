@@ -943,7 +943,10 @@ exercise paired restricted-file evidence as an SMB-T02/T03/T04/T07/T08 subset.
 On both file-user sessions require a fresh paired client/server uncached control read
 followed by distinct filesystem read, write and truncate denials on the restricted
 sibling. Bind grant and run, object, generation, ACL, reviewed profiles, session,
-login context, measured transfers and unchanged content. Preserve the independent
+login context, measured transfers and unchanged content. Require both endpoints to
+match the independently reviewed restricted sibling name exactly for each denial.
+Reject missing, substituted or ambiguous names, including in held, fresh and
+successor evidence. Preserve the independent
 original stricter comparison and unordered denials. Repeat the full sequence for
 held and fresh sessions at each of five optional outage steps, binding component
 state, elapsed time and the held control handle. Reject stale, mixed, missing, cached,
@@ -1521,7 +1524,11 @@ The in-memory synthetic [stricter-file comparison](../../../internal/sharing/str
 covers the SMB-T02 stricter-file subset of M3-SMB-ACCESS-001. Require a valid
 six-object inheritance fixture and a distinct restricted sibling file. Bind supplied
 observations to the review, objects and ACL fingerprints. Check each attempt against the
-expected generation of the file it addresses. For the same authenticated,
+expected generation of the file it addresses. Require a valid independently reviewed
+restricted sibling name distinct from the control name under `strings.EqualFold`.
+Require exact name matches for all three denials and reject altered names in the
+preserved inventory at access and rotation even if the inventory digest is recomputed.
+Retain the existing unique-path checks. For the same authenticated,
 share-allowed grantee and successful SMB file-user session from those four login
 observations, require a successful normal sibling read first with matching size and
 digest. Require the same session for all three restricted-file denials and reject

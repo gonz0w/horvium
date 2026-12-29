@@ -32,8 +32,9 @@ func TestRestrictedEndpointEvidence(t *testing.T) {
 					p.client.outcome.scope.credentialGeneration++
 					p.server = p.client
 				},
-				"session": func(p *permissionEvidence[restrictedOutcome]) { p.client.outcome.session++; p.server = p.client },
-				"object":  func(p *permissionEvidence[restrictedOutcome]) { p.client.outcome.generation++; p.server = p.client },
+				"session":    func(p *permissionEvidence[restrictedOutcome]) { p.client.outcome.session++; p.server = p.client },
+				"wrong name": func(p *permissionEvidence[restrictedOutcome]) { p.client.outcome.name = "other"; p.server = p.client },
+				"object":     func(p *permissionEvidence[restrictedOutcome]) { p.client.outcome.generation++; p.server = p.client },
 				"share refused": func(p *permissionEvidence[restrictedOutcome]) {
 					p.client.outcome.shareAllowed = false
 					p.server = p.client
@@ -72,6 +73,12 @@ func TestRestrictedOutageEvidence(t *testing.T) {
 			for _, trace := range []*restrictedTrace{&a.held, &a.fresh} {
 				for k := range trace {
 					good := trace[k]
+					trace[k].client.outcome.name = ""
+					trace[k].server = trace[k].client
+					if check() {
+						t.Fatal("unnamed file", i, j, k)
+					}
+					trace[k] = good
 					trace[k].server.outcome.scope.run++
 					if check() {
 						t.Fatal("mixed", i, j, k)
@@ -147,4 +154,16 @@ func fixtureRestrictedTrace(c accessControl, r *accessResults, i int, session, c
 		trace[j] = fixturePermission(c.sessions.sessionProfiles, i, c.login.file, context, o)
 	}
 	return trace
+}
+
+func TestRestrictedNameAtCutover(t *testing.T) {
+	p, b := rotationCase(t)
+	b.duringCutover = func(v *cutoverProof) {
+		denial := &v.access.restricted[1][3]
+		denial.client.outcome.name = "other"
+		denial.server = denial.client
+	}
+	if p.rotateLocal(b.approved) != rotationUncertain || b.lifecycle.phase != reconcile {
+		t.Fatal("accepted successor denials for another name")
+	}
 }

@@ -248,6 +248,8 @@ The check cross-references the six samples, control and restricted sibling, root
 ownership and separation of temporary IDs, including outage objects. Borrowed tree
 evidence is rechecked across callbacks. The requirement applies to startup and live
 recovery, catalog audits, successor access and all five optional outage checkpoints.
+The preserved inventory must match the independently reviewed restricted sibling
+name at access and credential rotation, even when its tree digest is recomputed.
 Existing suspension and audit semantics remain, and empty-grant checks are unchanged.
 
 These checks consume supplied synthetic observations. They do not acquire authority,
@@ -926,7 +928,7 @@ observations establish no real effects, interfaces or qualification.
 Both file-user sessions require fresh paired client and server evidence for an
 uncached control read followed by distinct filesystem read, write and truncate
 denials on the restricted sibling. Evidence binds grant and run, object, generation,
-ACL, reviewed profiles, session, login context, measured transfers and unchanged
+reviewed sibling name, ACL, reviewed profiles, session, login context, measured transfers and unchanged
 content. The original stricter comparison and unordered denial coverage remain
 independent. Each of the five optional outage steps repeats the full sequence for
 held and fresh sessions, binding component state, elapsed time and the held control
@@ -1516,7 +1518,9 @@ file. Supplied observations bind the review, objects and ACL fingerprints to the
 successful SMB file-user session from the four login observations. The normal read
 and all three restricted-file denials must use that same authenticated, share-allowed
 grantee and session, never the management session. Each attempt must match
-the generation of the file it addresses. A normal sibling read must
+the generation of the file it addresses. The restricted sibling has an independently
+reviewed valid name that differs from the control name under `strings.EqualFold`.
+Every restricted-file denial must match that name exactly. A normal sibling read must
 succeed first with the matching size and content digest. The comparison takes bounded
 value copies of all four attempts before grant callbacks and rejects changes afterward,
 including substituted content or a repaired denial. Read, write and truncate on the restricted

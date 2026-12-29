@@ -24,7 +24,7 @@ func (c *accessControl) matchesFiles(objects preservationIndex, scope sampleScop
 	file, sibling := objects[c.control], objects[c.target]
 	if file.kind != fileSample || file.name != c.denial.name || file.generation != c.controlGeneration ||
 		file.acl != c.controlACL || file.content != c.controlContent || file.uid != scope.subject.uid ||
-		sibling.kind != fileSample || sibling.id == file.id || sibling.parent != file.parent ||
+		sibling.kind != fileSample || sibling.name != c.targetName || sibling.id == file.id || sibling.parent != file.parent ||
 		sibling.uid != file.uid || sibling.generation != c.targetGeneration ||
 		sibling.acl != c.targetACL || sibling.content != c.targetContent || sibling.acl == file.acl {
 		return false

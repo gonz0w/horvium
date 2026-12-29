@@ -42,7 +42,7 @@ func newStricterCase(t *testing.T) stricterCase {
 	control := &rows[5]
 	control.content = [32]byte{1}
 	f := stricterFixture{tree: tree, accessControl: accessControl{sessions: fixtureSessions(), nested: fixtureNestedControl(), contention: fixtureContentionControl(), isolation: fixtureIsolationControl(),
-		exchange: exchangeControl{precision: clientPrecision{1, 1_000_000_000}, peer: 71, files: [2]exchangeFile{{81, 301}, {82, 302}}}, denial: fixtureDenialControl(), login: context, session: 31, control: control.id, target: 42,
+		exchange: exchangeControl{precision: clientPrecision{1, 1_000_000_000}, peer: 71, files: [2]exchangeFile{{81, 301}, {82, 302}}}, denial: fixtureDenialControl(), login: context, session: 31, control: control.id, target: 42, targetName: "restricted",
 		controlGeneration: control.generation, targetGeneration: 201,
 		controlSize: 7, controlContent: control.content, controlACL: [32]byte{2}, targetACL: [32]byte{3}, targetContent: [32]byte{4}}}
 	target := *control
@@ -54,7 +54,7 @@ func newStricterCase(t *testing.T) stricterCase {
 	a := fileAttempt{name: f.denial.name, scope: control.scope, session: f.session, object: f.control, generation: control.generation, authenticated: true, shareAllowed: true,
 		operation: readFile, result: readSucceeded, transferred: 7, digest: control.content, acl: f.controlACL}
 	attempts := []fileAttempt{a}
-	a.name = ""
+	a.name = f.targetName
 	a.generation = target.generation
 	a.object, a.acl, a.result, a.transferred, a.digest = f.target, f.targetACL, filesystemDenied, 0, [32]byte{}
 	for _, op := range []rights{readFile, writeFile, truncateFile} {
@@ -250,5 +250,25 @@ func TestStricterLoginRecheck(t *testing.T) {
 	c.e.effective = lookupHook{c.e.effective, func() { c.logins[0].session = c.f.session }}
 	if c.matches() {
 		t.Fatal("accepted login repaired during grant recheck")
+	}
+}
+
+func TestRestrictedNames(t *testing.T) {
+	for _, name := range []string{"", "SAMPLE CAFÉ.TXT", "file:stream", "sub/file", "private café.txt"} {
+		c := newStricterCase(t)
+		c.f.targetName = name
+		for i := range c.attempts[1:] {
+			c.attempts[i+1].name = name
+		}
+		if c.matches() != (name == "private café.txt") {
+			t.Errorf("unexpected decision for %q", name)
+		}
+	}
+	for i := 1; i <= 3; i++ {
+		c := newStricterCase(t)
+		c.attempts[i].name = "RESTRICTED"
+		if c.matches() {
+			t.Errorf("accepted changed spelling at %d", i)
+		}
 	}
 }
