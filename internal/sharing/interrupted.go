@@ -18,11 +18,13 @@ type interruptedObservation struct {
 }
 
 type interruptedControls struct {
-	nonmember nonmemberControl
-	key       recoveryKey
-	run       uint64
-	members   membershipInventory
-	mappings  smbInventory
+	permissions removalReview
+	treeDigest  [32]byte
+	nonmember   nonmemberControl
+	key         recoveryKey
+	run         uint64
+	members     membershipInventory
+	mappings    smbInventory
 }
 
 type interruptedSamples struct {
@@ -36,10 +38,11 @@ type interruptedSamples struct {
 	mappings           smbInventory
 	ids                identifierInventory
 	roles              roleInventory
-	acl                rootACL
-	evaluation         aclEvaluation
-	source             publicSource
-	effective          identityView
+	removalSnapshot
+	tree       preservationTree
+	evaluation aclEvaluation
+	source     publicSource
+	effective  identityView
 }
 
 type interruptedSource interface {
@@ -125,7 +128,8 @@ func (o *localOperator) compareInterrupted(r recoveryReport, permit recoveryPerm
 	ready := ok && c.key == key && c.run > intentRun && c.run > o.lastAccessRun
 	if ready {
 		o.lastAccessRun = c.run
-		ready = pins.pin(prior, c.members, c.mappings) &&
+		ready = c.treeDigest != [32]byte{} && c.permissions.originalPermissions(prior, c.run) &&
+			pins.pin(prior, c.members, c.mappings) &&
 			c.nonmember.matches(prior.sampleScope(c.run), &pins.members, pins.active)
 	}
 	if o.recoveryPermit() != permit {
@@ -145,7 +149,14 @@ func (o *localOperator) compareInterrupted(r recoveryReport, permit recoveryPerm
 	if ok && v.key == key {
 		current, state = v.candidate(j, prior, c.run)
 	}
-	valid := func() bool { return state != 0 && v.consistent(&pins, current, c.nonmember) }
+	valid := func() bool {
+		if state == 0 || !v.consistent(&pins, current, c.nonmember) ||
+			!c.permissions.matchesPermissions(v.scope, v.removalSnapshot, state == observedWithdrawal) {
+			return false
+		}
+		live := removalReview{v.acl, [6]accessSample(v.objects), v.controls}
+		return v.tree.matches(v.scope, c.treeDigest, live, nil)
+	}
 	initialMatch := valid()
 	unchanged := captureIdentifiers(v.ids, v.nonmemberIDs)
 	consistent := func() bool { return initialMatch && valid() && unchanged() }

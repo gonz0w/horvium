@@ -92,21 +92,39 @@ func (c *credentialLifecycle) finishRemoval(e removalEvidence) bool {
 // Removal and later recovery require the same transition, each at its
 // independently established scope and run.
 func (r removalReview) matchesWithdrawal(scope sampleScope, after removalSnapshot) bool {
+	return r.matchesPermissions(scope, after, true)
+}
+
+// Check the original independently supplied rights before accepting a
+// fresh observation. A hold uses the prior grant at the inspection run.
+func (r *removalReview) originalPermissions(g grantReview, run uint64) bool {
+	c := r.controls
+	fixture := inheritanceFixture{grant: g, run: run, root: g.binding.acl.location.root}
+	return r.acl == g.binding.acl && c.namespace != [32]byte{} && c.childACLs != [32]byte{} &&
+		c.unrelated != [32]byte{} && fixture.matchesTree(r.objects[:])
+}
+
+func (r *removalReview) matchesPermissions(scope sampleScope, after removalSnapshot, withdrawn bool) bool {
 	want := r.acl
-	if scope.aclGeneration <= want.generation || after.controls != r.controls || len(after.objects) != len(r.objects) {
+	if after.controls != r.controls || len(after.objects) != len(r.objects) {
 		return false
 	}
-	want.generation = scope.aclGeneration
-	want.root, want.childDirs, want.childFiles = 0, 0, 0
-	if after.acl != want {
+	if withdrawn {
+		if scope.aclGeneration <= want.generation {
+			return false
+		}
+		want.generation = scope.aclGeneration
+		want.root, want.childDirs, want.childFiles = 0, 0, 0
+	}
+	if scope.aclGeneration != want.generation || after.acl != want {
 		return false
 	}
-	// The parent grant changes, not the existing descendants. Match by
+	// Only withdrawal changes the root grant. Match by
 	// object identity and consume each record exactly once, in any order.
 	pending := make(map[uint64]accessSample, len(r.objects))
 	for _, row := range r.objects {
 		row.scope = scope
-		if row.id == scope.location.root {
+		if withdrawn && row.id == scope.location.root {
 			row.user, row.group = 0, 0
 			// The reviewed guest mask already denies every root operation.
 			row.checks.grantee = row.checks.guest

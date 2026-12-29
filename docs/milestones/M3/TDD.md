@@ -731,6 +731,14 @@ Preserve blocked status and possible exposure, and retain the independent interr
 observation when only containment fails. These supplied observations establish no
 real effects, interfaces or qualification.
 
+For synthetic SMB-T02/T03/T04/T07/T08/T09, require independent original
+permissions and fresh six-object evidence tied to a complete preserved tree during
+interrupted rotation or removal recovery and explicit containment of interrupted and
+suspended grants. Only observed withdrawal may clear the root grant. Preserve
+descendants across all states, require tree controls to agree and recheck borrowed
+evidence across callbacks. Preserve blocked history, possible exposure and the
+independent interrupted finding when only containment fails. Do not replay.
+
 For M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise paired fresh client
 and isolation-boundary refusals as an SMB-T08/T09 subset. Cover connect, list, read
 and write across both clients and IPv4 and IPv6 for grantee, outsider and anonymous,

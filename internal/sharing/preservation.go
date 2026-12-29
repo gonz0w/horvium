@@ -111,15 +111,21 @@ func (h preservationTree) matches(scope sampleScope, pin [32]byte, review remova
 	if h.scope != scope || pin == [32]byte{} {
 		return false
 	}
-	objects := h.index()
+	return h.index().matches(scope, pin, review.acl, review.objects[:], activity)
+}
+
+func (objects preservationIndex) matches(scope sampleScope, pin [32]byte, acl rootACL, samples []accessSample, activity *activityBaseline) bool {
+	if len(samples) != 6 || pin == [32]byte{} {
+		return false
+	}
 	root := objects[scope.location.root]
-	if root.uid != review.acl.ownerUID || root.gid != review.acl.groupGID {
+	if root.uid != acl.ownerUID || root.gid != acl.groupGID {
 		return false
 	}
 	if objects.digest() != pin {
 		return false
 	}
-	for _, s := range review.objects {
+	for _, s := range samples {
 		o, ok := objects[s.id]
 		if !ok || s.scope != scope || o.kind != s.kind || o.generation != s.generation || o.parent != s.parent || o.parentGeneration != s.parentGeneration || o.uid != s.ownerUID || o.content != s.content {
 			return false

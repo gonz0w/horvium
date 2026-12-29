@@ -39,15 +39,7 @@ func (c *removedControls) baseline(j *permissionJournal, pins *identityPins) *ac
 	t := r.target
 	prior := credentialLifecycle{binding: g.binding.secretBinding, service: g.epoch.service, incarnation: g.epoch.incarnation, operation: g.epoch.operation, phase: activeCredential}
 	if !r.access.validLogins(t.scope.epoch.service, c) || r.selection != c.key.selection || r.preparation != j.current.grantOperation() || r.operation != m.Operation || r.run != m.Run ||
-		t.scope != g.sampleScope(m.Run) || !prior.begin(m.Operation, t) || r.baseline.acl != g.binding.acl || r.treeDigest == [32]byte{} {
-		return nil
-	}
-	controls := r.baseline.controls
-	if controls.namespace == [32]byte{} || controls.childACLs == [32]byte{} || controls.unrelated == [32]byte{} {
-		return nil
-	}
-	fixture := inheritanceFixture{grant: g, run: m.Run, root: t.scope.location.root}
-	if !fixture.matchesTree(r.baseline.objects[:]) {
+		t.scope != g.sampleScope(m.Run) || !prior.begin(m.Operation, t) || !r.baseline.originalPermissions(g, m.Run) || r.treeDigest == [32]byte{} {
 		return nil
 	}
 	scope := t.scope
