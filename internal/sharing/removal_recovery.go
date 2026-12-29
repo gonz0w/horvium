@@ -24,7 +24,7 @@ type removedSamples struct {
 	activity   withdrawalActivity
 	evaluation aclEvaluation
 	access     removalAccessSample
-	controls   removalControls
+	after      removalSnapshot
 	identities removalIdentities
 }
 
@@ -46,10 +46,9 @@ func (c *removedControls) baseline(j *permissionJournal, pins *identityPins) *ac
 	if controls.namespace == [32]byte{} || controls.childACLs == [32]byte{} || controls.unrelated == [32]byte{} {
 		return nil
 	}
-	for _, row := range r.baseline.objects {
-		if row.scope != t.scope {
-			return nil
-		}
+	fixture := inheritanceFixture{grant: g, run: m.Run, root: t.scope.location.root}
+	if !fixture.matchesTree(r.baseline.objects[:]) {
+		return nil
 	}
 	scope := t.scope
 	scope.epoch.operation = m.Operation
@@ -84,16 +83,13 @@ func (v *removedSamples) matches(j *permissionJournal, c *removedControls, old *
 	scope := r.target.scope
 	scope.run, scope.aclGeneration = c.run, m.Generation
 	scope.epoch.operation, scope.epoch.incarnation = m.Operation, m.Incarnation
-	after := r.baseline
-	after.acl.generation = m.Generation
-	after.acl.root, after.acl.childDirs, after.acl.childFiles = 0, 0, 0
-	for i := range after.objects {
-		after.objects[i].scope = scope
+	if v.key != c.key || v.run != c.run || !r.baseline.matchesWithdrawal(scope, v.after) {
+		return false
 	}
+	after := removalReview{v.after.acl, [6]accessSample(v.after.objects), v.after.controls}
 	disabled := r.target.binding
 	disabled.active = false
-	return v.key == c.key && v.run == c.run && v.controls == after.controls &&
-		v.target.matches(scope, grantRemoved, restrictedCheckpoint{}) &&
+	return v.target.matches(scope, grantRemoved, restrictedCheckpoint{}) &&
 		pins.preserved(v.identities, scope, j.establishedBinding(), r.access.nonmember) &&
 		old.matches(v.activity, grantRemoved, scope) && v.tree.matches(scope, r.treeDigest, after, old) &&
 		r.access.valid(r.target, v.tree) && v.evaluation.matches(j.review.plan.intent, scope.userGroupsGeneration, after.acl, scope.epoch) &&
@@ -110,7 +106,7 @@ func (o *localOperator) checkRemoved(report recoveryReport, permit recoveryPermi
 	var v removedSamples
 	var old *activityBaseline
 	var collected bool
-	var unchanged func() bool
+	var valid func() bool
 	var pins identityPins
 	if src, ok := o.guard.operatorBackend.(removalRecoverySource); ok {
 		c, ok = src.removedControls(key)
@@ -126,7 +122,10 @@ func (o *localOperator) checkRemoved(report recoveryReport, permit recoveryPermi
 				}
 				v, collected = src.removedSamples(key, c.run)
 				if collected {
-					unchanged = v.identities.captureIdentifiers()
+					unchanged := v.identities.captureIdentifiers()
+					valid = func() bool { return v.matches(j, &c, old, &pins) && unchanged() }
+					// An authority callback must not repair invalid supplied rows.
+					collected = valid()
 				}
 			}
 		}
@@ -137,7 +136,6 @@ func (o *localOperator) checkRemoved(report recoveryReport, permit recoveryPermi
 	if !j.currentHead() {
 		return o.requireReopen(), true
 	}
-	valid := func() bool { return v.matches(j, &c, old, &pins) && unchanged() }
 	if collected && valid() {
 		checks.retain(valid)
 		report.removalRun, report.possibleExposure = c.run, false

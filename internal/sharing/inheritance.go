@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package sharing
 
-import "slices"
+const inheritanceLevels = 3 // Root and two generations of child directories.
 
 // The fixture owner supplies the expected run and root independently of
 // the samples. Neither identifier establishes freshness on its own.
@@ -77,16 +77,24 @@ func (g grantReview) sampleScope(run uint64) sampleScope {
 }
 
 func (f inheritanceFixture) matches(current grantEvidence, samples []accessSample) bool {
-	const levels = 3 // Root and two generations of child directories.
 	// The sample tree contains files, which cannot exist during preparation.
 	if current.target.stage != established || current.target.current.contents != populatedTree ||
-		len(samples) != 2*levels || f.run == 0 || f.root == 0 {
+		len(samples) != 2*inheritanceLevels || f.run == 0 || f.root == 0 {
 		return false
 	}
 	// Providers may share the caller's backing array. Copy the bounded
 	// values before the first callback, including object and content evidence.
-	baseline := [2 * levels]accessSample(samples)
+	baseline := [2 * inheritanceLevels]accessSample(samples)
 	if !f.grant.matches(current) {
+		return false
+	}
+	return f.matchesTree(samples) && sameInventoryRows(baseline[:], samples)
+}
+
+// Recovery has an independently supplied original sample but no active
+// grant to probe. Check its structure and rights against the journal.
+func (f inheritanceFixture) matchesTree(samples []accessSample) bool {
+	if len(samples) != 2*inheritanceLevels {
 		return false
 	}
 	b := f.grant.binding
@@ -103,10 +111,8 @@ func (f inheritanceFixture) matches(current grantEvidence, samples []accessSampl
 	for i := range samples {
 		s := &samples[i]
 		pos := position{s.parent, s.kind}
-		// Both sets have six rows. Each distinct current ID must match a
-		// whole original row, so a duplicate cannot hide a missing sample.
 		if s.id == 0 || s.generation == 0 || generations[s.id] != 0 || children[pos] != 0 ||
-			s.scope != expected || !s.matchesProfile(b) || !slices.Contains(baseline[:], *s) {
+			s.scope != expected || !s.matchesProfile(b) {
 			return false
 		}
 		generations[s.id] = s.generation
@@ -129,7 +135,7 @@ func (f inheritanceFixture) matches(current grantEvidence, samples []accessSampl
 	if dir != f.root {
 		return false
 	}
-	for range levels {
+	for range inheritanceLevels {
 		if dir == 0 || children[position{dir, fileSample}] == 0 {
 			return false
 		}

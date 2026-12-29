@@ -659,6 +659,14 @@ historical disposition. Verify no replay, writes, native
 probes, public API, regrant or #151 behavior. Native checks remain held and
 end-to-end testing remains deferred to final integration.
 
+For synthetic SMB-T02/T03/T04/T07/T08/T09 terminal removal recovery, require
+fresh ACL and all six permission observations bound to the recovery run against
+independent original controls. Use the removal comparison to verify the root grant
+withdrawn and descendants unchanged. Check borrowed evidence before and after
+recovery callbacks, including catalog checks. Cover direct, restart, live and catalog
+access audit. Preserve blocked history, report possible exposure on failure and do
+not replay. These observations do not establish native or client qualification.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-RECOVERY-001, exercise
 private [suspension diagnostics](../../../internal/sharing/suspension.go) as an
 SMB-T02/T03/T04/T07/T08 subset. Preserve canonical version 1–4 records without

@@ -655,6 +655,15 @@ replay, writes or native probes and adds no public API,
 regrant or #151 behavior. Native checks remain held and end-to-end testing remains
 deferred to final integration.
 
+Terminal removal recovery also compares fresh ACL and all six permission
+observations bound to the recovery run against independent original controls. It
+uses the removal comparison to require the root grant withdrawn and descendants
+unchanged. Borrowed evidence is checked before and after recovery callbacks,
+including catalog checks. This applies to direct, restart, live and catalog access
+audit. The blocked historical disposition remains, failure warns of possible exposure,
+and no operation is replayed. These observations are synthetic and do not establish
+native or client qualification.
+
 For a populated grant, reconciliation and startup also use the established access
 verification with separate supplied fresh run controls and bounded evidence for
 the exact installation, grant and head under live recovery authority. The run

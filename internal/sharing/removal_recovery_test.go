@@ -31,7 +31,11 @@ func (f *recoveryFixture) removedControls(k recoveryKey) (removedControls, bool)
 func (f *recoveryFixture) removedSamples(k recoveryKey, run uint64) (removedSamples, bool) {
 	f.removed.reads++
 	e := &f.evidence
-	v := removedSamples{key: k, run: run, tree: e.tree, activity: e.finalActivity, evaluation: e.evaluation, access: e.access[2], controls: e.after.controls, identities: e.removalIdentities}
+	v := removedSamples{key: k, run: run, tree: e.tree, activity: e.finalActivity, evaluation: e.evaluation, access: e.access[2], identities: e.removalIdentities}
+	v.after = removalSnapshot{e.after.acl, slices.Clone(e.after.objects[:]), e.after.controls}
+	for i := range v.after.objects {
+		v.after.objects[i].scope.run = run
+	}
 	v.access.directory.run = run
 	v.identities.finalDisposition.scope.run = run
 	v.tree.scope.run = run
@@ -132,7 +136,7 @@ func TestRemovedEvidence(t *testing.T) {
 		"reconnect":   func(v *removedSamples) { v.activity.sessions[1].reconnectDenied = false },
 		"handle":      func(v *removedSamples) { v.activity.handles[2].denial.returnedBytes++ },
 		"tree":        func(v *removedSamples) { v.tree.rows[8].name = "changed" },
-		"child":       func(v *removedSamples) { v.controls.childACLs[0]++ },
+		"child":       func(v *removedSamples) { v.after.controls.childACLs[0]++ },
 		"root":        func(v *removedSamples) { v.evaluation.complete = false },
 		"generation":  func(v *removedSamples) { v.evaluation.generation-- },
 		"service":     func(v *removedSamples) { v.access.continuity[1].healthy = false },
