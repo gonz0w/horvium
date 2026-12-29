@@ -16,7 +16,7 @@ func TestAccessPreview(t *testing.T) {
 	ctx := context.Background()
 	health := "ONLINE"
 	unavailable := false
-	m, err := NewWithIdentities(DefaultConfig(), sourceFunc(func(context.Context, string) (inventory.Snapshot, error) {
+	m, err := NewWithSharing(DefaultConfig(), sourceFunc(func(context.Context, string) (inventory.Snapshot, error) {
 		snap := sample(now, 1)
 		snap.Pools.Data[0].Health = health
 		snap.Datasets.Data = append(snap.Datasets.Data, inventory.Dataset{Name: "fixture", GUID: "3"})
@@ -26,7 +26,7 @@ func TestAccessPreview(t *testing.T) {
 			return sharing.LocalDirectory{}, ErrUnavailable
 		}
 		return sharing.ParseLocalDirectory("reader:*:1234:1234::/:/usr/sbin/nologin\nother:*:2222:2222::/:/usr/sbin/nologin\n", "staff:*:1234:\nfiles:*:3456:reader\nother:*:2222:\n")
-	})
+	}, func(context.Context) (MountTable, error) { return testMountTable(), nil })
 	if err != nil {
 		t.Fatal(err)
 	}

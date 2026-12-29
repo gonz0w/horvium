@@ -32,6 +32,17 @@ selection. A stale generation requires a fresh selection. Public records are lim
 to printable ASCII as in local discovery. The preview does not write or grant access
 and does not establish native or client qualification.
 
+The collection worker obtains a bounded unprivileged FreeBSD mount observation
+using `getfsstat` with `MNT_NOWAIT`, with two samples bracketing inventory collection.
+The selected dataset displays the mount point,
+read-only status and nested mount count when mounted. Missing, ambiguous and
+unavailable observations are identified without inventing details. Withhold proposed
+rights for unavailable or inconsistent observations, missing or multiple matches,
+stacked or nested mounts, read-only mounts, root, detected nullfs aliases and
+overlap with management paths or `/etc`, `/boot`, `/dev` or `/root`.
+These checks do not establish mount identity, path safety,
+export isolation, enrollment or ACL behavior. No privileged helper is added.
+
 ## Who owns each change
 
 Use a dedicated Samba instance for one share. This costs a separate service

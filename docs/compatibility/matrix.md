@@ -4,6 +4,11 @@ Local identity discovery uses public FreeBSD passwd and group files through the
 read-only inventory generation. Native and browser qualification remain pending.
 The authenticated permission preview uses that same generation and reports intended
 rights only for unblocked selections. It grants no access and adds no native claim.
+The preview includes a bounded unprivileged `getfsstat` mount observation and
+withholds proposed rights for specified mount blockers. Native behavior and browser
+qualification remain pending, as do independent mount identity and safety checks.
+Use matching CLI and service versions for permission previews. The CLI rejects
+older previews without mount evidence. Older strict clients reject the new field.
 
 The [FreeBSD 15-only decision](../project/charter.md#freebsd-15-only) selects
 FreeBSD 15 for current runtime, package and image work, with 15.1/amd64 as the

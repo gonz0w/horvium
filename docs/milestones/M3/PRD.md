@@ -26,6 +26,8 @@ to be the sole local member. Discovery alone does not establish sharing eligibil
 An authenticated operator can review a read-only permission preview for an exact
 observed user, candidate group and dataset. Blockers and independent pending checks
 remain visible. This partial SMB-T02 outcome grants no access.
+The preview reports available mount observations and withholds proposed rights
+when those observations identify a blocker or cannot be used.
 
 | ID | Observable result |
 | --- | --- |

@@ -24,6 +24,17 @@ independent checks. Reject missing or mixed selections and stale generations, an
 withhold intended rights for blocked records. Cover printable ASCII identity names.
 Verify no write or grant occurs. Native and browser qualification remain pending.
 
+For M3-SMB-SCOPE-001 and M3-SMB-ACCESS-001, cover the partial SMB-T01/T02
+mount observation in the permission preview. Exercise mounted, missing, ambiguous
+and unavailable states, including read-only and nested mounts. Withhold proposed
+rights for unavailable or inconsistent observations, missing or multiple matches,
+stacked or nested mounts, read-only mounts, root, management path overlap and
+detected nullfs aliases. Verify displayed values are limited to observed facts.
+Exercise two mount samples bracketing inventory collection and overlap with
+`/etc`, `/boot`, `/dev`, `/root` and management paths.
+Mount identity, path safety, exports, enrollment and ACL checks remain independent.
+Native, browser and end-to-end qualification remain pending.
+
 ## Evidence needed for each requirement
 
 | Requirement | Stable tests | Pass condition |

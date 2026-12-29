@@ -17,6 +17,9 @@
 <div><dt>Dataset GUID</dt><dd class="mono">{{.Result.Dataset.GUID}}</dd></div>
 <div><dt>Pool</dt><dd class="mono">{{.Result.Pool.Name}}</dd></div>
 <div><dt>Pool GUID</dt><dd class="mono">{{.Result.Pool.GUID}}</dd></div>
+<div><dt>Mount point</dt><dd>{{if eq .Result.Mount.State "mounted"}}{{.Result.Mount.Path}}{{else}}Unknown ({{.Result.Mount.State}}){{end}}</dd></div>
+<div><dt>Read-only mount</dt><dd>{{if eq .Result.Mount.State "mounted"}}{{if .Result.Mount.IsReadOnly}}Yes{{else}}No{{end}}{{else}}Unknown{{end}}</dd></div>
+<div><dt>Nested mounts</dt><dd>{{if eq .Result.Mount.State "mounted"}}{{.Result.Mount.Nested}}{{else}}Unknown{{end}}</dd></div>
 <div><dt>Reported pool state</dt><dd>{{.Result.Pool.Health}}</dd></div>
 <div><dt>Used</dt><dd class="mono">{{bytes .Result.Dataset.Used}}</dd></div>
 </dl>

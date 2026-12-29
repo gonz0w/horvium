@@ -14,6 +14,7 @@ type AccessSelection struct{ Generation, User, Group, Dataset string }
 
 // AccessPreview describes intended policy only. It cannot authorize an ACL change.
 type AccessPreview struct {
+	Mount                              MountSummary
 	Generation                         string
 	User                               sharing.LocalUser
 	Group                              sharing.LocalGroup
@@ -97,9 +98,10 @@ func (m *Manager) AccessPreview(ctx context.Context, s AccessSelection) (AccessP
 	if p.Pool.Health != "ONLINE" {
 		p.Blockers = append(p.Blockers, "The pool is not online and healthy. Resolve pool health before reviewing access.")
 	}
+	p.Mount, p.Blockers = g.mounts.inspect(s.Dataset, p.Blockers)
 	p.Pending = append(slices.Clone(u.Pending),
 		"Confirm the pool is enrolled and the filesystem is dedicated, empty on first use, writable and outside system or management storage.",
-		"Check the exact mount and underlying directory, nested mounts, alternate paths and overlapping exports.",
+		"Confirm the mounted filesystem identity and underlying directory. Rule out symbolic links, alternate access paths and overlapping exports.",
 		"Verify root ownership, the effective NFSv4 ACL and inheritance, then confirm allowed and denied access with real clients.")
 	if len(p.Blockers) == 0 {
 		p.Allowed = []string{

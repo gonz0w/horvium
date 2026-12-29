@@ -58,7 +58,10 @@ func Serve(ctx context.Context, c admin.Config) error {
 	logCtx, stopLog := context.WithCancel(context.Background())
 	defer stopLog()
 	events := eventlog.New(logCtx, os.Stderr)
-	manager, e := observation.NewWithIdentities(c.ObservationConfig(), source, observed(events), collectLocalIdentities)
+	manager, e := observation.NewWithSharing(c.ObservationConfig(), source, observed(events), collectLocalIdentities, func(ctx context.Context) (observation.MountTable, error) {
+		records, err := collectMounts(ctx)
+		return observation.MountTable{Records: records, StateDirectory: c.StateDirectory, HelperSocket: c.HelperSocket}, err
+	})
 	if e != nil {
 		return ErrRuntime
 	}
