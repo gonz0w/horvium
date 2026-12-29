@@ -785,6 +785,16 @@ Evidence binds run, component states, elapsed time, sessions, peer contexts,
 inherited rights, contents, timestamps and cleanup. These synthetic observations
 establish no real effects, interfaces or qualification.
 
+Each optional management and helper outage also has eight supplied lock trials,
+for 16 trials and 128 paired steps. They cover both directions, byte-range and
+deny-write opens, and release or disconnect. The holder acquires before the stop,
+the peer conflicts or waits while stopped, and release or disconnect follows restart.
+The peer then acquires, writes and closes, and both clients read. Trial times are
+relative to the pre-stop checkpoint and stay within the reviewed deadline. Management
+trials finish before helper stop. Evidence binds checkpoint states, distinct sessions,
+contexts, files and request IDs, reconnect and effective identities. These synthetic
+observations establish no real effects, interfaces or qualification.
+
 Both file-user sessions require fresh paired client and server evidence for an
 uncached control read followed by distinct filesystem read, write and truncate
 denials on the restricted sibling. Evidence binds grant and run, object, generation,

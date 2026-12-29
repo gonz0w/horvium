@@ -12,6 +12,9 @@ func outageControls() continuityControl {
 		unrelated: 14, incarnation: 6, handles: [2]uint64{81, 82}, heldSessions: [2]uint64{91, 92},
 		sessions: [5][2]uint64{{101, 102}, {103, 104}, {105, 106}, {107, 108}, {109, 110}},
 	}
+	for i := range d.locks {
+		d.locks[i] = fixtureOutageLockControls(i)
+	}
 	for i := range d.logins {
 		for j := range d.logins[i] {
 			n := uint64(2*i + j)
@@ -103,6 +106,7 @@ func outageTrace(c accessControl, r *accessResults) continuityTrace {
 			a.unrelated = serviceCheck{a.existing.scope, a.client, 14, 6, c.isolation.unrelated, true}
 		}
 	}
+	fixtureOutageLocks(&trace, &d, c, r)
 	return trace
 }
 

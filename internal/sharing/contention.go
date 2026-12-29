@@ -65,6 +65,10 @@ type lockStep struct {
 // Called only after the ordinary exchange verified the two clients,
 // credential, inherited sibling permissions and positive login evidence.
 func (r *accessResults) contentionMatches(c accessControl) bool {
+	return r.trialsMatch(c, &r.contention, lockWindow{})
+}
+
+func (r *accessResults) trialsMatch(c accessControl, rows *[8]lockTrial, w lockWindow) bool {
 	d := c.contention
 	if !c.exchange.precision.valid() || d.deadlineMS == 0 || d.deadlineMS > 60000 {
 		return false
@@ -100,18 +104,25 @@ func (r *accessResults) contentionMatches(c accessControl) bool {
 		}
 		files[b.file.id] = true
 		base.id, base.generation = b.file.id, b.file.generation
-		t := &r.contention[i]
+		t := &rows[i]
 		if t.sample != base {
 			return false
 		}
 		// Reverse the holder after both release paths for both lock modes.
 		holder, peer := r.exchange.logins[i/4], r.exchange.logins[1-i/4]
 		holder.login.session, peer.login.session = b.holder, b.peer
+		if w != (lockWindow{}) {
+			holder.login.scope.managementGeneration = w[0].management.generation
+			peer.login.scope.managementGeneration = w[0].management.generation
+		}
 		if t.holder != holder || t.peer != peer {
 			return false
 		}
 		if i%2 == 1 {
 			holder.login.session = b.reconnect
+			if w != (lockWindow{}) {
+				holder.login.scope.managementGeneration = w[2].management.generation
+			}
 			if b.reconnect == 0 || t.reconnect != holder {
 				return false
 			}
@@ -132,7 +143,7 @@ func (r *accessResults) contentionMatches(c accessControl) bool {
 		if i%4 >= 2 {
 			mode = denyWriteOpen
 		}
-		if t.mode != mode || !t.matchesSteps(d.deadlineMS, b) || !t.visibleFiles(c.exchange.precision, i/4) || !t.ownership(&c, i) {
+		if t.mode != mode || !t.matchesSteps(d.deadlineMS, b) || !t.visibleFiles(c.exchange.precision, i/4) || !t.ownership(&c, i, w) {
 			return false
 		}
 	}
@@ -192,6 +203,10 @@ func (t *lockTrial) matchesSteps(deadline uint64, b trialControl) bool {
 // Login and contention checks have already established the expected
 // clients, role order and sessions. Only disconnect trials reconnect.
 func (r *accessResults) contentionSessions(c *accessControl, scope sampleScope, effective sessionIdentity) bool {
+	return trialSessions(c, scope, effective, &r.contention, 0)
+}
+
+func trialSessions(c *accessControl, scope sampleScope, effective sessionIdentity, rows *[8]lockTrial, reconnectStep int) bool {
 	for i, b := range c.contention.trials {
 		holder := i / 4
 		var required [3]sessionEvidence
@@ -201,9 +216,11 @@ func (r *accessResults) contentionSessions(c *accessControl, scope sampleScope, 
 		required[1].bindIdentity(effective)
 		if i%2 == 1 {
 			required[2] = c.sessions.expectedSession(scope, holder, c.login.file, b.reconnect, b.contexts[2])
-			required[2].bindIdentity(effective)
+			reader := effective
+			reader.checkpoint = reconnectStep
+			required[2].bindIdentity(reader)
 		}
-		if r.contention[i].sessions != required {
+		if rows[i].sessions != required {
 			return false
 		}
 	}
