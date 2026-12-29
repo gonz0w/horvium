@@ -362,6 +362,16 @@ invalidation retain these checks. This synthetic comparison performs no actual f
 operations or client/service changes and adds no public API, journal change,
 clearance or #151 behavior.
 
+Synthetic SMB name checks require sibling uniqueness using `strings.EqualFold`
+along control, restricted and named removal or containment file paths, including
+their ancestors. Each component must pass the same single-name checks as the
+known file, excluding stream and path separators.
+Both exchange create and rename names under the control parent and
+both outer directory names at the root must be free against the entire pinned
+inventory for access, outage and rotation. Names elsewhere remain unchanged. This
+comparison establishes no real normalization or Samba behavior, native qualification
+or new authority.
+
 The other file-user client supplies a fresh uncached observation after every
 ordinary and nested file exchange and directory setup and cleanup operation in both
 directions. The comparison covers 32 file and 12 directory steps. It binds the reviewed

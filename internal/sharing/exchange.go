@@ -121,13 +121,17 @@ func (o *exchangeObservers) filesMatch(tree *[6]accessSample, traces *[2]exchang
 	return true
 }
 
+func exchangeNames(i int) (direction, name, renamed string) {
+	direction = [2]string{"east", "west"}[i]
+	name = "café " + direction + ".txt"
+	return direction, name, "new " + name
+}
+
 // Compare supplied observations only. The final sample identifies the
 // file immediately before deletion. Both clients and the server must then see absence.
 func (trace *exchangeTrace) direction(i int, sample accessSample, directory, controlName string, observers *exchangeObservers) bool {
 	precision := observers.control.exchange.precision
-	original := [2]string{"east", "west"}[i]
-	name := "café " + original + ".txt"
-	renamed := "new " + name
+	original, name, renamed := exchangeNames(i)
 	if strings.EqualFold(name, controlName) || strings.EqualFold(renamed, controlName) {
 		return false
 	}

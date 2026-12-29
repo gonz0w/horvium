@@ -362,6 +362,15 @@ holds and approval invalidation. These synthetic tests perform no actual file
 operations or client/service changes and add no public API, journal change,
 clearance or #151 behavior.
 
+For portable synthetic SMB name checks, require `strings.EqualFold` sibling
+uniqueness along control, restricted and named removal or containment file paths,
+including ancestors. Reject stream and path separators. After restart an ambiguous
+named file must leave removal blocked with possible exposure and no replay.
+Check both exchange create and rename names under the control
+parent and both outer directory names at the root against the entire pinned
+inventory for access, outage and rotation. Preserve names elsewhere. These checks
+establish no real normalization or Samba behavior, native qualification or new authority.
+
 For M3-SMB-ACCESS-001, M3-SMB-CLIENT-001 and M3-SMB-RECOVERY-001, exercise
 fresh peer visibility as an SMB-T03/T04/T08 subset. After every ordinary and nested
 file exchange and directory setup and cleanup operation in both directions, require

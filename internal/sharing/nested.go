@@ -42,6 +42,8 @@ type nestedTrace struct {
 	cleanup [2]directoryStep
 }
 
+func exchangeFolder(i int) string { return [2]string{"équipe east", "équipe west"}[i] }
+
 // Derive the directory rights from an already verified child and the file
 // rights from the ordinary exchange. Rebind each parent from the root down.
 func (r *accessResults) nestedMatches(c accessControl) bool {
@@ -90,7 +92,7 @@ func (o *exchangeObservers) nestedMatch(tree *[6]accessSample, files *[2]exchang
 		file.id, file.generation = b.file.id, b.file.generation
 		file.parent, file.parentGeneration = inner.id, inner.generation
 		x := &nested[i]
-		folder := [2]string{"équipe east", "équipe west"}[i]
+		folder := exchangeFolder(i)
 		if strings.EqualFold(folder, c.denial.name) {
 			return false
 		}

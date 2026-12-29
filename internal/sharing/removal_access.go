@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package sharing
 
-import "slices"
-
 // Supplied nonsecret identifiers. Each client authenticates the outsider
 // in a new session at each checkpoint. The file is the reviewed handle's
 // exact entry in the independently pinned preservation inventory.
@@ -51,7 +49,7 @@ func (c *removalAccessControl) valid(t withdrawalTarget, tree preservationTree) 
 		c.clients[0] == 0 || c.clients[1] == 0 || c.clients[0] == c.clients[1] ||
 		c.service == 0 || c.service == t.scope.epoch.service || c.incarnation == 0 ||
 		!denialFileName(c.file.name) || c.file.kind != fileSample || c.file.id != t.file || c.file.generation != t.fileGeneration ||
-		c.file.content != t.content || !slices.Contains(tree.rows, c.file) {
+		c.file.content != t.content || !tree.index().uniquePath(c.file) {
 		return false
 	}
 	for _, pair := range c.sessions {
