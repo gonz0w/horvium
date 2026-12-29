@@ -73,6 +73,7 @@ func (p *localPermissions) removalBaseline(j *permissionJournal, g grantReview, 
 	if !inventory.matches(r.target.scope, r.treeDigest, r.baseline, nil) || !r.access.valid(r.target, inventory) {
 		return nil, credentialLifecycle{}, false
 	}
+	bindings.retainTree(inventory, r.treeDigest)
 	e := p.observeSelection(j, r.selection)
 	live := e.lifecycle
 	if live == nil {
@@ -122,7 +123,7 @@ func (p *localPermissions) removeReviewed(r removalRequest, reviewed identityPin
 		next.Version = 2
 	}
 	next.Phase, next.Removal = "removing", &m
-	if !j.replaceRecord(next, j.review) {
+	if !j.replaceRecord(next, j.review) || !bindings.grants.valid() {
 		return removalUncertain
 	}
 

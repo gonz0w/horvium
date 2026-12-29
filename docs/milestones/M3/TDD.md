@@ -594,6 +594,14 @@ cutover compare the successor tree with the six samples and old handles, and rec
 borrowed evidence across callbacks. Preserve refusal before intent and uncertainty,
 hold and no replay after intent.
 
+For rotation and permanent removal, alter borrowed baseline tree rows during preview
+callbacks and require refusal. Confirm with separate pre-intent and post-intent trees,
+then alter each across later callbacks through final publication while supplying clean
+later copies. Require detection of either drift and accept equivalent row reordering.
+Do not retain preview slices between preview and confirmation. Require refusal before
+intent and uncertainty with a reconciliation hold and no replay after intent. If
+terminal publication was acknowledged, retain the historical outcome.
+
 For synthetic SMB-T08/T09 credential rotation and permanent removal, change each of
 the five withdrawal stages, the final borrowed tree, session and handle observations,
 identity evidence and live lifecycle during terminal journal publication. After an
