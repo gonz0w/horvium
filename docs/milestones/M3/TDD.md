@@ -177,6 +177,15 @@ production authorization, durable storage, ACL writes or real client behavior.
 Native and client qualification remains pending, with end-to-end testing deferred
 until final integration. The inventory changes no journal format.
 
+For synthetic populated access and recovery, pin complete local membership and the
+target mount/export digest before public reads and group qualification. Require the
+entire membership, mappings and active bindings, including unrelated rows, to agree
+before and after and across all five requested outage checkpoints. Recheck borrowed
+inventory evidence through final admission callbacks without recollection. Accept
+membership reordering and observation-local mapping labels. Keep unrelated records
+out of the journal and across runs. Preserve suspension and no replay. These checks
+establish no native qualification or new authority.
+
 For M3-SMB-ID-001 and M3-SMB-ACCESS-001, exercise the private portable
 [established access verification](../../../internal/sharing/access.go) as an
 SMB-T02/T04 subset. Bind a completed permission operation and current journal

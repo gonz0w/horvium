@@ -187,6 +187,16 @@ privilege, credential lifecycle, history and target checks remain required. The
 resulting observations feed the journaled permission workflow and are refreshed
 at its rechecks.
 
+The synthetic comparison pins complete local membership and the target mount/export
+digest before public reads and group qualification. Ordinary populated access and
+recovery require the entire membership, mappings and active bindings, including
+unrelated rows, to agree before and after and across all five requested outage
+checkpoints. Borrowed inventory evidence is rechecked through final admission
+callbacks without recollection. Membership order is immaterial and mapping labels
+are local between observations. Unrelated records are stored neither in the journal
+nor across runs. Existing suspension and no-replay rules remain. This adds no native
+qualification or new authority.
+
 This integration uses supplied sources. It does not collect native records,
 handle secrets, provide a management interface or write ACLs. Trusted native
 acquisition, production authority and storage, and client access and denial

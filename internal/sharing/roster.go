@@ -48,6 +48,7 @@ type roster struct {
 }
 
 type grantEvidence struct {
+	baseline           *localInventoryBaseline
 	nonmemberDirectory directoryEvidence
 	nonmemberIDs       *identifierCheck
 	initialNonmember   privilegeSnapshot
@@ -158,6 +159,9 @@ func (e grantEvidence) inputs() (grantInputs, bool) {
 	}
 	result.inventoryDigest = e.inventory.digest()
 	result.inventoryRevision = e.inventory.revision
+	if b := e.baseline; b != nil && (e.members == nil || b.target != result.inventoryDigest || !b.members.sameRows(*e.members)) {
+		return grantInputs{}, false
+	}
 	return result, true
 }
 
