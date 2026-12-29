@@ -199,3 +199,18 @@ func (c *Client) Logout(ctx context.Context) error {
 	c.http.CloseIdleConnections()
 	return e
 }
+
+func (c *Client) AccessPreview(ctx context.Context, s observation.AccessSelection) (observation.AccessPreview, error) {
+	if s.Generation == "" || s.User == "" || s.Group == "" || s.Dataset == "" {
+		return observation.AccessPreview{}, observation.ErrQuery
+	}
+	values := url.Values{"generation": {s.Generation}, "user": {s.User}, "group": {s.Group}, "dataset": {s.Dataset}}
+	var p observation.AccessPreview
+	if err := c.exchange(ctx, "GET", "/api/access-preview?"+values.Encode(), nil, &p); err != nil {
+		return observation.AccessPreview{}, err
+	}
+	if p.Generation != s.Generation || p.User.Name != s.User || p.Group.Name != s.Group || p.Dataset.Name != s.Dataset {
+		return observation.AccessPreview{}, ErrResponse
+	}
+	return p, nil
+}

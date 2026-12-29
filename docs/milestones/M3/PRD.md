@@ -23,6 +23,9 @@ The adopted design does not qualify FreeBSD, Samba or a client version.
 Local identity discovery helps an authenticated operator inspect users, groups and
 possible dedicated-group candidates before sharing. A candidate requires the user
 to be the sole local member. Discovery alone does not establish sharing eligibility.
+An authenticated operator can review a read-only permission preview for an exact
+observed user, candidate group and dataset. Blockers and independent pending checks
+remain visible. This partial SMB-T02 outcome grants no access.
 
 | ID | Observable result |
 | --- | --- |

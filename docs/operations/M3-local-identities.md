@@ -12,25 +12,52 @@ an observation for review, not approval to share. The public local files do not
 establish NSS authority, enabled or non-administrator status, Samba or SID mapping,
 ACLs or an export.
 
-The existing authenticated CLI can read the same generation. For a protected token
-file, use the endpoint appropriate to your setup.
+## Preview permissions in the Console
+
+1. In **Users**, open an account and follow a candidate group under **Sharing
+   eligibility**. If there are no candidates, inspect the local blockers first.
+2. Filter the dataset list by name or move between pages. Choose the exact dataset.
+3. Check the UID, GID, pool and dataset names and both GUIDs. A pool root or a
+   pool whose health is anything other than `ONLINE` blocks the preview. An
+   empty list of blockers still leaves independent checks to complete.
+4. Compare proposed permissions with required denials. The selected user would
+   be able to manage files within the share. Only the administrator could
+   change its ACL. Review the outstanding checks before planning any change.
+
+The preview never grants access. A newer collection invalidates the selection.
+Return to **Users** and select again if the observation changes.
+
+## Inspect the same selection from the CLI
+
+Use your management endpoint and a protected token file. Start with the users
+result. Copy its `Generation` into the remaining commands. Replace `USER` with
+the exact account name, `GROUP` with one of its `Candidates` and `DATASET` with
+the full dataset name, including the pool. Quote names containing spaces.
 
 ```sh
 horvium inventory -endpoint http://127.0.0.1:8088 -resource users < /protected/operator/token
-horvium inventory -endpoint http://127.0.0.1:8088 -resource groups < /protected/operator/token
+horvium inventory -endpoint http://127.0.0.1:8088 -resource groups -generation GENERATION < /protected/operator/token
+horvium inventory -endpoint http://127.0.0.1:8088 -resource datasets -generation GENERATION < /protected/operator/token
+horvium inventory -endpoint http://127.0.0.1:8088 -resource access-preview -generation GENERATION -user USER -group GROUP -dataset DATASET < /protected/operator/token
 ```
 
-Use `-generation` to select the same observation, and the existing `-sort`,
-`-filter`, `-offset` and `-limit` options to navigate it. See the
+The authenticated API accepts `GET /api/access-preview` with all four parameters
+`generation`, `user`, `group` and `dataset`. If the generation expires, start
+again with the current users result.
+
+Use the existing `-sort`,
+`-filter`, `-offset` and `-limit` options to navigate lists. See the
 [development inventory guide](M1-development.md) for token and refresh handling.
 Sort users by `name` or `uid` and groups by `name` or `gid`. The name filter is
 case-sensitive. Follow the link between Users and Groups to keep the same observation.
+
+## If the directory is unavailable
 
 When data is stale, candidates are withheld. Refresh and reload the inventory
 before relying on it. An unavailable observation is reported separately from an
 empty result. If the directory remains unavailable, check that both public files
 are stable, root-owned, world-readable regular files without additional hard links
 or group or other write access. Each must fit within 1 MiB and 4,096 records.
-Malformed or unsupported records, duplicate names and excessive membership
-expansion can also prevent collection. This read-only workflow does not change accounts or shares. Native
-and browser qualification remain pending.
+All public record lines must use printable ASCII, including display names.
+Unsupported records, duplicate names and excessive membership expansion can
+prevent collection. Native and browser qualification remain pending.

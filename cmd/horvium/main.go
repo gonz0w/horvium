@@ -83,7 +83,10 @@ func run(ctx context.Context, args []string, input io.Reader, out, errout io.Wri
 		return 0
 	case "inventory":
 		endpoint := flags.String("endpoint", "http://127.0.0.1:8088", "explicit loopback management endpoint")
-		kind := flags.String("resource", "overview", "overview, pools, datasets, providers, users or groups")
+		kind := flags.String("resource", "overview", "overview, pools, datasets, providers, users, groups or access-preview")
+		user := flags.String("user", "", "exact local account for access-preview")
+		group := flags.String("group", "", "candidate group for access-preview")
+		dataset := flags.String("dataset", "", "exact dataset for access-preview")
 		generation := flags.String("generation", "", "exact observation cursor")
 		filter := flags.String("filter", "", "literal name filter")
 		sort := flags.String("sort", "", "resource sort")
@@ -91,6 +94,14 @@ func run(ctx context.Context, args []string, input io.Reader, out, errout io.Wri
 		limit := flags.Int("limit", 0, "page limit")
 		descending := flags.Bool("descending", false, "descending sort")
 		if flags.Parse(args[1:]) != nil || flags.NArg() != 0 {
+			return fail(errInput)
+		}
+		preview := *kind == "access-preview"
+		if preview {
+			if *generation == "" || *user == "" || *group == "" || *dataset == "" || *filter != "" || *sort != "" || *offset != 0 || *limit != 0 || *descending {
+				return fail(errInput)
+			}
+		} else if *user != "" || *group != "" || *dataset != "" {
 			return fail(errInput)
 		}
 		if f, ok := input.(*os.File); ok && !protectedInput(f) {
@@ -116,7 +127,12 @@ func run(ctx context.Context, args []string, input io.Reader, out, errout io.Wri
 			defer cancel()
 			_ = c.Logout(logout)
 		}()
-		value, e := c.Query(ctx, *kind, observation.Query{Generation: *generation, Filter: *filter, Sort: *sort, Offset: *offset, Limit: *limit, Descending: *descending})
+		var value any
+		if preview {
+			value, e = c.AccessPreview(ctx, observation.AccessSelection{Generation: *generation, User: *user, Group: *group, Dataset: *dataset})
+		} else {
+			value, e = c.Query(ctx, *kind, observation.Query{Generation: *generation, Filter: *filter, Sort: *sort, Offset: *offset, Limit: *limit, Descending: *descending})
+		}
 		if e != nil {
 			return fail(e)
 		}
