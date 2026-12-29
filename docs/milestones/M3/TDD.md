@@ -458,8 +458,8 @@ after credential retirement, restart and ACL removal, and during fresh terminal
 recovery. Pin nonsecret client, server and network profiles and distinct clean
 presentation contexts before intent. Require matching signed and encrypted SMB3
 evidence for authenticated outsider sessions, and paired client/server authentication
-refusals without principal or session for retired and anonymous presentations. Bind
-exact stage scope, login, session and context. Reject missing, duplicate, stale,
+refusals without principal or session for retired, anonymous and administrator
+presentations. Bind exact stage scope, login, session and context. Reject missing, duplicate, stale,
 substituted, cached or downgraded evidence and reused contexts across checkpoints
 and recovery. Freshness across process loss remains external. Preserve denial matrices,
 old-handle checks, preservation, uncertain post-intent outcomes and terminal exposure
@@ -1047,6 +1047,16 @@ access. Check membership revision, service epoch and privilege revision before
 and after lookups and through preparation, rotation, withdrawal and recovery.
 These synthetic tests do not establish actual role policy, queries, enforcement,
 credentials, native qualification or a journal format change.
+
+For synthetic access, cutover, removal and recovery, require paired management
+client and server results with fresh clean contexts, a successful management
+administrator session and explicit management refusals for A and B, including
+the retired A credential at rotation cutover. Require reciprocal SMB administrator
+refusals from both file clients. Bind scope, management instance and generation,
+account metadata, contexts, session and stage. Cover populated access, cutover,
+all three removal stages and terminal recovery. Retain the independent four-row
+comparison during populated access. Reject a shared management and SMB instance
+or administrator and nonmember aliases before approval. No real logins occur.
 
 For M3-SMB-ID-001, exercise the portable synthetic SMB-T02 credential separation
 comparison in `internal/sharing/separation.go`, separately from grant eligibility.

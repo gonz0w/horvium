@@ -455,8 +455,8 @@ Removal also corroborates synthetic SMB3 login outcomes on both clients after
 credential retirement, restart and ACL removal, and during fresh terminal recovery.
 Nonsecret client, server and network profiles and distinct clean presentation
 contexts are pinned before intent. Authenticated outsider sessions require matching
-signed and encrypted SMB3 evidence. Retired and anonymous presentations require
-paired client and server authentication refusals without principal or session.
+signed and encrypted SMB3 evidence. Retired, anonymous and administrator presentations
+require paired client and server refusals without a principal or session.
 Evidence binds exact stage scope, login, session and context. Missing, duplicate,
 stale, substituted, cached or downgraded evidence and context reuse across the
 three checkpoints and recovery are refused. Freshness across process loss remains
@@ -1081,6 +1081,16 @@ Recheck the full grant once and reject observations changed during callbacks, wh
 accepting equivalent reordering. This comparison uses no secrets,
 implements no authentication and performs no host, client or service operation.
 Real separation, trusted acquisition and freshness remain pending under #150.
+
+Additional paired synthetic management client and server results require fresh clean
+contexts, a successful management administrator session and explicit management
+refusals for A and B, including the retired A credential at rotation cutover. Both
+file clients must also show reciprocal SMB refusals for the administrator. Evidence
+binds scope, management instance and generation, account metadata, contexts, session
+and stage. It covers populated access, cutover, all three removal stages and terminal
+recovery. Populated access still requires the original four-row comparison.
+Require distinct actors and credential labels and separate management and SMB
+instances before rotation or removal approval. No real logins are performed.
 
 The private [snapshot reader](../../../internal/sharing/snapshot.go) takes supplied
 memory-backed `ReaderAt` pairs at grant review and rechecks. Each source requires

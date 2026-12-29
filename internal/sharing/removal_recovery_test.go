@@ -19,7 +19,7 @@ func (f *recoveryFixture) removedControls(k recoveryKey) (removedControls, bool)
 		x.run = f.request.run
 	}
 	x.run++
-	c := removedControls{contexts: fixtureRemovalContexts(1000 + 6*x.run), key: k, run: x.run, request: f.request, original: f.evidence.activity[0], sessions: [2]uint64{2 * x.run, 2*x.run + 1}, members: f.members, mappings: f.evidence.dispositions[0].inventory}
+	c := removedControls{management: fixtureRecoveryManagement(x.run), contexts: fixtureRemovalContexts(1000 + 8*x.run), key: k, run: x.run, request: f.request, original: f.evidence.activity[0], sessions: [2]uint64{2 * x.run, 2*x.run + 1}, members: f.members, mappings: f.evidence.dispositions[0].inventory}
 	c.members.revision = f.revision
 	c.mappings.epoch = f.request.target.scope.epoch
 	if x.control != nil {
@@ -36,13 +36,14 @@ func (f *recoveryFixture) removedSamples(k recoveryKey, run uint64) (removedSamp
 	v.identities.finalDisposition.scope.run = run
 	v.tree.scope.run = run
 	v.activity.scope.run = run
+	v.access.management = fixtureManagement(v.activity.scope, grantRemoved, fixtureRecoveryManagement(run))
 	v.activity.sessions = slices.Clone(v.activity.sessions)
 	v.activity.handles = slices.Clone(v.activity.handles)
 	v.activity.observeEndpoints(f.request.target.scope.credentialGeneration)
 	for i := range v.access.continuity {
 		v.access.continuity[i].scope.run = run
 	}
-	contexts := fixtureRemovalContexts(1000 + 6*run)
+	contexts := fixtureRemovalContexts(1000 + 8*run)
 	for i := range v.access.attempts {
 		a := &v.access.attempts[i]
 		a.scope.run = run
