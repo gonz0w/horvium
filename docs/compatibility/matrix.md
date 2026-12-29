@@ -11,6 +11,9 @@ rights only for unblocked selections. It grants no access and adds no native cla
 Read-only selection recheck compares the current observation with a retained prior
 baseline and reports changes without granting rights. Native, browser and end-to-end
 qualification remain pending.
+Selected Console previews with mount evidence that fit the form limit retain
+their comparison inputs when requesting collection. Ordinary forms redirect to
+recheck and HTMX provides a link. API and CLI contracts are unchanged.
 The preview includes a bounded unprivileged `getfsstat` mount observation and
 withholds proposed rights for specified mount blockers. Native behavior and browser
 qualification remain pending, as do independent mount identity and safety checks.

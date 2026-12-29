@@ -24,6 +24,28 @@ func (m *Manager) AccessRecheck(ctx context.Context, s AccessSelection) (AccessR
 	return m.access(ctx, s, true)
 }
 
+// RefreshAccess validates the comparison before reserving collection. If
+// publication already advanced, another refresh could evict the baseline.
+// A false result without an error means the caller can simply recheck.
+func (m *Manager) RefreshAccess(ctx context.Context, s AccessSelection) (bool, error) {
+	if _, err := m.AccessRecheck(ctx, s); err != nil {
+		return false, err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	if _, err := m.resolve(s.Generation); err != nil {
+		return false, err
+	}
+	if m.current.id != s.Generation || m.collecting {
+		return false, nil
+	}
+	err := m.refreshLocked()
+	return err == nil, err
+}
+
 // Membership names are sorted by discovery. Include their numeric bindings
 // so a group replaced under the same name cannot silently carry forward.
 func supplementary(g *generation, u sharing.LocalUser) string {

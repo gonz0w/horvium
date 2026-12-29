@@ -57,6 +57,21 @@ selection. Expired, stale or unavailable observations do not establish a match.
 Normal previews keep their same-generation rules. Recheck adds no writes, retention
 extension or authority and does not qualify native, browser or end-to-end behavior.
 
+When the selected preview has mount evidence and fits the existing form bound,
+the Console posts the generation, user, group and dataset with the fixed return
+value `/access-recheck` to the existing CSRF-protected `/refresh` handler.
+Validate the complete comparison before requesting collection. Under the
+publication lock, check the baseline is retained and reserve a refresh only
+when that generation is still current and no collection is active. The form
+uses the updated baseline after an unchanged comparison. It does not extend
+retention. Other return paths and the JSON refresh contract reject these fields.
+
+A standard submission redirects to the server-built comparison URL. HTMX keeps
+the displayed preview and offers the same link in the status message. Collection
+is asynchronous. Use the existing recheck action after it finishes. An incomplete
+picker, a changed selection, unavailable mount data or an oversized selection
+keeps the ordinary inventory refresh behavior.
+
 The collection worker obtains a bounded unprivileged FreeBSD mount observation
 using `getfsstat` with `MNT_NOWAIT`, with two samples bracketing inventory collection.
 The selected dataset displays the mount point,

@@ -195,6 +195,10 @@ func drainTicks(ticks <-chan time.Time) {
 func (m *Manager) Refresh() error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	return m.refreshLocked()
+}
+
+func (m *Manager) refreshLocked() error {
 	if !m.running {
 		return ErrNotRunning
 	}

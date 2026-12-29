@@ -31,16 +31,24 @@ ACLs or an export.
    be able to manage files within the share. Only the administrator could
    change its ACL. Review the outstanding checks before planning any change.
 
-The preview never grants access. To compare the selection with a newer observation,
-wait for the scheduled refresh, then choose **Recheck selection**. You can also
-request collection while the preview is open. If submitting the request returns
-you to Users, go back to the preview in your browser before rechecking.
-If there is no newer observation, the result says so. An unchanged selection shows
-an updated preview. Use its recheck link for the next comparison. If the selection
-changed, review the **Before** and **After** values. The comparison withholds
-proposed rights until you return to **Users** and select again. If the baseline has expired or
-an observation is stale or unavailable, obtain a current observation and reselect.
-Normal previews still require one matching generation.
+The preview never grants access. To compare a selected preview with a newer
+observation, wait for the scheduled refresh or choose **Request collection**.
+When the preview has mount evidence and the selection fits the form limit, the
+request keeps the selected user, group, dataset and observation for the comparison.
+With progressive interaction, use **Recheck selection** in the collection status
+after collection finishes. With a standard form, the request opens the comparison
+directly. If it says **No newer observation**, wait for collection to finish and
+use **Recheck selection** again. An active collection or newer observation does
+not trigger another collection.
+
+An unchanged selection shows an updated preview. Use its recheck link for the
+next comparison. If the selection changed, review the **Before** and **After**
+values. The comparison withholds proposed rights until you return to **Users**
+and select again. If the baseline has expired or an observation is stale or
+unavailable, obtain a current observation and reselect. When mount evidence is
+unavailable or the selection exceeds the form limit, use the standard collection
+request and choose a fresh selection afterward. Normal previews still require
+one matching generation.
 
 Recheck compares identity names and IDs, primary and supplementary groups and
 membership, pool and dataset GUIDs, pool health, visible mount checks and blockers.

@@ -43,6 +43,14 @@ stale and unavailable observations and unchanged normal preview generation rules
 Verify no writes, retention extension or new authority. Native, browser and
 end-to-end qualification remain pending.
 
+Submit the selected preview collection form with and without HTMX. Check the
+fixed recheck destination, original selection, repeat submissions during and
+after collection, updated baseline and changed-selection recovery. Reject
+unknown, duplicate, incomplete, expired and mismatched input without collecting.
+Keep existing CSRF and body limits. Check the ordinary refresh fallback for
+unavailable mount observations and oversized form data. Verify the live status
+announcement and keyboard navigation during final browser qualification.
+
 For M3-SMB-SCOPE-001 and M3-SMB-ACCESS-001, cover the partial SMB-T01/T02
 mount observation in the permission preview. Exercise mounted, missing, ambiguous
 and unavailable states, including read-only and nested mounts. Withhold proposed
