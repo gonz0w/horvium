@@ -13,8 +13,10 @@ import (
 // file access. A candidate group alone cannot establish sharing readiness.
 type identityEligibility struct {
 	Candidates        []identityCandidate
+	CandidateUser     *identityCandidate
 	Blockers, Pending []string
 	Stale             bool
+	Group             bool
 }
 
 type identityCandidate struct{ Name, URL string }
@@ -47,6 +49,7 @@ func (a *app) users(r *http.Request, q observation.Query, v *view) (bool, error)
 	v.Generation, v.Total, v.Freshness = p.Generation, p.Total, p.Freshness
 	v.Columns = []string{"UID", "Primary group", "Local checks"}
 	v.Options = sortOptions("name", "uid")
+	v.Options = append(v.Options, option{"candidates", "Candidates first"})
 	for _, user := range p.Rows {
 		uid, gid := strconv.FormatUint(uint64(user.UID), 10), strconv.FormatUint(uint64(user.PrimaryGID), 10)
 		primary := user.PrimaryGroup
@@ -58,7 +61,7 @@ func (a *app) users(r *http.Request, q observation.Query, v *view) (bool, error)
 			shell = "No interactive shell observed"
 		}
 		eligibility := &identityEligibility{Blockers: user.Blockers, Pending: user.Pending, Stale: p.Freshness.Stale}
-		if !p.Freshness.Stale {
+		if !p.Freshness.Stale && len(user.Blockers) == 0 {
 			for _, name := range user.Candidates {
 				selection := observation.AccessSelection{Generation: p.Generation, User: user.Name, Group: name}
 				eligibility.Candidates = append(eligibility.Candidates, identityCandidate{Name: name, URL: accessPreviewURL(selection)})
@@ -80,15 +83,28 @@ func (a *app) groups(r *http.Request, q observation.Query, v *view) (bool, error
 		return false, err
 	}
 	v.Generation, v.Total, v.Freshness = p.Generation, p.Total, p.Freshness
-	v.Columns = []string{"GID", "Primary members", "Supplementary members"}
+	v.Columns = []string{"GID", "Primary members", "Supplementary members", "Local checks"}
 	v.Options = sortOptions("name", "gid")
+	v.Options = append(v.Options, option{"candidates", "Candidates first"})
 	for _, group := range p.Rows {
 		gid := strconv.FormatUint(uint64(group.GID), 10)
 		primary, supplementary := identityNames(group.PrimaryMembers), identityNames(group.SupplementaryMembers)
+		eligibility := &identityEligibility{Group: true, Blockers: group.Blockers, Stale: p.Freshness.Stale}
+		summary := "No candidate account"
+		if p.Freshness.Stale {
+			summary = "Refresh required"
+		} else if len(group.Blockers) != 0 {
+			summary = "Local blockers"
+		} else if group.CandidateUser != "" {
+			summary = "Candidate account observed"
+			selection := observation.AccessSelection{Generation: p.Generation, User: group.CandidateUser, Group: group.Name}
+			eligibility.CandidateUser = &identityCandidate{Name: group.CandidateUser, URL: accessPreviewURL(selection)}
+		}
 		v.Rows = append(v.Rows, row{
 			Key: group.Name, Name: group.Name,
-			Cells: []string{gid, primary, supplementary},
-			Facts: []fact{{"Group ID", gid}, {"Primary members", primary}, {"Supplementary members", supplementary}, {"Local blockers", identityNames(group.Blockers)}},
+			Cells:       []string{gid, primary, supplementary, summary},
+			Facts:       []fact{{"Group ID", gid}, {"Primary members", primary}, {"Supplementary members", supplementary}},
+			Eligibility: eligibility,
 		})
 	}
 	return p.More, nil

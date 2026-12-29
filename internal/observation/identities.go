@@ -15,7 +15,16 @@ import (
 const identitySection = 4
 
 type identitySource func(context.Context) (sharing.LocalDirectory, error)
+
+// GroupRow links a group inventory result to its permission preview.
+// Keep the reverse lookup out of raw directory records and access previews.
+type GroupRow struct {
+	sharing.LocalGroup
+	CandidateUser string `json:",omitempty"`
+}
+
 type identityObservation struct {
+	groups    []GroupRow
 	directory sharing.LocalDirectory
 	state     Freshness
 }
@@ -44,6 +53,17 @@ func detachGroup(g sharing.LocalGroup) sharing.LocalGroup {
 	g.Blockers = slices.Clone(g.Blockers)
 	return g
 }
+
+func soleMember(group sharing.LocalGroup) string {
+	if len(group.PrimaryMembers)+len(group.SupplementaryMembers) != 1 {
+		return ""
+	}
+	if len(group.PrimaryMembers) == 1 {
+		return group.PrimaryMembers[0]
+	}
+	return group.SupplementaryMembers[0]
+}
+
 func (m *Manager) observeIdentities(ctx context.Context) identityObservation {
 	f := Freshness{StartedAt: m.now().UTC(), Status: inventory.Unavailable}
 	d, err := m.identities(ctx)
@@ -61,15 +81,36 @@ func (m *Manager) observeIdentities(ctx context.Context) identityObservation {
 	for i, v := range d.Groups {
 		d.Groups[i] = detachGroup(v)
 	}
-	return identityObservation{directory: d, state: f}
+	// Build the reverse lookup once per generation. Only the directory parser's
+	// candidate pairs can qualify, even when a group has a single member.
+	candidates := make(map[string]string)
+	for _, user := range d.Users {
+		if len(user.Blockers) == 0 {
+			for _, name := range user.Candidates {
+				candidates[name] = user.Name
+			}
+		}
+	}
+	groups := make([]GroupRow, len(d.Groups))
+	for i, group := range d.Groups {
+		groups[i].LocalGroup = group
+		user := candidates[group.Name]
+		if user != "" && len(group.Blockers) == 0 && soleMember(group) == user {
+			groups[i].CandidateUser = user
+		}
+	}
+	return identityObservation{directory: d, groups: groups, state: f}
 }
 
 func (m *Manager) Users(ctx context.Context, q Query) (Page[sharing.LocalUser], error) {
 	q, err := m.query(q)
-	if err != nil || (q.Sort != "name" && q.Sort != "uid") {
+	if err != nil || (q.Sort != "name" && q.Sort != "uid" && q.Sort != "candidates") {
 		return Page[sharing.LocalUser]{}, ErrQuery
 	}
 	compare := func(a, b sharing.LocalUser) int {
+		if q.Sort == "candidates" {
+			return candidateOrder(len(a.Candidates) > 0, len(b.Candidates) > 0, a.Name, b.Name)
+		}
 		if q.Sort == "uid" && a.UID != b.UID {
 			return cmp.Compare(a.UID, b.UID)
 		}
@@ -86,16 +127,38 @@ func (m *Manager) Users(ctx context.Context, q Query) (Page[sharing.LocalUser], 
 	return out, err
 }
 
-func (m *Manager) Groups(ctx context.Context, q Query) (Page[sharing.LocalGroup], error) {
-	q, err := m.query(q)
-	if err != nil || (q.Sort != "name" && q.Sort != "gid") {
-		return Page[sharing.LocalGroup]{}, ErrQuery
+func candidateOrder(a, b bool, nameA, nameB string) int {
+	if a == b {
+		return cmp.Compare(nameA, nameB)
 	}
-	compare := func(a, b sharing.LocalGroup) int {
+	if a {
+		return -1
+	}
+	return 1
+}
+
+func (m *Manager) Groups(ctx context.Context, q Query) (Page[GroupRow], error) {
+	q, err := m.query(q)
+	if err != nil || (q.Sort != "name" && q.Sort != "gid" && q.Sort != "candidates") {
+		return Page[GroupRow]{}, ErrQuery
+	}
+	compare := func(a, b GroupRow) int {
+		if q.Sort == "candidates" {
+			return candidateOrder(a.CandidateUser != "", b.CandidateUser != "", a.Name, b.Name)
+		}
 		if q.Sort == "gid" && a.GID != b.GID {
 			return cmp.Compare(a.GID, b.GID)
 		}
 		return cmp.Compare(a.Name, b.Name)
 	}
-	return page(ctx, m, q, identitySection, func(g *generation) []sharing.LocalGroup { return g.identities.directory.Groups }, func(g sharing.LocalGroup) string { return g.Name }, compare, detachGroup)
+	out, err := page(ctx, m, q, identitySection, func(g *generation) []GroupRow { return g.identities.groups }, func(g GroupRow) string { return g.Name }, compare, func(g GroupRow) GroupRow {
+		g.LocalGroup = detachGroup(g.LocalGroup)
+		return g
+	})
+	if out.Freshness.Stale {
+		for i := range out.Rows {
+			out.Rows[i].CandidateUser = ""
+		}
+	}
+	return out, err
 }

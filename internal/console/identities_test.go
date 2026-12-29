@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"html"
 	"net/http"
 	"net/url"
 	"strings"
@@ -116,8 +117,8 @@ func TestIdentityConsoleDiscovery(t *testing.T) {
 	r = req("GET", "/api/groups?"+q.Encode(), "")
 	r.AddCookie(cookie)
 	w = serve(h, r)
-	var groups observation.Page[sharing.LocalGroup]
-	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &groups) != nil || groups.Generation != id || len(groups.Rows) != 2 {
+	var groups observation.Page[observation.GroupRow]
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &groups) != nil || groups.Generation != id || len(groups.Rows) != 2 || groups.Rows[0].CandidateUser != "reader" || groups.Rows[1].CandidateUser != "" {
 		t.Fatal("group JSON parity")
 	}
 	for _, path := range []string{"/users", "/groups"} {
@@ -182,5 +183,63 @@ func TestIdentityConsoleStaleEligibility(t *testing.T) {
 		if len(user.Candidates) != 0 {
 			t.Fatal("stale candidate exposed")
 		}
+	}
+}
+
+func TestIdentityCandidateDiscovery(t *testing.T) {
+	h, m := identityFixture(t, false)
+	cookie, _ := login(t, h)
+	id := m.State().CurrentID
+	for _, path := range []string{"/users", "/groups"} {
+		r := req("GET", path+"?"+url.Values{"generation": {id}, "sort": {"candidates"}, "limit": {"1"}}.Encode(), "")
+		r.AddCookie(cookie)
+		w := serve(h, r)
+		want := `id="row-reader"`
+		if path == "/groups" {
+			want = `id="row-files"`
+		}
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `value="candidates" selected>Candidates first</option>`) || !strings.Contains(w.Body.String(), want) || !strings.Contains(w.Body.String(), "Next page") {
+			t.Fatal("candidate discovery page", path, w.Code, w.Body.String())
+		}
+	}
+	preview := accessPreviewURL(observation.AccessSelection{Generation: id, User: "reader", Group: "files"})
+	for _, fragment := range []bool{false, true} {
+		r := req("GET", "/groups?"+url.Values{"generation": {id}, "selected": {"files"}}.Encode(), "")
+		r.AddCookie(cookie)
+		if fragment {
+			r.Header.Set("HX-Request", "true")
+		}
+		w := serve(h, r)
+		body := w.Body.String()
+		for _, want := range []string{"Candidate file account", "reader", `href="` + html.EscapeString(preview) + `"`, `hx-get="` + html.EscapeString(preview) + `"`} {
+			if w.Code != 200 || !strings.Contains(body, want) {
+				t.Fatal("group candidate preview missing", want, w.Code)
+			}
+		}
+		if fragment && strings.Contains(body, "<!doctype") {
+			t.Fatal("group candidate fragment returned full page")
+		}
+	}
+	r := req("GET", preview, "")
+	r.AddCookie(cookie)
+	w := serve(h, r)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Choose dataset") || !strings.Contains(w.Body.String(), `name="user" value="reader"`) || !strings.Contains(w.Body.String(), `name="group" value="files"`) || !strings.Contains(w.Body.String(), id) {
+		t.Fatal("group candidate did not reach the matching dataset picker", w.Code)
+	}
+	r = req("GET", "/groups?"+url.Values{"generation": {id}, "selected": {"archive"}}.Encode(), "")
+	r.AddCookie(cookie)
+	w = serve(h, r)
+	if w.Code != 200 || strings.Contains(w.Body.String(), `href="/access-preview?`) || !strings.Contains(w.Body.String(), "No candidate file account observed") {
+		t.Fatal("group outside user candidates exposed a preview", w.Code)
+	}
+	config := observation.DefaultConfig()
+	config.StaleAfter = time.Nanosecond
+	h, m = identityFixtureConfig(t, false, config)
+	cookie, _ = login(t, h)
+	r = req("GET", "/groups?"+url.Values{"generation": {m.State().CurrentID}, "sort": {"candidates"}, "selected": {"files"}}.Encode(), "")
+	r.AddCookie(cookie)
+	w = serve(h, r)
+	if w.Code != 200 || strings.Contains(w.Body.String(), `href="/access-preview?`) || !strings.Contains(w.Body.String(), "Candidate file accounts are withheld") || !strings.Contains(w.Body.String(), "Refresh required") {
+		t.Fatal("stale group candidate guidance", w.Code)
 	}
 }

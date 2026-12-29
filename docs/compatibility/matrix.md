@@ -2,6 +2,10 @@
 
 Local identity discovery uses public FreeBSD passwd and group files through the
 read-only inventory generation. Native and browser qualification remain pending.
+Users and Groups support candidate sorting. The group inventory adds optional
+`CandidateUser` for navigation to the permission preview. Use matching CLI and
+service builds because older strict decoders reject that field. Stale lists
+hide candidates and use name order for candidate sorting.
 The authenticated permission preview uses that same generation and reports intended
 rights only for unblocked selections. It grants no access and adds no native claim.
 Read-only selection recheck compares the current observation with a retained prior

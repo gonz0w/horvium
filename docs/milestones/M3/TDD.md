@@ -15,6 +15,14 @@ are distinguishable from an empty successful result. Verify the fixed public fil
 inputs and unprivileged read-only boundary. Native and browser qualification remain
 separate pending gates.
 
+For candidate discovery, check primary and supplementary sole members, blocked
+and shared groups, and a sole member without the corresponding candidate.
+Exercise candidates first on both lists with filtering, descending order and
+page boundaries. Verify stale rows hide candidate names and links and return
+to name order. Follow a group detail preview from full HTML and HTMX into
+the same generation's dataset picker. Check the optional group field through
+the inventory API and strict CLI decoder.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-SCOPE-001, exercise the
 partial SMB-T02 read-only permission preview. Follow a candidate group from user
 detail, filter and page datasets, select an exact dataset and compare its preview

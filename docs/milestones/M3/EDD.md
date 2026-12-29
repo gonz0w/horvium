@@ -18,6 +18,18 @@ inventory contract. Stale data withholds candidates and unavailable data is not 
 empty successful result. This observation does not establish NSS authority, enabled
 or non-administrator status, Samba or SID mapping, ACLs or an export.
 
+The group inventory adds an optional `CandidateUser` name for an unblocked
+group with exactly one primary or supplementary member. The member must be
+unblocked and list that group as a candidate in the same observation.
+Group detail links this pair to the existing dataset picker. The preview
+validates the pair again. The reverse lookup stays out of raw local records.
+
+Users and Groups accept `sort=candidates` through the Console, API and inventory
+CLI. Sort matching rows before pagination, candidates first and then by name
+within each set. Descending reverses both comparisons. Stale observations
+withhold both directions of the relationship and fall back to name order.
+Existing filters, name and numeric sorts and generation selection remain available.
+
 ## Read-only permission preview
 
 An authenticated operator follows a candidate group from user detail to

@@ -282,9 +282,11 @@ Section read {{time .Freshness.FinishedAt}}; last successful read {{time .Freshn
 
 {{define "identity-eligibility"}}<section class="identity-checks" aria-labelledby="identity-eligibility-title">
 <h3 id="identity-eligibility-title">Sharing eligibility</h3>
-{{if .Stale}}<p>Local identity checks are stale. Candidate groups are withheld until a fresh observation is loaded.</p>{{else}}
+{{if .Stale}}<p>Local identity checks are stale. {{if .Group}}Candidate file accounts are withheld{{else}}Candidate groups are withheld{{end}} until a fresh observation is loaded.</p>{{else}}
+{{if .Group}}<h4>Candidate file account</h4>
+{{if .CandidateUser}}<p><a class="mono" href="{{.CandidateUser.URL}}" hx-get="{{.CandidateUser.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">{{.CandidateUser.Name}}</a> · Preview permissions</p>{{else}}<p>No candidate file account observed.</p>{{end}}{{else}}
 <h4>Candidate dedicated groups</h4>
-{{if .Candidates}}<ul>{{range .Candidates}}<li><a class="mono" href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">{{.Name}}</a> · Preview permissions</li>{{end}}</ul>{{else}}<p>No candidate dedicated group observed.</p>{{end}}{{end}}
+{{if .Candidates}}<ul>{{range .Candidates}}<li><a class="mono" href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">{{.Name}}</a> · Preview permissions</li>{{end}}</ul>{{else}}<p>No candidate dedicated group observed.</p>{{end}}{{end}}{{end}}
 <h4>Local blockers</h4>
 {{if .Blockers}}<ul>{{range .Blockers}}<li>{{.}}</li>{{end}}</ul>{{else}}<p>No local blocker observed in these records.</p>{{end}}
 <h4>Still to verify</h4>

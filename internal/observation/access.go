@@ -101,8 +101,7 @@ func (m *Manager) access(ctx context.Context, s AccessSelection, recheck bool) (
 func (p AccessPreview) validateSelection(s AccessSelection) error {
 	u, group := p.User, p.Group
 	if u.Name == "" || group.Name == "" || len(u.Blockers) != 0 || len(group.Blockers) != 0 || !slices.Contains(u.Candidates, s.Group) ||
-		len(group.PrimaryMembers)+len(group.SupplementaryMembers) != 1 ||
-		!(slices.Contains(group.PrimaryMembers, s.User) || slices.Contains(group.SupplementaryMembers, s.User)) {
+		soleMember(group) != s.User {
 		return ErrQuery
 	}
 	if s.Dataset != "" {

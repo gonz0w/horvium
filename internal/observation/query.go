@@ -174,17 +174,24 @@ func page[T any](ctx context.Context, m *Manager, q Query, section int, items fu
 			indices = append(indices, i)
 		}
 	}
-	slices.SortFunc(indices, func(a, b int) int {
+	order := func(a, b int) int {
 		n := compare(rows[a], rows[b])
 		if q.Descending {
 			return -n
 		}
 		return n
-	})
+	}
+	slices.SortFunc(indices, order)
+	freshness := m.freshness(g, section)
+	// Withhold stale candidate ordering even if the observation expired during sorting.
+	if section == identitySection && q.Sort == "candidates" && freshness.Stale {
+		compare = func(a, b T) int { return cmp.Compare(name(a), name(b)) }
+		slices.SortFunc(indices, order)
+	}
 	if err := ctx.Err(); err != nil {
 		return Page[T]{}, err
 	}
-	out := Page[T]{Generation: g.id, Total: len(indices), Offset: q.Offset, Freshness: m.freshness(g, section), Rows: make([]T, 0)}
+	out := Page[T]{Generation: g.id, Total: len(indices), Offset: q.Offset, Freshness: freshness, Rows: make([]T, 0)}
 	if q.Offset >= len(indices) {
 		return out, nil
 	}
