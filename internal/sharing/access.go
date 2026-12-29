@@ -114,7 +114,7 @@ func (p *localPermissions) compareAccess(operation uint64, s localSelection, run
 		return failedPreconditions
 	}
 	beforeCheck := before.inventoryCheck(&pins, g)
-	if inputs, valid := before.inputs(); !valid || inputs != g.grantInputs || !pins.pin(g, *before.members, before.mappings.live) {
+	if inputs, valid := before.inputs(); !valid || inputs != g.grantInputs || !pins.pinGrant(g, before) {
 		return failedPreconditions
 	}
 	results, ok := collect(&pins)

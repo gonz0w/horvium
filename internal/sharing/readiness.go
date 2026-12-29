@@ -108,7 +108,8 @@ func (o *localOperator) assessBinding(checks *recoveryChecks, claim *operationCl
 		// readiness must also agree with the owner's private preview.
 		pending := &o.local.pendingIdentities
 		if phase == "reserved" && (plan != j.review.plan ||
-			pending.groups != nil && (!pending.sameMembers(*e.members) || !pending.matches(e.mappings.live, g.binding.secretBinding))) {
+			pending.groups != nil && (!pending.roles.sameGraph(e.baseline.roles.expected) ||
+				!pending.sameMembers(*e.members) || !pending.matches(e.mappings.live, g.binding.secretBinding))) {
 			failed = checkReservation
 		}
 	} else {
@@ -127,7 +128,7 @@ func (o *localOperator) assessBinding(checks *recoveryChecks, claim *operationCl
 	}
 	// Compare complete inventories per installation, including entries
 	// that are deliberately absent from the grant and returned report.
-	if !identities.pin(g, *e.members, e.mappings.live) {
+	if !identities.pinGrant(g, e) {
 		missing.report.failed = checkChangedInputs
 		return missing
 	}

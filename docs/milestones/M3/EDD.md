@@ -1223,6 +1223,15 @@ rotation, withdrawal and recovery. This synthetic comparison implements no actua
 role policy, queries, enforcement or credentials, changes no journal format and
 establishes no native qualification.
 
+The complete grantee role graph is bound across local grant lookup, preparation and
+readiness, rotation and removal grant rechecks, populated access, recovery and catalog
+audit. Borrowed principal decisions, role definitions and inheritance links are
+rechecked through admission. Graphs at the same revision must agree even when their
+effective exclusions agree. Rows may reorder and authorized epoch transitions are
+allowed with separate epoch validation. Holds, refusal, no replay and private transient
+evidence remain. This continuity does not cover the independent nonmember or separate
+non-grant sample projections and does not establish native qualification.
+
 The portable synthetic [credential separation comparison](../../../internal/sharing/separation.go)
 is separate from grant eligibility. It compares four unordered supplied server-side
 login results for the reviewed file user and an independent management administrator.

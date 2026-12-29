@@ -151,7 +151,9 @@ func (p *localPermissions) rotateReviewed(r rotationRequest, reviewed identityPi
 	}
 	x.Incarnation = live.incarnation
 	next.Phase = "rotated"
-	if !j.replaceRecord(next, j.review) {
+	// Publication can invoke history callbacks. Keep the durable record
+	// but withhold success if borrowed grant evidence changed.
+	if !j.replaceRecord(next, j.review) || !bindings.grants.valid() {
 		return rotationUncertain
 	}
 	p.owner, p.last = j, r.operation

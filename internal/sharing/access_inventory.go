@@ -4,6 +4,7 @@ package sharing
 // These copies live only as long as the local observation. The reviewed
 // grant contains the selected groups and target digest, never other users.
 type localInventoryBaseline struct {
+	roles   grantRoleReads
 	members membershipInventory
 	target  [32]byte
 }
@@ -11,9 +12,10 @@ type localInventoryBaseline struct {
 // Retain the borrowed inventories without keeping public record text,
 // lookup providers or client traces alive through catalog admission.
 func (e grantEvidence) inventoryCheck(pins *identityPins, g grantReview) func() bool {
-	members, mappings, target := e.members, e.mappings, e.inventory
+	members, mappings, target, baseline := e.members, e.mappings, e.inventory, e.baseline
 	return func() bool {
-		return members != nil && pins.sameMembers(*members) &&
+		return baseline != nil && baseline.roles.valid() && pins.roles.sameGraph(baseline.roles.expected) &&
+			members != nil && pins.sameMembers(*members) &&
 			mappings.unchanged(*members, g.binding.secretBinding, g.epoch) &&
 			pins.matches(mappings.live, g.binding.secretBinding) &&
 			target.revision == g.inventoryRevision && target.isolated(g.binding.acl) && target.digest() == g.inventoryDigest
