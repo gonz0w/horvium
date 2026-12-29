@@ -24,16 +24,16 @@ func inheritanceCase(t *testing.T) (inheritanceFixture, grantEvidence, []accessS
 	dirDenied := decisions{denied: dirRights | control}
 	fileDenied := decisions{denied: fileRights | control | executeFile}
 	dir := accessSample{
-		checks: aclDecisions{decisions{dirRights, control | removeRoot}, rootDenied, rootDenied},
+		checks: aclDecisions{grantee: decisions{dirRights, control | removeRoot}, group: decisions{dirRights, control | removeRoot}, guest: rootDenied, outsider: rootDenied},
 		scope:  scope, kind: directorySample, complete: true,
 		id: 10, generation: 101, user: dirRights, group: dirRights}
 	file := accessSample{
-		checks: aclDecisions{decisions{fileRights, control | executeFile}, fileDenied, fileDenied},
+		checks: aclDecisions{grantee: decisions{fileRights, control | executeFile}, group: decisions{fileRights, control | executeFile}, guest: fileDenied, outsider: fileDenied},
 		scope:  scope, kind: fileSample, complete: true, ownerUID: 1001,
 		id: 11, generation: 102, parent: 10, parentGeneration: 101, user: fileRights, group: fileRights, inherited: fileRights}
 	rows := []accessSample{dir, file}
 	for _, id := range []uint64{20, 30} {
-		dir.checks = aclDecisions{decisions{dirRights, control}, dirDenied, dirDenied}
+		dir.checks = aclDecisions{grantee: decisions{dirRights, control}, group: decisions{dirRights, control}, guest: dirDenied, outsider: dirDenied}
 		dir.parent, dir.parentGeneration = dir.id, dir.generation
 		dir.id, dir.generation = id, id+100
 		dir.ownerUID, dir.inherited = 1001, dirRights

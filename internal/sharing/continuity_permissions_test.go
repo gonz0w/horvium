@@ -33,6 +33,7 @@ func TestContinuityPermissions(t *testing.T) {
 			"decision":     func(p *continuityPermissions) { p.evaluation.rows[0].result = aclAllowed },
 			"object scope": func(p *continuityPermissions) { p.tree[1].scope.location.canonicalPath += "/other" },
 			"tree":         func(p *continuityPermissions) { p.tree[0] = p.tree[1] },
+			"group ACL":    func(p *continuityPermissions) { p.tree[3].checks.group = decisions{} },
 			"rights":       func(p *continuityPermissions) { p.tree[3].checks.outsider.allowed |= readFile },
 			"ownership":    func(p *continuityPermissions) { p.tree[2].ownerUID++ },
 			"file":         func(p *continuityPermissions) { p.restricted.acl[0]++ },

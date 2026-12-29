@@ -48,6 +48,7 @@ func newStricterCase(t *testing.T) stricterCase {
 	target := *control
 	target.id, target.generation, target.content = f.target, f.targetGeneration, f.targetContent
 	target.user, target.group, target.inherited = 0, 0, 0
+	target.checks.group = target.checks.guest
 	target.checks.grantee = target.checks.guest
 	before := restrictedFile{target, f.targetACL}
 	a := fileAttempt{name: f.denial.name, scope: control.scope, session: f.session, object: f.control, generation: control.generation, authenticated: true, shareAllowed: true,

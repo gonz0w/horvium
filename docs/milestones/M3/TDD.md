@@ -115,6 +115,15 @@ existing descendants. These synthetic tests do not translate native ACEs, probe
 files, establish a public interface, change the journal or qualify native/client
 behavior.
 
+For portable SMB-T02/T03/T04/T07/T08/T09, omit each of the 108 decisions
+in turn from the access evaluation. Accept reordered decisions. Reject
+stale scope or credential evidence and suspend on failed reconciliation.
+A prior service instance at successor cutover must leave rotation uncertain
+without replay. Change only the dedicated-group decisions on each object,
+the restricted sibling, exchanged files, peer views and nested directories.
+Repeat at outage and withdrawal checkpoints. Require root denial and
+unchanged descendant decisions through terminal recovery.
+
 For M3-SMB-ID-001 and M3-SMB-ACCESS-001, exercise the portable
 [permission workflow](../../../internal/sharing/workflow.go) with supplied
 providers as an SMB-T02 subset. Cover a successful change and unchanged profile,
@@ -1446,12 +1455,12 @@ These supplied observations do not resolve paths or operate on a filesystem or
 host. Trusted acquisition, symlink and mount safety remain pending.
 Require exact object kinds, unique IDs, nonzero object generations and parent links,
 root ownership of the root and user ownership of children. Require inherited dedicated-group rights
-on children and exact effective user rights. For each grantee, guest and outsider,
+on children and exact effective user rights. For the grantee, dedicated group, guest and outsider,
 require separate explicit allowed and denied masks matching normalized filesystem
 rights. Cover directory or file rights, ACL edits, ownership transfer and delegation,
 plus root removal on the root or execution on files. Require denial of guest and
 outsider access, delegation and file execution. Require an explicit normalized
-`renameChild` allowance for the grantee and denials for guest and outsider on
+`renameChild` allowance for the grantee and group and denials for guest and outsider on
 the root and inherited directories. This decision covers renaming a child within
 its directory independently of create and remove. Reject it on files and reject
 missing, conflicting or extra decisions. Use in-memory observations without

@@ -47,6 +47,7 @@ func TestWithdrawalStagePreservation(t *testing.T) {
 				"decision":    func(v *withdrawalFilesystem) { v.evaluation.rows[0].result = aclDenied },
 				"scope":       func(v *withdrawalFilesystem) { v.objects[0].scope.run++ },
 				"duplicate":   func(v *withdrawalFilesystem) { v.objects[2] = v.objects[1] },
+				"group ACL":   func(v *withdrawalFilesystem) { v.objects[1].checks.group = decisions{} },
 				"rights":      func(v *withdrawalFilesystem) { v.objects[1].group = 0 },
 			} {
 				o, f, s := operatorCase(t, action)

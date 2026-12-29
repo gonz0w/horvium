@@ -24,6 +24,7 @@ func removalCase(t *testing.T) (inheritanceFixture, grantEvidence, removalSnapsh
 		row.scope.epoch = serviceEpoch{11, 21, 7}
 		row.scope.aclGeneration = after.acl.generation
 		if row.id == f.root {
+			row.checks.group = row.checks.guest
 			row.checks.grantee = row.checks.guest
 			row.group, row.user = 0, 0
 		}

@@ -90,6 +90,7 @@ func (f stricterFixture) failure(current grantEvidence, rows []accessSample, bef
 	sibling := control
 	sibling.id, sibling.generation, sibling.content = f.target, f.targetGeneration, f.targetContent
 	sibling.user, sibling.group, sibling.inherited = 0, 0, 0
+	sibling.checks.group = sibling.checks.guest
 	sibling.checks.grantee = control.checks.guest
 	if before.sample != sibling || before.acl != f.targetACL {
 		return failedRestricted

@@ -42,6 +42,7 @@ func completedLocal(t *testing.T, change bool) (*localPermissions, *localFixture
 func (c stricterCase) results() (accessResults, bool) {
 	r := accessResults{denials: fixtureDenials(c.f.accessControl, c.before.sample.scope), tree: [6]accessSample(c.rows), before: c.before, after: c.after,
 		attempts: [4]fileAttempt(c.attempts), logins: [4]loginObservation(c.logins)}
+	r.permissions = fixtureAccessPermissions(c.before.sample.scope)
 	r.inventory = preservationTree{c.inventory.complete, c.before.sample.scope, slices.Clone(c.inventory.rows)}
 	r.target = fixtureTargetProof(c.before.sample.scope, activeCredential)
 	r.adminDenials = fixtureAdminDenials(c.f.accessControl, r.denials)

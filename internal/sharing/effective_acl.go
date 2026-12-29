@@ -1,6 +1,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package sharing
 
+// Supplied with the client observations for this access run.
+type accessPermissions struct {
+	scope      sampleScope
+	evaluation aclEvaluation
+}
+
+func (e *aclEvaluation) matchesScope(scope sampleScope, acl rootACL) bool {
+	intent := permissionIntent{scope.subject, scope.group, enrollment{scope.poolGUID, scope.filesystemGUID, scope.use.revision}}
+	return e.matches(intent, scope.userGroupsGeneration, acl, scope.epoch)
+}
+
 type aclObject uint8
 
 const (

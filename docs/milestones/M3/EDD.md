@@ -118,6 +118,15 @@ children while preserving existing descendants. These synthetic decisions do not
 translate native ACEs, probe files, provide a public interface, change the journal
 or qualify native and client behavior.
 
+Ordinary and successor access require an independent 108-decision evaluation
+for the exact access run, credential, service instance and reviewed target.
+The local checks around collection remain mandatory. Each existing object
+also carries separate dedicated-group decisions. These follow the six
+samples and derived objects through exchanges, outages and withdrawal.
+The restricted sibling denies every group operation. Permanent removal
+requires explicit group denial on the root while preserving the decisions
+on existing descendants.
+
 The private [permission workflow](../../../internal/sharing/workflow.go) brings
 this preview into a single-owner first-use sequence. One pending review binds
 explicit intent and operation number to an actor, authorization revision and a
@@ -1445,12 +1454,12 @@ Object kinds, unique IDs, nonzero object generations and parent links must match
 A generation tracks object identity independently of content changes. UID 0
 owns the root directory and the user owns the children. Children must inherit
 dedicated-group rights and have exactly the expected effective user rights.
-Each grantee, guest and outsider has separate explicit allowed and denied masks
+The grantee, dedicated group, guest and outsider each have separate allow and deny masks
 matching normalized filesystem rights. Applicable operations include directory or
 file rights, ACL edits, ownership transfer and delegation, plus root removal on
 the root or execution on files. The normalized `renameChild` decision covers
 renaming a child within its directory independently of create and remove. It is
-required on the root and inherited directories, with explicit grantee allowance
+required on the root and inherited directories, with explicit grantee and group allowances
 and denials for both guest and outsider. It does not apply to files. The
 comparison maps no native ACL bit and performs no rename. Guest and outsider
 access, delegation and file execution must be denied. Omitted, conflicting or
