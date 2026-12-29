@@ -105,7 +105,7 @@ func (v *interruptedSamples) consistent(p *identityPins, g grantReview, n nonmem
 	h := v.mappings
 	return p.sameMembers(v.members) && h.membership == v.scope.userGroupsGeneration && h.epoch == g.epoch &&
 		p.matches(h, g.binding.secretBinding) && p.sameAuthority(v.ids, v.roles, v.scope, g) &&
-		n.matches(v.scope, &v.members, h.active) && n.unprivileged(v.scope, v.nonmemberRoles) && p.pinDenial(v.nonmemberRoles) &&
+		n.matches(v.scope, &v.members, h.active) && n.unprivileged(v.scope, v.nonmemberRoles) && p.denial.pinGraph(v.nonmemberRoles) &&
 		n.historyMatches(v.scope, v.members, v.ids, v.nonmemberIDs)
 }
 

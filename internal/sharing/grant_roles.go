@@ -37,14 +37,6 @@ func (s grantRoleSource) privileges() privilegeSnapshot {
 	return p
 }
 
-// Each read independently validates its service epoch. Rotation can
-// advance that epoch without changing the reviewed authorization graph.
-func (h roleInventory) sameGraph(other roleInventory) bool {
-	return h.complete && other.complete && h.revision == other.revision && h.membership == other.membership &&
-		sameInventoryRows(h.principals, other.principals) &&
-		sameInventoryRows(h.roles, other.roles) && sameInventoryRows(h.links, other.links)
-}
-
 func (r *grantRoleReads) valid() bool {
 	for _, h := range r.live[:r.count] {
 		if !r.expected.sameGraph(h) {

@@ -11,6 +11,9 @@ func TestContinuityIdentity(t *testing.T) {
 	r, _ := f.results()
 	c, d := f.f.accessControl, outageControls()
 	trace := outageTrace(c, &r)
+	for _, step := range trace {
+		nestedRoles(&step.identity.roles, 0, 0)
+	}
 	check := func() bool { return trace.matches(d, c, f.f.tree.grant, 77, &r) }
 	for i := range trace {
 		h := trace[i].identity
@@ -20,7 +23,8 @@ func TestContinuityIdentity(t *testing.T) {
 		slices.Reverse(h.mappings.mappings)
 		slices.Reverse(h.mappings.active)
 		h.mappings.active[0].label += uint64(i + 1)
-		nestedRoles(&h.roles, 0, 0)
+		slices.Reverse(h.roles.roles)
+		slices.Reverse(h.roles.links)
 		if !check() {
 			t.Fatal("independent order and labels", i)
 		}
@@ -47,12 +51,14 @@ func TestContinuityIdentity(t *testing.T) {
 			"group":             func(x *continuityIdentity) { x.visitor.groupIDs[1].generation++ },
 			"disabled":          func(x *continuityIdentity) { x.file.sambaName.enabled = false; x.file.sambaSID = x.file.sambaName },
 			"epoch":             func(x *continuityIdentity) { x.visitor.sambaSID.epoch.incarnation++ },
+			"role assignment":   func(x *continuityIdentity) { x.roles.links = x.roles.links[1:] },
 			"privilege":         func(x *continuityIdentity) { nestedRoles(&x.roles, 2, managementAccess) },
 			"visitor privilege": func(x *continuityIdentity) { nestedRoles(&x.visitorRoles, 1, helperAccess) },
 			"history":           func(x *continuityIdentity) { x.ids.files.complete = false },
 			"visitor history":   func(x *continuityIdentity) { x.visitorIDs.assignments[0].state = retiredID },
 		} {
 			bad := fixtureContinuityIdentity(h.scope, h.checkpoint)
+			nestedRoles(&bad.roles, 0, 0)
 			change(bad)
 			trace[i].identity = bad
 			if check() {

@@ -151,8 +151,12 @@ func (p *localPermissions) removeReviewed(r removalRequest, reviewed identityPin
 		live.hold()
 		return removalUncertain
 	}
+	if !bindings.roles.retainGraph(results.roles, &bindings.grants) {
+		live.hold()
+		return removalUncertain
+	}
 	for _, sample := range results.access {
-		if !bindings.retainDenial(sample.nonmemberRoles, &bindings.grants) {
+		if !bindings.denial.retainGraph(sample.nonmemberRoles, &bindings.grants) {
 			live.hold()
 			return removalUncertain
 		}

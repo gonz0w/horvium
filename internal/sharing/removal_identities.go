@@ -119,7 +119,7 @@ func (p *identityPins) sameAuthority(ids identifierInventory, roles roleInventor
 	if !ok || history != g.history {
 		return false
 	}
-	source := localRoles{func() roleInventory { return roles }, scope.userGroupsGeneration, scope.epoch}
-	privileges := source.privileges()
-	return privileges.revision == g.privilegeRevision && privileges.excludesAdmin(g.binding.user, p.groups)
+	privileges := roles.resolve(scope.userGroupsGeneration, scope.epoch)
+	return privileges.revision == g.privilegeRevision && privileges.excludesAdmin(g.binding.user, p.groups) &&
+		p.roles.pinGraph(roles)
 }

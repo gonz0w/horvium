@@ -1229,7 +1229,13 @@ audit. Borrowed principal decisions, role definitions and inheritance links are
 rechecked through admission. Graphs at the same revision must agree even when their
 effective exclusions agree. Rows may reorder and authorized epoch transitions are
 allowed with separate epoch validation. Holds, refusal, no replay and private transient
-evidence remain. Separate non-grant sample projections remain outside this check.
+evidence remain. Separately supplied grantee identity evidence is also compared:
+all five outage checkpoints must agree with one another and the local grant, and
+all withdrawal checkpoints and final removal must match reviewed assignments.
+Borrowed rows are rechecked through cutover, final publication, interrupted recovery,
+containment and terminal recovery, including catalog admission. A fresh held or terminal
+run binds its first independently validated graph only within that run. The denial
+projection remains independent.
 
 The independent nonmember denial account is also bound to a consistent complete role
 graph across local lookup, populated access and outage evidence, rotation and removal
@@ -1237,8 +1243,8 @@ previews, withdrawal and cutover, removal denial stages and held or terminal rec
 Borrowed principal decisions, role definitions and inheritance links are checked through
 final admission and publication. Row order may vary and epoch validation remains
 separate. Holds, uncertainty, no replay and private transient evidence remain. This adds
-no nonmember requirement for preparation or empty grants, excludes unrelated grantee
-sample comparisons and establishes no native qualification.
+no nonmember requirement for preparation or empty grants and establishes no native
+qualification.
 
 The portable synthetic [credential separation comparison](../../../internal/sharing/separation.go)
 is separate from grant eligibility. It compares four unordered supplied server-side

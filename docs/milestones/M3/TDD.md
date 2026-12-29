@@ -1213,8 +1213,13 @@ even when effective exclusions agree. Allow reordered rows and separately valida
 authorized epoch transitions. Change a borrowed role decision during final rotation
 and removal publication. Require uncertainty without replay and preserve the
 published history. Preserve holds, refusal, no replay and private transient
-evidence. Independent nonmember and non-grant sample projections are outside this
-grantee check. These synthetic tests do not establish native qualification.
+evidence. Compare separately supplied grantee graphs across all five outage checkpoints
+and the local grant, and all withdrawal checkpoints and final removal against reviewed
+assignments. Recheck borrowed rows through cutover, final publication, interrupted
+recovery, containment and terminal recovery including catalog admission. A fresh held
+or terminal run binds its first independently validated graph only within that run.
+Keep the denial projection independent. These synthetic tests do not establish native
+qualification.
 
 For the independent nonmember denial account, bind a consistent complete role graph
 across local lookup, populated access and outage evidence, rotation and removal previews,
@@ -1222,8 +1227,8 @@ withdrawal and cutover, removal denial stages and held or terminal recovery. Che
 borrowed principal decisions, role definitions and inheritance links through final
 admission and publication. Allow row reordering and validate epoch transitions
 separately. Preserve holds, uncertainty, no replay and private transient evidence.
-Do not add a nonmember requirement for preparation or empty grants or alter unrelated
-grantee sample comparisons. These synthetic checks do not establish native qualification.
+Do not add a nonmember requirement for preparation or empty grants. These synthetic
+checks do not establish native qualification.
 
 For synthetic access, cutover, removal and recovery, require paired management
 client and server results with fresh clean contexts, a successful management
