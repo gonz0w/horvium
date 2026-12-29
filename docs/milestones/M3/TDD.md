@@ -289,6 +289,15 @@ drift, pre-intent controls, uncertain cutover, audit, startup and reconciliation
 These synthetic tests use no credentials or probes and add no native behavior, public
 API, format change or #151 behavior.
 
+For synthetic SMB-T02/T03/T07/T08/T09, require eight supplementary paired SMB
+operation denials per administrator presentation set, covering connect, list, read
+and write on each client. Cover populated access, all five optional outage steps,
+successor access at cutover, all three removal stages and terminal recovery. Require
+eight separate retired A denials at rotation cutover. Bind refusal contexts, file and
+root, scope and checkpoint. Require zero disclosure and writes and unchanged namespace,
+content and ACL. Preserve the existing 24 denials. These supplied observations add
+no public interface, secrets, real effects or qualification.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
 M3-SMB-RECOVERY-001 and M3-SMB-REVOKE-001, exercise fresh paired client and
 server observations as an SMB-T02/T03/T04/T08/T09 subset. Require pairs for all

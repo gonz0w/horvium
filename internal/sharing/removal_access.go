@@ -35,6 +35,7 @@ type removalDirectory struct {
 }
 
 type removalAccessSample struct {
+	adminDenials   [8]denialAttempt
 	management     managementProof
 	directory      removalDirectory
 	nonmemberRoles roleInventory
@@ -105,8 +106,6 @@ func (a *removalAccessSample) matches(stage credentialPhase, disabled credential
 	for i := range contexts {
 		copy(expected.contexts[i][:], contexts[i][:3])
 	}
-	if !expected.matches(scope, &a.attempts) {
-		return false
-	}
-	return true
+	admin := [2]uint64{contexts[0][3], contexts[1][3]}
+	return expected.matches(scope, &a.attempts) && expected.refusedOperations(scope, c.login.admin, admin, &a.adminDenials)
 }

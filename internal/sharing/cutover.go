@@ -5,6 +5,7 @@ package sharing
 // Activity describes the old inventory in the successor's current scope.
 // The login refusals name the disabled binding, never a credential value.
 type cutoverProof struct {
+	retiredDenials    [8]denialAttempt
 	retiredManagement managementEvidence
 	retiredProof      [2]refusalEvidence
 	activity          withdrawalActivity
@@ -95,5 +96,7 @@ func (v *cutoverProof) deniesOld(r *rotationRequest, scope sampleScope, b *activ
 			return false
 		}
 	}
-	return v.preserves(b, &r.control)
+	expected := r.control.denialControls()
+	contexts := [2]uint64{r.retiredContexts[0], r.retiredContexts[1]}
+	return expected.refusedOperations(scope, want.presented, contexts, &v.retiredDenials) && v.preserves(b, &r.control)
 }

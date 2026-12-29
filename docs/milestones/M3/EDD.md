@@ -285,6 +285,15 @@ refusal, lock, cutover or outage checks in the exercise are refused. The removal
 comparison is reused. Independent login separation, denial matrices, removal and
 diagnostics remain required.
 
+Each administrator presentation set also requires eight paired SMB operation
+denials, covering connect, list, read and write on each client. These supplement
+the existing 24 denials during populated access, all five optional outage steps,
+successor access at cutover, all three removal stages and terminal recovery.
+Rotation cutover additionally requires eight separate denials for retired A. Bind
+refusal contexts, file and root, scope and checkpoint. Require zero disclosure and
+writes and unchanged namespace, content and ACL. These supplied synthetic checks
+add no public interface, secrets, real effects or qualification.
+
 The checks apply through established verification, rotation controls and successor
 proof, audit, startup and reconciliation. Existing access, refusal and failed-login
 diagnostics remain required. These supplied observations handle no credentials,

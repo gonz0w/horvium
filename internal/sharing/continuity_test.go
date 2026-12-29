@@ -60,6 +60,7 @@ func outageTrace(c accessControl, r *accessResults) continuityTrace {
 			}
 			row.proof.client.outcome, row.proof.server.outcome = row.denialOutcome, row.denialOutcome
 		}
+		s.adminDenials = fixtureAdminDenials(controls, s.denials)
 		sessions := fixtureSessionEvidence(controls, r)
 		refusals := fixtureAccessRefusals(controls, r.tree[0].scope)
 		for j, who := range r.exchange.logins {

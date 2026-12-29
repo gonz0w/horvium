@@ -32,6 +32,7 @@ func (b *rotationFixture) cutover(r rotationRequest) (cutoverProof, bool) {
 			presented: loginIdentity{r.control.login.file.actor, r.retiredLabel}, service: smbLogin, result: authenticationRefused}}
 	}
 	retired := v.refusals[0].login
+	v.retiredDenials = fixtureCredentialDenials(v.access.denials, r.control.sessions.sessionProfiles, retired.presented, [2]uint64{r.retiredContexts[0], r.retiredContexts[1]})
 	retired.service = managementLogin
 	v.retiredManagement = managementEvidence{client: retired, server: retired, context: r.retiredContexts[2], stage: restartVerified, cacheClean: true, fresh: true}
 	if b.duringCutover != nil {

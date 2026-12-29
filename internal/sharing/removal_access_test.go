@@ -49,6 +49,7 @@ func (b *removalBackend) pinRemovalAccess() {
 				}
 			}
 		}
+		a.fixtureAdminDenials(c, c.contexts[i])
 	}
 }
 
