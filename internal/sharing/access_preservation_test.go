@@ -23,12 +23,13 @@ func TestPopulatedTreeControls(t *testing.T) {
 	p, f, s := completedLocal(t, true)
 	f.target.current.contents = populatedTree
 	for name, change := range map[string]func(*stricterCase){
-		"root":     func(c *stricterCase) { c.inventory.rows[0].gid++ },
-		"known":    func(c *stricterCase) { c.inventory.rows[5].name = "other" },
-		"sibling":  func(c *stricterCase) { c.inventory.rows[9].acl[0]++ },
-		"exchange": func(c *stricterCase) { c.inventory.rows[8].id = c.f.exchange.files[0].id },
-		"nested":   func(c *stricterCase) { c.inventory.rows[8].id = c.f.nested[1].inner.id },
-		"lock":     func(c *stricterCase) { c.inventory.rows[8].id = c.f.contention.trials[0].file.id },
+		"root":            func(c *stricterCase) { c.inventory.rows[0].gid++ },
+		"known":           func(c *stricterCase) { c.inventory.rows[5].name = "other" },
+		"sibling":         func(c *stricterCase) { c.inventory.rows[9].acl[0]++ },
+		"renamed sibling": func(c *stricterCase) { c.inventory.rows[9].name = "other" },
+		"exchange":        func(c *stricterCase) { c.inventory.rows[8].id = c.f.exchange.files[0].id },
+		"nested":          func(c *stricterCase) { c.inventory.rows[8].id = c.f.nested[1].inner.id },
+		"lock":            func(c *stricterCase) { c.inventory.rows[8].id = c.f.contention.trials[0].file.id },
 	} {
 		c := newStricterCase(t)
 		change(&c)

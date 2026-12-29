@@ -35,7 +35,7 @@ func fixtureAccessInventory(h preservationTree, c accessControl) preservationTre
 		if row.id == c.control {
 			row.name, row.acl, row.content = c.denial.name, c.controlACL, c.controlContent
 			sibling := *row
-			sibling.id, sibling.generation, sibling.name = c.target, c.targetGeneration, "restricted"
+			sibling.id, sibling.generation, sibling.name = c.target, c.targetGeneration, c.targetName
 			sibling.acl, sibling.content = c.targetACL, c.targetContent
 			h.rows = append(h.rows, sibling)
 		}
@@ -55,11 +55,12 @@ func (b *rotationFixture) rotationTree(r rotationRequest) preservationTree {
 
 func TestRotationTreeReview(t *testing.T) {
 	for name, change := range map[string]func(*rotationFixture){
-		"missing":        func(b *rotationFixture) { b.rotationInventory.complete = false },
-		"root":           func(b *rotationFixture) { b.rotationInventory.rows[0].gid++ },
-		"handle":         func(b *rotationFixture) { b.rotationInventory.rows[1].content[0]++ },
-		"known name":     func(b *rotationFixture) { b.rotationInventory.rows[5].name = "wrong" },
-		"restricted ACL": func(b *rotationFixture) { b.rotationInventory.rows[9].acl[0]++ },
+		"missing":         func(b *rotationFixture) { b.rotationInventory.complete = false },
+		"root":            func(b *rotationFixture) { b.rotationInventory.rows[0].gid++ },
+		"handle":          func(b *rotationFixture) { b.rotationInventory.rows[1].content[0]++ },
+		"known name":      func(b *rotationFixture) { b.rotationInventory.rows[5].name = "wrong" },
+		"restricted ACL":  func(b *rotationFixture) { b.rotationInventory.rows[9].acl[0]++ },
+		"renamed sibling": func(b *rotationFixture) { b.rotationInventory.rows[9].name = "other" },
 		"not siblings": func(b *rotationFixture) {
 			b.rotationInventory.rows[9].parent = 10
 			b.rotationInventory.rows[9].parentGeneration = 101

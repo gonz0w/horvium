@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package sharing
 
+import "strings"
+
 // The fixture owner supplies the target and session independently of the
 // observed results. The restricted file is outside the ordinary six rows.
 type stricterFixture struct {
@@ -10,6 +12,7 @@ type stricterFixture struct {
 
 type accessControl struct {
 	treeDigest [32]byte
+	targetName string
 	sessions   sessionControls
 	nested     [2]nestedControl
 	contention contentionControl
@@ -106,6 +109,9 @@ func (f stricterFixture) failure(current grantEvidence, rows []accessSample, bef
 // A successful read precedes three distinct denials. Failed authentication,
 // share refusal, transport errors and missing results cannot count as denials.
 func (f *accessControl) matchesAttempts(scope sampleScope, session uint64, attempts []fileAttempt) bool {
+	if !denialFileName(f.targetName) || !denialFileName(f.denial.name) || strings.EqualFold(f.targetName, f.denial.name) {
+		return false
+	}
 	control := fileAttempt{
 		name:  f.denial.name,
 		scope: scope, session: session, authenticated: true, shareAllowed: true,
@@ -116,6 +122,7 @@ func (f *accessControl) matchesAttempts(scope sampleScope, session uint64, attem
 		return false
 	}
 	denied := fileAttempt{
+		name:  f.targetName,
 		scope: scope, session: session, authenticated: true, shareAllowed: true,
 		object: f.target, generation: f.targetGeneration, acl: f.targetACL, result: filesystemDenied,
 	}
