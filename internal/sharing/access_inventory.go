@@ -25,7 +25,7 @@ func (p *recoveryGrant) observe(g grantReview, e grantEvidence, suspended bool, 
 		return true
 	}
 	p.grantee, p.other = e.ids, e.nonmemberIDs
-	return p.localDenial(e, checks)
+	return p.retainDenial(e, checks)
 }
 
 func (p *recoveryGrant) historyMatches(n nonmemberControl, scope sampleScope) bool {

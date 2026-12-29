@@ -1230,6 +1230,15 @@ separately. Preserve holds, uncertainty, no replay and private transient evidenc
 Do not add a nonmember requirement for preparation or empty grants. These synthetic
 checks do not establish native qualification.
 
+For portable SMB-T02/T03/T07/T08/T09, give both accounts independently valid
+graphs at one privilege revision. Reject a missing shared GID assignment in either
+direction, a changed common role generation or decision, and a missing inherited
+edge. Accept reordered graphs and private assignments to common roles. Verify that
+rotation and removal previews refuse before writes and catalog audit reports a
+denial failure before sampling. Repeat the same conflict at every outage checkpoint
+and require the exercise to fail. Interrupted, suspended and terminal recovery must
+retain the hold and withhold credit for contradictory observations.
+
 For synthetic access, cutover, removal and recovery, require paired management
 client and server results with fresh clean contexts, a successful management
 administrator session and explicit management refusals for A and B, including

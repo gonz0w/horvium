@@ -1246,6 +1246,15 @@ separate. Holds, uncertainty, no replay and private transient evidence remain. T
 no nonmember requirement for preparation or empty grants and establishes no native
 qualification.
 
+At one privilege revision, the independently supplied grantee and denial-account
+graphs must agree on shared GID decisions, common role definitions and outgoing
+inheritance for shared subjects. This comparison applies across populated access,
+outage, rotation, removal and held or terminal recovery. Compare subjects by GID or role
+ID before checking generation so a changed generation cannot hide a shared subject.
+Account-specific nodes may inherit common roles independently. Row order does
+not matter. Both graphs still require individual validation. The comparison adds
+no durable state or denial controls for preparation or empty grants.
+
 The portable synthetic [credential separation comparison](../../../internal/sharing/separation.go)
 is separate from grant eligibility. It compares four unordered supplied server-side
 login results for the reviewed file user and an independent management administrator.
