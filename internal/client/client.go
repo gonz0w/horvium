@@ -20,6 +20,7 @@ import (
 	"github.com/gonz0w/horvium/internal/admin"
 	"github.com/gonz0w/horvium/internal/inventory"
 	"github.com/gonz0w/horvium/internal/observation"
+	"github.com/gonz0w/horvium/internal/sharing"
 )
 
 var ErrResponse = errors.New("management response unavailable")
@@ -167,6 +168,14 @@ func (c *Client) Query(ctx context.Context, kind string, q observation.Query) (a
 		return out, e
 	case "datasets":
 		var out observation.Page[inventory.Dataset]
+		e := c.exchange(ctx, "GET", path, nil, &out)
+		return out, e
+	case "users":
+		var out observation.Page[sharing.LocalUser]
+		e := c.exchange(ctx, "GET", path, nil, &out)
+		return out, e
+	case "groups":
+		var out observation.Page[sharing.LocalGroup]
 		e := c.exchange(ctx, "GET", path, nil, &out)
 		return out, e
 	case "providers":

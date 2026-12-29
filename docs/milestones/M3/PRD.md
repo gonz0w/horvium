@@ -20,6 +20,10 @@ The adopted design does not qualify FreeBSD, Samba or a client version.
 
 ## Requirements
 
+Local identity discovery helps an authenticated operator inspect users, groups and
+possible dedicated-group candidates before sharing. A candidate requires the user
+to be the sole local member. Discovery alone does not establish sharing eligibility.
+
 | ID | Observable result |
 | --- | --- |
 | M3-SMB-SCOPE-001 | The share targets one enrolled, dedicated, empty ZFS filesystem. Fresh identity and mount checks confirm that it is the selected filesystem. The operation refuses conflicting or overlapping exports and does not modify other datasets or existing shares. An observed name alone grants no authority. |

@@ -56,11 +56,12 @@
 <a href="/storage/pools" {{if same .Path "/storage/pools"}}aria-current="page"{{end}}>Pools</a>
 <a href="/storage/datasets" {{if same .Path "/storage/datasets"}}aria-current="page"{{end}}>Datasets</a>
 <a href="/storage/providers" {{if same .Path "/storage/providers"}}aria-current="page"{{end}}>Providers</a>
+<p class="nav-label">Local identities</p>
+<a href="/users" {{if same .Path "/users"}}aria-current="page"{{end}}>Users</a>
+<a href="/groups" {{if same .Path "/groups"}}aria-current="page"{{end}}>Groups</a>
 </nav>
 <div class="later">
 <p>Shares <small>Later milestone</small>
-</p>
-<p>Users <small>Later milestone</small>
 </p>
 <p>Protection <small>Later milestone</small>
 </p>
@@ -84,7 +85,7 @@
 <div class="page-heading">
 <div>
 <h1>{{.Title}}</h1>
-<p class="muted">Observed state. File traffic runs independently of this console.</p>
+<p class="muted">{{if .Identity}}Inspect public local records and the remaining checks for file sharing.{{else}}Observed state. File traffic runs independently of this console.{{end}}</p>
 </div>
 <form action="/refresh" method="post" hx-post="/refresh" hx-target="#refresh-status" hx-swap="outerHTML">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
@@ -155,11 +156,20 @@
 </section>
 {{if .Capacity}}{{template "capacity" .}}{{end}}
 <section class="section">
+<h2>Local identities</h2>
+<p>Inspect <a href="/users?generation={{.Generation}}">users</a> and <a href="/groups?generation={{.Generation}}">groups</a> in this observation. Public local records show membership and possible local blockers. Effective identity, account enablement, administrative roles, Samba credentials and filesystem access need independent verification.</p>
+</section>
+<section class="section">
 <h2>Not collected</h2>
-<p class="muted">Shares, file services, users, SMART, protection and jobs are outside this observation. Pool state is not a disk-health or backup guarantee.</p>
+<p class="muted">Shares, file services, SMART, protection and jobs are outside this observation. Pool state is not a disk-health or backup guarantee.</p>
 </section>{{end}}
 
-{{define "storage"}}<div class="section-heading">
+{{define "storage"}}{{if .Identity}}<section class="identity-guidance" aria-labelledby="identity-scope-title">
+<h2 id="identity-scope-title">Local identity checks</h2>
+<p>These public records show local accounts and group membership. They do not verify effective NSS lookup, account enablement, administrative privileges, Samba credentials, SIDs or filesystem ACLs. A candidate group still needs those checks before file access can be granted.</p>
+<p>{{if same .Path "/groups"}}Choose a group to inspect its primary and supplementary members. Check <a href="/users?generation={{.Generation}}">user eligibility in this observation</a>.{{else}}Choose a user to inspect membership, local blockers and candidate dedicated groups. Check <a href="/groups?generation={{.Generation}}">group membership in this observation</a>.{{end}} A dedicated group must contain only that user through primary or supplementary membership.</p>
+{{if ne (printf "%s" .Freshness.Status) "ok"}}<p class="notice">Local records are unavailable. Check that both public account files are readable and complete, then request collection.</p>{{else if .Freshness.Stale}}<p class="notice">Local identity checks are stale. Request collection, then load the current observation before assessing candidates.</p>{{end}}
+</section>{{end}}<div class="section-heading">
 <p>{{if same (printf "%s" .Freshness.Status) "ok"}}{{.Total}} matching items{{else}}Resource count unavailable{{end}} · {{status .Freshness}}</p>
 <p class="muted">Section read {{time .Freshness.FinishedAt}}</p>
 </div>{{range .Freshness.Problems}}<p class="notice">{{.Source}}: {{.Code}}</p>{{end}}<form class="filters" action="{{.Path}}" method="get" hx-get="{{.Path}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">
@@ -213,7 +223,8 @@
 <dt>{{.Label}}</dt>
 <dd class="mono">{{.Value}}</dd>
 </div>{{end}}</dl>
-<p class="muted">Observation only. Collection-local IDs are not durable device identities. No resource is adopted.</p>
+{{if .Detail.Eligibility}}{{template "identity-eligibility" .Detail.Eligibility}}{{end}}
+<p class="muted">{{if .Identity}}Read-only local observation. Refresh and repeat independent checks before commissioning file access.{{else}}Observation only. Collection-local IDs are not durable device identities. No resource is adopted.{{end}}</p>
 </aside>{{end}}</div>{{end}}
 
 {{define "refresh"}}<p id="refresh-status" role="status" aria-live="polite">{{if .Error}}{{.Error}}{{else}}Collection requested. This view remains on its displayed generation.{{end}} <a href="{{.Path}}">Load current observation</a>
@@ -266,4 +277,16 @@ Section read {{time .Freshness.FinishedAt}}; last successful read {{time .Freshn
 </svg>
 <p class="capacity-values"><span>Used · approximately {{.Used.Percent}} of page scale</span></p>{{else}}<p class="muted">Used · 0 B; no nonzero page scale.</p>{{end}}</div>
 </li>{{end}}</ol>
+</section>{{end}}
+
+{{define "identity-eligibility"}}<section class="identity-checks" aria-labelledby="identity-eligibility-title">
+<h3 id="identity-eligibility-title">Sharing eligibility</h3>
+{{if .Stale}}<p>Local identity checks are stale. Candidate groups are withheld until a fresh observation is loaded.</p>{{else}}
+<h4>Candidate dedicated groups</h4>
+{{if .Candidates}}<ul>{{range .Candidates}}<li class="mono">{{.}}</li>{{end}}</ul>{{else}}<p>No candidate dedicated group observed.</p>{{end}}{{end}}
+<h4>Local blockers</h4>
+{{if .Blockers}}<ul>{{range .Blockers}}<li>{{.}}</li>{{end}}</ul>{{else}}<p>No local blocker observed in these records.</p>{{end}}
+<h4>Still to verify</h4>
+{{if .Pending}}<ul>{{range .Pending}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<p>Verify effective identity lookup, account enablement, administrative roles, Samba identity and credentials, and the selected filesystem ACL before granting access. An operating system administrator must resolve local account or group blockers outside this read-only view.</p>
 </section>{{end}}

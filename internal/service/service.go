@@ -58,7 +58,7 @@ func Serve(ctx context.Context, c admin.Config) error {
 	logCtx, stopLog := context.WithCancel(context.Background())
 	defer stopLog()
 	events := eventlog.New(logCtx, os.Stderr)
-	manager, e := observation.NewObserved(c.ObservationConfig(), source, observed(events))
+	manager, e := observation.NewWithIdentities(c.ObservationConfig(), source, observed(events), collectLocalIdentities)
 	if e != nil {
 		return ErrRuntime
 	}

@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package console
+
+import (
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/gonz0w/horvium/internal/observation"
+)
+
+// These are observations for an administrator to inspect before commissioning
+// file access. A candidate group alone cannot establish sharing readiness.
+type identityEligibility struct {
+	Candidates, Blockers, Pending []string
+	Stale                         bool
+}
+
+func identityNames(names []string) string {
+	if len(names) == 0 {
+		return "None observed"
+	}
+	return strings.Join(names, ", ")
+}
+
+func localCheckSummary(blockers, candidates []string, stale bool) string {
+	if stale {
+		return "Refresh required"
+	}
+	if len(blockers) > 0 {
+		return "Local blockers"
+	}
+	if len(candidates) > 0 {
+		return "Candidate group observed"
+	}
+	return "Needs a dedicated group"
+}
+
+func (a *app) users(r *http.Request, q observation.Query, v *view) (bool, error) {
+	p, err := a.manager.Users(r.Context(), q)
+	if err != nil {
+		return false, err
+	}
+	v.Generation, v.Total, v.Freshness = p.Generation, p.Total, p.Freshness
+	v.Columns = []string{"UID", "Primary group", "Local checks"}
+	v.Options = sortOptions("name", "uid")
+	for _, user := range p.Rows {
+		uid, gid := strconv.FormatUint(uint64(user.UID), 10), strconv.FormatUint(uint64(user.PrimaryGID), 10)
+		primary := user.PrimaryGroup
+		if primary == "" {
+			primary = "Unresolved"
+		}
+		shell := "Interactive or unsupported shell observed"
+		if user.NoLogin {
+			shell = "No interactive shell observed"
+		}
+		eligibility := &identityEligibility{Blockers: user.Blockers, Pending: user.Pending, Stale: p.Freshness.Stale}
+		if !p.Freshness.Stale {
+			eligibility.Candidates = user.Candidates
+		}
+		v.Rows = append(v.Rows, row{
+			Key: user.Name, Name: user.Name,
+			Cells:       []string{uid, primary + " (" + gid + ")", localCheckSummary(user.Blockers, user.Candidates, p.Freshness.Stale)},
+			Facts:       []fact{{"User ID", uid}, {"Primary group", primary}, {"Primary GID", gid}, {"Supplementary groups", identityNames(user.Supplementary)}, {"Login shell", shell}},
+			Eligibility: eligibility,
+		})
+	}
+	return p.More, nil
+}
+
+func (a *app) groups(r *http.Request, q observation.Query, v *view) (bool, error) {
+	p, err := a.manager.Groups(r.Context(), q)
+	if err != nil {
+		return false, err
+	}
+	v.Generation, v.Total, v.Freshness = p.Generation, p.Total, p.Freshness
+	v.Columns = []string{"GID", "Primary members", "Supplementary members"}
+	v.Options = sortOptions("name", "gid")
+	for _, group := range p.Rows {
+		gid := strconv.FormatUint(uint64(group.GID), 10)
+		primary, supplementary := identityNames(group.PrimaryMembers), identityNames(group.SupplementaryMembers)
+		v.Rows = append(v.Rows, row{
+			Key: group.Name, Name: group.Name,
+			Cells: []string{gid, primary, supplementary},
+			Facts: []fact{{"Group ID", gid}, {"Primary members", primary}, {"Supplementary members", supplementary}, {"Local blockers", identityNames(group.Blockers)}},
+		})
+	}
+	return p.More, nil
+}

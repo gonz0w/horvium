@@ -5,6 +5,19 @@ Cam adopted this design at `5332e95` on 2026-12-26 in [PR #511](https://github.c
 [requirements](PRD.md) and [test design](TDD.md). This is a design for a
 controlled first deployment. No service or writer is enabled.
 
+## Local identity discovery
+
+The unprivileged inventory reads the fixed public FreeBSD `/etc/passwd` and
+`/etc/group` files using the existing scheduled refresh and generation. Authenticated
+Users and Groups pages and `/api/users` and `/api/groups` expose the same observation
+as the existing inventory CLI. Users show UID, primary GID and group, no-login
+status, supplementary groups, candidates, blockers and pending checks. Groups show
+GID, primary and supplementary members, and blockers. A candidate is a local group
+whose sole local member is the user. Sorting, filters and pagination use the shared
+inventory contract. Stale data withholds candidates and unavailable data is not an
+empty successful result. This observation does not establish NSS authority, enabled
+or non-administrator status, Samba or SID mapping, ACLs or an export.
+
 ## Who owns each change
 
 Use a dedicated Samba instance for one share. This costs a separate service

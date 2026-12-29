@@ -582,3 +582,27 @@ footer {
     gap:10px
   }
 }
+
+.identity-guidance {
+  border-top:1px solid var(--rule);
+  padding-top:18px;
+  max-width:78ch
+}
+.identity-guidance p {
+  color:var(--muted)
+}
+.identity-checks {
+  border-top:1px solid var(--rule);
+  padding-top:16px
+}
+.identity-checks h4 {
+  margin:18px 0 8px;
+  font-size:.85rem
+}
+.identity-checks ul {
+  padding-left:20px
+}
+.identity-checks li {
+  margin-bottom:7px;
+  overflow-wrap:anywhere
+}
