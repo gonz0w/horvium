@@ -23,6 +23,6 @@ func (x *continuityIdentity) matches(p *identityPins, g grantReview, n nonmember
 	return n.matches(scope, &x.members, x.mappings.active) &&
 		x.file.matches(scope, x.records, scope.subject, scope.credentialGeneration, scope.groupDigest, false) &&
 		x.visitor.nonmember(scope, x.records, n) &&
-		p.sameAuthority(x.ids, x.roles, scope, g) && n.unprivileged(scope, x.visitorRoles) && p.denial.pinGraph(x.visitorRoles) &&
+		p.sameAuthority(x.ids, x.roles, scope, g) && n.unprivileged(scope, x.visitorRoles) && p.pinDenial(x.visitorRoles) &&
 		n.historyMatches(scope, x.members, x.ids, x.visitorIDs)
 }

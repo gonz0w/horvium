@@ -103,7 +103,7 @@ func (o *localOperator) checkAccess(r *recoveryReport, pins recoveryGrant, check
 	}
 	// Consume even a failed run. A later observation must be independent.
 	o.lastAccessRun = c.run
-	if !pins.historyMatches(c.control.denial.nonmember, j.establishedBinding().sampleScope(c.run)) {
+	if !pins.roles.agreesOnAuthority(pins.denial) || !pins.historyMatches(c.control.denial.nonmember, j.establishedBinding().sampleScope(c.run)) {
 		return suspensionDetail{failedDenials, c.run}
 	}
 	var stable func() bool
