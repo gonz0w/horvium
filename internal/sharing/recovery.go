@@ -90,7 +90,7 @@ type recoveryAccessSource interface {
 	accessSamples(recoveryKey, uint64) (recoverySamples, bool)
 }
 
-func (o *localOperator) checkAccess(r *recoveryReport, checks *recoveryChecks, authorized func() bool) suspensionDetail {
+func (o *localOperator) checkAccess(r *recoveryReport, pins identityPins, checks *recoveryChecks, authorized func() bool) suspensionDetail {
 	j := o.local.journal
 	source, ok := o.guard.operatorBackend.(recoveryAccessSource)
 	if !ok || !authorized() || !j.currentHead() {
@@ -125,7 +125,7 @@ func (o *localOperator) checkAccess(r *recoveryReport, checks *recoveryChecks, a
 		}
 		return v.results, authorized() && matched
 	}
-	if check := o.local.compareAccess(r.operation, r.selection, c.run, c.control, checks, collect); check != "" {
+	if check := o.local.compareAccess(r.operation, r.selection, c.run, c.control, pins, checks, collect); check != "" {
 		return suspensionDetail{check, c.run}
 	}
 	if !stable() {
@@ -139,21 +139,28 @@ func (o *localOperator) checkAccess(r *recoveryReport, checks *recoveryChecks, a
 	return suspensionDetail{}
 }
 
-func (j *permissionJournal) compareGrant(checks *recoveryChecks) (permissionFinding, targetStage, treeContents) {
-	e := j.observe(j.review.plan.intent)
-	// A catalog audit borrows identity rows through the final callbacks.
+// Keep the provider's original rows live through final admission. The
+// detached pins separately compare independently collected inventories.
+func (e grantEvidence) retainInputs(checks *recoveryChecks) {
 	if checks != nil {
 		if inputs, ok := e.inputs(); ok {
 			checks.retain(func() bool { current, ok := e.inputs(); return ok && current == inputs })
 		}
 	}
+}
+
+func (j *permissionJournal) compareGrant(pins *identityPins, checks *recoveryChecks) (permissionFinding, targetStage, treeContents) {
+	e := j.observe(j.review.plan.intent)
+	e.retainInputs(checks)
 	switch e.target.stage {
 	case preparing:
 		if j.current.Rotation == nil && e.binding.acl.generation == j.current.Result && j.review.plan.confirmed(e) {
 			return permissionDesired, preparing, emptyTree
 		}
 	case established:
-		if j.establishedBinding().matches(e) {
+		g := j.establishedBinding()
+		if g.matches(e) && (e.target.current.contents != populatedTree ||
+			e.members != nil && e.mappings != nil && pins.pin(g, *e.members, e.mappings.live)) {
 			return permissionDesired, established, e.target.current.contents
 		}
 	}
@@ -219,7 +226,7 @@ func (o *localOperator) reconcileLocked(permit recoveryPermit, checks *recoveryC
 		return o.requireReopen(), true
 	}
 	report.pendingReview = o.pending != nil && o.pending.session == session
-	var accessChecks recoveryChecks
+	var grantChecks, accessChecks recoveryChecks
 	suspend := false
 	var failure suspensionDetail
 	switch report.phase {
@@ -228,16 +235,17 @@ func (o *localOperator) reconcileLocked(permit recoveryPermit, checks *recoveryC
 	case "removed":
 		return o.checkRemoved(report, permit, checks)
 	case "intent":
-		report.finding = o.local.inspect(report.operation)
+		report.finding = o.local.inspectWithChecks(report.operation, &grantChecks)
 	case "complete", "rotated", "suspended":
 		var contents treeContents
-		report.finding, report.stage, contents = j.compareGrant(nil)
+		var pins identityPins
+		report.finding, report.stage, contents = j.compareGrant(&pins, &grantChecks)
 		if report.finding == permissionUnknown {
 			failure.Check = failedGrant
 		}
 		if contents == populatedTree && report.phase != "suspended" {
 			valid := true
-			failure = o.checkAccess(&report, &accessChecks, func() bool {
+			failure = o.checkAccess(&report, pins, &accessChecks, func() bool {
 				valid = valid && o.recoveryPermit() == permit
 				return valid
 			})
@@ -267,9 +275,6 @@ func (o *localOperator) reconcileLocked(permit recoveryPermit, checks *recoveryC
 	if !accessChecks.valid() {
 		return recoveryReport{}, false
 	}
-	if checks != nil {
-		*checks = append(*checks, accessChecks...)
-	}
 	if suspend {
 		next := j.current
 		next.Version, next.Phase = 5, "suspended"
@@ -280,7 +285,16 @@ func (o *localOperator) reconcileLocked(permit recoveryPermit, checks *recoveryC
 		if o.recoveryPermit() != permit {
 			return recoveryReport{}, false
 		}
-		report = j.history()
+		// The suspension reports only durable history. A failed comparison
+		// supplies no successful grant finding to admit.
+		return j.history(), true
+	}
+	if !grantChecks.valid() {
+		return recoveryReport{}, false
+	}
+	if checks != nil {
+		*checks = append(*checks, grantChecks...)
+		*checks = append(*checks, accessChecks...)
 	}
 	return report, true
 }

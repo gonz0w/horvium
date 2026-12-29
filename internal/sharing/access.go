@@ -91,10 +91,10 @@ func (p *localPermissions) accessFailure(operation uint64, s localSelection, run
 	if collect == nil {
 		return failedPreconditions
 	}
-	return p.compareAccess(operation, s, run, control, nil, func(*identityPins) (accessResults, bool) { return collect() })
+	return p.compareAccess(operation, s, run, control, identityPins{}, nil, func(*identityPins) (accessResults, bool) { return collect() })
 }
 
-func (p *localPermissions) compareAccess(operation uint64, s localSelection, run uint64, control accessControl, checks *recoveryChecks, collect func(*identityPins) (accessResults, bool)) failedCheck {
+func (p *localPermissions) compareAccess(operation uint64, s localSelection, run uint64, control accessControl, pins identityPins, checks *recoveryChecks, collect func(*identityPins) (accessResults, bool)) failedCheck {
 	if run == 0 || !p.mu.TryLock() {
 		return failedPreconditions
 	}
@@ -113,7 +113,6 @@ func (p *localPermissions) compareAccess(operation uint64, s localSelection, run
 	if control.treeDigest == [32]byte{} {
 		return failedPreconditions
 	}
-	var pins identityPins
 	beforeCheck := before.inventoryCheck(&pins, g)
 	if inputs, valid := before.inputs(); !valid || inputs != g.grantInputs || !pins.pin(g, *before.members, before.mappings.live) {
 		return failedPreconditions

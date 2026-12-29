@@ -198,6 +198,15 @@ replay. Keep unrelated rows out of durable storage and public diagnostics, and v
 restart cannot recover approval or volatile inventory. These synthetic checks add no
 new authority or native qualification.
 
+For synthetic reconciliation and read-only catalog audit, bind the initial grant
+observation to complete local membership, SMB mappings and active bindings through
+populated access checks. Cover startup, live and direct reconciliation. Recheck
+borrowed observations through final admission, including unpopulated grants and
+interrupted preparation findings. Allow equivalent ordering and snapshot-local labels.
+Refuse inconsistent evidence, preserve holds and no replay, and disclose no partial
+catalog result. Keep unrelated rows private and transient. These checks grant no new
+authority or native qualification.
+
 For M3-SMB-ID-001 and M3-SMB-ACCESS-001, exercise the private portable
 [established access verification](../../../internal/sharing/access.go) as an
 SMB-T02/T04 subset. Bind a completed permission operation and current journal
