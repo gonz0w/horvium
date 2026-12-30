@@ -58,6 +58,7 @@
 <div><label for="descending">Order</label><select id="descending" name="descending"><option value="false" {{if same .Desc "false"}}selected{{end}}>Ascending</option><option value="true" {{if same .Desc "true"}}selected{{end}}>Descending</option></select></div>
 <div><label for="limit">Page size</label><input type="number" id="limit" name="limit" min="1" max="500" value="{{.Limit}}"></div>
 <button id="apply-filters" type="submit">Filter datasets</button>
+{{if .Clear}}<a href="{{.Clear}}" hx-get="{{.Clear}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Clear filter</a>{{end}}
 </form>
 <p>{{.Total}} matching datasets in observation <code>{{.Selection.Generation}}</code>.</p>
 <div class="table-scroll"><table><caption>Observed datasets for this permission preview</caption>

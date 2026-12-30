@@ -40,6 +40,12 @@ Check filtering, paging, escaping, full and HTMX responses, stale and superseded
 generations and unchanged collector call counts. Check narrow screens and
 keyboard navigation during final browser qualification.
 
+Open a dataset from a later filtered page in descending usage order. Follow
+**Choose another dataset** back to the same results in full HTML and HTMX.
+Check **Clear filter** on populated and empty results. It keeps the account,
+group, generation, sort, order and page size and returns to the first page.
+Reject partial, duplicate and invalid return fields and keep them out of the API.
+
 For M3-SMB-ID-001, M3-SMB-SCOPE-001 and M3-SMB-ACCESS-001, exercise the
 partial SMB-T02 recheck through the Console, authenticated API and CLI. Cover no
 newer observation, unchanged selection with an updated preview, and changed

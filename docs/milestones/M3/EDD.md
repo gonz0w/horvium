@@ -57,6 +57,13 @@ visible without a link or invented mount facts. Other blocked rows still open
 a preview for review. A clear row cannot establish access or first-use safety.
 The general dataset inventory, API and CLI keep their existing contracts.
 
+Console dataset links carry the complete filter, sort, direction, offset and
+page size. Validate these together using the dataset query limits, without
+reading a second page. Build the return link from those fields and the same
+generation, user and group. Clearing the filter resets the offset to zero.
+Direct previews without these fields and previews from recheck return to the
+default list. Collection and recheck use only the selection.
+
 The selected preview offers **Recheck selection** after a collection request or a
 scheduled refresh. Authenticated `GET /access-recheck` and `/api/access-recheck`,
 and the `access-recheck` inventory resource, take the original generation, user,

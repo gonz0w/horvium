@@ -31,8 +31,23 @@ func (m *Manager) query(q Query) (Query, error) {
 	}
 	return q, nil
 }
-func (m *Manager) Datasets(ctx context.Context, q Query) (Page[inventory.Dataset], error) {
+
+// ValidateDatasetQuery checks picker navigation without reading or sorting inventory.
+func (m *Manager) ValidateDatasetQuery(q Query) (Query, error) {
 	q, err := m.query(q)
+	if err != nil {
+		return q, err
+	}
+	switch q.Sort {
+	case "name", "guid", "used", "available", "referenced":
+		return q, nil
+	default:
+		return q, ErrQuery
+	}
+}
+
+func (m *Manager) Datasets(ctx context.Context, q Query) (Page[inventory.Dataset], error) {
+	q, err := m.ValidateDatasetQuery(q)
 	if err != nil {
 		return Page[inventory.Dataset]{}, err
 	}
@@ -57,11 +72,6 @@ func (m *Manager) Datasets(ctx context.Context, q Query) (Page[inventory.Dataset
 			n = guidCompare(a.GUID, b.GUID)
 		}
 		return n
-	}
-	switch q.Sort {
-	case "name", "guid", "used", "available", "referenced":
-	default:
-		return Page[inventory.Dataset]{}, ErrQuery
 	}
 	return page(ctx, m, q, 3, func(g *generation) []inventory.Dataset { return g.snapshot.Datasets.Data }, func(v inventory.Dataset) string { return v.Name }, compare, func(v inventory.Dataset) inventory.Dataset { return v })
 }

@@ -27,6 +27,8 @@ Operators can bring candidates to the top of either identity list and start
 the same permission preview from a group or a user.
 Before selecting a dataset, operators can compare observed pool health,
 mounts and blockers across the visible rows in the permission picker.
+Operators can return from a preview to the same results and clear a filter
+without starting over from Users or Groups.
 An authenticated operator can review a read-only permission preview for an exact
 observed user, candidate group and dataset. Blockers and independent pending checks
 remain visible. This partial SMB-T02 outcome grants no access.

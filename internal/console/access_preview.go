@@ -18,14 +18,14 @@ type previewDataset struct {
 }
 
 type accessPreviewView struct {
-	Selection            observation.AccessSelection
-	Result               observation.AccessPreview
-	Chosen               bool
-	Rows                 []previewDataset
-	Next, Previous, Back string
-	Recheck              string
-	Filter, Sort, Desc   string
-	Offset, Limit, Total int
+	Selection                   observation.AccessSelection
+	Result                      observation.AccessPreview
+	Chosen                      bool
+	Rows                        []previewDataset
+	Next, Previous, Back, Clear string
+	Recheck                     string
+	Filter, Sort, Desc          string
+	Offset, Limit, Total        int
 }
 
 func parseAccessSelection(r *http.Request, picker bool) (observation.AccessSelection, observation.Query, error) {
@@ -33,10 +33,12 @@ func parseAccessSelection(r *http.Request, picker bool) (observation.AccessSelec
 	if err != nil {
 		return observation.AccessSelection{}, observation.Query{}, observation.ErrQuery
 	}
+	hasPage := false
 	for name, entries := range values {
 		allowed := name == "generation" || name == "user" || name == "group" || name == "dataset"
-		if picker {
-			allowed = allowed || name == "filter" || name == "sort" || name == "descending" || name == "offset" || name == "limit"
+		if picker && !allowed {
+			hasPage = true
+			allowed = name == "filter" || name == "sort" || name == "descending" || name == "offset" || name == "limit"
 		}
 		if !allowed || len(entries) != 1 || len(entries[0]) > 4096 {
 			return observation.AccessSelection{}, observation.Query{}, observation.ErrQuery
@@ -46,18 +48,22 @@ func parseAccessSelection(r *http.Request, picker bool) (observation.AccessSelec
 	if selection.Generation == "" || selection.User == "" || selection.Group == "" || !picker && selection.Dataset == "" {
 		return selection, observation.Query{}, observation.ErrQuery
 	}
-	if selection.Dataset != "" {
+	// Selected Console links carry either the entire return page or none of it.
+	if selection.Dataset != "" && hasPage {
 		for _, name := range []string{"filter", "sort", "descending", "offset", "limit"} {
-			if _, present := values[name]; present {
+			if !values.Has(name) {
 				return selection, observation.Query{}, observation.ErrQuery
 			}
+		}
+		if values.Get("sort") == "" {
+			return selection, observation.Query{}, observation.ErrQuery
 		}
 	}
 	q := observation.Query{Generation: selection.Generation, Filter: values.Get("filter"), Sort: values.Get("sort")}
 	for name, target := range map[string]*int{"offset": &q.Offset, "limit": &q.Limit} {
 		if entries, ok := values[name]; ok {
 			n, err := strconv.Atoi(entries[0])
-			if err != nil || n < 0 {
+			if err != nil || n < 0 || (selection.Dataset != "" && name == "limit" && n == 0) {
 				return selection, q, observation.ErrQuery
 			}
 			*target = n
@@ -72,16 +78,25 @@ func parseAccessSelection(r *http.Request, picker bool) (observation.AccessSelec
 	return selection, q, nil
 }
 
-func accessPreviewURL(s observation.AccessSelection) string {
+func previewValues(s observation.AccessSelection) url.Values {
 	values := url.Values{"generation": {s.Generation}, "user": {s.User}, "group": {s.Group}}
 	if s.Dataset != "" {
 		values.Set("dataset", s.Dataset)
 	}
-	return "/access-preview?" + values.Encode()
+	return values
+}
+
+func accessPreviewURL(s observation.AccessSelection) string {
+	return "/access-preview?" + previewValues(s).Encode()
 }
 
 func previewPickerURL(s observation.AccessSelection, q observation.Query) string {
-	values := url.Values{"generation": {s.Generation}, "user": {s.User}, "group": {s.Group}, "filter": {q.Filter}, "sort": {q.Sort}, "descending": {strconv.FormatBool(q.Descending)}, "offset": {strconv.Itoa(q.Offset)}, "limit": {strconv.Itoa(q.Limit)}}
+	values := previewValues(s)
+	values.Set("filter", q.Filter)
+	values.Set("sort", q.Sort)
+	values.Set("descending", strconv.FormatBool(q.Descending))
+	values.Set("offset", strconv.Itoa(q.Offset))
+	values.Set("limit", strconv.Itoa(q.Limit))
 	return "/access-preview?" + values.Encode()
 }
 
@@ -103,6 +118,9 @@ func (a *app) accessPreview(w http.ResponseWriter, r *http.Request) {
 	preview := &accessPreviewView{}
 	v := view{Title: "Permission preview", Path: "/users", CSRF: admin.RequestCSRF(r), State: a.manager.State(), Identity: true, Preview: preview}
 	selection, q, err := parseAccessSelection(r, true)
+	if err == nil && (selection.Dataset == "" || q.Sort != "") {
+		q, err = a.manager.ValidateDatasetQuery(q)
+	}
 	if err == nil {
 		preview.Selection = selection
 		preview.Result, err = a.manager.AccessPreview(r.Context(), selection)
@@ -115,16 +133,17 @@ func (a *app) accessPreview(w http.ResponseWriter, r *http.Request) {
 	preview.Chosen = selection.Dataset != ""
 	if preview.Chosen {
 		preview.Recheck = accessRecheckURL(selection)
-	}
-	backSelection := selection
-	backSelection.Dataset = ""
-	preview.Back = accessPreviewURL(backSelection)
-	if !preview.Chosen {
-		if q.Sort == "" {
-			q.Sort = "name"
+		back := selection
+		back.Dataset = ""
+		preview.Back = accessPreviewURL(back)
+		if q.Sort != "" {
+			preview.Back = previewPickerURL(back, q)
 		}
-		if q.Limit == 0 {
-			q.Limit = 100
+	} else {
+		if q.Filter != "" {
+			clear := q
+			clear.Filter, clear.Offset = "", 0
+			preview.Clear = previewPickerURL(selection, clear)
 		}
 		page, err := a.manager.AccessDatasets(r.Context(), q)
 		if err == nil && page.Freshness.Status != inventory.OK {
@@ -144,7 +163,7 @@ func (a *app) accessPreview(w http.ResponseWriter, r *http.Request) {
 			if dataset.PoolHealth != "" {
 				s := selection
 				s.Dataset = dataset.Name
-				row.URL = accessPreviewURL(s)
+				row.URL = previewPickerURL(s, q)
 			}
 			preview.Rows = append(preview.Rows, row)
 		}
