@@ -72,9 +72,9 @@ type State struct {
 	Host, GEOM, Pools, Datasets Freshness
 }
 type Query struct {
-	Generation, Filter, Sort string
-	Descending               bool
-	Offset, Limit            int
+	Generation, Filter, Sort   string
+	Descending, CandidatesOnly bool
+	Offset, Limit              int
 }
 type Page[T any] struct {
 	Generation    string

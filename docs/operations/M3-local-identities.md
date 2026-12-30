@@ -11,6 +11,14 @@ with candidates appear first, then names are sorted within each group. Descendin
 order reverses both. When the observation is stale, candidates are withheld and
 candidate sorting uses name order. Refresh and reload to inspect candidates again.
 
+To find only entries with a candidate, select **Candidates only** and choose
+**Apply** on Users or Groups. Combine this with the name filter, sort, order and
+page size. The count and pages reflect the matching entries. Open an entry to
+review its candidate and follow the link to the permission preview. To see all
+entries matching the name filter again, clear **Candidates only** and choose
+**Apply**. If identity checks are stale or unavailable, the candidate count and
+results are unavailable. Request collection and load the current observation.
+
 A candidate group has the selected user as its sole local member. A candidate is
 an observation for review, not approval to share. The public local files do not
 establish NSS authority, enabled or non-administrator status, Samba or SID mapping,

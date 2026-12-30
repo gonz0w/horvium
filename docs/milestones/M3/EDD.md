@@ -30,6 +30,14 @@ within each set. Descending reverses both comparisons. Stale observations
 withhold both directions of the relationship and fall back to name order.
 Existing filters, name and numeric sorts and generation selection remain available.
 
+The Console accepts `candidates=true` on Users and Groups only. Match users
+with at least one candidate group and no local blockers, or groups with a
+candidate user. Combine this with the name filter before counting, sorting and
+paging. Count each matching entry once. Preserve the filter in detail and page
+links. If identity checks are stale or unavailable, withhold the filtered rows,
+count and page links and offer collection. The API and CLI keep their existing
+queries.
+
 ## Read-only permission preview
 
 An authenticated operator follows a candidate group from user detail to

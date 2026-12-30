@@ -35,8 +35,8 @@ func (m *Manager) query(q Query) (Query, error) {
 // ValidateDatasetQuery checks picker navigation without reading or sorting inventory.
 func (m *Manager) ValidateDatasetQuery(q Query) (Query, error) {
 	q, err := m.query(q)
-	if err != nil {
-		return q, err
+	if err != nil || q.CandidatesOnly {
+		return q, ErrQuery
 	}
 	switch q.Sort {
 	case "name", "guid", "used", "available", "referenced":
@@ -73,7 +73,7 @@ func (m *Manager) Datasets(ctx context.Context, q Query) (Page[inventory.Dataset
 		}
 		return n
 	}
-	return page(ctx, m, q, 3, func(g *generation) []inventory.Dataset { return g.snapshot.Datasets.Data }, func(v inventory.Dataset) string { return v.Name }, compare, func(v inventory.Dataset) inventory.Dataset { return v })
+	return page(ctx, m, q, 3, func(g *generation) []inventory.Dataset { return g.snapshot.Datasets.Data }, func(v inventory.Dataset) string { return v.Name }, compare, func(v inventory.Dataset) inventory.Dataset { return v }, nil)
 }
 func (m *Manager) Pools(ctx context.Context, q Query) (Page[inventory.Pool], error) {
 	q, err := m.query(q)
@@ -109,7 +109,7 @@ func (m *Manager) Pools(ctx context.Context, q Query) (Page[inventory.Pool], err
 	default:
 		return Page[inventory.Pool]{}, ErrQuery
 	}
-	return page(ctx, m, q, 2, func(g *generation) []inventory.Pool { return g.snapshot.Pools.Data }, func(v inventory.Pool) string { return v.Name }, compare, func(v inventory.Pool) inventory.Pool { return v })
+	return page(ctx, m, q, 2, func(g *generation) []inventory.Pool { return g.snapshot.Pools.Data }, func(v inventory.Pool) string { return v.Name }, compare, func(v inventory.Pool) inventory.Pool { return v }, nil)
 }
 func (m *Manager) Providers(ctx context.Context, q Query) (Page[inventory.Provider], error) {
 	q, err := m.query(q)
@@ -146,7 +146,7 @@ func (m *Manager) Providers(ctx context.Context, q Query) (Page[inventory.Provid
 	return page(ctx, m, q, 1, func(g *generation) []inventory.Provider { return g.snapshot.GEOM.Data.Providers }, func(v inventory.Provider) string { return v.Name }, compare, func(v inventory.Provider) inventory.Provider {
 		v.Identifiers = append([]inventory.Identifier(nil), v.Identifiers...)
 		return v
-	})
+	}, nil)
 }
 func guidCompare(a, b string) int {
 	if n := cmp.Compare(len(a), len(b)); n != 0 {
@@ -154,7 +154,10 @@ func guidCompare(a, b string) int {
 	}
 	return cmp.Compare(a, b)
 }
-func page[T any](ctx context.Context, m *Manager, q Query, section int, items func(*generation) []T, name func(T) string, compare func(T, T) int, detach func(T) T) (Page[T], error) {
+func page[T any](ctx context.Context, m *Manager, q Query, section int, items func(*generation) []T, name func(T) string, compare func(T, T) int, detach func(T) T, candidate func(T) bool) (Page[T], error) {
+	if q.CandidatesOnly && (section != identitySection || candidate == nil) {
+		return Page[T]{}, ErrQuery
+	}
 	if err := ctx.Err(); err != nil {
 		return Page[T]{}, err
 	}
@@ -180,7 +183,7 @@ func page[T any](ctx context.Context, m *Manager, q Query, section int, items fu
 				return Page[T]{}, err
 			}
 		}
-		if strings.Contains(name(v), q.Filter) {
+		if strings.Contains(name(v), q.Filter) && (!q.CandidatesOnly || candidate(v)) {
 			indices = append(indices, i)
 		}
 	}
@@ -193,6 +196,9 @@ func page[T any](ctx context.Context, m *Manager, q Query, section int, items fu
 	}
 	slices.SortFunc(indices, order)
 	freshness := m.freshness(g, section)
+	if q.CandidatesOnly && freshness.Stale {
+		indices = nil
+	}
 	// Withhold stale candidate ordering even if the observation expired during sorting.
 	if section == identitySection && q.Sort == "candidates" && freshness.Stale {
 		compare = func(a, b T) int { return cmp.Compare(name(a), name(b)) }

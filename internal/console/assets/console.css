@@ -290,6 +290,17 @@ dd {
 .filters input[type=number] {
   width:82px
 }
+.candidate-filter {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  min-height:39px;
+  margin:0
+}
+.candidate-filter input {
+  min-height:0;
+  margin:0
+}
 .reload {
   font-size:.85rem;
   padding:8px 0
