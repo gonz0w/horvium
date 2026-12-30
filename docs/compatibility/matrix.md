@@ -6,6 +6,9 @@ Users and Groups support candidate sorting. The group inventory adds optional
 `CandidateUser` for navigation to the permission preview. Use matching CLI and
 service builds because older strict decoders reject that field. Stale lists
 hide candidates and use name order for candidate sorting.
+The Console can filter Users and Groups to entries with sharing candidates.
+Stale or unavailable checks withhold filtered rows and counts. The inventory
+API and CLI retain their existing filters.
 The authenticated permission preview uses that same generation and reports intended
 rights only for unblocked selections. It grants no access and adds no native claim.
 Read-only selection recheck compares the current observation with a retained prior

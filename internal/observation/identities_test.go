@@ -124,3 +124,106 @@ func TestIdentityCandidateOrder(t *testing.T) {
 		t.Fatal("stale user candidates", users, err)
 	}
 }
+
+func TestIdentityCandidatesOnly(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now().UTC()
+	dir := sharing.LocalDirectory{
+		Users: []sharing.LocalUser{
+			{Name: "anna", UID: 300, Candidates: []string{"photos", "work"}},
+			{Name: "zoe", UID: 100, Candidates: []string{"family"}},
+			{Name: "blocked", UID: 200, Candidates: []string{"unsafe"}, Blockers: []string{"Local blocker"}},
+			{Name: "admin", UID: 0},
+		},
+		Groups: []sharing.LocalGroup{
+			{Name: "photos", GID: 20, PrimaryMembers: []string{"anna"}},
+			{Name: "work", GID: 30, SupplementaryMembers: []string{"anna"}},
+			{Name: "family", GID: 10, PrimaryMembers: []string{"zoe"}},
+			{Name: "unsafe", GID: 40, PrimaryMembers: []string{"blocked"}},
+			{Name: "accounts", GID: 50},
+		},
+	}
+	reads := 0
+	var unavailable bool
+	m, err := NewWithIdentities(DefaultConfig(), sourceFunc(func(context.Context, string) (inventory.Snapshot, error) { return sample(now, 0), nil }), nil, func(context.Context) (sharing.LocalDirectory, error) {
+		reads++
+		if unavailable {
+			return sharing.LocalDirectory{}, errors.New("directory unavailable")
+		}
+		return dir, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.now = func() time.Time { return now }
+	m.collect(ctx)
+	id := m.State().CurrentID
+	q := Query{Generation: id, CandidatesOnly: true, Sort: "uid", Descending: true, Limit: 1}
+	users, err := m.Users(ctx, q)
+	if err != nil || users.Total != 2 || !users.More || len(users.Rows) != 1 || users.Rows[0].Name != "anna" {
+		t.Fatal("candidate users before paging", users, err)
+	}
+	q.Offset = 1
+	users, err = m.Users(ctx, q)
+	if err != nil || users.Total != 2 || users.More || len(users.Rows) != 1 || users.Rows[0].Name != "zoe" {
+		t.Fatal("second candidate user page", users, err)
+	}
+	q.Offset, q.Filter = 0, "ann"
+	users, err = m.Users(ctx, q)
+	if err != nil || users.Total != 1 || users.More || len(users.Rows) != 1 || users.Rows[0].Name != "anna" {
+		t.Fatal("candidate user name filter", users, err)
+	}
+	q.Sort, q.Filter = "gid", "o"
+	for offset, name := range []string{"work", "photos"} {
+		q.Offset = offset
+		groups, err := m.Groups(ctx, q)
+		if err != nil || groups.Total != 2 || groups.More != (offset == 0) || len(groups.Rows) != 1 || groups.Rows[0].Name != name {
+			t.Fatal("candidate groups before paging", groups, err)
+		}
+	}
+	q.Filter = "missing"
+	groups, err := m.Groups(ctx, q)
+	if err != nil || groups.Total != 0 || groups.More || len(groups.Rows) != 0 || groups.Freshness.Stale {
+		t.Fatal("empty candidate search", groups, err)
+	}
+	q = Query{Generation: id, CandidatesOnly: true}
+	if _, err := m.Datasets(ctx, q); !errors.Is(err, ErrQuery) {
+		t.Fatal("datasets accepted candidate filter", err)
+	}
+	if _, err := m.Pools(ctx, q); !errors.Is(err, ErrQuery) {
+		t.Fatal("pools accepted candidate filter", err)
+	}
+	if _, err := m.Providers(ctx, q); !errors.Is(err, ErrQuery) {
+		t.Fatal("providers accepted candidate filter", err)
+	}
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := m.Users(cancelled, q); !errors.Is(err, context.Canceled) {
+		t.Fatal("cancelled candidate query", err)
+	}
+	if reads != 1 {
+		t.Fatal("candidate queries triggered collection", reads)
+	}
+	checkWithheld := func(label string, status inventory.Status) {
+		t.Helper()
+		for _, sort := range []string{"name", "candidates"} {
+			q.Sort = sort
+			users, err := m.Users(ctx, q)
+			if err != nil || users.Generation != q.Generation || !users.Freshness.Stale || users.Freshness.Status != status || users.Total != 0 || users.More || len(users.Rows) != 0 {
+				t.Fatal(label, "users", users, err)
+			}
+			groups, err := m.Groups(ctx, q)
+			if err != nil || groups.Generation != q.Generation || !groups.Freshness.Stale || groups.Freshness.Status != status || groups.Total != 0 || groups.More || len(groups.Rows) != 0 {
+				t.Fatal(label, "groups", groups, err)
+			}
+		}
+	}
+	now = now.Add(2 * time.Minute)
+	checkWithheld("expired observation", inventory.OK)
+	m.collect(ctx)
+	checkWithheld("superseded observation", inventory.OK)
+	unavailable = true
+	m.collect(ctx)
+	q.Generation = m.State().CurrentID
+	checkWithheld("unavailable observation", inventory.Unavailable)
+}

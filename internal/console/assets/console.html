@@ -178,7 +178,7 @@
 <p>{{if same .Path "/groups"}}Choose a group to inspect its primary and supplementary members. Check <a href="/users?generation={{.Generation}}">user eligibility in this observation</a>.{{else}}Choose a user to inspect membership, local blockers and candidate dedicated groups. Check <a href="/groups?generation={{.Generation}}">group membership in this observation</a>.{{end}} A dedicated group must contain only that user through primary or supplementary membership.</p>
 {{if ne (printf "%s" .Freshness.Status) "ok"}}<p class="notice">Local records are unavailable. Check that both public account files are readable and complete, then request collection.</p>{{else if .Freshness.Stale}}<p class="notice">Local identity checks are stale. Request collection, then load the current observation before assessing candidates.</p>{{end}}
 </section>{{end}}<div class="section-heading">
-<p>{{if same (printf "%s" .Freshness.Status) "ok"}}{{.Total}} matching items{{else}}Resource count unavailable{{end}} · {{status .Freshness}}</p>
+<p>{{if .CandidatesWithheld}}Candidate count unavailable{{else if and .CandidatesOnly (eq .Total 1)}}1 matching item{{else if same (printf "%s" .Freshness.Status) "ok"}}{{.Total}} matching items{{else}}Resource count unavailable{{end}} · {{status .Freshness}}</p>
 <p class="muted">Section read {{time .Freshness.FinishedAt}}</p>
 </div>{{range .Freshness.Problems}}<p class="notice">{{.Source}}: {{.Code}}</p>{{end}}<form class="filters" action="{{.Path}}" method="get" hx-get="{{.Path}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">
 <input type="hidden" name="generation" value="{{.Generation}}">
@@ -201,6 +201,7 @@
 <label for="limit">Page size</label>
 <input type="number" id="limit" name="limit" min="1" max="500" value="{{.Limit}}">
 </div>
+{{if .Identity}}<label class="candidate-filter"><input type="checkbox" name="candidates" value="true"{{if .CandidatesOnly}} checked{{end}}> Candidates only</label>{{end}}
 <button id="apply-filters" type="submit">Apply</button>
 <a class="reload" href="{{.Path}}">Current generation</a>
 </form>
@@ -219,7 +220,7 @@
 <th scope="row">
 <a id="row-{{.Key}}" href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true" {{if .Selected}}aria-current="true"{{end}}>{{.Name}}</a>
 </th>{{range .Cells}}<td class="mono">{{.}}</td>{{end}}</tr>{{else}}<tr>
-<td colspan="{{columns .Columns}}">{{if same (printf "%s" .Freshness.Status) "ok"}}No matching resources in this observation.{{else}}This section is unavailable. No resource count is implied.{{end}}</td>
+<td colspan="{{columns .Columns}}">{{if .CandidatesWithheld}}Request collection and load the current observation to check candidates.{{else if .CandidatesOnly}}No matching candidates on this page. Change the name filter or clear Candidates only and choose Apply.{{else if same (printf "%s" .Freshness.Status) "ok"}}No matching resources in this observation.{{else}}This section is unavailable. No resource count is implied.{{end}}</td>
 </tr>{{end}}</tbody>
 </table>
 </div>

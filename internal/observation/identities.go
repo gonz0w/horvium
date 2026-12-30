@@ -116,7 +116,9 @@ func (m *Manager) Users(ctx context.Context, q Query) (Page[sharing.LocalUser], 
 		}
 		return cmp.Compare(a.Name, b.Name)
 	}
-	out, err := page(ctx, m, q, identitySection, func(g *generation) []sharing.LocalUser { return g.identities.directory.Users }, func(u sharing.LocalUser) string { return u.Name }, compare, detachUser)
+	out, err := page(ctx, m, q, identitySection, func(g *generation) []sharing.LocalUser { return g.identities.directory.Users }, func(u sharing.LocalUser) string { return u.Name }, compare, detachUser, func(u sharing.LocalUser) bool {
+		return len(u.Blockers) == 0 && len(u.Candidates) > 0
+	})
 	if out.Freshness.Stale {
 		for i := range out.Rows {
 			u := &out.Rows[i]
@@ -154,6 +156,8 @@ func (m *Manager) Groups(ctx context.Context, q Query) (Page[GroupRow], error) {
 	out, err := page(ctx, m, q, identitySection, func(g *generation) []GroupRow { return g.identities.groups }, func(g GroupRow) string { return g.Name }, compare, func(g GroupRow) GroupRow {
 		g.LocalGroup = detachGroup(g.LocalGroup)
 		return g
+	}, func(g GroupRow) bool {
+		return g.CandidateUser != ""
 	})
 	if out.Freshness.Stale {
 		for i := range out.Rows {

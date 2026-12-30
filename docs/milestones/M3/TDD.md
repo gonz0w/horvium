@@ -23,6 +23,13 @@ to name order. Follow a group detail preview from full HTML and HTMX into
 the same generation's dataset picker. Check the optional group field through
 the inventory API and strict CLI decoder.
 
+Apply **Candidates only** on Users and Groups with a name filter and a small
+page size. Check totals, numeric ordering, later pages and selection links.
+Open the permission preview in full HTML and HTMX. Distinguish no matches from
+stale, superseded and unavailable observations. Verify no candidate rows or
+counts leak through stale links. Reject duplicate and malformed filter values
+and keep the Console option out of storage and API queries.
+
 For M3-SMB-ID-001, M3-SMB-ACCESS-001 and M3-SMB-SCOPE-001, exercise the
 partial SMB-T02 read-only permission preview. Follow a candidate group from user
 detail, filter and page datasets, select an exact dataset and compare its preview

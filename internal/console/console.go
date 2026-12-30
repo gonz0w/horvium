@@ -54,7 +54,7 @@ type view struct {
 	OverviewPoolsMore                                                                             bool
 	State                                                                                         observation.State
 	Freshness                                                                                     observation.Freshness
-	Identity                                                                                      bool
+	Identity, CandidatesOnly, CandidatesWithheld                                                  bool
 	Preview                                                                                       *accessPreviewView
 	Recheck                                                                                       *accessRecheckView
 }
@@ -200,6 +200,9 @@ func parseQuery(r *http.Request, html bool) (observation.Query, string, error) {
 	allowed := map[string]bool{"generation": true, "filter": true, "sort": true, "descending": true, "offset": true, "limit": true}
 	if html {
 		allowed["selected"] = true
+		if r.URL.Path == "/users" || r.URL.Path == "/groups" {
+			allowed["candidates"] = true
+		}
 	}
 	for k, v := range values {
 		if !allowed[k] || len(v) != 1 || len(v[0]) > 4096 {
@@ -207,6 +210,12 @@ func parseQuery(r *http.Request, html bool) (observation.Query, string, error) {
 		}
 	}
 	q := observation.Query{Generation: values.Get("generation"), Filter: values.Get("filter"), Sort: values.Get("sort")}
+	if values.Has("candidates") {
+		if values.Get("candidates") != "true" {
+			return q, "", observation.ErrQuery
+		}
+		q.CandidatesOnly = true
+	}
 	for key, target := range map[string]*int{"offset": &q.Offset, "limit": &q.Limit} {
 		if s, ok := values[key]; ok {
 			n, e := strconv.Atoi(s[0])
@@ -226,6 +235,9 @@ func parseQuery(r *http.Request, html bool) (observation.Query, string, error) {
 }
 func queryURL(path string, q observation.Query, selected string) string {
 	v := url.Values{"generation": {q.Generation}, "offset": {strconv.Itoa(q.Offset)}, "limit": {strconv.Itoa(q.Limit)}, "sort": {q.Sort}, "filter": {q.Filter}, "descending": {strconv.FormatBool(q.Descending)}}
+	if q.CandidatesOnly {
+		v.Set("candidates", "true")
+	}
 	if selected != "" {
 		v.Set("selected", selected)
 	}
@@ -347,6 +359,7 @@ func (a *app) page(w http.ResponseWriter, r *http.Request) {
 	if q.Sort == "" {
 		q.Sort = "name"
 	}
+	v.CandidatesOnly = q.CandidatesOnly
 	v.Filter = q.Filter
 	v.Sort = q.Sort
 	v.Limit = q.Limit
@@ -447,7 +460,9 @@ func (a *app) page(w http.ResponseWriter, r *http.Request) {
 				v.Detail = &v.Rows[i]
 			}
 		}
-		if selected != "" && v.Detail == nil {
+		// A formerly valid selection may have gone stale since the list was shown.
+		v.CandidatesWithheld = q.CandidatesOnly && (v.Freshness.Stale || v.Freshness.Status != inventory.OK)
+		if selected != "" && v.Detail == nil && !v.CandidatesWithheld {
 			a.fail(w, r, observation.ErrQuery, false, v)
 			return
 		}
@@ -456,7 +471,7 @@ func (a *app) page(w http.ResponseWriter, r *http.Request) {
 			next.Offset += len(v.Rows)
 			v.Next = queryURL(v.Path, next, "")
 		}
-		if q.Offset > 0 {
+		if q.Offset > 0 && !v.CandidatesWithheld {
 			prev := q
 			prev.Offset = max(0, q.Offset-q.Limit)
 			v.Previous = queryURL(v.Path, prev, "")

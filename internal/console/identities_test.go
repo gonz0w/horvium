@@ -243,3 +243,63 @@ func TestIdentityCandidateDiscovery(t *testing.T) {
 		t.Fatal("stale group candidate guidance", w.Code)
 	}
 }
+
+func TestIdentityCandidateFilter(t *testing.T) {
+	h, m := identityFixture(t, false)
+	cookie, _ := login(t, h)
+	for _, tc := range []struct{ path, name, other string }{{"/users", "reader", "operator"}, {"/groups", "files", "archive"}} {
+		q := url.Values{"generation": {m.State().CurrentID}, "candidates": {"true"}, "limit": {"1"}, "sort": {"name"}, "descending": {"false"}, "offset": {"0"}, "filter": {""}}
+		for _, fragment := range []bool{false, true} {
+			get := func(path string, status int) string {
+				t.Helper()
+				r := req("GET", path, "")
+				r.AddCookie(cookie)
+				if fragment {
+					r.Header.Set("HX-Request", "true")
+				}
+				w := serve(h, r)
+				if w.Code != status {
+					t.Fatalf("%s returned %d, want %d", path, w.Code, status)
+				}
+				return html.UnescapeString(w.Body.String())
+			}
+			body := get(tc.path+"?"+q.Encode(), 200)
+			q.Set("selected", tc.name)
+			detail := tc.path + "?" + q.Encode()
+			if !strings.Contains(body, "1 matching item") || !strings.Contains(body, `name="candidates" value="true" checked`) || !strings.Contains(body, `href="`+detail+`" hx-get="`+detail+`"`) || strings.Contains(body, "Next page") {
+				t.Fatal("candidate list, count or selection lost", tc.path)
+			}
+			if !strings.Contains(get(detail, 200), `href="/access-preview?`) {
+				t.Fatal("candidate preview missing")
+			}
+			q.Del("selected")
+			if !strings.Contains(get(tc.path+"?"+q.Encode()+"&selected="+tc.other, 400), "Invalid view options") {
+				t.Fatal("excluded row selected")
+			}
+			if !strings.Contains(get(tc.path+"?candidates=true&filter="+tc.other, 200), "No matching candidates") {
+				t.Fatal("empty candidate list")
+			}
+			for _, bad := range []string{tc.path + "?candidates=yes", tc.path + "?candidates=true&candidates=true", "/api" + tc.path + "?candidates=true", "/storage/pools?candidates=true"} {
+				get(bad, 400)
+			}
+		}
+	}
+}
+
+func TestIdentityCandidateFilterWithheld(t *testing.T) {
+	for _, unavailable := range []bool{true, false} {
+		config := observation.DefaultConfig()
+		config.StaleAfter = time.Nanosecond
+		h, _ := identityFixtureConfig(t, unavailable, config)
+		cookie, _ := login(t, h)
+		for _, path := range []string{"/users?candidates=true&selected=reader", "/groups?candidates=true&offset=1"} {
+			r := req("GET", path, "")
+			r.AddCookie(cookie)
+			w := serve(h, r)
+			body := w.Body.String()
+			if w.Code != 200 || !strings.Contains(body, "Candidate count unavailable") || strings.Contains(body, "matching items") || strings.Contains(body, `id="row-`) || strings.Contains(body, "Previous page") || strings.Contains(body, `href="/access-preview?`) {
+				t.Fatal("candidate withholding or recovery", path, w.Code)
+			}
+		}
+	}
+}
