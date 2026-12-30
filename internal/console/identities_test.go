@@ -171,6 +171,12 @@ func TestIdentityConsoleStaleEligibility(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "Local identity checks are stale") {
 		t.Fatal("stale eligibility guidance")
 	}
+	r = req("GET", "/groups?generation="+m.State().CurrentID+"&exact=true&filter=files", "")
+	r.AddCookie(cookie)
+	w = serve(h, r)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Candidate file accounts are withheld") || strings.Contains(w.Body.String(), `href="/access-preview?`) {
+		t.Fatal("stale exact lookup exposed candidates")
+	}
 	q.Del("selected")
 	r = req("GET", "/api/users?"+q.Encode(), "")
 	r.AddCookie(cookie)
@@ -300,6 +306,72 @@ func TestIdentityCandidateFilterWithheld(t *testing.T) {
 			if w.Code != 200 || !strings.Contains(body, "Candidate count unavailable") || strings.Contains(body, "matching items") || strings.Contains(body, `id="row-`) || strings.Contains(body, "Previous page") || strings.Contains(body, `href="/access-preview?`) {
 				t.Fatal("candidate withholding or recovery", path, w.Code)
 			}
+		}
+	}
+}
+
+func TestIdentityMembershipLinks(t *testing.T) {
+	h, m := identityFixture(t, false)
+	cookie, _ := login(t, h)
+	id := m.State().CurrentID
+	exact := func(path, name string) string {
+		return path + "?" + url.Values{"generation": {id}, "exact": {"true"}, "filter": {name}}.Encode()
+	}
+	reader, files, archive := exact("/users", "reader"), exact("/groups", "files"), exact("/groups", "archive")
+	for _, fragment := range []bool{false, true} {
+		get := func(path string, status int) string {
+			t.Helper()
+			r := req("GET", path, "")
+			r.AddCookie(cookie)
+			if fragment {
+				r.Header.Set("HX-Request", "true")
+			}
+			w := serve(h, r)
+			if w.Code != status {
+				t.Fatalf("%s returned %d, want %d", path, w.Code, status)
+			}
+			return html.UnescapeString(w.Body.String())
+		}
+		link := func(body, path string) {
+			t.Helper()
+			if !strings.Contains(body, `href="`+path+`" hx-get="`+path+`"`) {
+				t.Fatal("missing membership link", path)
+			}
+		}
+		user := get("/users?generation="+id+"&selected=reader&candidates=true", 200)
+		link(user, files)
+		link(user, archive)
+		for _, path := range []string{files, archive} {
+			group := get(path, 200)
+			link(group, reader)
+			if !strings.Contains(group, `name="exact" value="true" checked`) || !strings.Contains(group, `aria-current="true"`) {
+				t.Fatal("missing exact group selection")
+			}
+		}
+		if !strings.Contains(get(reader+"&candidates=true", 200), "Candidate dedicated groups") {
+			t.Fatal("exact user not selected")
+		}
+		all := get(exact("/users", ""), 200)
+		if !strings.Contains(all, `id="row-operator"`) || !strings.Contains(all, `id="row-reader"`) {
+			t.Fatal("blank name restricted the identity list")
+		}
+		if !strings.Contains(get(exact("/users", "operator"), 200), "The account permits an interactive login") {
+			t.Fatal("blocked account unavailable for inspection")
+		}
+		preview := get(accessPreviewURL(observation.AccessSelection{Generation: id, User: "reader", Group: "files", Dataset: "vault/photos"}), 200)
+		link(preview, reader)
+		link(preview, files)
+		for _, name := range []string{"read", "Reader", "missing"} {
+			body := get(exact("/users", name), 200)
+			if !strings.Contains(body, "No exact match") || strings.Contains(body, `id="row-reader"`) {
+				t.Fatal("inexact user substituted", name)
+			}
+		}
+		if !strings.Contains(get("/users?filter=read", 200), `id="row-reader"`) {
+			t.Fatal("ordinary search changed")
+		}
+		for _, path := range []string{reader + "&exact=true", reader + "&selected=operator", "/groups?exact=no", "/api/users?exact=true", "/storage/datasets?exact=true"} {
+			get(path, 400)
 		}
 	}
 }

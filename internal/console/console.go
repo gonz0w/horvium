@@ -54,7 +54,7 @@ type view struct {
 	OverviewPoolsMore                                                                             bool
 	State                                                                                         observation.State
 	Freshness                                                                                     observation.Freshness
-	Identity, CandidatesOnly, CandidatesWithheld                                                  bool
+	Identity, ExactName, CandidatesOnly, CandidatesWithheld                                       bool
 	Preview                                                                                       *accessPreviewView
 	Recheck                                                                                       *accessRecheckView
 }
@@ -67,7 +67,7 @@ func New(c admin.Config, a *admin.Auth, m *observation.Manager) (http.Handler, e
 	if e != nil {
 		return nil, e
 	}
-	t, e := template.New("console").Funcs(template.FuncMap{"columns": func(columns []string) int { return len(columns) + 1 }, "time": timestamp, "status": freshness, "bytes": bytesValue, "known": known, "count": count, "same": func(a, b string) bool { return a == b }}).ParseFS(assets, "assets/*.html")
+	t, e := template.New("console").Funcs(template.FuncMap{"identityLink": identityLink, "columns": func(columns []string) int { return len(columns) + 1 }, "time": timestamp, "status": freshness, "bytes": bytesValue, "known": known, "count": count, "same": func(a, b string) bool { return a == b }}).ParseFS(assets, "assets/*.html")
 	if e != nil {
 		return nil, e
 	}
@@ -202,6 +202,7 @@ func parseQuery(r *http.Request, html bool) (observation.Query, string, error) {
 		allowed["selected"] = true
 		if r.URL.Path == "/users" || r.URL.Path == "/groups" {
 			allowed["candidates"] = true
+			allowed["exact"] = true
 		}
 	}
 	for k, v := range values {
@@ -210,11 +211,13 @@ func parseQuery(r *http.Request, html bool) (observation.Query, string, error) {
 		}
 	}
 	q := observation.Query{Generation: values.Get("generation"), Filter: values.Get("filter"), Sort: values.Get("sort")}
-	if values.Has("candidates") {
-		if values.Get("candidates") != "true" {
-			return q, "", observation.ErrQuery
+	for key, target := range map[string]*bool{"candidates": &q.CandidatesOnly, "exact": &q.ExactName} {
+		if values.Has(key) {
+			if values.Get(key) != "true" {
+				return q, "", observation.ErrQuery
+			}
+			*target = true
 		}
-		q.CandidatesOnly = true
 	}
 	for key, target := range map[string]*int{"offset": &q.Offset, "limit": &q.Limit} {
 		if s, ok := values[key]; ok {
@@ -235,6 +238,9 @@ func parseQuery(r *http.Request, html bool) (observation.Query, string, error) {
 }
 func queryURL(path string, q observation.Query, selected string) string {
 	v := url.Values{"generation": {q.Generation}, "offset": {strconv.Itoa(q.Offset)}, "limit": {strconv.Itoa(q.Limit)}, "sort": {q.Sort}, "filter": {q.Filter}, "descending": {strconv.FormatBool(q.Descending)}}
+	if q.ExactName {
+		v.Set("exact", "true")
+	}
 	if q.CandidatesOnly {
 		v.Set("candidates", "true")
 	}
@@ -359,6 +365,7 @@ func (a *app) page(w http.ResponseWriter, r *http.Request) {
 	if q.Sort == "" {
 		q.Sort = "name"
 	}
+	v.ExactName = q.ExactName
 	v.CandidatesOnly = q.CandidatesOnly
 	v.Filter = q.Filter
 	v.Sort = q.Sort
@@ -453,6 +460,9 @@ func (a *app) page(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		q.Generation = v.Generation
+		if q.ExactName && q.Filter != "" && selected == "" && len(v.Rows) == 1 {
+			selected = q.Filter
+		}
 		for i := range v.Rows {
 			v.Rows[i].URL = queryURL(v.Path, q, v.Rows[i].Key)
 			if selected == v.Rows[i].Key {

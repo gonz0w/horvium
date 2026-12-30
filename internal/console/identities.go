@@ -3,6 +3,7 @@ package console
 
 import (
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -12,6 +13,7 @@ import (
 // These are observations for an administrator to inspect before commissioning
 // file access. A candidate group alone cannot establish sharing readiness.
 type identityEligibility struct {
+	Memberships       []membership
 	Candidates        []identityCandidate
 	CandidateUser     *identityCandidate
 	Blockers, Pending []string
@@ -20,6 +22,17 @@ type identityEligibility struct {
 }
 
 type identityCandidate struct{ Name, URL string }
+
+type membership struct {
+	Label, Path, Empty string
+	Names              []string
+}
+
+// Resolve names only in the displayed generation, including non-candidates.
+func identityLink(path, generation, name string) identityCandidate {
+	values := url.Values{"generation": {generation}, "filter": {name}, "exact": {"true"}}
+	return identityCandidate{Name: name, URL: path + "?" + values.Encode()}
+}
 
 func identityNames(names []string) string {
 	if len(names) == 0 {
@@ -61,6 +74,14 @@ func (a *app) users(r *http.Request, q observation.Query, v *view) (bool, error)
 			shell = "No interactive shell observed"
 		}
 		eligibility := &identityEligibility{Blockers: user.Blockers, Pending: user.Pending, Stale: p.Freshness.Stale}
+		var primaryNames []string
+		if user.PrimaryGroup != "" {
+			primaryNames = []string{user.PrimaryGroup}
+		}
+		eligibility.Memberships = []membership{
+			{"Primary group", "/groups", "Unresolved", primaryNames},
+			{"Supplementary groups", "/groups", "None observed", user.Supplementary},
+		}
 		if !p.Freshness.Stale && len(user.Blockers) == 0 {
 			for _, name := range user.Candidates {
 				selection := observation.AccessSelection{Generation: p.Generation, User: user.Name, Group: name}
@@ -70,7 +91,7 @@ func (a *app) users(r *http.Request, q observation.Query, v *view) (bool, error)
 		v.Rows = append(v.Rows, row{
 			Key: user.Name, Name: user.Name,
 			Cells:       []string{uid, primary + " (" + gid + ")", localCheckSummary(user.Blockers, user.Candidates, p.Freshness.Stale)},
-			Facts:       []fact{{"User ID", uid}, {"Primary group", primary}, {"Primary GID", gid}, {"Supplementary groups", identityNames(user.Supplementary)}, {"Login shell", shell}},
+			Facts:       []fact{{"User ID", uid}, {"Primary GID", gid}, {"Login shell", shell}},
 			Eligibility: eligibility,
 		})
 	}
@@ -90,6 +111,10 @@ func (a *app) groups(r *http.Request, q observation.Query, v *view) (bool, error
 		gid := strconv.FormatUint(uint64(group.GID), 10)
 		primary, supplementary := identityNames(group.PrimaryMembers), identityNames(group.SupplementaryMembers)
 		eligibility := &identityEligibility{Group: true, Blockers: group.Blockers, Stale: p.Freshness.Stale}
+		eligibility.Memberships = []membership{
+			{"Primary members", "/users", "None observed", group.PrimaryMembers},
+			{"Supplementary members", "/users", "None observed", group.SupplementaryMembers},
+		}
 		summary := "No candidate account"
 		if p.Freshness.Stale {
 			summary = "Refresh required"
@@ -103,7 +128,7 @@ func (a *app) groups(r *http.Request, q observation.Query, v *view) (bool, error
 		v.Rows = append(v.Rows, row{
 			Key: group.Name, Name: group.Name,
 			Cells:       []string{gid, primary, supplementary, summary},
-			Facts:       []fact{{"Group ID", gid}, {"Primary members", primary}, {"Supplementary members", supplementary}},
+			Facts:       []fact{{"Group ID", gid}},
 			Eligibility: eligibility,
 		})
 	}

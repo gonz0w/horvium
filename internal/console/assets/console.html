@@ -201,7 +201,8 @@
 <label for="limit">Page size</label>
 <input type="number" id="limit" name="limit" min="1" max="500" value="{{.Limit}}">
 </div>
-{{if .Identity}}<label class="candidate-filter"><input type="checkbox" name="candidates" value="true"{{if .CandidatesOnly}} checked{{end}}> Candidates only</label>{{end}}
+{{if .Identity}}<label class="candidate-filter"><input type="checkbox" name="exact" value="true"{{if .ExactName}} checked{{end}}> Exact name</label>
+<label class="candidate-filter"><input type="checkbox" name="candidates" value="true"{{if .CandidatesOnly}} checked{{end}}> Candidates only</label>{{end}}
 <button id="apply-filters" type="submit">Apply</button>
 <a class="reload" href="{{.Path}}">Current generation</a>
 </form>
@@ -220,7 +221,7 @@
 <th scope="row">
 <a id="row-{{.Key}}" href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true" {{if .Selected}}aria-current="true"{{end}}>{{.Name}}</a>
 </th>{{range .Cells}}<td class="mono">{{.}}</td>{{end}}</tr>{{else}}<tr>
-<td colspan="{{columns .Columns}}">{{if .CandidatesWithheld}}Request collection and load the current observation to check candidates.{{else if .CandidatesOnly}}No matching candidates on this page. Change the name filter or clear Candidates only and choose Apply.{{else if same (printf "%s" .Freshness.Status) "ok"}}No matching resources in this observation.{{else}}This section is unavailable. No resource count is implied.{{end}}</td>
+<td colspan="{{columns .Columns}}">{{if .CandidatesWithheld}}Request collection and load the current observation to check candidates.{{else if .CandidatesOnly}}No matching candidates on this page. Change the name filter or clear Candidates only and choose Apply.{{else if and .ExactName .Filter (eq .Total 0) (same (printf "%s" .Freshness.Status) "ok")}}No exact match in this observation. Check the spelling and case or clear Exact name and choose Apply.{{else if same (printf "%s" .Freshness.Status) "ok"}}No matching resources in this observation.{{else}}This section is unavailable. No resource count is implied.{{end}}</td>
 </tr>{{end}}</tbody>
 </table>
 </div>
@@ -231,7 +232,10 @@
 <dl>{{range .Detail.Facts}}<div>
 <dt>{{.Label}}</dt>
 <dd class="mono">{{.Value}}</dd>
-</div>{{end}}</dl>
+</div>{{end}}
+{{with .Detail.Eligibility}}{{range $membership := .Memberships}}
+<div><dt>{{.Label}}</dt><dd class="mono">{{range $i, $name := .Names}}{{if $i}}, {{end}}{{template "identity-link" (identityLink $membership.Path $.Generation $name)}}{{else}}{{.Empty}}{{end}}</dd></div>
+{{end}}{{end}}</dl>
 {{if .Detail.Eligibility}}{{template "identity-eligibility" .Detail.Eligibility}}{{end}}
 <p class="muted">{{if .Identity}}Read-only local observation. Refresh and repeat independent checks before commissioning file access.{{else}}Observation only. Collection-local IDs are not durable device identities. No resource is adopted.{{end}}</p>
 </aside>{{end}}</div>{{end}}
@@ -290,6 +294,8 @@ Section read {{time .Freshness.FinishedAt}}; last successful read {{time .Freshn
 <p class="capacity-values"><span>Used · approximately {{.Used.Percent}} of page scale</span></p>{{else}}<p class="muted">Used · 0 B; no nonzero page scale.</p>{{end}}</div>
 </li>{{end}}</ol>
 </section>{{end}}
+
+{{define "identity-link"}}<a href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">{{.Name}}</a>{{end}}
 
 {{define "identity-eligibility"}}<section class="identity-checks" aria-labelledby="identity-eligibility-title">
 <h3 id="identity-eligibility-title">Sharing eligibility</h3>

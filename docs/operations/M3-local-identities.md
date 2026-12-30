@@ -11,6 +11,17 @@ with candidates appear first, then names are sorted within each group. Descendin
 order reverses both. When the observation is stale, candidates are withheld and
 candidate sorting uses name order. Refresh and reload to inspect candidates again.
 
+To find one identity by its full name, enter the name in **Filter by name**,
+select **Exact name** and choose **Apply**. The match is case-sensitive. An empty
+name shows all entries, and you can combine this search with **Candidates only**.
+Clear **Exact name** and apply again to search for part of a name.
+
+In a user detail, follow a primary or supplementary group link to inspect that
+group. In a group detail, follow a primary or supplementary member link to inspect
+the user. Each link opens the exact name in the same observation and clears
+**Candidates only**, so you can inspect blocked records too. If a local record
+has no match, the view says so. Refresh and reload if the observation is stale.
+
 To find only entries with a candidate, select **Candidates only** and choose
 **Apply** on Users or Groups. Combine this with the name filter, sort, order and
 page size. The count and pages reflect the matching entries. Open an entry to
@@ -45,6 +56,9 @@ ACLs or an export.
 4. Compare proposed permissions with required denials. The selected user would
    be able to manage files within the share. Only the administrator could
    change its ACL. Review the outstanding checks before planning any change.
+
+Follow the user or group name in the permission preview to inspect that identity
+in the same observation. The preview and identity views are read-only.
 
 Use **Choose another dataset** to return to the same filtered page, sort, order
 and page size in the same observation. A preview opened without picker context,
