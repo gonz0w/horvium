@@ -14,6 +14,9 @@ qualification remain pending.
 The Console dataset picker compares cached pool health, mount observations and
 blockers before selection. A missing pool record prevents selection. The list
 does not establish eligibility, actual permissions or native support.
+Console picker links retain the filtered page when returning from a preview.
+Clearing a filter keeps the sort order and page size. Direct preview links
+without page settings still open and return to the default list.
 Selected Console previews with mount evidence that fit the form limit retain
 their comparison inputs when requesting collection. Ordinary forms redirect to
 recheck and HTMX provides a link. API and CLI contracts are unchanged.

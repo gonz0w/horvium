@@ -217,3 +217,55 @@ func TestAccessPreviewDatasetComparison(t *testing.T) {
 		})
 	}
 }
+
+func TestAccessPreviewReturnToResults(t *testing.T) {
+	snapshot := fixtureSnapshot()
+	snapshot.Datasets.Data = append(snapshot.Datasets.Data, inventory.Dataset{Name: "vault/photos-old", GUID: "22", Used: 456})
+	h, m := identityFixtureSource(t, false, observation.DefaultConfig(), capacitySource{snapshot: snapshot})
+	cookie, _ := login(t, h)
+	for _, fragment := range []bool{false, true} {
+		get := func(path string, status int) string {
+			t.Helper()
+			r := req("GET", path, "")
+			r.AddCookie(cookie)
+			if fragment {
+				r.Header.Set("HX-Request", "true")
+			}
+			w := serve(h, r)
+			if w.Code != status {
+				t.Fatalf("GET %s: got %d, want %d", path, w.Code, status)
+			}
+			return w.Body.String()
+		}
+		follow := func(body, label string) string {
+			t.Helper()
+			match := regexp.MustCompile(`<a href="([^"]+)" hx-get="([^"]+)"[^>]*>` + regexp.QuoteMeta(label) + `</a>`).FindStringSubmatch(body)
+			if len(match) != 3 || match[1] != match[2] {
+				t.Fatal("missing or mismatched navigation", label)
+			}
+			return html.UnescapeString(match[1])
+		}
+		q := url.Values{"generation": {m.State().CurrentID}, "user": {"reader"}, "group": {"files"}, "filter": {"photos"}, "sort": {"used"}, "descending": {"true"}, "offset": {"1"}, "limit": {"1"}}
+		path := "/access-preview?" + q.Encode()
+		row := follow(get(path, 200), "vault/photos")
+		chosen := get(row, 200)
+		back := follow(chosen, "Choose another dataset")
+		if back != path || follow(get(back, 200), "vault/photos") != row {
+			t.Fatal("lost filtered page", back)
+		}
+		get(strings.Replace(row, "/access-preview?", "/api/access-preview?", 1), 400)
+		get(strings.Replace(row, "sort=used", "sort=invalid", 1), 400)
+		get(strings.Replace(row, "limit=1", "limit=501", 1), 400)
+		get(row+"&offset=1", 400)
+		for _, filter := range []string{"photos", "missing & <none>"} {
+			q.Set("filter", filter)
+			body := get("/access-preview?"+q.Encode(), 200)
+			clear := follow(body, "Clear filter")
+			q.Set("filter", "")
+			q.Set("offset", "0")
+			if clear != "/access-preview?"+q.Encode() || !strings.Contains(get(clear, 200), ">vault/photos-old</a>") {
+				t.Fatal("clear did not restore the first page", clear)
+			}
+		}
+	}
+}
