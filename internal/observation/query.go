@@ -35,7 +35,7 @@ func (m *Manager) query(q Query) (Query, error) {
 // ValidateDatasetQuery checks picker navigation without reading or sorting inventory.
 func (m *Manager) ValidateDatasetQuery(q Query) (Query, error) {
 	q, err := m.query(q)
-	if err != nil || q.CandidatesOnly {
+	if err != nil || q.CandidatesOnly || q.ExactName {
 		return q, ErrQuery
 	}
 	switch q.Sort {
@@ -155,7 +155,7 @@ func guidCompare(a, b string) int {
 	return cmp.Compare(a, b)
 }
 func page[T any](ctx context.Context, m *Manager, q Query, section int, items func(*generation) []T, name func(T) string, compare func(T, T) int, detach func(T) T, candidate func(T) bool) (Page[T], error) {
-	if q.CandidatesOnly && (section != identitySection || candidate == nil) {
+	if (q.CandidatesOnly || q.ExactName) && (section != identitySection || candidate == nil) {
 		return Page[T]{}, ErrQuery
 	}
 	if err := ctx.Err(); err != nil {
@@ -183,7 +183,13 @@ func page[T any](ctx context.Context, m *Manager, q Query, section int, items fu
 				return Page[T]{}, err
 			}
 		}
-		if strings.Contains(name(v), q.Filter) && (!q.CandidatesOnly || candidate(v)) {
+		var match bool
+		if q.ExactName && q.Filter != "" {
+			match = name(v) == q.Filter
+		} else {
+			match = strings.Contains(name(v), q.Filter)
+		}
+		if match && (!q.CandidatesOnly || candidate(v)) {
 			indices = append(indices, i)
 		}
 	}

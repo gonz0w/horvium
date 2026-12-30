@@ -15,6 +15,12 @@ are distinguishable from an empty successful result. Verify the fixed public fil
 inputs and unprivileged read-only boundary. Native and browser qualification remain
 separate pending gates.
 
+Follow primary and supplementary membership links in both directions and
+open each identity from a permission preview in HTML and HTMX. Check that
+links preserve the generation and allow inspection of non-candidates.
+Compare exact, partial, case-mismatched, missing and blank names. Check
+candidate filtering, stale records, explicit selections and invalid queries.
+
 For candidate discovery, check primary and supplementary sole members, blocked
 and shared groups, and a sole member without the corresponding candidate.
 Exercise candidates first on both lists with filtering, descending order and

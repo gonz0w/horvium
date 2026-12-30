@@ -18,6 +18,17 @@ inventory contract. Stale data withholds candidates and unavailable data is not 
 empty successful result. This observation does not establish NSS authority, enabled
 or non-administrator status, Samba or SID mapping, ACLs or an export.
 
+Users and Groups accept `exact=true` in the Console. Compare a nonempty name
+case-sensitively before pagination, then open the matching detail when no
+explicit selection was supplied. An empty name leaves the list unrestricted
+by name. The candidate filter can further narrow either list.
+
+Link primary and supplementary memberships and the two identities in a
+permission preview by exact name within the displayed generation. Drop the
+source list's filters and offset so blocked records remain inspectable.
+Leave unresolved primary groups unlinked. A missing member shows no exact
+match, without substituting another account or refreshing the observation.
+
 The group inventory adds an optional `CandidateUser` name for an unblocked
 group with exactly one primary or supplementary member. The member must be
 unblocked and list that group as a candidate in the same observation.

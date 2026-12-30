@@ -25,6 +25,9 @@ possible dedicated-group candidates before sharing. A candidate requires the use
 to be the sole local member. Discovery alone does not establish sharing eligibility.
 Operators can bring candidates to the top of either identity list and start
 the same permission preview from a group or a user.
+Operators can look up an exact local name, follow memberships in either
+direction and inspect both identities from the permission preview without
+switching observations.
 Operators can narrow either list to entries with sharing candidates and tell
 an empty search from a check that needs a fresh observation.
 Before selecting a dataset, operators can compare observed pool health,
