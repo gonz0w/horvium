@@ -73,3 +73,41 @@ func TestAccessPreview(t *testing.T) {
 		t.Fatal("missing identity evidence", e)
 	}
 }
+
+func TestAccessDatasetPage(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now().UTC()
+	m, err := NewWithSharing(DefaultConfig(), sourceFunc(func(context.Context, string) (inventory.Snapshot, error) {
+		snap := sample(now, 1)
+		snap.Pools.Data[0].Health = "DEGRADED"
+		snap.Datasets.Data = append(snap.Datasets.Data, inventory.Dataset{Name: "fixture", GUID: "2"}, inventory.Dataset{Name: "other/data", GUID: "3"})
+		return snap, nil
+	}), nil, func(context.Context) (sharing.LocalDirectory, error) {
+		return sharing.ParseLocalDirectory("reader:*:1201:2301::/:/usr/sbin/nologin\n", "files:*:2301:\n")
+	}, func(context.Context) (MountTable, error) { return testMountTable(), nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.now = func() time.Time { return now }
+	m.collect(ctx)
+	q := Query{Generation: m.State().CurrentID, Limit: 1}
+	page, err := m.AccessDatasets(ctx, q)
+	if err != nil || len(page.Rows) != 1 || page.Rows[0].Name != "fixture" || page.Rows[0].PoolHealth != "DEGRADED" || len(page.Rows[0].Blockers) != 3 || page.Total != 3 || !page.More {
+		t.Fatal("root and pool checks", page, err)
+	}
+	q.Filter = "data"
+	q.Offset = 1
+	page, err = m.AccessDatasets(ctx, q)
+	if err != nil || len(page.Rows) != 1 || page.Rows[0].Name != "other/data" || page.Rows[0].PoolHealth != "" || len(page.Rows[0].Blockers) == 0 || page.More || page.Total != 2 {
+		t.Fatal("missing pool", page, err)
+	}
+	m.collect(ctx)
+	if page, e := m.AccessDatasets(ctx, q); !errors.Is(e, ErrExpired) || len(page.Rows) != 0 {
+		t.Fatal("superseded picker", page, e)
+	}
+	q.Generation = m.State().CurrentID
+	now = now.Add(2 * time.Minute)
+	if _, e := m.AccessDatasets(ctx, q); !errors.Is(e, ErrExpired) {
+		t.Fatal("stale picker", e)
+	}
+}

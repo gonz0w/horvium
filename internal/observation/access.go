@@ -146,7 +146,7 @@ func (g *generation) accessFacts(ctx context.Context, s AccessSelection) (Access
 	if p.Dataset.Name == "" {
 		return p, nil
 	}
-	pool, _, child := strings.Cut(p.Dataset.Name, "/")
+	pool, _, _ := strings.Cut(p.Dataset.Name, "/")
 	for _, v := range g.snapshot.Pools.Data {
 		if v.Name == pool {
 			p.Pool = v
@@ -156,13 +156,7 @@ func (g *generation) accessFacts(ctx context.Context, s AccessSelection) (Access
 	if p.Pool.Name == "" {
 		return p, nil
 	}
-	if !child {
-		p.Blockers = append(p.Blockers, "A pool root cannot be shared. Choose a dedicated child filesystem.")
-	}
-	if p.Pool.Health != "ONLINE" {
-		p.Blockers = append(p.Blockers, "The pool is not online and healthy. Resolve pool health before reviewing access.")
-	}
-	p.Mount, p.Blockers = g.mounts.inspect(s.Dataset, p.Blockers)
+	p.Mount, p.Blockers = g.mounts.datasetChecks(p.Dataset.Name, p.Pool.Health)
 	return p, nil
 }
 

@@ -4,6 +4,7 @@ package observation
 import (
 	"context"
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -51,6 +52,10 @@ func TestAccessPreviewMounts(t *testing.T) {
 		p, e := m.AccessPreview(ctx, s)
 		if e != nil || p.Mount.State != state || (len(p.Blockers) > 0) != blocked || (len(p.Allowed) == 0) != blocked || (len(p.Denied) == 0) != blocked {
 			t.Fatalf("mount %s, got %+v, blockers %v, error %v", state, p.Mount, p.Blockers, e)
+		}
+		page, e := m.AccessDatasets(ctx, Query{Generation: s.Generation})
+		if e != nil || len(page.Rows) != 1 || page.Rows[0].PoolHealth != p.Pool.Health || !reflect.DeepEqual(page.Rows[0].Mount, p.Mount) || !reflect.DeepEqual(page.Rows[0].Blockers, p.Blockers) {
+			t.Fatal("picker differs from selected mount preview", page, e)
 		}
 		wire, err := json.Marshal(p.Mount)
 		if err != nil || (strings.Contains(string(wire), `"ReadOnly"`) != (state == "mounted")) {

@@ -69,7 +69,11 @@ func (t MountTable) matches(other MountTable) bool {
 
 // Compare complete path components so /data never matches /database.
 func below(dir, v string) bool {
-	return v != dir && (dir == "/" || strings.HasPrefix(v, dir+"/"))
+	if dir == "/" {
+		return v != dir
+	}
+	suffix, ok := strings.CutPrefix(v, dir)
+	return ok && strings.HasPrefix(suffix, "/")
 }
 func overlaps(a, b string) bool { return a == b || below(a, b) || below(b, a) }
 
@@ -85,7 +89,8 @@ func (t MountTable) inspect(dataset string, blockers []string) (MountSummary, []
 		if out.Path != "" {
 			return MountSummary{State: "ambiguous"}, append(blockers, "This dataset has multiple mount points. Resolve the alternate mounts.")
 		}
-		out = MountSummary{State: "mounted", Path: r.Path, ReadOnly: &r.ReadOnly, Nested: new(int)}
+		readOnly := r.ReadOnly
+		out = MountSummary{State: "mounted", Path: r.Path, ReadOnly: &readOnly, Nested: new(int)}
 	}
 	if out.Path == "" {
 		return MountSummary{State: "missing"}, append(blockers, "No ZFS mount was observed for this dataset. Check its mount on the host.")

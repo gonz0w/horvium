@@ -32,6 +32,14 @@ independent checks. Reject missing or mixed selections and stale generations, an
 withhold intended rights for blocked records. Cover printable ASCII identity names.
 Verify no write or grant occurs. Native and browser qualification remain pending.
 
+Compare visible picker rows with selected previews for mounted, unavailable,
+missing, ambiguous, read-only, nested and overlapping mounts. Verify pool-root
+and unhealthy-pool blockers accumulate with mount findings. Keep blocked rows
+inspectable and omit selection links and mount details when the pool is absent.
+Check filtering, paging, escaping, full and HTMX responses, stale and superseded
+generations and unchanged collector call counts. Check narrow screens and
+keyboard navigation during final browser qualification.
+
 For M3-SMB-ID-001, M3-SMB-SCOPE-001 and M3-SMB-ACCESS-001, exercise the
 partial SMB-T02 recheck through the Console, authenticated API and CLI. Cover no
 newer observation, unchanged selection with an updated preview, and changed

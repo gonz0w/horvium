@@ -44,6 +44,19 @@ selection. A stale generation requires a fresh selection. Public records are lim
 to printable ASCII as in local discovery. The preview does not write or grant access
 and does not establish native or client qualification.
 
+After candidate validation the Console uses the existing dataset filter, sort
+and pagination. It rechecks the page generation and the freshness of identity,
+pool and dataset observations under the publication lock. Only the visible
+rows (at most 500) need pool lookups and mount checks. Scan the cached pool
+records once for the names on this page. Apply the same pool-root, pool health
+and mount rules as the individual preview. No host access occurs during lookup.
+
+Show observed pool health, mount point or state and each blocker alongside
+the dataset name, GUID and usage. A missing pool record leaves the dataset
+visible without a link or invented mount facts. Other blocked rows still open
+a preview for review. A clear row cannot establish access or first-use safety.
+The general dataset inventory, API and CLI keep their existing contracts.
+
 The selected preview offers **Recheck selection** after a collection request or a
 scheduled refresh. Authenticated `GET /access-recheck` and `/api/access-recheck`,
 and the `access-recheck` inventory resource, take the original generation, user,

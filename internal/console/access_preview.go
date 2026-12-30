@@ -12,7 +12,9 @@ import (
 )
 
 type previewDataset struct {
-	Name, GUID, Used, URL string
+	Name, GUID, Used, URL, PoolHealth string
+	Mount                             observation.MountSummary
+	Blockers                          []string
 }
 
 type accessPreviewView struct {
@@ -124,7 +126,7 @@ func (a *app) accessPreview(w http.ResponseWriter, r *http.Request) {
 		if q.Limit == 0 {
 			q.Limit = 100
 		}
-		page, err := a.manager.Datasets(r.Context(), q)
+		page, err := a.manager.AccessDatasets(r.Context(), q)
 		if err == nil && page.Freshness.Status != inventory.OK {
 			err = observation.ErrUnavailable
 		}
@@ -138,9 +140,13 @@ func (a *app) accessPreview(w http.ResponseWriter, r *http.Request) {
 		preview.Filter, preview.Sort, preview.Desc = q.Filter, q.Sort, strconv.FormatBool(q.Descending)
 		preview.Limit, preview.Offset, preview.Total = q.Limit, q.Offset, page.Total
 		for _, dataset := range page.Rows {
-			s := selection
-			s.Dataset = dataset.Name
-			preview.Rows = append(preview.Rows, previewDataset{Name: dataset.Name, GUID: dataset.GUID, Used: bytesValue(dataset.Used), URL: accessPreviewURL(s)})
+			row := previewDataset{Name: dataset.Name, GUID: dataset.GUID, Used: bytesValue(dataset.Used), PoolHealth: dataset.PoolHealth, Mount: dataset.Mount, Blockers: dataset.Blockers}
+			if dataset.PoolHealth != "" {
+				s := selection
+				s.Dataset = dataset.Name
+				row.URL = accessPreviewURL(s)
+			}
+			preview.Rows = append(preview.Rows, row)
 		}
 		if page.More {
 			next := q
