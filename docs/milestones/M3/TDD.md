@@ -53,6 +53,13 @@ blocked datasets, missing pools and stale or superseded observations.
 Reject mixed selections and unknown GUIDs. Verify cached reads and unchanged
 API inputs. Check keyboard operation and narrow layouts at final qualification.
 
+Verify primary and supplementary membership for candidate pairs and the selected
+pair in the dataset picker, permission preview and unchanged recheck. Compare
+the user's primary GID and resolved primary group with the candidate group and
+its GID. Follow the primary group link to its exact name in the same observation.
+Exercise full HTML and HTMX and preserve stale handling and changed-selection
+withholding. The display does not establish effective membership or access.
+
 Before choosing an account, compare the candidate picker's reported pool state,
 mount path or state and blockers with the selected permission preview. Cover
 healthy and blocked datasets in full HTML and HTMX, including an empty search

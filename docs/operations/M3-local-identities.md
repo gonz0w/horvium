@@ -49,8 +49,10 @@ open a read-only permission preview.
    observed dataset blockers. These findings remain visible on later pages
    and when no candidates match. A blocked dataset can still be inspected.
    An empty blocker list leaves further checks to complete and grants no access.
-2. Compare the candidate users and groups, including their UIDs and GIDs. The
-   list shows up to 50 pairs per page, ordered by group name. To narrow it,
+2. Compare the candidate users and groups, including their UIDs and GIDs.
+   **Membership** shows whether the candidate group is the user's primary or a
+   supplementary group in the local observation. The list shows up to 50 pairs
+   per page, ordered by group name. To narrow it,
    enter part of a user or group name in **Filter by user or group** and choose
    **Apply**. To match a full user or group name, select **Exact name** before
    applying. Both searches are case-sensitive. An empty name shows all pairs.
@@ -101,7 +103,12 @@ a starting point for review. The preview does not grant access.
    change its ACL. Review the outstanding checks before planning any change.
 
 Follow the user or group name in the permission preview to inspect that identity
-in the same observation. The preview and identity views are read-only.
+in the same observation. The preview shows the candidate membership type and
+the user's primary group and primary GID separately from the candidate group
+and GID. Follow the primary group name when it is resolved to inspect its exact
+record in that observation. The same context appears before dataset selection
+and in an unchanged recheck preview. These local records do not establish
+effective membership or client access. The preview and identity views are read-only.
 
 Use **Choose another dataset** to return to the same filtered page, sort, order
 and page size in the same observation. A preview opened without picker context,
