@@ -31,7 +31,7 @@ func (q CandidateQuery) matches(name string) bool {
 }
 
 type AccessCandidatePage struct {
-	Dataset inventory.Dataset
+	Dataset AccessDataset
 	Rows    []AccessCandidate
 	Total   int
 	More    bool
@@ -89,19 +89,20 @@ func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID 
 		return AccessCandidatePage{}, ErrQuery
 	}
 	poolName, _, _ := strings.Cut(dataset.Name, "/")
-	poolPresent := false
+	checked := AccessDataset{Dataset: dataset}
 	for i, pool := range g.snapshot.Pools.Data {
 		if i%256 == 0 && ctx.Err() != nil {
 			return AccessCandidatePage{}, ctx.Err()
 		}
 		if pool.Name == poolName {
-			poolPresent = true
+			checked.PoolHealth = pool.Health
 			break
 		}
 	}
-	if !poolPresent {
+	if checked.PoolHealth == "" {
 		return AccessCandidatePage{}, ErrUnavailable
 	}
+	checked.Mount, checked.Blockers = g.mounts.datasetChecks(dataset.Name, checked.PoolHealth)
 	// The public directory bounds this index and the matching group indices.
 	users := make(map[string]uint32, len(g.identities.directory.Users))
 	for i, user := range g.identities.directory.Users {
@@ -130,7 +131,7 @@ func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID 
 	if err := fresh(); err != nil {
 		return AccessCandidatePage{}, err
 	}
-	page := AccessCandidatePage{Dataset: dataset, Total: len(indices), Rows: make([]AccessCandidate, 0)}
+	page := AccessCandidatePage{Dataset: checked, Total: len(indices), Rows: make([]AccessCandidate, 0)}
 	if offset >= len(indices) {
 		return page, nil
 	}

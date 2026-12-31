@@ -16,10 +16,11 @@ type candidateRow struct {
 }
 
 type candidatePicker struct {
-	Dataset, GUID, Clear string
-	Users, Groups        identityCandidate
-	First, Last          int
-	Rows                 []candidateRow
+	observation.AccessDataset
+	Clear         string
+	Users, Groups identityCandidate
+	First, Last   int
+	Rows          []candidateRow
 }
 
 func candidateURL(generation, guid string, page observation.CandidateQuery) string {
@@ -111,7 +112,7 @@ func (a *app) accessCandidates(w http.ResponseWriter, r *http.Request, q url.Val
 		a.fail(w, r, err, false, v)
 		return
 	}
-	picker.Dataset, picker.GUID = page.Dataset.Name, page.Dataset.GUID
+	picker.AccessDataset = page.Dataset
 	picker.Users = identityCandidate{Name: "Search Users", URL: identitySearchURL("/users", v.Generation, v.Filter, v.ExactName)}
 	picker.Groups = identityCandidate{Name: "Search Groups", URL: identitySearchURL("/groups", v.Generation, v.Filter, v.ExactName)}
 	if len(page.Rows) > 0 {
@@ -119,7 +120,7 @@ func (a *app) accessCandidates(w http.ResponseWriter, r *http.Request, q url.Val
 	}
 	v.Total = page.Total
 	for _, pair := range page.Rows {
-		s := observation.AccessSelection{Generation: v.Generation, Dataset: picker.Dataset, User: pair.User, Group: pair.Group}
+		s := observation.AccessSelection{Generation: v.Generation, Dataset: picker.Name, User: pair.User, Group: pair.Group}
 		values := previewValues(s)
 		if v.Filter != "" || offset != 0 || v.ExactName {
 			if v.ExactName {

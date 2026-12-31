@@ -53,6 +53,13 @@ blocked datasets, missing pools and stale or superseded observations.
 Reject mixed selections and unknown GUIDs. Verify cached reads and unchanged
 API inputs. Check keyboard operation and narrow layouts at final qualification.
 
+Before choosing an account, compare the candidate picker's reported pool state,
+mount path or state and blockers with the selected permission preview. Cover
+healthy and blocked datasets in full HTML and HTMX, including an empty search
+and a later page. Keep blocked previews inspectable, identify further checks
+when no blockers are observed, and retain missing-pool and stale handling.
+Verify that the display causes no collection, grant, API or CLI change.
+
 Open a candidate from a filtered later page. Follow **Choose another account**
 back to the same dataset, generation, filter and page in full HTML and HTMX.
 Compare another candidate and clear the filter to return to the first page.
