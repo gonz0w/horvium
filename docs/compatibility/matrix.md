@@ -17,6 +17,10 @@ The Console also opens this preview from dataset details. Operators can
 search candidate users and groups by partial or exact case-sensitive name and
 compare another account on the same dataset. Returning from a candidate preview
 preserves the filter, matching mode and page.
+Candidate rows and preview context show whether the local group membership is
+primary or supplementary. The preview distinguishes the user's primary group
+and GID from the selected candidate group and links a resolved primary group
+within the same observation. Effective membership and access remain unverified.
 Before account selection, the candidate picker shows cached pool state, mount
 observation and dataset blockers, including on later pages and empty searches.
 Blocked datasets remain inspectable. Independent checks still need verification.

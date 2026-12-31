@@ -34,6 +34,9 @@ Operators inspecting a dataset can find a candidate by part or all of a user or
 group name and preview the pair's permissions. They can return to the same
 filtered page and search mode to compare another account without finding the
 dataset again.
+They can see whether each candidate group is the user's primary or a
+supplementary group. The preview also identifies the user's primary group and
+GID so operators can distinguish them from the selected candidate group.
 Before choosing an account, they can review the selected dataset's reported
 pool state, mount observation and blockers, including when no candidates match.
 An empty blocker list still leaves independent checks to complete.

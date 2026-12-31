@@ -22,9 +22,9 @@
 {{if .CandidatePicker.Rows}}
 <div class="table-scroll"><table>
 <caption>Matching user and group pairs · {{.CandidatePicker.First}}–{{.CandidatePicker.Last}} of {{.Total}}</caption>
-<thead><tr><th scope="col">Group</th><th scope="col">GID</th><th scope="col">User</th><th scope="col">UID</th><th scope="col">Permissions</th></tr></thead>
+<thead><tr><th scope="col">Group</th><th scope="col">GID</th><th scope="col">User</th><th scope="col">UID</th><th scope="col">Membership</th><th scope="col">Permissions</th></tr></thead>
 <tbody>{{range .CandidatePicker.Rows}}<tr>
-<th scope="row" class="mono">{{template "identity-link" (identityLink "/groups" $.Generation .Group)}}</th><td>{{.GID}}</td><td class="mono">{{template "identity-link" (identityLink "/users" $.Generation .User)}}</td><td>{{.UID}}</td>
+<th scope="row" class="mono">{{template "identity-link" (identityLink "/groups" $.Generation .Group)}}</th><td>{{.GID}}</td><td class="mono">{{template "identity-link" (identityLink "/users" $.Generation .User)}}</td><td>{{.UID}}</td><td>{{template "candidate-membership" .Primary}}</td>
 <td><a aria-label="Preview permissions for {{.User}} with {{.Group}}" href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Preview permissions</a></td>
 </tr>{{end}}</tbody>
 </table></div>

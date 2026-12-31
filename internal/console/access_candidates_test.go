@@ -84,6 +84,24 @@ func TestDatasetFirstPermissions(t *testing.T) {
 				t.Fatal("candidate identity inspection", tc.label, target)
 			}
 		}
+		for group, membership := range map[string]string{"files": "Primary", "team-51": "Supplementary"} {
+			results := get(picker+"&exact=true&filter="+group, 200)
+			if !strings.Contains(results, ">Membership</th>") || !strings.Contains(results, "<td>"+membership+"</td>") {
+				t.Fatal("missing candidate membership", group)
+			}
+			chosen := get(link(results, "Preview permissions"), 200)
+			datasets := get(link(chosen, "Choose another dataset"), 200)
+			for _, view := range []string{chosen, datasets} {
+				if !strings.Contains(view, "<dt>Candidate membership</dt><dd>"+membership+"</dd>") ||
+					!strings.Contains(view, `<dt>Primary GID</dt><dd class="mono">2001</dd>`) ||
+					link(view, "files") != "/groups?exact=true&filter=files&generation="+id {
+					t.Fatal("missing primary group or candidate relationship", group)
+				}
+				if group == "team-51" && !strings.Contains(view, `<dt>GID</dt><dd class="mono">3051</dd>`) {
+					t.Fatal("candidate GID replaced by primary GID")
+				}
+			}
+		}
 		direct := accessPreviewURL(observation.AccessSelection{Generation: id, User: "reader", Group: "files", Dataset: "vault/photos"})
 		if link(body, "Preview permissions") != direct || link(get(direct, 200), "Choose another account") != picker {
 			t.Fatal("direct preview must return to first page")

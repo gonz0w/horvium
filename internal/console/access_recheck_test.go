@@ -87,6 +87,10 @@ func TestAccessRecheckJourney(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "Selection unchanged") || strings.Contains(w.Body.String(), "<!doctype") || !strings.Contains(w.Body.String(), `id="workspace"`) || !strings.Contains(w.Body.String(), "generation="+current) || !strings.Contains(w.Body.String(), "Proposed permissions") {
 		t.Fatal("unchanged selection recheck", w.Code)
 	}
+	if !strings.Contains(w.Body.String(), "<dt>Candidate membership</dt><dd>Primary</dd>") ||
+		!strings.Contains(html.UnescapeString(w.Body.String()), "/groups?exact=true&filter=files&generation="+current) {
+		t.Fatal("unchanged preview lost current membership")
+	}
 	r = req("GET", "/api/access-recheck?"+q.Encode(), "")
 	r.AddCookie(cookie)
 	w = serve(h, r)
@@ -114,7 +118,7 @@ func TestAccessRecheckChangedSelection(t *testing.T) {
 			t.Fatal("changed selection missing", want, w.Code)
 		}
 	}
-	for _, forbidden := range []string{"Proposed permissions", "Required denials", "Choose another dataset", `name="return" value="/access-recheck"`} {
+	for _, forbidden := range []string{"Proposed permissions", "Required denials", "Candidate membership", "Choose another dataset", `name="return" value="/access-recheck"`} {
 		if strings.Contains(w.Body.String(), forbidden) {
 			t.Fatal("changed selection retained preview", forbidden)
 		}

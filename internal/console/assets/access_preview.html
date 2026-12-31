@@ -1,12 +1,16 @@
 <!-- SPDX-License-Identifier: BSD-3-Clause -->
+{{define "candidate-membership"}}{{if .}}Primary{{else}}Supplementary{{end}}{{end}}
 {{define "access-preview"}}<section class="section access-preview" aria-labelledby="preview-context-title">
 <h2 id="preview-context-title">Read-only permission preview</h2>
 <p class="notice"><strong>No access granted.</strong> This preview uses the selected inventory observation. It does not change accounts, filesystem permissions or file services.</p>
 <dl class="facts">
 <div><dt>User</dt><dd>{{template "identity-link" (identityLink "/users" .Selection.Generation .Result.User.Name)}}</dd></div>
 <div><dt>UID</dt><dd class="mono">{{.Result.User.UID}}</dd></div>
+<div><dt>Primary group</dt><dd>{{if .Result.User.PrimaryGroup}}{{template "identity-link" (identityLink "/groups" .Selection.Generation .Result.User.PrimaryGroup)}}{{else}}Unresolved{{end}}</dd></div>
+<div><dt>Primary GID</dt><dd class="mono">{{.Result.User.PrimaryGID}}</dd></div>
 <div><dt>Dedicated group candidate</dt><dd>{{template "identity-link" (identityLink "/groups" .Selection.Generation .Result.Group.Name)}}</dd></div>
 <div><dt>GID</dt><dd class="mono">{{.Result.Group.GID}}</dd></div>
+<div><dt>Candidate membership</dt><dd>{{template "candidate-membership" (eq (len .Result.Group.PrimaryMembers) 1)}}</dd></div>
 </dl>
 <p><a href="/users">Back to Users</a>{{if .Chosen}} · <a href="{{.Back}}" hx-get="{{.Back}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Choose another dataset</a> · {{with .CandidateURL}}<a href="{{.}}" hx-get="{{.}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Choose another account</a>{{end}}{{end}}</p>
 {{if .Recheck}}<p><a href="{{.Recheck}}" hx-get="{{.Recheck}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Recheck selection</a> after a scheduled refresh or after requesting collection. This checks the observations already available.</p>{{end}}

@@ -15,6 +15,7 @@ const AccessCandidatePageSize = 50
 type AccessCandidate struct {
 	User, Group string
 	UID, GID    uint32
+	Primary     bool
 }
 
 type CandidateQuery struct {
@@ -139,7 +140,11 @@ func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID 
 	page.More = end < len(indices)
 	for _, i := range indices[offset:end] {
 		group := groups[i]
-		page.Rows = append(page.Rows, AccessCandidate{User: group.CandidateUser, Group: group.Name, UID: users[group.CandidateUser], GID: group.GID})
+		page.Rows = append(page.Rows, AccessCandidate{
+			User: group.CandidateUser, Group: group.Name,
+			UID: users[group.CandidateUser], GID: group.GID,
+			Primary: len(group.PrimaryMembers) == 1,
+		})
 	}
 	return page, nil
 }

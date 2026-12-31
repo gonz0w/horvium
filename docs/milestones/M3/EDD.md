@@ -65,7 +65,8 @@ checks or grant access.
 Use the same candidate pairs as Groups. By default, match a case-sensitive
 substring of either name before paging. With `exact=true`, match the complete
 user or group name. An empty filter includes all pairs in either mode. Show 50
-pairs per page in group name order with both numeric IDs. Link each user and
+pairs per page in group name order with both numeric IDs and the observed
+primary or supplementary membership of each pair. Link each user and
 group name to its exact identity detail in the same generation. Provide
 **Search Users** and **Search Groups** even when no pairs match. These links
 carry the applied filter and exact mode to the corresponding identity list in
@@ -82,6 +83,13 @@ invalid return fields. Applying a search starts at the first page. A direct,
 identity-first or rechecked preview opens the first unfiltered candidate page.
 Clearing the filter and exact mode also returns to the first page. No new
 collection or API and CLI inputs are required.
+
+In the permission preview context, show the selected candidate's observed
+membership as primary or supplementary. Show the user's primary GID and, when
+resolved, link the primary group by exact name in the same observation. The
+candidate group and its GID remain separate. This context also appears in the
+dataset picker and an unchanged recheck preview. These public local observations
+do not establish effective membership or access. The API and CLI remain unchanged.
 
 An authenticated operator follows a candidate group from user detail to
 `/access-preview`, filters and pages observed datasets, and selects one exact dataset.

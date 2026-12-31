@@ -36,12 +36,12 @@ func TestAccessCandidates(t *testing.T) {
 	m.collect(ctx)
 	id := m.State().CurrentID
 	page, err := m.AccessCandidates(ctx, id, "1", CandidateQuery{})
-	if err != nil || page.Dataset.Name != "fixture/data-00000" || page.Dataset.GUID != "1" || page.Total != 56 || len(page.Rows) != 50 || !page.More || page.Rows[0].Group != "files-00" || page.Rows[49].Group != "files-49" || page.Rows[0].UID != 1201 || page.Rows[0].GID != 2000 {
+	if err != nil || page.Dataset.Name != "fixture/data-00000" || page.Dataset.GUID != "1" || page.Total != 56 || len(page.Rows) != 50 || !page.More || page.Rows[0].Group != "files-00" || page.Rows[49].Group != "files-49" || page.Rows[0].UID != 1201 || page.Rows[0].GID != 2000 || !page.Rows[0].Primary {
 		t.Fatal("first candidate page", page, err)
 	}
 	page.Rows[0].User = "mutated"
 	page, err = m.AccessCandidates(ctx, id, "1", CandidateQuery{Offset: 50})
-	if err != nil || page.Total != 56 || len(page.Rows) != 6 || page.More || page.Rows[0].Group != "files-50" || page.Rows[5].User != "writer" || page.Rows[5].GID != 3000 {
+	if err != nil || page.Total != 56 || len(page.Rows) != 6 || page.More || page.Rows[0].Group != "files-50" || page.Rows[5].User != "writer" || page.Rows[5].GID != 3000 || page.Rows[5].Primary {
 		t.Fatal("second candidate page", page, err)
 	}
 	for _, tc := range []struct {
