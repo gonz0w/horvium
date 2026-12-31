@@ -437,7 +437,7 @@ func (a *app) page(w http.ResponseWriter, r *http.Request) {
 				item := row{Key: d.GUID, Name: d.Name, Cells: []string{d.GUID, bytesValue(d.Used), bytesValue(d.Available), bytesValue(d.Referenced)}}
 				if selected == d.GUID {
 					if !p.Freshness.Stale && p.Freshness.Status == inventory.OK {
-						v.ChooseCandidate = candidateURL(p.Generation, d.GUID, "", 0)
+						v.ChooseCandidate = candidateURL(p.Generation, d.GUID, observation.CandidateQuery{})
 					}
 					item.Facts = []fact{{"Dataset GUID", d.GUID}, {"Used", bytesValue(d.Used)}, {"Available", bytesValue(d.Available)}, {"Referenced", bytesValue(d.Referenced)}}
 				}

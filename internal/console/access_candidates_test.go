@@ -62,6 +62,36 @@ func TestDatasetFirstPermissions(t *testing.T) {
 		if link(body, "Preview permissions") != direct || link(get(direct, 200), "Choose another account") != picker {
 			t.Fatal("direct preview must return to first page")
 		}
+		exact := picker + "&exact=true"
+		for _, term := range []string{"read", "Reader", "team"} {
+			miss := get(exact+"&filter="+term, 200)
+			if !strings.Contains(miss, "No exact match") || strings.Contains(miss, "Preview permissions") || link(miss, "Clear filter") != picker {
+				t.Fatal("exact search recovery", term)
+			}
+		}
+		group := get(exact+"&filter=team-51", 200)
+		if !strings.Contains(group, "1–1 of 1") || !strings.Contains(group, "team-51") {
+			t.Fatal("exact group search must precede paging")
+		}
+		for _, term := range []string{"", "reader"} {
+			first := get(exact+"&filter="+term, 200)
+			next := link(first, "Next page")
+			last := get(next, 200)
+			if !strings.Contains(last, "51–53 of 53") || !strings.Contains(last, `name="exact" value="true" checked`) ||
+				!strings.Contains(link(last, "Previous page"), "exact=true") || link(last, "Clear filter") != picker {
+				t.Fatal("exact mode lost on page change", term)
+			}
+			selected := link(last, "Preview permissions")
+			if link(get(selected, 200), "Choose another account") != next {
+				t.Fatal("exact mode lost on return", term)
+			}
+			get("/api"+selected, 400)
+		}
+		for _, bad := range []string{picker + "&exact=false", exact + "&exact=true", direct + "&candidate_exact=true",
+			direct + "&candidate_filter=reader&candidate_offset=0&candidate_exact=false",
+			direct + "&candidate_filter=reader&candidate_offset=0&candidate_exact=true&candidate_exact=true"} {
+			get(bad, 400)
+		}
 		for _, page := range []string{
 			"/access-preview?dataset_guid=" + guid + "&filter=iles&generation=" + id,
 			"/access-preview?dataset_guid=" + guid + "&filter=read&generation=" + id,

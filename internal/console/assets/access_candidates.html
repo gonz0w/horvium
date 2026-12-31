@@ -7,6 +7,7 @@
 <input type="hidden" name="generation" value="{{.Generation}}">
 <input type="hidden" name="dataset_guid" value="{{.CandidatePicker.GUID}}">
 <div><label for="filter">Filter by user or group</label><input type="search" id="filter" name="filter" value="{{.Filter}}" maxlength="4096"></div>
+<label class="candidate-filter"><input type="checkbox" name="exact" value="true"{{if .ExactName}} checked{{end}}> Exact name</label>
 <button id="apply-filters" type="submit">Apply</button>
 {{with .CandidatePicker.Clear}}<a href="{{.}}" hx-get="{{.}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Clear filter</a>{{end}}
 </form>
@@ -19,6 +20,7 @@
 <td><a aria-label="Preview permissions for {{.User}} with {{.Group}}" href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Preview permissions</a></td>
 </tr>{{end}}</tbody>
 </table></div>
+{{else if and .ExactName .Filter (eq .Total 0)}}<p>No exact match. Check the spelling and case or clear Exact name and choose Apply.</p>
 {{else if .Filter}}<p>No matching candidates on this page. Clear the filter or try another name.</p>
 {{else if .Previous}}<p>No candidates on this page. Return to the previous page.</p>
 {{else}}<p>No local candidates found. Inspect <a href="/users?generation={{.Generation}}">Users</a> or <a href="/groups?generation={{.Generation}}">Groups</a> for membership and local blockers.</p>{{end}}

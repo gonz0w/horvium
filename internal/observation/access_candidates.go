@@ -17,6 +17,19 @@ type AccessCandidate struct {
 	UID, GID    uint32
 }
 
+type CandidateQuery struct {
+	Filter    string
+	Offset    int
+	ExactName bool
+}
+
+func (q CandidateQuery) matches(name string) bool {
+	if q.ExactName && q.Filter != "" {
+		return name == q.Filter
+	}
+	return strings.Contains(name, q.Filter)
+}
+
 type AccessCandidatePage struct {
 	Dataset inventory.Dataset
 	Rows    []AccessCandidate
@@ -26,8 +39,9 @@ type AccessCandidatePage struct {
 
 // AccessCandidates lists observed candidate pairs for one exact dataset. The
 // chosen pair still requires AccessPreview validation before proposing rights.
-func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID, filter string, offset int) (AccessCandidatePage, error) {
-	_, err := m.query(Query{Generation: generation, Filter: filter, Offset: offset, Limit: AccessCandidatePageSize})
+func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID string, q CandidateQuery) (AccessCandidatePage, error) {
+	offset := q.Offset
+	_, err := m.query(Query{Generation: generation, Filter: q.Filter, Offset: offset, Limit: AccessCandidatePageSize})
 	if err != nil || generation == "" || datasetGUID == "" || len(datasetGUID) > m.config.Limits.MaxFieldBytes {
 		return AccessCandidatePage{}, ErrQuery
 	}
@@ -105,7 +119,7 @@ func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID,
 			return AccessCandidatePage{}, ctx.Err()
 		}
 		_, known := users[group.CandidateUser]
-		if group.CandidateUser != "" && known && (strings.Contains(group.Name, filter) || strings.Contains(group.CandidateUser, filter)) {
+		if group.CandidateUser != "" && known && (q.matches(group.Name) || q.matches(group.CandidateUser)) {
 			indices = append(indices, i)
 		}
 	}

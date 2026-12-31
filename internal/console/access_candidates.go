@@ -21,25 +21,35 @@ type candidatePicker struct {
 	Rows                 []candidateRow
 }
 
-func candidateURL(generation, guid, filter string, offset int) string {
+func candidateURL(generation, guid string, page observation.CandidateQuery) string {
 	q := url.Values{"generation": {generation}, "dataset_guid": {guid}}
-	if filter != "" {
-		q.Set("filter", filter)
+	if page.ExactName {
+		q.Set("exact", "true")
 	}
-	if offset != 0 {
-		q.Set("offset", strconv.Itoa(offset))
+	if page.Filter != "" {
+		q.Set("filter", page.Filter)
+	}
+	if page.Offset != 0 {
+		q.Set("offset", strconv.Itoa(page.Offset))
 	}
 	return "/access-preview?" + q.Encode()
 }
 
 func (p *accessPreviewView) CandidateURL() string {
-	return candidateURL(p.Result.Generation, p.Result.Dataset.GUID, p.CandidateFilter, p.CandidateOffset)
+	return candidateURL(p.Result.Generation, p.Result.Dataset.GUID, p.CandidatePage)
 }
 
 // Candidate return fields describe navigation only. Keep them separate from
 // the dataset picker and the selection validated by AccessPreview.
 func (a *app) candidateReturn(values url.Values, preview *accessPreviewView) error {
-	if !values.Has("candidate_filter") && !values.Has("candidate_offset") {
+	exact := values.Has("candidate_exact")
+	if exact {
+		if len(values["candidate_exact"]) != 1 || values.Get("candidate_exact") != "true" {
+			return observation.ErrQuery
+		}
+		values.Del("candidate_exact")
+	}
+	if !exact && !values.Has("candidate_filter") && !values.Has("candidate_offset") {
 		return nil
 	}
 	if len(values) != 6 || values.Get("dataset") == "" || len(values["candidate_filter"]) != 1 || len(values["candidate_offset"]) != 1 {
@@ -54,7 +64,7 @@ func (a *app) candidateReturn(values url.Values, preview *accessPreviewView) err
 	if _, err := a.manager.ValidateDatasetQuery(observation.Query{Filter: filter, Offset: offset}); err != nil {
 		return err
 	}
-	preview.CandidateFilter, preview.CandidateOffset = filter, offset
+	preview.CandidatePage = observation.CandidateQuery{Filter: filter, Offset: offset, ExactName: exact}
 	values.Del("candidate_filter")
 	values.Del("candidate_offset")
 	return nil
@@ -67,6 +77,10 @@ func candidateOffset(q url.Values) (int, error) {
 		}
 		switch name {
 		case "generation", "dataset_guid", "filter", "offset":
+		case "exact":
+			if entries[0] != "true" {
+				return 0, observation.ErrQuery
+			}
 		default:
 			return 0, observation.ErrQuery
 		}
@@ -89,8 +103,9 @@ func (a *app) accessCandidates(w http.ResponseWriter, r *http.Request, q url.Val
 		a.fail(w, r, err, false, v)
 		return
 	}
-	v.Generation, v.Filter = q.Get("generation"), q.Get("filter")
-	page, err := a.manager.AccessCandidates(r.Context(), v.Generation, q.Get("dataset_guid"), v.Filter, offset)
+	v.Generation, v.Filter, v.ExactName = q.Get("generation"), q.Get("filter"), q.Has("exact")
+	query := observation.CandidateQuery{Filter: v.Filter, Offset: offset, ExactName: v.ExactName}
+	page, err := a.manager.AccessCandidates(r.Context(), v.Generation, q.Get("dataset_guid"), query)
 	if err != nil {
 		a.fail(w, r, err, false, v)
 		return
@@ -103,20 +118,25 @@ func (a *app) accessCandidates(w http.ResponseWriter, r *http.Request, q url.Val
 	for _, pair := range page.Rows {
 		s := observation.AccessSelection{Generation: v.Generation, Dataset: picker.Dataset, User: pair.User, Group: pair.Group}
 		values := previewValues(s)
-		if v.Filter != "" || offset != 0 {
+		if v.Filter != "" || offset != 0 || v.ExactName {
+			if v.ExactName {
+				values.Set("candidate_exact", "true")
+			}
 			values.Set("candidate_filter", v.Filter)
 			values.Set("candidate_offset", strconv.Itoa(offset))
 		}
 		picker.Rows = append(picker.Rows, candidateRow{pair, "/access-preview?" + values.Encode()})
 	}
-	if v.Filter != "" {
-		picker.Clear = candidateURL(v.Generation, picker.GUID, "", 0)
+	if v.Filter != "" || v.ExactName {
+		picker.Clear = candidateURL(v.Generation, picker.GUID, observation.CandidateQuery{})
 	}
 	if page.More {
-		v.Next = candidateURL(v.Generation, picker.GUID, v.Filter, picker.Last)
+		query.Offset = picker.Last
+		v.Next = candidateURL(v.Generation, picker.GUID, query)
 	}
 	if offset > 0 {
-		v.Previous = candidateURL(v.Generation, picker.GUID, v.Filter, offset-observation.AccessCandidatePageSize)
+		query.Offset = offset - observation.AccessCandidatePageSize
+		v.Previous = candidateURL(v.Generation, picker.GUID, query)
 	}
 	if r.Header.Get("HX-Request") == "true" {
 		a.render(w, "workspace", v, http.StatusOK)
