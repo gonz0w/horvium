@@ -16,7 +16,8 @@ rights only for unblocked selections. It grants no access and adds no native cla
 The Console also opens this preview from dataset details. Operators can
 search candidate users and groups by partial or exact case-sensitive name and
 compare another account on the same dataset. Returning from a candidate preview
-preserves the filter, matching mode and page.
+preserves the name and membership filters, matching mode and page. The Console
+can narrow candidates to primary or supplementary memberships before paging.
 Candidate rows and preview context show whether the local group membership is
 primary or supplementary. The preview distinguishes the user's primary group
 and GID from the selected candidate group and links a resolved primary group

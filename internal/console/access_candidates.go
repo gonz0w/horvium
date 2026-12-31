@@ -17,6 +17,7 @@ type candidateRow struct {
 
 type candidatePicker struct {
 	observation.AccessDataset
+	Membership    string
 	Clear         string
 	Users, Groups identityCandidate
 	First, Last   int
@@ -25,6 +26,9 @@ type candidatePicker struct {
 
 func candidateURL(generation, guid string, page observation.CandidateQuery) string {
 	q := url.Values{"generation": {generation}, "dataset_guid": {guid}}
+	if page.Membership != "" {
+		q.Set("membership", page.Membership)
+	}
 	if page.ExactName {
 		q.Set("exact", "true")
 	}
@@ -51,7 +55,14 @@ func (a *app) candidateReturn(values url.Values, preview *accessPreviewView) err
 		}
 		values.Del("candidate_exact")
 	}
-	if !exact && !values.Has("candidate_filter") && !values.Has("candidate_offset") {
+	membership := values.Get("candidate_membership")
+	if values.Has("candidate_membership") {
+		if len(values["candidate_membership"]) != 1 || membership == "" {
+			return observation.ErrQuery
+		}
+		values.Del("candidate_membership")
+	}
+	if membership == "" && !exact && !values.Has("candidate_filter") && !values.Has("candidate_offset") {
 		return nil
 	}
 	if len(values) != 6 || values.Get("dataset") == "" || len(values["candidate_filter"]) != 1 || len(values["candidate_offset"]) != 1 {
@@ -66,7 +77,10 @@ func (a *app) candidateReturn(values url.Values, preview *accessPreviewView) err
 	if _, err := a.manager.ValidateDatasetQuery(observation.Query{Filter: filter, Offset: offset}); err != nil {
 		return err
 	}
-	preview.CandidatePage = observation.CandidateQuery{Filter: filter, Offset: offset, ExactName: exact}
+	preview.CandidatePage = observation.CandidateQuery{Filter: filter, Offset: offset, ExactName: exact, Membership: membership}
+	if !preview.CandidatePage.ValidMembership() {
+		return observation.ErrQuery
+	}
 	values.Del("candidate_filter")
 	values.Del("candidate_offset")
 	return nil
@@ -78,7 +92,7 @@ func candidateOffset(q url.Values) (int, error) {
 			return 0, observation.ErrQuery
 		}
 		switch name {
-		case "generation", "dataset_guid", "filter", "offset":
+		case "generation", "dataset_guid", "filter", "offset", "membership":
 		case "exact":
 			if entries[0] != "true" {
 				return 0, observation.ErrQuery
@@ -106,7 +120,8 @@ func (a *app) accessCandidates(w http.ResponseWriter, r *http.Request, q url.Val
 		return
 	}
 	v.Generation, v.Filter, v.ExactName = q.Get("generation"), q.Get("filter"), q.Has("exact")
-	query := observation.CandidateQuery{Filter: v.Filter, Offset: offset, ExactName: v.ExactName}
+	picker.Membership = q.Get("membership")
+	query := observation.CandidateQuery{Membership: picker.Membership, Filter: v.Filter, Offset: offset, ExactName: v.ExactName}
 	page, err := a.manager.AccessCandidates(r.Context(), v.Generation, q.Get("dataset_guid"), query)
 	if err != nil {
 		a.fail(w, r, err, false, v)
@@ -122,7 +137,10 @@ func (a *app) accessCandidates(w http.ResponseWriter, r *http.Request, q url.Val
 	for _, pair := range page.Rows {
 		s := observation.AccessSelection{Generation: v.Generation, Dataset: picker.Name, User: pair.User, Group: pair.Group}
 		values := previewValues(s)
-		if v.Filter != "" || offset != 0 || v.ExactName {
+		if v.Filter != "" || offset != 0 || v.ExactName || picker.Membership != "" {
+			if picker.Membership != "" {
+				values.Set("candidate_membership", picker.Membership)
+			}
 			if v.ExactName {
 				values.Set("candidate_exact", "true")
 			}
@@ -131,7 +149,7 @@ func (a *app) accessCandidates(w http.ResponseWriter, r *http.Request, q url.Val
 		}
 		picker.Rows = append(picker.Rows, candidateRow{pair, "/access-preview?" + values.Encode()})
 	}
-	if v.Filter != "" || v.ExactName {
+	if v.Filter != "" || v.ExactName || picker.Membership != "" {
 		picker.Clear = candidateURL(v.Generation, picker.GUID, observation.CandidateQuery{})
 	}
 	if page.More {

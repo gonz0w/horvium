@@ -60,6 +60,16 @@ its GID. Follow the primary group link to its exact name in the same observation
 Exercise full HTML and HTMX and preserve stale handling and changed-selection
 withholding. The display does not establish effective membership or access.
 
+Filter candidate pairs by primary and supplementary membership, alone and
+with partial and exact name searches. Verify the default includes both types,
+filtering occurs before paging, and **Apply** starts at the first page. Follow
+page links and **Choose another account** in full HTML and HTMX and confirm the
+membership filter remains selected. **Clear filter** resets the name, exact
+option and membership filter. Check empty results and identity search links,
+which retain the name and exact mode without the membership filter. Reject
+invalid or duplicate membership values and return fields without both candidate
+filter and offset. Keep API and CLI behavior unchanged.
+
 Before choosing an account, compare the candidate picker's reported pool state,
 mount path or state and blockers with the selected permission preview. Cover
 healthy and blocked datasets in full HTML and HTMX, including an empty search
