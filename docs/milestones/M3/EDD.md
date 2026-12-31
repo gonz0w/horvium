@@ -53,22 +53,26 @@ queries.
 
 The selected dataset in Storage links to an account picker on the authenticated
 Console `/access-preview` page. In this mode require `generation` and
-`dataset_guid`. Accept only an optional name `filter` and page `offset` with
-them. Resolve the dataset by GUID in the current cached generation. Require
+`dataset_guid`. Accept an optional name `filter`, `exact=true` and page `offset`
+with them. Resolve the dataset by GUID in the current cached generation. Require
 fresh identity, pool and dataset observations and a matching pool record.
 Keep blocked datasets inspectable.
 
-Use the same candidate pairs as Groups. Match a case-sensitive substring of
-either name before paging. Show 50 pairs per page in group name order with
-both numeric IDs. Selecting a pair opens the existing preview by dataset name
+Use the same candidate pairs as Groups. By default, match a case-sensitive
+substring of either name before paging. With `exact=true`, match the complete
+user or group name. An empty filter includes all pairs in either mode. Show 50
+pairs per page in group name order with both numeric IDs. Selecting a pair opens
+the existing preview by dataset name
 in the same generation, which validates the selection again. A selected
 preview can reopen the account picker with its dataset GUID. When a preview
 comes from a filtered or later candidate page, its Console link carries both
 `candidate_filter` and `candidate_offset` so the return link restores that page.
-Reject partial, duplicate or invalid return fields. A direct, identity-first or
-rechecked preview opens the first unfiltered candidate page. Clearing the filter
-also returns to the first page. No new collection or API and CLI inputs are
-required.
+The link may also carry `candidate_exact=true` with both fields to preserve exact
+matching. Page links retain the matching mode. Reject partial, duplicate or
+invalid return fields. Applying a search starts at the first page. A direct,
+identity-first or rechecked preview opens the first unfiltered candidate page.
+Clearing the filter and exact mode also returns to the first page. No new
+collection or API and CLI inputs are required.
 
 An authenticated operator follows a candidate group from user detail to
 `/access-preview`, filters and pages observed datasets, and selects one exact dataset.

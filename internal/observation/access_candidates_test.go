@@ -35,12 +35,12 @@ func TestAccessCandidates(t *testing.T) {
 	m.now = func() time.Time { return now }
 	m.collect(ctx)
 	id := m.State().CurrentID
-	page, err := m.AccessCandidates(ctx, id, "1", "", 0)
+	page, err := m.AccessCandidates(ctx, id, "1", CandidateQuery{})
 	if err != nil || page.Dataset.Name != "fixture/data-00000" || page.Dataset.GUID != "1" || page.Total != 56 || len(page.Rows) != 50 || !page.More || page.Rows[0].Group != "files-00" || page.Rows[49].Group != "files-49" || page.Rows[0].UID != 1201 || page.Rows[0].GID != 2000 {
 		t.Fatal("first candidate page", page, err)
 	}
 	page.Rows[0].User = "mutated"
-	page, err = m.AccessCandidates(ctx, id, "1", "", 50)
+	page, err = m.AccessCandidates(ctx, id, "1", CandidateQuery{Offset: 50})
 	if err != nil || page.Total != 56 || len(page.Rows) != 6 || page.More || page.Rows[0].Group != "files-50" || page.Rows[5].User != "writer" || page.Rows[5].GID != 3000 {
 		t.Fatal("second candidate page", page, err)
 	}
@@ -48,12 +48,18 @@ func TestAccessCandidates(t *testing.T) {
 		filter string
 		total  int
 	}{{"reader", 55}, {"writer", 1}, {"files-05", 1}, {"Writer", 0}, {"unsafe", 0}, {"unclaimed", 0}, {"missing", 0}} {
-		page, err := m.AccessCandidates(ctx, id, "1", tc.filter, 0)
+		page, err := m.AccessCandidates(ctx, id, "1", CandidateQuery{Filter: tc.filter})
 		if err != nil || page.Total != tc.total || (len(page.Rows) > 0 && page.Rows[0].User == "mutated") {
 			t.Fatal("candidate search", tc.filter, page, err)
 		}
 	}
-	page, err = m.AccessCandidates(ctx, id, "1", "reader", 100)
+	for filter, total := range map[string]int{"": 56, "reader": 55, "read": 0, "Reader": 0, "files-54": 1, "files": 0, "unsafe": 0} {
+		page, err := m.AccessCandidates(ctx, id, "1", CandidateQuery{Filter: filter, ExactName: true})
+		if err != nil || page.Total != total || len(page.Rows) != min(total, AccessCandidatePageSize) {
+			t.Fatal("exact candidate search", filter, page, err)
+		}
+	}
+	page, err = m.AccessCandidates(ctx, id, "1", CandidateQuery{Filter: "reader", Offset: 100})
 	if err != nil || page.Total != 55 || len(page.Rows) != 0 || page.More || reads != 1 {
 		t.Fatal("out of range page or collection", page, err, reads)
 	}
@@ -89,12 +95,12 @@ func TestAccessCandidatesWithholding(t *testing.T) {
 	m.now = func() time.Time { return now }
 	m.collect(ctx)
 	id := m.State().CurrentID
-	if page, err := m.AccessCandidates(ctx, id, "2", "", 0); err != nil || page.Dataset.Name != "fixture" || page.Total != 1 {
+	if page, err := m.AccessCandidates(ctx, id, "2", CandidateQuery{}); err != nil || page.Dataset.Name != "fixture" || page.Total != 1 {
 		t.Fatal("blocked dataset cannot be inspected", page, err)
 	}
 	check := func(generation, guid, filter string, offset int, want error) {
 		t.Helper()
-		page, err := m.AccessCandidates(ctx, generation, guid, filter, offset)
+		page, err := m.AccessCandidates(ctx, generation, guid, CandidateQuery{Filter: filter, Offset: offset})
 		if !errors.Is(err, want) || page.Total != 0 || len(page.Rows) != 0 || page.Dataset.Name != "" {
 			t.Fatal("candidate rejection", generation, guid, filter, offset, page, err, want)
 		}
@@ -107,7 +113,7 @@ func TestAccessCandidatesWithholding(t *testing.T) {
 	}
 	cancelled, cancel := context.WithCancel(ctx)
 	cancel()
-	if _, err := m.AccessCandidates(cancelled, id, "1", "", 0); !errors.Is(err, context.Canceled) {
+	if _, err := m.AccessCandidates(cancelled, id, "1", CandidateQuery{}); !errors.Is(err, context.Canceled) {
 		t.Fatal("cancelled candidate query", err)
 	}
 	for range cap(m.readers) {

@@ -48,21 +48,25 @@ open a read-only permission preview.
 2. Compare the candidate users and groups, including their UIDs and GIDs. The
    list shows up to 50 pairs per page, ordered by group name. To narrow it,
    enter part of a user or group name in **Filter by user or group** and choose
-   **Apply**. Matching is case-sensitive. Choose **Clear filter** to see all
-   pairs from the first page.
+   **Apply**. To match a full user or group name, select **Exact name** before
+   applying. Both searches are case-sensitive. An empty name shows all pairs.
+   Applying a search starts at the first page. Choose **Clear filter** to clear
+   the name and **Exact name** and see all pairs from the first page.
 3. Choose **Preview permissions** for a pair. Review the dataset and pool
    identifiers, observed blockers, proposed permissions, required denials and
    independent checks described below. A blocked dataset can still be opened
    for review. Use **Choose another account** to return to the same filtered
-   page and compare another candidate for the same dataset and observation.
+   page and search mode and compare another candidate for the same dataset and
+   observation. Page links also keep the search mode.
    A direct, identity-first or rechecked preview opens the first unfiltered
    candidate page instead.
 
-If there are no matching pairs, clear or change the filter. If the selected
-dataset's pool record is unavailable, or the observation is stale or
-unavailable, request collection, load the current observation and select the
-dataset again. A candidate remains a starting point for review. The preview
-does not grant access.
+If an exact search has no matching pairs, check the spelling and case, or clear
+**Exact name** and choose **Apply** to search for part of a name. You can also
+clear or change the filter. If the selected dataset's pool record is unavailable,
+or the observation is stale or unavailable, request collection, load the current
+observation and select the dataset again. A candidate remains a starting point for
+review. The preview does not grant access.
 
 ### Start with a user or group
 

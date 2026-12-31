@@ -26,8 +26,7 @@ type accessPreviewView struct {
 	Recheck                     string
 	Filter, Sort, Desc          string
 	Offset, Limit, Total        int
-	CandidateFilter             string
-	CandidateOffset             int
+	CandidatePage               observation.CandidateQuery
 }
 
 func parseAccessSelection(r *http.Request) (observation.AccessSelection, error) {

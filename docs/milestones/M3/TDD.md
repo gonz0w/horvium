@@ -60,6 +60,15 @@ Check direct, identity-first and rechecked previews return to the first
 unfiltered candidate page. Reject partial, duplicate and invalid candidate
 return fields and keep them out of the API.
 
+Search candidate pairs by an exact user or group name in full HTML and HTMX.
+Check full, partial, case-mismatched, missing and empty names against substring
+search. Verify matching before paging and that Apply starts at the first page.
+Follow page links and **Choose another account** with exact mode selected, then
+clear the filter and mode. Exercise no-match recovery by correcting the name or
+clearing **Exact name** and applying. Reject invalid or duplicate exact values
+and `candidate_exact` without both return fields. Keep the option out of the API
+and CLI and retain stale and unavailable observation checks.
+
 Compare visible picker rows with selected previews for mounted, unavailable,
 missing, ambiguous, read-only, nested and overlapping mounts. Verify pool-root
 and unhealthy-pool blockers accumulate with mount findings. Keep blocked rows
