@@ -28,16 +28,21 @@ func identityFixtureConfig(t *testing.T, unavailable bool, config observation.Co
 	return identityFixtureSource(t, unavailable, config, fixtureSource{})
 }
 
-func identityFixtureSource(t *testing.T, unavailable bool, config observation.Config, source observation.Source) (http.Handler, *observation.Manager) {
+func identityFixtureSource(t *testing.T, unavailable bool, config observation.Config, source observation.Source, extraCandidates ...string) (http.Handler, *observation.Manager) {
 	t.Helper()
 	collect := func(context.Context) (sharing.LocalDirectory, error) {
 		if unavailable {
 			return sharing.LocalDirectory{}, errors.New("fixture identity unavailable")
 		}
-		return sharing.LocalDirectory{
+		dir := sharing.LocalDirectory{
 			Users:  []sharing.LocalUser{{Name: "reader", UID: 1001, PrimaryGID: 2001, PrimaryGroup: "files", Supplementary: []string{"archive"}, Candidates: []string{"files"}, Pending: []string{"Effective NSS lookup remains unverified", "Samba credential remains unverified", "ACL remains unverified"}, NoLogin: true}, {Name: "operator", UID: 1002, PrimaryGID: 2002, PrimaryGroup: "wheel", Blockers: []string{"The account permits an interactive login"}}},
 			Groups: []sharing.LocalGroup{{Name: "files", GID: 2001, PrimaryMembers: []string{"reader"}}, {Name: "archive", GID: 2003, SupplementaryMembers: []string{"reader"}}},
-		}, nil
+		}
+		for i, name := range extraCandidates {
+			dir.Users[0].Candidates = append(dir.Users[0].Candidates, name)
+			dir.Groups = append(dir.Groups, sharing.LocalGroup{Name: name, GID: uint32(3000 + i), SupplementaryMembers: []string{"reader"}})
+		}
+		return dir, nil
 	}
 	m, err := observation.NewWithSharing(config, source, nil, collect, func(context.Context) (observation.MountTable, error) {
 		return observation.MountTable{StateDirectory: "/var/db/horvium", HelperSocket: "/var/run/h.sock", Records: []observation.MountRecord{{Type: "zfs", Source: "vault/photos", Path: "/vault/photos"}}}, nil

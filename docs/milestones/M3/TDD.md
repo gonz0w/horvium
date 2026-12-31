@@ -53,6 +53,13 @@ blocked datasets, missing pools and stale or superseded observations.
 Reject mixed selections and unknown GUIDs. Verify cached reads and unchanged
 API inputs. Check keyboard operation and narrow layouts at final qualification.
 
+Open a candidate from a filtered later page. Follow **Choose another account**
+back to the same dataset, generation, filter and page in full HTML and HTMX.
+Compare another candidate and clear the filter to return to the first page.
+Check direct, identity-first and rechecked previews return to the first
+unfiltered candidate page. Reject partial, duplicate and invalid candidate
+return fields and keep them out of the API.
+
 Compare visible picker rows with selected previews for mounted, unavailable,
 missing, ambiguous, read-only, nested and overlapping mounts. Verify pool-root
 and unhealthy-pool blockers accumulate with mount findings. Keep blocked rows

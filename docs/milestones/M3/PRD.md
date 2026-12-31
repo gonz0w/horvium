@@ -31,8 +31,8 @@ switching observations.
 Operators can narrow either list to entries with sharing candidates and tell
 an empty search from a check that needs a fresh observation.
 Operators inspecting a dataset can find a candidate by user or group name
-and preview the pair's permissions. They can compare another account without
-finding the dataset again.
+and preview the pair's permissions. They can return to the same filtered page
+to compare another account without finding the dataset again.
 Before selecting a dataset, operators can compare observed pool health,
 mounts and blockers across the visible rows in the permission picker.
 Operators can return from a preview to the same results and clear a filter
