@@ -6,7 +6,7 @@ filesystem. Use a stable, nonsecret suite name. Include the target in that
 name when cross-testing. Do not wrap a command that calls the same wrapper
 for the same suite.
 
-The project keeps the three latest completed cycles per suite, host platform
+The project keeps the two latest completed cycles per suite, host platform
 and architecture. Each user and machine needs a persistent home for the
 window to span sessions. Inside `$HOME/.temper-test-logs-v1` each project's
 private directory contains one store per group, shared by its checkouts.
@@ -63,3 +63,15 @@ Existing larger storage reserves and execution checks still apply.
 Use `make test-tools`, `make test-go`, `make go-deep-check` or
 `make test-focus` as selected by the review policy. Separate signed review
 evidence remains under its existing storage and retention rules.
+
+Before the first two-cycle run on a bound three-cycle store, coordinate
+all checkouts and stop new admissions for that suite. With owner approval
+and an idle group, run `python3 -B tools/temper/run_retained.py --migrate SUITE`
+with the exact suite name under its normal account. Keep the printed receipt.
+This verifies limits, log contents, group and ledger under lock, rebinds
+the window, then retires only expired unheld logs against a matching plan.
+Keep compact reports and diagnostic holds. A repeat checks the current
+state again. Stop on refusal, partial removal or an unexpected writer.
+Do not edit the ledger, switch stores to avoid a refusal or run an older
+three-cycle wrapper against a migrated group. Roll back unrelated changes
+separately. Retired log detail cannot be restored from a digest.
