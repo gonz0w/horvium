@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gonz0w/horvium/internal/inventory"
 	"github.com/gonz0w/horvium/internal/observation"
 )
 
@@ -50,7 +51,7 @@ func TestDatasetFirstPermissions(t *testing.T) {
 			t.Fatal("lost dataset selection", picker)
 		}
 		body := get(picker, 200)
-		for _, want := range []string{"vault/photos", guid, "reader", "files", "1001", "2001", "1–50 of 53", "Filter by user or group", "No access granted"} {
+		for _, want := range []string{"vault/photos", guid, "Reported pool state", "ONLINE", "Mount point", "/vault/photos", "Observed blockers", "No blocker observed", "Further checks remain", "reader", "files", "1001", "2001", "1–50 of 53", "Filter by user or group", "No access granted"} {
 			if !strings.Contains(body, want) {
 				t.Fatal("missing picker detail", want)
 			}
@@ -102,7 +103,7 @@ func TestDatasetFirstPermissions(t *testing.T) {
 			first := get(exact+"&filter="+term, 200)
 			next := link(first, "Next page")
 			last := get(next, 200)
-			if !strings.Contains(last, "51–53 of 53") || !strings.Contains(last, `name="exact" value="true" checked`) ||
+			if !strings.Contains(last, "/vault/photos") || !strings.Contains(last, "51–53 of 53") || !strings.Contains(last, `name="exact" value="true" checked`) ||
 				!strings.Contains(link(last, "Previous page"), "exact=true") || link(last, "Clear filter") != picker {
 				t.Fatal("exact mode lost on page change", term)
 			}
@@ -171,6 +172,34 @@ func TestDatasetFirstStale(t *testing.T) {
 		w := serve(h, r)
 		if w.Code != item.code || strings.Contains(w.Body.String(), "Choose a sharing candidate") || strings.Contains(w.Body.String(), "Preview permissions") || (item.code == 409 && !strings.Contains(w.Body.String(), "select the dataset again")) {
 			t.Fatal("stale candidate navigation", w.Code)
+		}
+	}
+}
+
+func TestDatasetFirstBlockedChecks(t *testing.T) {
+	snapshot := fixtureSnapshot()
+	snapshot.Pools.Data[0].Health = "DEGRADED"
+	snapshot.Datasets.Data = append(snapshot.Datasets.Data, inventory.Dataset{Name: "vault", GUID: "22"})
+	h, m := identityFixtureSource(t, false, observation.DefaultConfig(), capacitySource{snapshot: snapshot})
+	cookie, _ := login(t, h)
+	path := "/access-preview?dataset_guid=22&generation=" + m.State().CurrentID
+	for _, fragment := range []bool{false, true} {
+		for _, suffix := range []string{"", "&filter=absent"} {
+			r := req("GET", path+suffix, "")
+			r.AddCookie(cookie)
+			if fragment {
+				r.Header.Set("HX-Request", "true")
+			}
+			w := serve(h, r)
+			body := w.Body.String()
+			for _, want := range []string{"DEGRADED", "Unknown (missing)", "A pool root cannot be shared.", "The pool is not online and healthy.", "No ZFS mount was observed for this dataset.", "No access granted"} {
+				if w.Code != 200 || !strings.Contains(body, want) {
+					t.Fatal("missing dataset finding", want, w.Code)
+				}
+			}
+			if strings.Contains(body, "Preview permissions") != (suffix == "") || strings.Contains(body, "No blocker observed") || strings.Contains(body, "/vault/photos") {
+				t.Fatal("blocked selection or mount details changed")
+			}
 		}
 	}
 }

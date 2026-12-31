@@ -44,7 +44,11 @@ open a read-only permission preview.
 ### Start with a dataset
 
 1. In **Storage**, open **Datasets** and select the dataset to inspect.
-   Follow **Choose a sharing candidate** in its detail.
+   Follow **Choose a sharing candidate** in its detail. Before choosing an
+   account, review the reported pool state, mount point or mount state and
+   observed dataset blockers. These findings remain visible on later pages
+   and when no candidates match. A blocked dataset can still be inspected.
+   An empty blocker list leaves further checks to complete and grants no access.
 2. Compare the candidate users and groups, including their UIDs and GIDs. The
    list shows up to 50 pairs per page, ordered by group name. To narrow it,
    enter part of a user or group name in **Filter by user or group** and choose

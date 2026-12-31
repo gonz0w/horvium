@@ -56,7 +56,11 @@ Console `/access-preview` page. In this mode require `generation` and
 `dataset_guid`. Accept an optional name `filter`, `exact=true` and page `offset`
 with them. Resolve the dataset by GUID in the current cached generation. Require
 fresh identity, pool and dataset observations and a matching pool record.
-Keep blocked datasets inspectable.
+Show the reported pool state, mount path or state and observed blockers before
+account selection, including on later pages and when no candidates match. Use
+the same cached dataset checks as the selected permission preview. Keep blocked
+datasets inspectable. An empty blocker list does not complete the independent
+checks or grant access.
 
 Use the same candidate pairs as Groups. By default, match a case-sensitive
 substring of either name before paging. With `exact=true`, match the complete

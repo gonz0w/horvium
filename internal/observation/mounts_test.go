@@ -57,6 +57,10 @@ func TestAccessPreviewMounts(t *testing.T) {
 		if e != nil || len(page.Rows) != 1 || page.Rows[0].PoolHealth != p.Pool.Health || !reflect.DeepEqual(page.Rows[0].Mount, p.Mount) || !reflect.DeepEqual(page.Rows[0].Blockers, p.Blockers) {
 			t.Fatal("picker differs from selected mount preview", page, e)
 		}
+		candidates, e := m.AccessCandidates(ctx, s.Generation, p.Dataset.GUID, CandidateQuery{Filter: "absent"})
+		if e != nil || candidates.Total != 0 || !reflect.DeepEqual(candidates.Dataset, page.Rows[0]) {
+			t.Fatal("candidate search differs from dataset picker", candidates, e)
+		}
 		wire, err := json.Marshal(p.Mount)
 		if err != nil || (strings.Contains(string(wire), `"ReadOnly"`) != (state == "mounted")) {
 			t.Fatal("invented or lost mount details", string(wire))

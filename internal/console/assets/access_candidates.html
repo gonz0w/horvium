@@ -1,8 +1,16 @@
 <!-- SPDX-License-Identifier: BSD-3-Clause -->
 {{define "access-candidates"}}<section class="section" aria-labelledby="candidate-dataset">
-<h2 id="candidate-dataset" class="mono">{{.CandidatePicker.Dataset}}</h2>
-<p>Dataset GUID <code>{{.CandidatePicker.GUID}}</code></p>
-<p class="notice"><strong>No access granted.</strong> Each group below has one local member. Open a preview to see blockers and outstanding checks for this dataset.</p>
+<h2 id="candidate-dataset" class="mono">{{.CandidatePicker.Name}}</h2>
+{{with .CandidatePicker}}
+<dl class="facts">
+<div><dt>Dataset GUID</dt><dd class="mono">{{.GUID}}</dd></div>
+<div><dt>Reported pool state</dt><dd>{{.PoolHealth}}</dd></div>
+<div><dt>Mount point</dt><dd>{{if eq .Mount.State "mounted"}}<span class="mono">{{.Mount.Path}}</span>{{else}}Unknown ({{.Mount.State}}){{end}}</dd></div>
+</dl>
+<h3>Observed blockers</h3>
+{{if .Blockers}}<ul>{{range .Blockers}}<li>{{.}}</li>{{end}}</ul>{{else}}<p>No blocker observed. Further checks remain.</p>{{end}}
+{{end}}
+<p class="notice"><strong>No access granted.</strong> Each group below has one local member. Open a preview to review proposed permissions and outstanding checks.</p>
 <form class="filters" action="/access-preview" method="get" hx-get="/access-preview" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">
 <input type="hidden" name="generation" value="{{.Generation}}">
 <input type="hidden" name="dataset_guid" value="{{.CandidatePicker.GUID}}">
