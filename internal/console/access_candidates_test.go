@@ -2,6 +2,7 @@
 package console
 
 import (
+	"fmt"
 	"html"
 	"net/url"
 	"regexp"
@@ -13,7 +14,11 @@ import (
 )
 
 func TestDatasetFirstPermissions(t *testing.T) {
-	h, m := identityFixture(t, false)
+	var groups []string
+	for i := 0; i < 52; i++ {
+		groups = append(groups, fmt.Sprintf("team-%02d", i))
+	}
+	h, m := identityFixtureSource(t, false, observation.DefaultConfig(), fixtureSource{}, groups...)
 	cookie, _ := login(t, h)
 	id := m.State().CurrentID
 	const guid = "18446744073709551614"
@@ -45,7 +50,7 @@ func TestDatasetFirstPermissions(t *testing.T) {
 			t.Fatal("lost dataset selection", picker)
 		}
 		body := get(picker, 200)
-		for _, want := range []string{"vault/photos", guid, "reader", "files", "1001", "2001", "1–1 of 1", "Filter by user or group", "No access granted"} {
+		for _, want := range []string{"vault/photos", guid, "reader", "files", "1001", "2001", "1–50 of 53", "Filter by user or group", "No access granted"} {
 			if !strings.Contains(body, want) {
 				t.Fatal("missing picker detail", want)
 			}
@@ -53,16 +58,37 @@ func TestDatasetFirstPermissions(t *testing.T) {
 		if strings.Contains(body, "archive") || strings.Contains(body, ">operator<") {
 			t.Fatal("noncandidate shown")
 		}
-		for _, filter := range []string{"read", "iles"} {
-			results := get(picker+"&filter="+filter, 200)
+		direct := accessPreviewURL(observation.AccessSelection{Generation: id, User: "reader", Group: "files", Dataset: "vault/photos"})
+		if link(body, "Preview permissions") != direct || link(get(direct, 200), "Choose another account") != picker {
+			t.Fatal("direct preview must return to first page")
+		}
+		for _, page := range []string{
+			"/access-preview?dataset_guid=" + guid + "&filter=iles&generation=" + id,
+			"/access-preview?dataset_guid=" + guid + "&filter=read&generation=" + id,
+			link(get(picker+"&filter=team", 200), "Next page"),
+			link(body, "Next page"),
+		} {
+			results := get(page, 200)
 			preview := link(results, "Preview permissions")
-			if preview != accessPreviewURL(observation.AccessSelection{Generation: id, User: "reader", Group: "files", Dataset: "vault/photos"}) {
-				t.Fatal("incorrect selection", preview)
-			}
 			chosen := get(preview, 200)
-			if !strings.Contains(chosen, "/vault/photos") || link(chosen, "Choose another account") != picker {
-				t.Fatal("lost selected dataset")
+			back := link(chosen, "Choose another account")
+			if !strings.Contains(chosen, "/vault/photos") || back != page || link(get(back, 200), "Preview permissions") != preview {
+				t.Fatal("lost candidate page", page, back)
 			}
+			if strings.Contains(page, "filter=team") {
+				returned := get(back, 200)
+				if !strings.Contains(returned, "51–52 of 52") || link(returned, "Clear filter") != picker {
+					t.Fatal("incorrect filtered page or clear link")
+				}
+				second := link(returned[strings.Index(returned, "team-51"):], "Preview permissions")
+				if second == preview || link(get(second, 200), "Choose another account") != page {
+					t.Fatal("second comparison lost candidate page")
+				}
+			}
+			get("/api"+preview, 400)
+		}
+		for _, suffix := range []string{"&candidate_filter=x", "&candidate_offset=50", "&candidate_filter=x&candidate_offset=1", "&candidate_filter=x&candidate_offset=0&candidate_offset=50", "&candidate_filter=%00&candidate_offset=0", "&candidate_filter=x&candidate_offset=0&sort=name&limit=50&offset=0&descending=false&filter="} {
+			get(direct+suffix, 400)
 		}
 		empty := get(picker+"&filter="+url.QueryEscape("absent<&"), 200)
 		if !strings.Contains(empty, "No matching candidates") || link(empty, "Clear filter") != picker {

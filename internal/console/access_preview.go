@@ -26,6 +26,8 @@ type accessPreviewView struct {
 	Recheck                     string
 	Filter, Sort, Desc          string
 	Offset, Limit, Total        int
+	CandidateFilter             string
+	CandidateOffset             int
 }
 
 func parseAccessSelection(r *http.Request) (observation.AccessSelection, error) {
@@ -127,7 +129,7 @@ func (a *app) accessPreview(w http.ResponseWriter, r *http.Request) {
 	}
 	preview := &accessPreviewView{}
 	v := view{Title: "Permission preview", Path: "/users", CSRF: admin.RequestCSRF(r), State: a.manager.State(), Identity: true, Preview: preview}
-	if parseErr != nil {
+	if parseErr != nil || a.candidateReturn(values, preview) != nil {
 		a.fail(w, r, observation.ErrQuery, false, v)
 		return
 	}

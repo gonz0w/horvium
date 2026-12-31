@@ -15,7 +15,9 @@ The authenticated permission preview uses that same generation and reports inten
 rights only for unblocked selections. It grants no access and adds no native claim.
 The Console also opens this preview from dataset details. Operators can
 search candidate users and groups and compare another account on the same
-dataset. The API and CLI still require the complete selection.
+dataset. Returning from a candidate preview preserves the filter and page.
+Direct, identity-first and rechecked previews open the first unfiltered candidate
+page. The API and CLI still require the complete selection.
 Read-only selection recheck compares the current observation with a retained prior
 baseline and reports changes without granting rights. Native, browser and end-to-end
 qualification remain pending.

@@ -33,7 +33,31 @@ func candidateURL(generation, guid, filter string, offset int) string {
 }
 
 func (p *accessPreviewView) CandidateURL() string {
-	return candidateURL(p.Result.Generation, p.Result.Dataset.GUID, "", 0)
+	return candidateURL(p.Result.Generation, p.Result.Dataset.GUID, p.CandidateFilter, p.CandidateOffset)
+}
+
+// Candidate return fields describe navigation only. Keep them separate from
+// the dataset picker and the selection validated by AccessPreview.
+func (a *app) candidateReturn(values url.Values, preview *accessPreviewView) error {
+	if !values.Has("candidate_filter") && !values.Has("candidate_offset") {
+		return nil
+	}
+	if len(values) != 6 || values.Get("dataset") == "" || len(values["candidate_filter"]) != 1 || len(values["candidate_offset"]) != 1 {
+		return observation.ErrQuery
+	}
+	page := url.Values{"filter": values["candidate_filter"], "offset": values["candidate_offset"]}
+	offset, err := candidateOffset(page)
+	if err != nil {
+		return err
+	}
+	filter := page.Get("filter")
+	if _, err := a.manager.ValidateDatasetQuery(observation.Query{Filter: filter, Offset: offset}); err != nil {
+		return err
+	}
+	preview.CandidateFilter, preview.CandidateOffset = filter, offset
+	values.Del("candidate_filter")
+	values.Del("candidate_offset")
+	return nil
 }
 
 func candidateOffset(q url.Values) (int, error) {
@@ -78,7 +102,12 @@ func (a *app) accessCandidates(w http.ResponseWriter, r *http.Request, q url.Val
 	v.Total = page.Total
 	for _, pair := range page.Rows {
 		s := observation.AccessSelection{Generation: v.Generation, Dataset: picker.Dataset, User: pair.User, Group: pair.Group}
-		picker.Rows = append(picker.Rows, candidateRow{pair, accessPreviewURL(s)})
+		values := previewValues(s)
+		if v.Filter != "" || offset != 0 {
+			values.Set("candidate_filter", v.Filter)
+			values.Set("candidate_offset", strconv.Itoa(offset))
+		}
+		picker.Rows = append(picker.Rows, candidateRow{pair, "/access-preview?" + values.Encode()})
 	}
 	if v.Filter != "" {
 		picker.Clear = candidateURL(v.Generation, picker.GUID, "", 0)

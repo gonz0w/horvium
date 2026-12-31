@@ -62,8 +62,13 @@ Use the same candidate pairs as Groups. Match a case-sensitive substring of
 either name before paging. Show 50 pairs per page in group name order with
 both numeric IDs. Selecting a pair opens the existing preview by dataset name
 in the same generation, which validates the selection again. A selected
-preview can reopen the account picker with its dataset GUID. No new collection
-or API and CLI inputs are required.
+preview can reopen the account picker with its dataset GUID. When a preview
+comes from a filtered or later candidate page, its Console link carries both
+`candidate_filter` and `candidate_offset` so the return link restores that page.
+Reject partial, duplicate or invalid return fields. A direct, identity-first or
+rechecked preview opens the first unfiltered candidate page. Clearing the filter
+also returns to the first page. No new collection or API and CLI inputs are
+required.
 
 An authenticated operator follows a candidate group from user detail to
 `/access-preview`, filters and pages observed datasets, and selects one exact dataset.
