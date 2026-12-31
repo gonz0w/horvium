@@ -58,6 +58,31 @@ func TestDatasetFirstPermissions(t *testing.T) {
 		if strings.Contains(body, "archive") || strings.Contains(body, ">operator<") {
 			t.Fatal("noncandidate shown")
 		}
+		for _, tc := range []struct {
+			search, label, path, filter, want string
+			exact                             bool
+		}{
+			{"&filter=team&offset=50", "team-51", "/groups", "team-51", "Supplementary members", true},
+			{"&filter=team&offset=50", "reader", "/users", "reader", "Candidate dedicated groups", true},
+			{"&filter=team&offset=50", "Search Groups", "/groups", "team", "row-team-00", false},
+			{"&filter=oper", "Search Users", "/users", "oper", "row-operator", false},
+			{"&filter=operator&exact=true", "Search Users", "/users", "operator", "The account permits an interactive login", true},
+			{"&filter=archive&exact=true", "Search Groups", "/groups", "archive", "Supplementary members", true},
+			{"&filter=Reader&exact=true", "Search Users", "/users", "Reader", "No exact match", true},
+			{"&filter=absent%26%3C&exact=true", "Search Groups", "/groups", "absent&<", "No exact match", true},
+			{"", "Search Users", "/users", "", "row-operator", false},
+		} {
+			target := link(get(picker+tc.search, 200), tc.label)
+			u, err := url.Parse(target)
+			if err != nil {
+				t.Fatal(err)
+			}
+			q := u.Query()
+			if u.Path != tc.path || q.Get("generation") != id || q.Get("filter") != tc.filter || q.Has("exact") != tc.exact ||
+				q.Has("candidates") || q.Has("offset") || q.Has("dataset_guid") || !strings.Contains(get(target, 200), tc.want) {
+				t.Fatal("candidate identity inspection", tc.label, target)
+			}
+		}
 		direct := accessPreviewURL(observation.AccessSelection{Generation: id, User: "reader", Group: "files", Dataset: "vault/photos"})
 		if link(body, "Preview permissions") != direct || link(get(direct, 200), "Choose another account") != picker {
 			t.Fatal("direct preview must return to first page")

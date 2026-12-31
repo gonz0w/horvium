@@ -17,6 +17,10 @@ The Console also opens this preview from dataset details. Operators can
 search candidate users and groups by partial or exact case-sensitive name and
 compare another account on the same dataset. Returning from a candidate preview
 preserves the filter, matching mode and page.
+Candidate names open exact local identity details. Search links carry the
+applied name and matching mode to all users or groups in the same observation,
+including blocked records. An empty candidate result does not establish that
+an identity is missing.
 Direct, identity-first and rechecked previews open the first unfiltered candidate
 page. The API and CLI still require the complete selection.
 Read-only selection recheck compares the current observation with a retained prior

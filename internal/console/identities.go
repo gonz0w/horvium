@@ -30,8 +30,15 @@ type membership struct {
 
 // Resolve names only in the displayed generation, including non-candidates.
 func identityLink(path, generation, name string) identityCandidate {
-	values := url.Values{"generation": {generation}, "filter": {name}, "exact": {"true"}}
-	return identityCandidate{Name: name, URL: path + "?" + values.Encode()}
+	return identityCandidate{Name: name, URL: identitySearchURL(path, generation, name, true)}
+}
+
+func identitySearchURL(path, generation, filter string, exact bool) string {
+	values := url.Values{"generation": {generation}, "filter": {filter}}
+	if exact {
+		values.Set("exact", "true")
+	}
+	return path + "?" + values.Encode()
 }
 
 func identityNames(names []string) string {

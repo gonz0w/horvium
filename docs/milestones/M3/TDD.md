@@ -69,6 +69,15 @@ clearing **Exact name** and applying. Reject invalid or duplicate exact values
 and `candidate_exact` without both return fields. Keep the option out of the API
 and CLI and retain stale and unavailable observation checks.
 
+From populated and empty candidate results, follow **Search Users** and
+**Search Groups** in full HTML and HTMX. Verify the same generation, applied
+partial or exact filter, first page and cleared **Candidates only** state.
+Inspect a blocked identity and its memberships, and distinguish a missing
+identity from an empty candidate result. Follow each candidate user and group
+name to the exact matching detail. Exercise empty filters and stale or
+superseded observations without adding collection calls or changing preview,
+API and CLI behavior.
+
 Compare visible picker rows with selected previews for mounted, unavailable,
 missing, ambiguous, read-only, nested and overlapping mounts. Verify pool-root
 and unhealthy-pool blockers accumulate with mount findings. Keep blocked rows

@@ -34,6 +34,10 @@ Operators inspecting a dataset can find a candidate by part or all of a user or
 group name and preview the pair's permissions. They can return to the same
 filtered page and search mode to compare another account without finding the
 dataset again.
+From the candidate list, operators can inspect either identity or search all
+local users and groups for the applied name, including blocked records, in the
+same observation. An empty candidate result does not establish that an
+identity is missing.
 Before selecting a dataset, operators can compare observed pool health,
 mounts and blockers across the visible rows in the permission picker.
 Operators can return from a preview to the same results and clear a filter

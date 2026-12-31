@@ -61,9 +61,14 @@ Keep blocked datasets inspectable.
 Use the same candidate pairs as Groups. By default, match a case-sensitive
 substring of either name before paging. With `exact=true`, match the complete
 user or group name. An empty filter includes all pairs in either mode. Show 50
-pairs per page in group name order with both numeric IDs. Selecting a pair opens
-the existing preview by dataset name
-in the same generation, which validates the selection again. A selected
+pairs per page in group name order with both numeric IDs. Link each user and
+group name to its exact identity detail in the same generation. Provide
+**Search Users** and **Search Groups** even when no pairs match. These links
+carry the applied filter and exact mode to the corresponding identity list in
+the same generation, with its first page and no candidate-only filter. This
+allows inspection of blocked records without treating an empty candidate list
+as a missing identity. Selecting a pair opens the existing preview by dataset
+name in the same generation, which validates the selection again. A selected
 preview can reopen the account picker with its dataset GUID. When a preview
 comes from a filtered or later candidate page, its Console link carries both
 `candidate_filter` and `candidate_offset` so the return link restores that page.
