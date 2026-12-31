@@ -51,6 +51,20 @@ queries.
 
 ## Read-only permission preview
 
+The selected dataset in Storage links to an account picker on the authenticated
+Console `/access-preview` page. In this mode require `generation` and
+`dataset_guid`. Accept only an optional name `filter` and page `offset` with
+them. Resolve the dataset by GUID in the current cached generation. Require
+fresh identity, pool and dataset observations and a matching pool record.
+Keep blocked datasets inspectable.
+
+Use the same candidate pairs as Groups. Match a case-sensitive substring of
+either name before paging. Show 50 pairs per page in group name order with
+both numeric IDs. Selecting a pair opens the existing preview by dataset name
+in the same generation, which validates the selection again. A selected
+preview can reopen the account picker with its dataset GUID. No new collection
+or API and CLI inputs are required.
+
 An authenticated operator follows a candidate group from user detail to
 `/access-preview`, filters and pages observed datasets, and selects one exact dataset.
 The preview binds the user and UID, group and GID, dataset and pool names and GUIDs

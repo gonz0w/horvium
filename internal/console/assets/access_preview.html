@@ -8,7 +8,7 @@
 <div><dt>Dedicated group candidate</dt><dd>{{template "identity-link" (identityLink "/groups" .Selection.Generation .Result.Group.Name)}}</dd></div>
 <div><dt>GID</dt><dd class="mono">{{.Result.Group.GID}}</dd></div>
 </dl>
-<p><a href="/users">Back to Users</a>{{if .Chosen}} · <a href="{{.Back}}" hx-get="{{.Back}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Choose another dataset</a>{{end}}</p>
+<p><a href="/users">Back to Users</a>{{if .Chosen}} · <a href="{{.Back}}" hx-get="{{.Back}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Choose another dataset</a> · {{with .CandidateURL}}<a href="{{.}}" hx-get="{{.}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Choose another account</a>{{end}}{{end}}</p>
 {{if .Recheck}}<p><a href="{{.Recheck}}" hx-get="{{.Recheck}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Recheck selection</a> after a scheduled refresh or after requesting collection. This checks the observations already available.</p>{{end}}
 {{if .Chosen}}
 <section class="section" aria-labelledby="preview-dataset-title">

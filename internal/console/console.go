@@ -39,6 +39,8 @@ type row struct {
 }
 type option struct{ Value, Label string }
 type view struct {
+	CandidatePicker                                                                               *candidatePicker
+	ChooseCandidate                                                                               string
 	RefreshLink                                                                                   string
 	CollectionRequested                                                                           bool
 	Title, Path, Generation, CSRF, Selected, Error, ErrorCode, Filter, Sort, Desc, Next, Previous string
@@ -434,6 +436,9 @@ func (a *app) page(w http.ResponseWriter, r *http.Request) {
 			for _, d := range p.Rows {
 				item := row{Key: d.GUID, Name: d.Name, Cells: []string{d.GUID, bytesValue(d.Used), bytesValue(d.Available), bytesValue(d.Referenced)}}
 				if selected == d.GUID {
+					if !p.Freshness.Stale && p.Freshness.Status == inventory.OK {
+						v.ChooseCandidate = candidateURL(p.Generation, d.GUID, "", 0)
+					}
 					item.Facts = []fact{{"Dataset GUID", d.GUID}, {"Used", bytesValue(d.Used)}, {"Available", bytesValue(d.Available)}, {"Referenced", bytesValue(d.Referenced)}}
 				}
 				v.Rows = append(v.Rows, item)

@@ -28,11 +28,16 @@ type accessPreviewView struct {
 	Offset, Limit, Total        int
 }
 
-func parseAccessSelection(r *http.Request, picker bool) (observation.AccessSelection, observation.Query, error) {
+func parseAccessSelection(r *http.Request) (observation.AccessSelection, error) {
 	values, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil {
-		return observation.AccessSelection{}, observation.Query{}, observation.ErrQuery
+		return observation.AccessSelection{}, observation.ErrQuery
 	}
+	selection, _, err := accessSelectionValues(values, false)
+	return selection, err
+}
+
+func accessSelectionValues(values url.Values, picker bool) (observation.AccessSelection, observation.Query, error) {
 	hasPage := false
 	for name, entries := range values {
 		allowed := name == "generation" || name == "user" || name == "group" || name == "dataset"
@@ -101,7 +106,7 @@ func previewPickerURL(s observation.AccessSelection, q observation.Query) string
 }
 
 func (a *app) accessPreviewAPI(w http.ResponseWriter, r *http.Request) {
-	selection, _, err := parseAccessSelection(r, false)
+	selection, err := parseAccessSelection(r)
 	if err != nil {
 		a.fail(w, r, err, true, view{})
 		return
@@ -115,9 +120,18 @@ func (a *app) accessPreviewAPI(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) accessPreview(w http.ResponseWriter, r *http.Request) {
+	values, parseErr := url.ParseQuery(r.URL.RawQuery)
+	if parseErr == nil && values.Has("dataset_guid") {
+		a.accessCandidates(w, r, values)
+		return
+	}
 	preview := &accessPreviewView{}
 	v := view{Title: "Permission preview", Path: "/users", CSRF: admin.RequestCSRF(r), State: a.manager.State(), Identity: true, Preview: preview}
-	selection, q, err := parseAccessSelection(r, true)
+	if parseErr != nil {
+		a.fail(w, r, observation.ErrQuery, false, v)
+		return
+	}
+	selection, q, err := accessSelectionValues(values, true)
 	if err == nil && (selection.Dataset == "" || q.Sort != "") {
 		q, err = a.manager.ValidateDatasetQuery(q)
 	}

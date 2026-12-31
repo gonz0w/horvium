@@ -105,9 +105,10 @@
 <h2>{{.Error}}</h2>
 <p class="mono">{{.ErrorCode}}</p>
 <a href="{{.Path}}">Reload current observation</a>
+{{if and .CandidatePicker (or (same .ErrorCode "unavailable") (same .ErrorCode "generation_expired"))}}<p>Request collection and select the dataset again. Its pool, dataset and local identity records must all be available in a current observation.</p>{{end}}
 {{if or .Preview .Recheck}}<p><a href="/users">Choose from the current Users observation</a> to start a fresh permission preview.</p>{{end}}
 </section>{{else}}<p class="generation">Observation <code>{{.Generation}}</code>
-</p>{{if .Recheck}}{{template "access-recheck" .Recheck}}{{else if .Preview}}{{template "access-preview" .Preview}}{{else if .Overview}}{{template "overview" .}}{{else}}{{template "storage" .}}{{end}}{{end}}</main>{{end}}
+</p>{{if .CandidatePicker}}{{template "access-candidates" .}}{{else if .Recheck}}{{template "access-recheck" .Recheck}}{{else if .Preview}}{{template "access-preview" .Preview}}{{else if .Overview}}{{template "overview" .}}{{else}}{{template "storage" .}}{{end}}{{end}}</main>{{end}}
 
 {{define "overview"}}<section class="section">
 <div class="section-heading">
@@ -236,6 +237,7 @@
 {{with .Detail.Eligibility}}{{range $membership := .Memberships}}
 <div><dt>{{.Label}}</dt><dd class="mono">{{range $i, $name := .Names}}{{if $i}}, {{end}}{{template "identity-link" (identityLink $membership.Path $.Generation $name)}}{{else}}{{.Empty}}{{end}}</dd></div>
 {{end}}{{end}}</dl>
+{{if .ChooseCandidate}}<p><a href="{{.ChooseCandidate}}" hx-get="{{.ChooseCandidate}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Choose a sharing candidate</a> to preview permissions.</p>{{end}}
 {{if .Detail.Eligibility}}{{template "identity-eligibility" .Detail.Eligibility}}{{end}}
 <p class="muted">{{if .Identity}}Read-only local observation. Refresh and repeat independent checks before commissioning file access.{{else}}Observation only. Collection-local IDs are not durable device identities. No resource is adopted.{{end}}</p>
 </aside>{{end}}</div>{{end}}
