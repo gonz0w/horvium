@@ -15,6 +15,9 @@
 <thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
 <tbody>{{range .Result.Changes}}<tr><th scope="row">{{.Field}}</th><td class="mono">{{.Before}}</td><td class="mono">{{.After}}</td></tr>{{end}}</tbody>
 </table></div>
+<h3>Inspect the current observation</h3>
+<p>{{template "identity-link" .UserLookup}} · {{template "identity-link" .GroupLookup}} · {{template "identity-link" .DatasetSearch}}</p>
+<p>User and group lookups match exact names. Dataset results can include similar names. Compare the UID, GID and dataset GUID before selecting again. A name may have been reused.</p>
 <p><a href="/users">Choose from the current Users observation</a> to start a fresh preview.</p>
 {{else if .Preview}}
 {{if eq .Status "No newer observation"}}<p>This selection still uses the same observation. Request collection or wait for a scheduled refresh, then recheck the selection.</p>{{else}}<p>The selected records match the newer observation. Review the current preview and its remaining checks below.</p>{{end}}

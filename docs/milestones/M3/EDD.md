@@ -124,7 +124,14 @@ supplementary groups, membership, pool and dataset GUIDs, pool health, visible m
 checks and blockers. Usage counters are excluded. With no newer observation it
 reports that state. An unchanged selection returns an updated preview. A changed
 selection shows before and after differences, withholds rights and requires a new
-selection. Expired, stale or unavailable observations do not establish a match.
+selection. In the changed result, **Look up user** and **Look up group** search
+the original names exactly in the comparison's current generation, including
+noncandidates. **Search datasets** searches for the original dataset name as a
+substring in that generation without preselection. Operators check IDs and GUIDs
+and reselect because names can be missing or reused. Retain the fresh Users
+fallback. These Console links do not change API or CLI inputs and do not open a
+preview automatically. Expired, stale or unavailable observations do not
+establish a match.
 Normal previews keep their same-generation rules. Recheck adds no writes, retention
 extension or authority and does not qualify native, browser or end-to-end behavior.
 

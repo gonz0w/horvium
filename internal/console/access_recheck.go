@@ -11,9 +11,10 @@ import (
 )
 
 type accessRecheckView struct {
-	Result  observation.AccessRecheck
-	Status  string
-	Preview *accessPreviewView
+	Result                                 observation.AccessRecheck
+	Status                                 string
+	Preview                                *accessPreviewView
+	UserLookup, GroupLookup, DatasetSearch identityCandidate
 }
 
 func accessRecheckURL(selection observation.AccessSelection) string {
@@ -51,6 +52,12 @@ func (a *app) accessRecheck(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case len(result.Changes) != 0:
 		recheck.Status = "Selection changed"
+		// Look up the original names in the compared generation. A name can
+		// refer to a replacement, so never carry the old selection forward.
+		recheck.UserLookup = identityCandidate{Name: "Look up user", URL: identitySearchURL("/users", v.Generation, selection.User, true)}
+		recheck.GroupLookup = identityCandidate{Name: "Look up group", URL: identitySearchURL("/groups", v.Generation, selection.Group, true)}
+		search := url.Values{"generation": {v.Generation}, "filter": {selection.Dataset}}
+		recheck.DatasetSearch = identityCandidate{Name: "Search datasets", URL: "/storage/datasets?" + search.Encode()}
 	case result.CurrentGeneration == result.Selection.Generation:
 		recheck.Status = "No newer observation"
 	default:

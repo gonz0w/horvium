@@ -27,7 +27,10 @@ an identity is missing.
 Direct, identity-first and rechecked previews open the first unfiltered candidate
 page. The API and CLI still require the complete selection.
 Read-only selection recheck compares the current observation with a retained prior
-baseline and reports changes without granting rights. Native, browser and end-to-end
+baseline and reports changes without granting rights. After a change, Console
+links look up the original user and group names and search the dataset name in
+the comparison's current observation. The operator checks identifiers and selects
+again. API and CLI recheck inputs remain unchanged. Native, browser and end-to-end
 qualification remain pending.
 The Console dataset picker compares cached pool health, mount observations and
 blockers before selection. A missing pool record prevents selection. The list

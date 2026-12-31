@@ -28,6 +28,7 @@ func (s *recheckConsoleSource) Collect(context.Context, string) (inventory.Snaps
 	result := fixtureSnapshot()
 	if s.changed {
 		result.Datasets.Data[0].GUID = "999"
+		result.Datasets.Data = append(result.Datasets.Data, inventory.Dataset{Name: "vault/photos-old", GUID: "998"})
 	}
 	return result, nil
 }
@@ -124,6 +125,64 @@ func TestAccessRecheckChangedSelection(t *testing.T) {
 	var result observation.AccessRecheck
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil || result.Preview != nil || len(result.Changes) == 0 || result.Changes[0].Field == "" {
 		t.Fatal("changed result JSON", w.Code)
+	}
+}
+
+func TestAccessRecheckInspectChanges(t *testing.T) {
+	source := &recheckConsoleSource{}
+	h, m := identityFixtureSource(t, false, observation.DefaultConfig(), source)
+	cookie, _ := login(t, h)
+	selection := observation.AccessSelection{Generation: m.State().CurrentID, User: "reader", Group: "files", Dataset: "vault/photos"}
+	source.mu.Lock()
+	source.changed = true
+	source.mu.Unlock()
+	refreshRecheckFixture(t, m, selection.Generation)
+	current := m.State().CurrentID
+	for _, fragment := range []bool{false, true} {
+		get := func(path string) string {
+			t.Helper()
+			r := req("GET", path, "")
+			r.AddCookie(cookie)
+			if fragment {
+				r.Header.Set("HX-Request", "true")
+			}
+			w := serve(h, r)
+			body := html.UnescapeString(w.Body.String())
+			if w.Code != 200 || fragment && strings.Contains(body, "<!doctype") {
+				t.Fatal("unexpected inspection response", path, w.Code)
+			}
+			return body
+		}
+		body := get(accessRecheckURL(selection))
+		if strings.Contains(body, "/access-preview?") || strings.Contains(body, "Proposed permissions") {
+			t.Fatal("changed selection must be chosen again")
+		}
+		for _, tc := range []struct{ label, path, filter, want string }{
+			{"Look up user", "/users", "reader", "Candidate dedicated groups"},
+			{"Look up group", "/groups", "files", "Primary members"},
+			{"Search datasets", "/storage/datasets", "vault/photos", `id="row-999"`},
+		} {
+			q := url.Values{"generation": {current}, "filter": {tc.filter}}
+			if tc.path != "/storage/datasets" {
+				q.Set("exact", "true")
+			}
+			target := tc.path + "?" + q.Encode()
+			if !strings.Contains(body, `href="`+target+`" hx-get="`+target+`"`) || !strings.Contains(body, ">"+tc.label+"</a>") {
+				t.Fatal("missing current observation link", tc.label)
+			}
+			result := get(target)
+			if tc.path == "/storage/datasets" && (!strings.Contains(result, `id="row-998"`) || strings.Contains(result, `id="row-21"`)) {
+				t.Fatal("expected only dataset names containing the original name")
+			}
+			if !strings.Contains(result, tc.want) || strings.Contains(result, "Choose a sharing candidate") || strings.Contains(result, "Proposed permissions") {
+				t.Fatal("unexpected current record or automatic selection", tc.label)
+			}
+		}
+	}
+	source.mu.Lock()
+	defer source.mu.Unlock()
+	if source.reads != 2 {
+		t.Fatal("inspection initiated collection", source.reads)
 	}
 }
 
