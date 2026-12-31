@@ -45,6 +45,14 @@ independent checks. Reject missing or mixed selections and stale generations, an
 withhold intended rights for blocked records. Cover printable ASCII identity names.
 Verify no write or grant occurs. Native and browser qualification remain pending.
 
+Start at a selected dataset and follow the account picker into that same
+permission preview in full HTML and HTMX. Compare another account without
+reselecting the dataset. Cover more than 50 pairs, ordering, numeric IDs,
+user and group searches, resetting an empty search, excluded accounts,
+blocked datasets, missing pools and stale or superseded observations.
+Reject mixed selections and unknown GUIDs. Verify cached reads and unchanged
+API inputs. Check keyboard operation and narrow layouts at final qualification.
+
 Compare visible picker rows with selected previews for mounted, unavailable,
 missing, ambiguous, read-only, nested and overlapping mounts. Verify pool-root
 and unhealthy-pool blockers accumulate with mount findings. Keep blocked rows

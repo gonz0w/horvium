@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: BSD-3-Clause
+package observation
+
+import (
+	"cmp"
+	"context"
+	"slices"
+	"strings"
+
+	"github.com/gonz0w/horvium/internal/inventory"
+)
+
+const AccessCandidatePageSize = 50
+
+type AccessCandidate struct {
+	User, Group string
+	UID, GID    uint32
+}
+
+type AccessCandidatePage struct {
+	Dataset inventory.Dataset
+	Rows    []AccessCandidate
+	Total   int
+	More    bool
+}
+
+// AccessCandidates lists observed candidate pairs for one exact dataset. The
+// chosen pair still requires AccessPreview validation before proposing rights.
+func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID, filter string, offset int) (AccessCandidatePage, error) {
+	_, err := m.query(Query{Generation: generation, Filter: filter, Offset: offset, Limit: AccessCandidatePageSize})
+	if err != nil || generation == "" || datasetGUID == "" || len(datasetGUID) > m.config.Limits.MaxFieldBytes {
+		return AccessCandidatePage{}, ErrQuery
+	}
+	if err := ctx.Err(); err != nil {
+		return AccessCandidatePage{}, err
+	}
+	select {
+	case m.readers <- struct{}{}:
+		defer func() { <-m.readers }()
+	default:
+		return AccessCandidatePage{}, ErrBusy
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	g, err := m.resolve(generation)
+	if err != nil || g != m.current {
+		return AccessCandidatePage{}, ErrExpired
+	}
+	fresh := func() error {
+		for _, section := range []int{identitySection, 2, 3} {
+			f := m.freshness(g, section)
+			if f.Status != inventory.OK {
+				return ErrUnavailable
+			}
+			if f.Stale {
+				return ErrExpired
+			}
+		}
+		return nil
+	}
+	if err := fresh(); err != nil {
+		return AccessCandidatePage{}, err
+	}
+	var dataset inventory.Dataset
+	for i, d := range g.snapshot.Datasets.Data {
+		if i%256 == 0 && ctx.Err() != nil {
+			return AccessCandidatePage{}, ctx.Err()
+		}
+		if d.GUID == datasetGUID {
+			dataset = d
+			break
+		}
+	}
+	if dataset.Name == "" {
+		return AccessCandidatePage{}, ErrQuery
+	}
+	poolName, _, _ := strings.Cut(dataset.Name, "/")
+	poolPresent := false
+	for i, pool := range g.snapshot.Pools.Data {
+		if i%256 == 0 && ctx.Err() != nil {
+			return AccessCandidatePage{}, ctx.Err()
+		}
+		if pool.Name == poolName {
+			poolPresent = true
+			break
+		}
+	}
+	if !poolPresent {
+		return AccessCandidatePage{}, ErrUnavailable
+	}
+	// The public directory bounds this index and the matching group indices.
+	users := make(map[string]uint32, len(g.identities.directory.Users))
+	for i, user := range g.identities.directory.Users {
+		if i%256 == 0 && ctx.Err() != nil {
+			return AccessCandidatePage{}, ctx.Err()
+		}
+		if len(user.Blockers) == 0 {
+			users[user.Name] = user.UID
+		}
+	}
+	groups := g.identities.groups
+	indices := make([]int, 0, len(groups))
+	for i, group := range groups {
+		if i%256 == 0 && ctx.Err() != nil {
+			return AccessCandidatePage{}, ctx.Err()
+		}
+		_, known := users[group.CandidateUser]
+		if group.CandidateUser != "" && known && (strings.Contains(group.Name, filter) || strings.Contains(group.CandidateUser, filter)) {
+			indices = append(indices, i)
+		}
+	}
+	slices.SortFunc(indices, func(a, b int) int { return cmp.Compare(groups[a].Name, groups[b].Name) })
+	if err := ctx.Err(); err != nil {
+		return AccessCandidatePage{}, err
+	}
+	if err := fresh(); err != nil {
+		return AccessCandidatePage{}, err
+	}
+	page := AccessCandidatePage{Dataset: dataset, Total: len(indices), Rows: make([]AccessCandidate, 0)}
+	if offset >= len(indices) {
+		return page, nil
+	}
+	end := offset + min(AccessCandidatePageSize, len(indices)-offset)
+	page.More = end < len(indices)
+	for _, i := range indices[offset:end] {
+		group := groups[i]
+		page.Rows = append(page.Rows, AccessCandidate{User: group.CandidateUser, Group: group.Name, UID: users[group.CandidateUser], GID: group.GID})
+	}
+	return page, nil
+}

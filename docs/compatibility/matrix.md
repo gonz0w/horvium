@@ -13,6 +13,9 @@ Console membership and preview links open exact local names in the same
 observation. Exact name search is case-sensitive and grants no access.
 The authenticated permission preview uses that same generation and reports intended
 rights only for unblocked selections. It grants no access and adds no native claim.
+The Console also opens this preview from dataset details. Operators can
+search candidate users and groups and compare another account on the same
+dataset. The API and CLI still require the complete selection.
 Read-only selection recheck compares the current observation with a retained prior
 baseline and reports changes without granting rights. Native, browser and end-to-end
 qualification remain pending.

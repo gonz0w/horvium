@@ -22,7 +22,7 @@ func accessRecheckURL(selection observation.AccessSelection) string {
 }
 
 func (a *app) accessRecheckAPI(w http.ResponseWriter, r *http.Request) {
-	selection, _, err := parseAccessSelection(r, false)
+	selection, err := parseAccessSelection(r)
 	if err != nil {
 		a.fail(w, r, err, true, view{})
 		return
@@ -38,7 +38,7 @@ func (a *app) accessRecheckAPI(w http.ResponseWriter, r *http.Request) {
 func (a *app) accessRecheck(w http.ResponseWriter, r *http.Request) {
 	recheck := &accessRecheckView{}
 	v := view{Title: "Recheck selection", Path: "/users", CSRF: admin.RequestCSRF(r), State: a.manager.State(), Identity: true, Recheck: recheck}
-	selection, _, err := parseAccessSelection(r, false)
+	selection, err := parseAccessSelection(r)
 	if err == nil {
 		recheck.Result, err = a.manager.AccessRecheck(r.Context(), selection)
 	}

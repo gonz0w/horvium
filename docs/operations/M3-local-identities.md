@@ -37,6 +37,32 @@ ACLs or an export.
 
 ## Preview permissions in the Console
 
+You can start with a dataset in **Storage** → **Datasets** or with an account
+in **Users** or **Groups**. Both paths use the same current observation and
+open a read-only permission preview.
+
+### Start with a dataset
+
+1. In **Storage**, open **Datasets** and select the dataset to inspect.
+   Follow **Choose a sharing candidate** in its detail.
+2. Compare the candidate users and groups, including their UIDs and GIDs. The
+   list shows up to 50 pairs per page, ordered by group name. To narrow it,
+   enter part of a user or group name in **Filter by user or group** and choose
+   **Apply**. Matching is case-sensitive. Clear the filter to see all pairs.
+3. Choose **Preview permissions** for a pair. Review the dataset and pool
+   identifiers, observed blockers, proposed permissions, required denials and
+   independent checks described below. A blocked dataset can still be opened
+   for review. Use **Choose another account** to compare another candidate for
+   the same dataset.
+
+If there are no matching pairs, clear or change the filter. If the selected
+dataset's pool record is unavailable, or the observation is stale or
+unavailable, request collection, load the current observation and select the
+dataset again. A candidate remains a starting point for review. The preview
+does not grant access.
+
+### Start with a user or group
+
 1. In **Users**, open an account and follow a candidate group under **Sharing
    eligibility**. Alternatively, open a group in **Groups** and follow its
    candidate user to the permission preview. If there is no candidate, inspect

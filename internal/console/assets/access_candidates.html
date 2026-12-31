@@ -1,0 +1,29 @@
+<!-- SPDX-License-Identifier: BSD-3-Clause -->
+{{define "access-candidates"}}<section class="section" aria-labelledby="candidate-dataset">
+<h2 id="candidate-dataset" class="mono">{{.CandidatePicker.Dataset}}</h2>
+<p>Dataset GUID <code>{{.CandidatePicker.GUID}}</code></p>
+<p class="notice"><strong>No access granted.</strong> Each group below has one local member. Open a preview to see blockers and outstanding checks for this dataset.</p>
+<form class="filters" action="/access-preview" method="get" hx-get="/access-preview" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">
+<input type="hidden" name="generation" value="{{.Generation}}">
+<input type="hidden" name="dataset_guid" value="{{.CandidatePicker.GUID}}">
+<div><label for="filter">Filter by user or group</label><input type="search" id="filter" name="filter" value="{{.Filter}}" maxlength="4096"></div>
+<button id="apply-filters" type="submit">Apply</button>
+{{with .CandidatePicker.Clear}}<a href="{{.}}" hx-get="{{.}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Clear filter</a>{{end}}
+</form>
+{{if .CandidatePicker.Rows}}
+<div class="table-scroll"><table>
+<caption>Matching user and group pairs · {{.CandidatePicker.First}}–{{.CandidatePicker.Last}} of {{.Total}}</caption>
+<thead><tr><th scope="col">Group</th><th scope="col">GID</th><th scope="col">User</th><th scope="col">UID</th><th scope="col">Permissions</th></tr></thead>
+<tbody>{{range .CandidatePicker.Rows}}<tr>
+<th scope="row" class="mono">{{.Group}}</th><td>{{.GID}}</td><td class="mono">{{.User}}</td><td>{{.UID}}</td>
+<td><a aria-label="Preview permissions for {{.User}} with {{.Group}}" href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Preview permissions</a></td>
+</tr>{{end}}</tbody>
+</table></div>
+{{else if .Filter}}<p>No matching candidates on this page. Clear the filter or try another name.</p>
+{{else if .Previous}}<p>No candidates on this page. Return to the previous page.</p>
+{{else}}<p>No local candidates found. Inspect <a href="/users?generation={{.Generation}}">Users</a> or <a href="/groups?generation={{.Generation}}">Groups</a> for membership and local blockers.</p>{{end}}
+{{if or .Previous .Next}}<nav class="pagination" aria-label="Candidate pages">
+{{with .Previous}}<a href="{{.}}" hx-get="{{.}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Previous page</a>{{end}}
+{{with .Next}}<a href="{{.}}" hx-get="{{.}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Next page</a>{{end}}
+</nav>{{end}}
+</section>{{end}}
