@@ -103,6 +103,12 @@ For M3-SMB-ID-001, M3-SMB-SCOPE-001 and M3-SMB-ACCESS-001, exercise the
 partial SMB-T02 recheck through the Console, authenticated API and CLI. Cover no
 newer observation, unchanged selection with an updated preview, and changed
 selection with before and after differences, withheld rights and reselection.
+For a changed selection, follow **Look up user**, **Look up group** and
+**Search datasets** in full HTML and HTMX. Verify the comparison's current
+generation, exact identity names, substring dataset search and no dataset
+preselection. Cover missing and reused names, noncandidates and changed IDs or
+GUIDs. Require deliberate reselection and keep the fresh Users fallback. Confirm
+that no proposed rights or automatic preview appear in the changed result.
 Vary selected names, IDs, primary and supplementary groups, membership, pool and
 dataset GUIDs, pool health, visible mount checks and blockers. Usage changes alone
 do not change the selection. Cover current and retained prior baseline, expired,

@@ -120,9 +120,15 @@ not trigger another collection.
 
 An unchanged selection shows an updated preview. Use its recheck link for the
 next comparison. If the selection changed, review the **Before** and **After**
-values. The comparison withholds proposed rights until you return to **Users**
-and select again. If the baseline has expired or an observation is stale or
-unavailable, obtain a current observation and reselect. When mount evidence is
+values. Use **Look up user** or **Look up group** to find the original name in
+the observation shown as current in the comparison. These exact searches include
+identities without sharing candidates. **Search datasets** searches for the
+original dataset name in that observation without selecting a dataset. Names can
+be missing or reused. Check the UID, GID and dataset and pool GUIDs, then select
+the identity and dataset again. The comparison withholds proposed rights until
+you make a new selection. You can also start again from **Users**. If the
+baseline has expired or an observation is stale or unavailable, obtain a
+current observation and reselect. When mount evidence is
 unavailable or the selection exceeds the form limit, use the standard collection
 request and choose a fresh selection afterward. Normal previews still require
 one matching generation.

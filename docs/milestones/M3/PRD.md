@@ -52,6 +52,9 @@ An operator can recheck the selected preview against a newer observation and see
 whether the selection changed before choosing it again. An operator can request
 collection from a selected preview and continue to the same comparison without
 recovering the original selection from browser history.
+When a selection changes, operators can look up the original identity names and
+search the original dataset name in the comparison's current observation before
+checking identifiers and selecting again. Names can be missing or reused.
 The preview reports available mount observations and withholds proposed rights
 when those observations identify a blocker or cannot be used.
 An operator can inspect the selected filesystem locally before first use without
