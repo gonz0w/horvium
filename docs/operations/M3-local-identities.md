@@ -52,6 +52,8 @@ open a read-only permission preview.
    applying. Both searches are case-sensitive. An empty name shows all pairs.
    Applying a search starts at the first page. Choose **Clear filter** to clear
    the name and **Exact name** and see all pairs from the first page.
+   Follow a candidate user or group name to inspect that exact identity's
+   memberships and local blockers in the same observation.
 3. Choose **Preview permissions** for a pair. Review the dataset and pool
    identifiers, observed blockers, proposed permissions, required denials and
    independent checks described below. A blocked dataset can still be opened
@@ -63,10 +65,14 @@ open a read-only permission preview.
 
 If an exact search has no matching pairs, check the spelling and case, or clear
 **Exact name** and choose **Apply** to search for part of a name. You can also
-clear or change the filter. If the selected dataset's pool record is unavailable,
-or the observation is stale or unavailable, request collection, load the current
-observation and select the dataset again. A candidate remains a starting point for
-review. The preview does not grant access.
+clear or change the filter. A search with no candidate pairs does not establish
+that the identity is missing. Choose **Search Users** or **Search Groups** to
+inspect all matching identities, including blocked records. These links keep the
+applied name and search mode in the same observation, start at the first page
+and leave **Candidates only** clear. If the selected dataset's pool record is
+unavailable, or the observation is stale or unavailable, request collection,
+load the current observation and select the dataset again. A candidate remains
+a starting point for review. The preview does not grant access.
 
 ### Start with a user or group
 

@@ -17,6 +17,7 @@ type candidateRow struct {
 
 type candidatePicker struct {
 	Dataset, GUID, Clear string
+	Users, Groups        identityCandidate
 	First, Last          int
 	Rows                 []candidateRow
 }
@@ -111,6 +112,8 @@ func (a *app) accessCandidates(w http.ResponseWriter, r *http.Request, q url.Val
 		return
 	}
 	picker.Dataset, picker.GUID = page.Dataset.Name, page.Dataset.GUID
+	picker.Users = identityCandidate{Name: "Search Users", URL: identitySearchURL("/users", v.Generation, v.Filter, v.ExactName)}
+	picker.Groups = identityCandidate{Name: "Search Groups", URL: identitySearchURL("/groups", v.Generation, v.Filter, v.ExactName)}
 	if len(page.Rows) > 0 {
 		picker.First, picker.Last = offset+1, offset+len(page.Rows)
 	}
