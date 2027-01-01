@@ -234,7 +234,13 @@ uses the updated baseline after an unchanged comparison. It does not extend
 retention. Other return paths and the JSON refresh contract reject these fields.
 
 A successful standard submission redirects to the server-built comparison URL.
-HTMX keeps the displayed preview and offers the same link in the status message.
+When validation has already compared a newer retained observation, HTMX shows
+that comparison in the workspace and replaces the browser URL with the same
+recheck GET. It does not start another collection. A changed selection
+withholds proposed rights. An unchanged selection uses the newer baseline.
+When the current generation still matches the baseline, including during an
+active collection, HTMX keeps the displayed preview and offers the recheck link
+in the status message.
 If validation finds an expired baseline or unavailable observation, reject the
 request without collecting and withhold the stale preview. Render the fresh Users
 and Datasets recovery links without selection, generation or filters. Return 409

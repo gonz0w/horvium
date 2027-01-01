@@ -85,6 +85,9 @@ An operator can recheck the selected preview against a newer observation and see
 whether the selection changed before choosing it again. An operator can request
 collection from a selected preview and continue to the same comparison without
 recovering the original selection from browser history.
+If a newer observation is already available, the Console shows the comparison
+immediately. A changed selection withholds proposed rights. An unchanged
+selection advances the preview to the newer observation.
 If a permission preview, dataset-first candidate picker or recheck encounters an
 expired or unavailable observation, operators can start again from the current
 Users or Datasets observation. They request collection if needed and reselect.

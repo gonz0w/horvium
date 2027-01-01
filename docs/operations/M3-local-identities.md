@@ -182,11 +182,13 @@ The preview never grants access. To compare a selected preview with a newer
 observation, wait for the scheduled refresh or choose **Request collection**.
 When the preview has mount evidence and the selection fits the form limit, the
 request keeps the selected user, group, dataset and observation for the comparison.
-With progressive interaction, use **Recheck selection** in the collection status
-after collection finishes. With a standard form, the request opens the comparison
-directly. If it says **No newer observation**, wait for collection to finish and
-use **Recheck selection** again. An active collection or newer observation does
-not trigger another collection.
+With progressive interaction, if a newer observation is already available the
+comparison appears immediately. The browser address changes to that recheck.
+Otherwise, use **Recheck selection** in the collection status after collection
+finishes. With a standard form, the request opens the comparison directly. If it
+says **No newer observation**, wait for collection to finish and use **Recheck
+selection** again. An active collection or newer observation does not trigger
+another collection.
 
 An unchanged selection shows an updated preview with the current observed byte
 values. Its **Search pools** link searches the pool name in that observation

@@ -68,7 +68,13 @@ func (a *app) accessRecheck(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, err, false, v)
 		return
 	}
+	a.renderAccessRecheck(w, r, v)
+}
+
+func (a *app) renderAccessRecheck(w http.ResponseWriter, r *http.Request, v view) {
+	recheck := v.Recheck
 	result := recheck.Result
+	selection := result.Selection
 	v.Generation = result.CurrentGeneration
 	switch {
 	case len(result.Changes) != 0:
@@ -121,7 +127,7 @@ func (v view) RefreshSelection() *observation.AccessSelection {
 func (a *app) refreshAccess(w http.ResponseWriter, r *http.Request) {
 	form := r.PostForm
 	s := observation.AccessSelection{Generation: form.Get("generation"), User: form.Get("user"), Group: form.Get("group"), Dataset: form.Get("dataset")}
-	requested, err := a.manager.RefreshAccess(r.Context(), s)
+	requested, result, err := a.manager.RefreshAccess(r.Context(), s)
 	v := view{Path: "/users", Title: "Recheck selection", Identity: true, CSRF: admin.RequestCSRF(r), State: a.manager.State()}
 	fragment := r.Header.Get("HX-Request") == "true"
 	if errors.Is(err, observation.ErrExpired) || errors.Is(err, observation.ErrUnavailable) || errors.Is(err, observation.ErrNotRunning) {
@@ -134,6 +140,13 @@ func (a *app) refreshAccess(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if fragment {
+		if err == nil && result.CurrentGeneration != s.Generation {
+			w.Header().Set("HX-Retarget", "#workspace")
+			w.Header().Set("HX-Replace-Url", accessRecheckURL(s))
+			v.Recheck = &accessRecheckView{Result: result}
+			a.renderAccessRecheck(w, r, v)
+			return
+		}
 		if err != nil {
 			_, v.ErrorCode, v.Error = resultError(err)
 		} else {
