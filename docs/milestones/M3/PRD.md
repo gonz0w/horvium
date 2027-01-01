@@ -79,10 +79,13 @@ collection from a selected preview and continue to the same comparison without
 recovering the original selection from browser history.
 When a selection changes, operators can look up the original identity names and
 search the original dataset name in the comparison's current observation before
-checking identifiers and selecting again. Changed UID, primary GID and dedicated
-GID values each link from both sides of the comparison to matching local records
-in the current observation. Names and IDs can be missing or reused, and IDs can
-match multiple or blocked records. A lookup does not select a record.
+checking identifiers and selecting again. Changed numeric UID, primary GID and
+dedicated GID values link from the comparison to matching local records
+in the current observation. When a selected user or dedicated group is missing,
+the comparison keeps its former IDs and reports that their bindings are no longer
+observed. The old primary GID can still match a group. Names and IDs can be missing
+or reused, and IDs can match multiple or blocked records. Only numeric values link
+to ID searches. A lookup does not select a record.
 The preview reports available mount observations and withholds proposed rights
 when those observations identify a blocker or cannot be used.
 An operator can inspect the selected filesystem locally before first use without

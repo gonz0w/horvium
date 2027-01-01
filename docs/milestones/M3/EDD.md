@@ -179,9 +179,13 @@ selection. In the changed result, **Look up user** and **Look up group** search
 the original names exactly in the comparison's current generation, including
 noncandidates. **Search datasets** searches for the original dataset name as a
 substring in that generation without preselection. For a changed UID, primary
-GID or dedicated GID, both before and after values link to the existing exact ID
-filter in that current generation. An old ID may be missing or reused. Results
-can include duplicate or blocked records. These links do not select a record.
+GID or dedicated GID, each numeric before and after value links to the existing
+exact ID filter in that current generation. An old ID may be missing or reused. Results
+can include duplicate or blocked records. When a selected user or dedicated group
+is missing, retain its former UID and primary GID or dedicated GID in the changes
+with **No longer observed** for the missing binding. A missing user does not imply
+its former primary group is missing. Only numeric values link to an ID search.
+These links do not select a record.
 Operators check IDs and GUIDs
 and reselect because names can be missing or reused. Retain the fresh Users
 fallback. These Console links do not change API or CLI inputs and do not open a

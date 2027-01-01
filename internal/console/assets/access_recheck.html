@@ -20,7 +20,7 @@
 </table></div>
 <h3>Inspect the current observation</h3>
 <p>{{template "identity-link" .UserLookup}} · {{template "identity-link" .GroupLookup}} · {{template "identity-link" .DatasetSearch}}</p>
-<p>If an ID changed, both columns link to matches in the current observation. An ID may have been reused or may be missing. The user and group links above match exact names. Dataset results can include similar names. Compare the UID, GID and dataset GUID before selecting again. A name may have been reused.</p>
+<p>Each UID or GID links to matches in the current observation. If a name disappeared, its former ID may still be in use. The user and group links above match exact names. Dataset results can include similar names. Compare the UID, GID and dataset GUID before selecting again. A name may have been reused.</p>
 <p><a href="/users">Choose from the current Users observation</a> to start a fresh preview.</p>
 {{else if .Preview}}
 {{if eq .Status "No newer observation"}}<p>This selection still uses the same observation. Request collection or wait for a scheduled refresh, then recheck the selection.</p>{{else}}<p>The selected records match the newer observation. Review the current preview and its remaining checks below.</p>{{end}}
