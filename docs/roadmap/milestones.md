@@ -81,3 +81,13 @@ a [deployment security guide](../security/deployment-security.md) for software,
 image and operator responsibilities. Basic M3-M6 security, backup independence
 and restore obligations remain first-release work. This proposal assigns no release
 tag/date, changes no acceptance gate and requires reviewed implementation packets.
+
+## Suite service reuse
+
+At milestone entry, check existing Suite services and planned capabilities before
+building a parallel implementation. Prefer qualified reuse. Record any gap, local
+fallback and recovery test in the owning issue. Preserve standalone operation and
+all native gates.
+
+- [#152](https://github.com/gonz0w/horvium/issues/152) Offer scoped NFS exports for qualified consumers including Aervium EFS (gonz0w/aervium-core#138). Verify isolation and remount after interruption. File access proves neither EBS fencing nor S3 object semantics.
+- [#154](https://github.com/gonz0w/horvium/issues/154) Prefer application-owned consistency manifests for Codevium recovery sets. Horvium protects exports and independent copies. Confirm clean restore with the consumer and preserve recovery without cloud control. Assess block snapshots separately (gonz0w/aervium-core#126).
