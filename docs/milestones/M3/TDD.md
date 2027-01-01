@@ -308,6 +308,8 @@ named IDs, symbolic principals, and preservation of existing blockers. With
 changed or unavailable observations require one directory blocker, no names,
 and unchanged numeric IDs. Confirm local matches independently on FreeBSD
 before relying on them during the client access and denial checks.
+The [first-use identity cases](../../testing/M3/first-use.md#compare-local-identity-matches-and-candidates)
+separate local name matching from candidate review.
 
 For the single-user review, compare direct user, sole supplementary member
 and current owning group entries pointing to the same account. Check named

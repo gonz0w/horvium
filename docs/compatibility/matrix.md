@@ -110,6 +110,7 @@ Inspection failures return no report. Output errors and short writes return
 `output unavailable` and can leave partial output that must be discarded.
 The [FreeBSD first-use procedure](../testing/M3/first-use.md) describes the
 pending native checks, including [indexed ACL cases and controls](../testing/M3/first-use.md#compare-indexed-acl-findings).
+It also describes [local identity match and candidate cases](../testing/M3/first-use.md#compare-local-identity-matches-and-candidates).
 The [identity and access record](../testing/M3/identity-access.md)
 describes the separate evidence needed for effective rights, client exchange,
 SMB denial, inheritance, isolation, rotation and retirement.

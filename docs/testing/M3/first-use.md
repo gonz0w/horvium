@@ -126,6 +126,28 @@ preserved numeric IDs and the same ACL-derived findings when inspection otherwis
 completes. Record other blockers and `Pending` separately. These indexed findings
 do not evaluate deny order, inheritance or effective client rights.
 
+### Compare local identity matches and candidates
+
+Use only fixture states within the authorized run. If a state is unavailable,
+record that case as skipped. Compare each result with independent local records
+sampled around the inspection. A name match and a file-account candidate are
+separate observations. Only a unique match has `State` set to `matched` and
+includes `Name`. For named ACL entries, check these fields in `LocalIdentity`.
+
+| Case | Expected report |
+| --- | --- |
+| Equal user and group numbers | Resolve `LocalOwner` by UID and `LocalGroup` by GID independently, even when the numbers are equal. Named user and group ACL IDs use their respective namespaces. |
+| Missing or duplicate IDs | An absent ID gives `missing`. Multiple records for the same ID, including UID zero, give `ambiguous`. A named ACL entry in either state has an indexed blocker and no candidate. |
+| Symbolic principals | `owner@`, `group@` and `everyone@` remain symbolic. Compare `group@` with the separately reported `LocalGroup` and `OwnerGID` when reviewing its candidate. |
+| Changed or unavailable directory | Expect `unavailable` matches, one directory blocker, no names or candidates, and preserved numeric IDs and existing ACL findings when inspection otherwise completes. |
+| Shared group or blocked user | For a matched named group with multiple members or a matched blocked user, an `allow` entry with `list_directory` has an indexed blocker and no candidate. |
+| Different candidate UIDs | Compare each candidate's UID with the first candidate's UID. For each mismatch, expect a blocker identifying both entry indices. |
+
+As controls, compare a `deny` entry and an `allow` entry limited to ancillary
+reads. Neither supplies a candidate or triggers a missing-candidate blocker.
+Keep any name lookup blockers. A match does not establish effective identity,
+membership or access.
+
 ## Stop, preserve evidence and close the fixture
 
 Stop the affected case if the target or fixture identity is uncertain, an
