@@ -32,6 +32,18 @@ page links. An ID-only query does not select a record. Stale and unavailable
 observations retain their existing handling. The API and CLI do not accept this
 Console filter, and lookup reads only the cached observation.
 
+Link the user UID and primary GID in user details, and the group GID in group
+details, to the corresponding ID-only Users or Groups list in the displayed
+generation. Provide the same links in the dataset picker, selected preview and
+same-observation or unchanged recheck. The primary GID remains linked when its
+group name is unresolved. Link the dedicated group GID separately when it
+differs from the primary GID. A list narrowed by ID and name or candidates
+offers the same ID-only lookup. These
+links clear the name, candidate and page settings and do not select a record.
+Show all matching records, including blocked records and duplicates, or an
+empty result. Existing exact-name links and freshness rules remain unchanged.
+The lookup triggers no collection and changes no API, CLI or permissions.
+
 Link primary and supplementary memberships and the two identities in a
 permission preview by exact name within the displayed generation. Drop the
 source list's filters and offset so blocked records remain inspectable.

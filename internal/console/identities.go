@@ -13,6 +13,7 @@ import (
 // These are observations for an administrator to inspect before commissioning
 // file access. A candidate group alone cannot establish sharing readiness.
 type identityEligibility struct {
+	ID, PrimaryGID    string
 	Memberships       []membership
 	Candidates        []identityCandidate
 	CandidateUser     *identityCandidate
@@ -39,6 +40,50 @@ func identitySearchURL(path, generation, filter string, exact bool) string {
 		values.Set("exact", "true")
 	}
 	return path + "?" + values.Encode()
+}
+
+// Start at the first page without a selection. A numeric ID may be shared
+// by several local records, including records hidden by a candidate filter.
+func identityIDLink(path, generation, id string) identityCandidate {
+	label := "Users with UID "
+	if path == "/groups" {
+		label = "Groups with GID "
+	}
+	values := url.Values{"generation": {generation}, "id": {id}}
+	return identityCandidate{Name: label + id, URL: path + "?" + values.Encode()}
+}
+
+func (v view) AllMatches() *identityCandidate {
+	if v.IdentityID == "" || (v.Filter == "" && !v.CandidatesOnly) || v.Detail != nil || v.CandidatesWithheld {
+		return nil
+	}
+	link := identityIDLink(v.Path, v.Generation, v.IdentityID)
+	return &link
+}
+
+func (v view) IdentityLinks() []identityCandidate {
+	if v.Detail == nil || v.Detail.Eligibility == nil {
+		return nil
+	}
+	e := v.Detail.Eligibility
+	links := []identityCandidate{identityIDLink(v.Path, v.Generation, e.ID)}
+	if !e.Group {
+		links = append(links, identityIDLink("/groups", v.Generation, e.PrimaryGID))
+	}
+	return links
+}
+
+func (p *accessPreviewView) IdentityLinks() []identityCandidate {
+	user, group := p.Result.User, p.Result.Group
+	generation := p.Result.Generation
+	links := []identityCandidate{
+		identityIDLink("/users", generation, strconv.FormatUint(uint64(user.UID), 10)),
+		identityIDLink("/groups", generation, strconv.FormatUint(uint64(user.PrimaryGID), 10)),
+	}
+	if group.GID != user.PrimaryGID {
+		links = append(links, identityIDLink("/groups", generation, strconv.FormatUint(uint64(group.GID), 10)))
+	}
+	return links
 }
 
 func identityNames(names []string) string {
@@ -80,7 +125,7 @@ func (a *app) users(r *http.Request, q observation.Query, v *view) (bool, error)
 		if user.NoLogin {
 			shell = "No interactive shell observed"
 		}
-		eligibility := &identityEligibility{Blockers: user.Blockers, Pending: user.Pending, Stale: p.Freshness.Stale}
+		eligibility := &identityEligibility{ID: uid, PrimaryGID: gid, Blockers: user.Blockers, Pending: user.Pending, Stale: p.Freshness.Stale}
 		var primaryNames []string
 		if user.PrimaryGroup != "" {
 			primaryNames = []string{user.PrimaryGroup}
@@ -117,7 +162,7 @@ func (a *app) groups(r *http.Request, q observation.Query, v *view) (bool, error
 	for _, group := range p.Rows {
 		gid := strconv.FormatUint(uint64(group.GID), 10)
 		primary, supplementary := identityNames(group.PrimaryMembers), identityNames(group.SupplementaryMembers)
-		eligibility := &identityEligibility{Group: true, Blockers: group.Blockers, Stale: p.Freshness.Stale}
+		eligibility := &identityEligibility{ID: gid, Group: true, Blockers: group.Blockers, Stale: p.Freshness.Stale}
 		eligibility.Memberships = []membership{
 			{"Primary members", "/users", "None observed", group.PrimaryMembers},
 			{"Supplementary members", "/users", "None observed", group.SupplementaryMembers},

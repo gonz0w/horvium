@@ -29,6 +29,15 @@ counts, paging and selection links. An ID-only filter must not select a record.
 Check missing, stale and unavailable observations and confirm that lookup does
 not collect or grant access. Keep the filter out of storage, API and CLI queries.
 
+Follow UID and GID links from user and group details, the dataset picker,
+selected preview and same-observation and unchanged rechecks in full HTML and
+HTMX. Include an unresolved primary group, a different dedicated group, blocked
+records and duplicate IDs. From an ID list narrowed by name or candidates,
+follow the ID-only lookup. Verify the displayed generation and ID are retained,
+other filters and page settings are cleared, no record is selected automatically,
+and an empty result remains possible. Preserve exact-name navigation, changed
+recheck withholding and freshness handling. Confirm no collection or grant.
+
 For candidate discovery, check primary and supplementary sole members, blocked
 and shared groups, and a sole member without the corresponding candidate.
 Exercise candidates first on both lists with filtering, descending order and
