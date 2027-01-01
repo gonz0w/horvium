@@ -1,8 +1,8 @@
 # Record identity and SMB access qualification
 
-Use this record for the SMB-T02 identity checks for M3-SMB-ID-001 under
-[#150](https://github.com/gonz0w/horvium/issues/150), including the allowed
-and denied access observations relevant to M3-SMB-ACCESS-001. The
+Use this record for the SMB-T02 identity checks and SMB-T03 exchange and denial
+checks for M3-SMB-ID-001 under [#150](https://github.com/gonz0w/horvium/issues/150),
+including access observations relevant to M3-SMB-ACCESS-001. The
 [M3 Test Design](../../milestones/M3/TDD.md#fixture-and-client-matrix) owns
 the fixture, client matrix and complete cases. This record does not authorize
 provisioning or execution. A lab and its native and client work need separate
@@ -62,6 +62,36 @@ failed authentication, missing file or unidentified cause does not establish
 filesystem ACL denial. If the cause or binding to the session and object cannot
 be established, record the result as unverified. Do not infer a native or
 client result from a synthetic comparison.
+
+## Record exchange and denial
+
+For SMB-T03, use a separate receipt for each direction and client attempt.
+Link each receipt to the run, fixture and client details above. Identify the
+file-user session, disposable objects and expected lengths and digests without
+including file contents. Record each client operation and result, then link the
+independent server observation after each close.
+
+1. As A in Finder, create a nested directory and a file with deterministic bytes.
+   Close it and record the name, length and digest seen on the server.
+2. Reopen the file on Linux as A and compare its length and digest. Record the
+   append and rename. After close, compare the server's name, length and digest
+   with the expected values. Read the renamed file back in Finder and compare
+   its length and digest with the expected values after the append.
+3. Repeat the exchange with a new file, starting on Linux and reopening on
+   Finder. Record the same comparisons and the Linux readback.
+4. Record the length and digest after truncation and close. After deleting a
+   disposable child, verify its entry is absent on the server. Keep a known
+   file for the denial checks and verify that A can still read it.
+
+From each client, record separate attempts to connect and to access the known
+file by name as B, anonymously and as A with a wrong secret. Bind
+B's successful authentication to the same server instance and record the
+subsequent share denial. Record authentication failure separately from an
+authenticated access denial. For every attempt, record the observed response,
+whether any data or directory listing was returned, and the server-side hashes,
+ACLs and entries before and after. Denial requires no data or listing and
+unchanged hashes, ACLs and entries. If the result or its binding cannot be
+established, record it as unverified.
 
 ## Preserve the outcome
 
