@@ -86,7 +86,9 @@ collection from a selected preview and continue to the same comparison without
 recovering the original selection from browser history.
 When a selection changes, operators can look up the original identity names and
 search the original dataset name in the comparison's current observation before
-checking identifiers and selecting again. Changed numeric UID, primary GID and
+checking identifiers and selecting again. The Console shows the original UID,
+primary GID, dedicated GID, dataset GUID and pool GUID together even when only
+one field changed. Changed numeric UID, primary GID and
 dedicated GID values link from the comparison to matching local records
 in the current observation. When a selected user or dedicated group is missing,
 the comparison keeps its former IDs and reports that their bindings are no longer

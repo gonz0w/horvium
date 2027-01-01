@@ -102,7 +102,7 @@ func TestAccessRecheckJourney(t *testing.T) {
 			r.Header.Set("HX-Request", "true")
 		}
 		w = serve(h, r)
-		if w.Code != 200 || !strings.Contains(w.Body.String(), "Selection unchanged") || fragment && strings.Contains(w.Body.String(), "<!doctype") || !strings.Contains(w.Body.String(), `id="workspace"`) || !strings.Contains(w.Body.String(), "generation="+current) || !strings.Contains(w.Body.String(), "Proposed permissions") {
+		if strings.Contains(w.Body.String(), "Original identifiers") || w.Code != 200 || !strings.Contains(w.Body.String(), "Selection unchanged") || fragment && strings.Contains(w.Body.String(), "<!doctype") || !strings.Contains(w.Body.String(), `id="workspace"`) || !strings.Contains(w.Body.String(), "generation="+current) || !strings.Contains(w.Body.String(), "Proposed permissions") {
 			t.Fatal("unchanged selection recheck", w.Code)
 		}
 		checkFirstUse(t, w.Body.String(), "vault/photos", "/vault/photos", "files (GID 2001)", "Primary")
@@ -317,7 +317,7 @@ func TestAccessRefreshSelection(t *testing.T) {
 		r = req("GET", accessRecheckURL(sel), "")
 		r.AddCookie(cookie)
 		w = serve(h, r)
-		if w.Code != 200 || !strings.Contains(w.Body.String(), "Selection unchanged") || !strings.Contains(w.Body.String(), `name="generation" value="`+current+`"`) {
+		if strings.Contains(w.Body.String(), "Original identifiers") || w.Code != 200 || !strings.Contains(w.Body.String(), "Selection unchanged") || !strings.Contains(w.Body.String(), `name="generation" value="`+current+`"`) {
 			t.Fatal("did not advance refresh baseline", w.Code)
 		}
 	}
@@ -401,6 +401,20 @@ func TestAccessRecheckChangedIDs(t *testing.T) {
 	}
 }
 
+func checkOriginalIdentifiers(t *testing.T, body, gid string) {
+	t.Helper()
+	_, rest, ok := strings.Cut(body, "<h3>Original identifiers</h3>")
+	facts, _, end := strings.Cut(rest, "</dl>")
+	if !ok || !end || strings.Contains(facts, "<a ") {
+		t.Fatal("missing plain original identifiers")
+	}
+	for field, id := range map[string]string{"UID": "1001", "Primary GID": "2001", "Dedicated GID": gid, "Dataset GUID": "18446744073709551614", "Pool GUID": "18446744073709551615"} {
+		if !strings.Contains(facts, `<dt>`+field+`</dt><dd class="mono">`+id+`</dd>`) {
+			t.Errorf("missing original %s %s", field, id)
+		}
+	}
+}
+
 func TestAccessRecheckMissingIdentities(t *testing.T) {
 	source := &recheckConsoleSource{}
 	mounts := []observation.MountRecord{{Type: "zfs", Source: "vault/photos", Path: "/vault/photos"}}
@@ -432,6 +446,7 @@ func TestAccessRecheckMissingIdentities(t *testing.T) {
 	for _, fragment := range []bool{false, true} {
 		get := recheckGetter(t, h, cookie, fragment)
 		body := get(path)
+		checkOriginalIdentifiers(t, body, "3001")
 		if strings.Count(body, `<td class="mono">No longer observed</td>`) != 5 || strings.Contains(body, "Proposed permissions") || strings.Contains(body, "/access-preview?") {
 			t.Fatal("missing bindings must be plain text without a preview")
 		}
@@ -487,11 +502,12 @@ func TestAccessRecheckMissingStorage(t *testing.T) {
 			r.AddCookie(cookie)
 			w := serve(h, r)
 			var result observation.AccessRecheck
-			if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil || result.Preview != nil || result.CurrentGeneration != m.State().CurrentID || !slices.Equal(result.Changes, tc.want) {
+			if strings.Contains(w.Body.String(), `"Original"`) || w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil || result.Preview != nil || result.CurrentGeneration != m.State().CurrentID || !slices.Equal(result.Changes, tc.want) {
 				t.Fatal("unexpected storage comparison", w.Code, result.Changes)
 			}
 			for _, fragment := range []bool{false, true} {
 				body := recheckGetter(t, h, cookie, fragment)(path)
+				checkOriginalIdentifiers(t, body, "2001")
 				for _, change := range tc.want {
 					if !strings.Contains(body, `<th scope="row">`+change.Field+`</th>`) || !strings.Contains(body, `<td class="mono">`+change.Before+`</td>`) || !strings.Contains(body, `<td class="mono">`+change.After+`</td>`) {
 						t.Fatal("missing comparison", change)

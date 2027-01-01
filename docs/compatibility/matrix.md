@@ -53,8 +53,10 @@ recheck can open the same dataset's first candidate page filtered by that UID.
 No pair is selected. Changed rechecks do not offer this comparison.
 Read-only selection recheck compares the current observation with a retained prior
 baseline and reports changes without granting rights. After a change, Console
-links look up the original user and group names and search the dataset name in
-the comparison's current observation. Changed numeric UID, primary GID and
+shows the original UID, primary GID, dedicated GID, dataset GUID and pool GUID
+together for comparison before reselection. Console links look up the original
+user and group names and search the dataset name in the comparison's current
+observation. Changed numeric UID, primary GID and
 dedicated GID values link to exact ID searches in that same
 observation. Results can be empty or include reused IDs, duplicates and blocked
 records. When a selected user or dedicated group disappears, the comparison

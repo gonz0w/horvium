@@ -191,9 +191,12 @@ values. Its **Search pools** link searches the pool name in that observation
 without preselecting a result. Compare the GUID because similar names can appear.
 The selected preview also offers this search. Use its recheck link for the
 next comparison. If the selection changed, review the **Before** and **After**
-values. Use **Look up user** or **Look up group** to find the original name in
-the observation shown as current in the comparison. These exact searches include
-identities without sharing candidates. For a changed UID, primary GID or
+values. **Original identifiers** shows the UID, primary GID, dedicated GID,
+dataset GUID and pool GUID from the original observation together, even when
+only one field changed. Compare them with the current observation before
+selecting again. Use **Look up user** or **Look up group** to find the original
+name in the observation shown as current in the comparison. These exact searches
+include identities without sharing candidates. For a changed UID, primary GID or
 dedicated GID, each number in **Before** and **After** offers a link to find
 matching users or groups in that same current observation. If the selected user
 or dedicated group is no longer observed, the comparison keeps its former IDs

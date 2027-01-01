@@ -10,7 +10,15 @@ import (
 )
 
 type AccessChange struct{ Field, Before, After string }
+
+// AccessIdentifiers keeps the validated baseline visible during reselection.
+type AccessIdentifiers struct {
+	UID, PrimaryGID, DedicatedGID uint32
+	DatasetGUID, PoolGUID         string
+}
+
 type AccessRecheck struct {
+	Original          *AccessIdentifiers `json:"-"`
 	Selection         AccessSelection
 	CurrentGeneration string
 	Changes           []AccessChange

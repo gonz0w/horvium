@@ -18,6 +18,16 @@
 <td class="mono">{{.After}}{{with $.IDLookup .Field .After}}<br>{{template "identity-link" .}}{{end}}</td>
 </tr>{{end}}</tbody>
 </table></div>
+{{with .Result.Original}}
+<h3>Original identifiers</h3>
+<dl class="facts">
+<div><dt>UID</dt><dd class="mono">{{.UID}}</dd></div>
+<div><dt>Primary GID</dt><dd class="mono">{{.PrimaryGID}}</dd></div>
+<div><dt>Dedicated GID</dt><dd class="mono">{{.DedicatedGID}}</dd></div>
+<div><dt>Dataset GUID</dt><dd class="mono">{{.DatasetGUID}}</dd></div>
+<div><dt>Pool GUID</dt><dd class="mono">{{.PoolGUID}}</dd></div>
+</dl>
+{{end}}
 <h3>Inspect the current observation</h3>
 <p>{{template "identity-link" .UserLookup}} · {{template "identity-link" .GroupLookup}} · {{template "identity-link" .DatasetSearch}}</p>
 <p>Each UID or GID links to matches in the current observation. If a name disappeared, its former ID may still be in use. The user and group links above match exact names. Dataset results can include similar names. Compare the UID, GID and dataset GUID before selecting again. A name may have been reused.</p>

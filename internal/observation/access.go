@@ -85,6 +85,10 @@ func (m *Manager) access(ctx context.Context, s AccessSelection, recheck bool) (
 		}
 		result.Changes = compareAccess(baseline, g, before, current)
 		if len(result.Changes) > 0 {
+			result.Original = &AccessIdentifiers{
+				UID: before.User.UID, PrimaryGID: before.User.PrimaryGID, DedicatedGID: before.Group.GID,
+				DatasetGUID: before.Dataset.GUID, PoolGUID: before.Pool.GUID,
+			}
 			return result, nil
 		}
 		if err = current.validateSelection(s); err != nil {

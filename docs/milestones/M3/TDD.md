@@ -190,6 +190,11 @@ the former numeric IDs into the current generation, including a primary group
 that still exists and reused or absent IDs. Check the missing marker has no ID
 link. Require deliberate reselection and keep the fresh Users fallback. Confirm
 that no proposed rights or automatic preview appear in the changed result.
+For storage-only and missing-identity changes, verify **Original identifiers**
+shows the baseline UID, primary GID, dedicated GID, dataset GUID and pool GUID
+together in full HTML and HTMX. Check the help directs comparison before
+reselection. Keep the differences and current lookups available, with no preview
+or automatic selection. Confirm the JSON and CLI results remain unchanged.
 Remove the selected dataset and pool separately and together. Verify their former
 names and GUIDs and **No longer observed** values in JSON, full HTML and HTMX.
 With the dataset absent, cover a surviving pool with unchanged values and one
