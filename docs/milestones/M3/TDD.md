@@ -392,6 +392,8 @@ Use the [identity and access record](../../testing/M3/identity-access.md)
 to connect the native observations to each client result. Keep the stricter
 file denial for A separate from the share denial for authenticated B in
 SMB-T03. Neither result substitutes for the other.
+The [blank worksheet](../../testing/M3/identity-worksheet.md) organizes these
+observations and the related SMB-T03, SMB-T04 and SMB-T09 evidence.
 
 The bounded [#150 pickup](https://github.com/gonz0w/horvium/issues/150#issuecomment-8099104217)
 adds portable synthetic decision coverage for comparing the reviewed file-only

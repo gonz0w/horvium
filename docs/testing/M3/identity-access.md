@@ -11,6 +11,8 @@ the fixture, client matrix and complete cases. This record does not authorize
 provisioning or execution. A lab and its native and client work need separate
 approval. The [first-use procedure](first-use.md) covers the independent host
 inspection, which alone cannot establish SMB access or denial.
+Use the [blank worksheet](identity-worksheet.md) to organize the observations
+for a separately authorized run.
 
 ## Identify the run and fixture
 
