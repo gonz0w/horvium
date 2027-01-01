@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"html"
+	"net/http"
 	"net/url"
 	"strings"
 	"sync"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/gonz0w/horvium/internal/inventory"
 	"github.com/gonz0w/horvium/internal/observation"
+	"github.com/gonz0w/horvium/internal/sharing"
 )
 
 type recheckConsoleSource struct {
@@ -154,6 +156,23 @@ func TestAccessRecheckChangedSelection(t *testing.T) {
 	}
 }
 
+func recheckGetter(t *testing.T, h http.Handler, cookie *http.Cookie, fragment bool) func(string) string {
+	return func(path string) string {
+		t.Helper()
+		r := req("GET", path, "")
+		r.AddCookie(cookie)
+		if fragment {
+			r.Header.Set("HX-Request", "true")
+		}
+		w := serve(h, r)
+		body := html.UnescapeString(w.Body.String())
+		if w.Code != 200 || fragment && strings.Contains(body, "<!doctype") {
+			t.Fatal("unexpected inspection response", path, w.Code)
+		}
+		return body
+	}
+}
+
 func TestAccessRecheckInspectChanges(t *testing.T) {
 	source := &recheckConsoleSource{}
 	h, m := identityFixtureSource(t, false, observation.DefaultConfig(), source)
@@ -165,20 +184,7 @@ func TestAccessRecheckInspectChanges(t *testing.T) {
 	refreshRecheckFixture(t, m, selection.Generation)
 	current := m.State().CurrentID
 	for _, fragment := range []bool{false, true} {
-		get := func(path string) string {
-			t.Helper()
-			r := req("GET", path, "")
-			r.AddCookie(cookie)
-			if fragment {
-				r.Header.Set("HX-Request", "true")
-			}
-			w := serve(h, r)
-			body := html.UnescapeString(w.Body.String())
-			if w.Code != 200 || fragment && strings.Contains(body, "<!doctype") {
-				t.Fatal("unexpected inspection response", path, w.Code)
-			}
-			return body
-		}
+		get := recheckGetter(t, h, cookie, fragment)
 		body := get(accessRecheckURL(selection))
 		if strings.Contains(body, "share-inspect") || strings.Contains(body, "/access-preview?") || strings.Contains(body, "Proposed permissions") {
 			t.Fatal("changed selection must be chosen again")
@@ -344,5 +350,44 @@ func TestAccessRefreshRejectsInvalidSelection(t *testing.T) {
 		if w.Code != tc.code || m.State().Collecting || m.State().CurrentID != id {
 			t.Fatal("invalid selection", tc, w.Code)
 		}
+	}
+}
+
+func TestAccessRecheckChangedIDs(t *testing.T) {
+	source := &recheckConsoleSource{}
+	mounts := []observation.MountRecord{{Type: "zfs", Source: "vault/photos", Path: "/vault/photos"}}
+	h, m := identityFixtureCollector(t, observation.DefaultConfig(), source, mounts, func(context.Context) (sharing.LocalDirectory, error) {
+		source.mu.Lock()
+		defer source.mu.Unlock()
+		if source.reads == 1 {
+			return sharing.ParseLocalDirectory("reader:*:1001:2001::/:/usr/sbin/nologin\n", "home:*:2001:\nfiles:*:3001:reader\n")
+		}
+		return sharing.ParseLocalDirectory("reader:*:1002:2002::/:/usr/sbin/nologin\nalpha:*:1001:3001::/:/bin/sh\nbeta:*:1001:3001::/:/bin/sh\n", "home:*:2002:\nfiles:*:3002:reader\nother:*:3001:\n")
+	})
+	cookie, _ := login(t, h)
+	selection := observation.AccessSelection{Generation: m.State().CurrentID, User: "reader", Group: "files", Dataset: "vault/photos"}
+	refreshRecheckFixture(t, m, selection.Generation)
+	current := m.State().CurrentID
+	for _, fragment := range []bool{false, true} {
+		get := recheckGetter(t, h, cookie, fragment)
+		body := get(accessRecheckURL(selection))
+		if strings.Contains(body, "Proposed permissions") || strings.Contains(body, "/access-preview?") {
+			t.Fatal("changed IDs retained preview")
+		}
+		for _, tc := range []struct{ path, id, want string }{
+			{"/users", "1001", `id="row-alpha"`}, {"/users", "1002", `id="row-reader"`},
+			{"/groups", "2001", "No matches on this page"}, {"/groups", "2002", `id="row-home"`},
+			{"/groups", "3001", `id="row-other"`}, {"/groups", "3002", `id="row-files"`},
+		} {
+			result := get(checkIdentityIDLink(t, body, current, tc.path, tc.id))
+			if !strings.Contains(result, tc.want) || strings.Contains(result, `id="detail-title"`) || tc.id == "1001" && !strings.Contains(result, `id="row-beta"`) {
+				t.Fatal("unexpected ID results", tc.id)
+			}
+		}
+	}
+	source.mu.Lock()
+	defer source.mu.Unlock()
+	if source.reads != 2 {
+		t.Fatal("inspection initiated collection", source.reads)
 	}
 }

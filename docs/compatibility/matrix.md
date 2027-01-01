@@ -46,8 +46,11 @@ page. The API and CLI still require the complete selection.
 Read-only selection recheck compares the current observation with a retained prior
 baseline and reports changes without granting rights. After a change, Console
 links look up the original user and group names and search the dataset name in
-the comparison's current observation. The operator checks identifiers and selects
-again. API and CLI recheck inputs remain unchanged. Native, browser and end-to-end
+the comparison's current observation. Changed UID, primary GID and dedicated GID
+values link from both sides of the comparison to exact ID searches in that same
+observation. Results can be empty or include reused IDs, duplicates and blocked
+records. The operator checks identifiers and selects again. API and CLI recheck
+inputs remain unchanged. Native, browser and end-to-end
 qualification remain pending.
 The Console dataset picker compares cached used, available and referenced bytes,
 pool name, GUID, health, mount observations and blockers before selection. Both
