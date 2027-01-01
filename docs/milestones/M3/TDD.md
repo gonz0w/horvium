@@ -1771,6 +1771,8 @@ Compare server contents after each close. From both clients as B, anonymous
 and A with a wrong secret, attempt connection and direct access by known name.
 Require denial, no data or directory listing and unchanged hashes, ACLs and
 entries. Distinguish authentication failure from a valid B login denied access.
+Use the [identity and access record](../../testing/M3/identity-access.md#record-exchange-and-denial)
+to connect both exchange directions and each client denial to server evidence.
 
 **SMB-T04 · Inheritance and isolation (T3–T4).** Repeat creation two levels
 deep on each client. Verify owner, inherited rights, modified time at recorded
