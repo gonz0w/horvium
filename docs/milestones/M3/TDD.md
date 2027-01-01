@@ -71,8 +71,9 @@ invalid or duplicate membership values and return fields without both candidate
 filter and offset. Keep API and CLI behavior unchanged.
 
 Before choosing an account, compare the candidate picker's reported pool state,
-mount path or state and blockers with the selected permission preview. Cover
-healthy and blocked datasets in full HTML and HTMX, including an empty search
+mount path or state, read-only status, nested mount count and blockers with the
+selected permission preview. Cover healthy and blocked datasets in full HTML
+and HTMX, including an empty search
 and a later page. Keep blocked previews inspectable, identify further checks
 when no blockers are observed, and retain missing-pool and stale handling.
 Verify that the display causes no collection, grant, API or CLI change.
@@ -110,8 +111,9 @@ name to the exact matching detail. Exercise empty filters and stale or
 superseded observations without adding collection calls or changing preview,
 API and CLI behavior.
 
-Compare visible picker rows with selected previews for mounted, unavailable,
-missing, ambiguous, read-only, nested and overlapping mounts. Verify pool-root
+Compare visible picker rows with selected previews for mount path, read-only
+status and nested mount count for confirmed mounts. Cover unavailable, missing,
+ambiguous, read-only, nested and overlapping mounts. Verify pool-root
 and unhealthy-pool blockers accumulate with mount findings. Keep blocked rows
 inspectable and omit selection links and mount details when the pool is absent.
 Check filtering, paging, escaping, full and HTMX responses, stale and superseded

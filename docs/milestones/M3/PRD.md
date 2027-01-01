@@ -40,6 +40,8 @@ also identifies the user's primary group and GID so operators can distinguish
 them from the selected candidate group.
 Before choosing an account, they can review the selected dataset's reported
 pool state, mount observation and blockers, including when no candidates match.
+For a confirmed mount, the observation includes read-only status and nested
+mount count.
 An empty blocker list still leaves independent checks to complete.
 From the candidate list, operators can inspect either identity or search all
 local users and groups for the applied name, including blocked records, in the
@@ -47,8 +49,10 @@ same observation. An empty candidate result does not establish that an
 identity is missing.
 Before selecting a dataset, operators can compare observed used, available and
 referenced bytes, pool health, mounts and blockers across the visible rows in
-the permission picker. The same byte values appear when choosing an account,
-in the selected preview and in an unchanged recheck preview. These values do
+the permission picker. Confirmed mounts include read-only status and nested
+mount count. Unavailable observations do not imply either value. The same byte
+values appear when choosing an account, in the selected preview and in an
+unchanged recheck preview. These values do
 not establish first-use emptiness or access.
 Operators can return from a preview to the same results and clear a filter
 without starting over from Users or Groups.

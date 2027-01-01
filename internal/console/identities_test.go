@@ -30,6 +30,11 @@ func identityFixtureConfig(t *testing.T, unavailable bool, config observation.Co
 
 func identityFixtureSource(t *testing.T, unavailable bool, config observation.Config, source observation.Source, extraCandidates ...string) (http.Handler, *observation.Manager) {
 	t.Helper()
+	return identityFixtureMounts(t, unavailable, config, source, []observation.MountRecord{{Type: "zfs", Source: "vault/photos", Path: "/vault/photos"}}, extraCandidates...)
+}
+
+func identityFixtureMounts(t *testing.T, unavailable bool, config observation.Config, source observation.Source, records []observation.MountRecord, extraCandidates ...string) (http.Handler, *observation.Manager) {
+	t.Helper()
 	collect := func(context.Context) (sharing.LocalDirectory, error) {
 		if unavailable {
 			return sharing.LocalDirectory{}, errors.New("fixture identity unavailable")
@@ -45,7 +50,7 @@ func identityFixtureSource(t *testing.T, unavailable bool, config observation.Co
 		return dir, nil
 	}
 	m, err := observation.NewWithSharing(config, source, nil, collect, func(context.Context) (observation.MountTable, error) {
-		return observation.MountTable{StateDirectory: "/var/db/horvium", HelperSocket: "/var/run/h.sock", Records: []observation.MountRecord{{Type: "zfs", Source: "vault/photos", Path: "/vault/photos"}}}, nil
+		return observation.MountTable{StateDirectory: "/var/db/horvium", HelperSocket: "/var/run/h.sock", Records: records}, nil
 	})
 	if err != nil {
 		t.Fatal(err)
