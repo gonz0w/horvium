@@ -251,10 +251,10 @@ Use matching service and CLI versions.
 ## Inspect first use on the host
 
 An unblocked mounted preview includes **Inspect first use on FreeBSD** with the
-dataset, mount point, selected user and UID, and dedicated group and GID. The
-same reference appears in an unchanged recheck and includes **Candidate
-membership**. Use these values to compare the local report, including each ACL
-`Candidate` name and UID. The dedicated group
+dataset, mount point, selected user, UID and primary GID, and dedicated group
+and GID. The same reference appears in an unchanged recheck and includes
+**Candidate membership**. Use these values to compare the local report, including
+each ACL `Candidate` name, UID and `PrimaryGID`. The dedicated group
 can differ from the user's primary group and from the directory owner group.
 Review `Blockers` and `Pending` in the report. The host observation is independent
 of the preview, so confirm the selection again if the facts differ or have changed.
@@ -301,8 +301,9 @@ filter on Users or Groups. Clear any name and candidate filters to include all
 matching local records. The Console shows its own observation, which may differ
 from the independent host inspection.
 
-Some allow entries also include a `Candidate` with a local account `Name` and
-`UID`. Compare every candidate with the user and UID in the permission preview.
+Some allow entries also include a `Candidate` with a local account `Name`,
+`UID` and numeric `PrimaryGID`. Compare each value with the permission preview,
+even when the dedicated supplementary group is unchanged.
 The candidate comes from the stable public local records and the existing
 unblocked inventory checks. Named users and groups can have a candidate, as can
 `group@` for the current directory's group. A group must have one eligible local
@@ -315,7 +316,7 @@ when both observations refer to the same group. For a named group, compare the
 ACL entry's `ID` and `LocalIdentity` name with the selected group and GID. For
 `group@`, compare `OwnerGID` and the `LocalGroup` name with that group and GID.
 A direct user candidate omits `Membership`. Strict JSON consumers must accept
-this optional field.
+the added `PrimaryGID` field and optional `Membership`.
 
 Review the indexed blockers for resolved entries without a candidate and for
 entries that identify conflicting candidate UIDs. A `group@` allow entry with

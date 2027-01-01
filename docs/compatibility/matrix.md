@@ -93,8 +93,8 @@ qualification remain pending, as do independent mount identity and safety checks
 Local read-only first-use inspection reports visible emptiness, root ownership and
 NFSv4 ACL capability. It does not prove GUID, enrollment or effective ACL rights.
 An unblocked mounted preview and an unchanged recheck show candidate membership,
-the selection and a fixed host command example for comparison with the independent
-local report.
+the selection including primary GID, and a fixed host command example for comparison
+with the independent local report.
 Compare membership only when the report identifies the same group name and GID.
 The Console does not run the command or receive its report. Blocked and changed
 selections do not show this reference.
@@ -102,9 +102,12 @@ When supported it also reports ordered ACL entries and conservative entry-indexe
 blockers. Local JSON adds owner and named ACL identity matches from public records.
 Changed or unavailable records leave numeric IDs visible and block first use.
 Allow entries can identify a candidate account for comparison with the preview.
+Each candidate includes its name, UID and numeric `PrimaryGID`. Compare these
+with the preview even when the dedicated supplementary group is unchanged.
 Group-based candidates add optional `Membership` as `primary` or `supplementary`.
 Compare this value with the preview only for the same group. Direct-user
-candidates omit the field. Strict JSON consumers must accept the added field.
+candidates omit the field. Strict JSON consumers must accept the added
+`PrimaryGID` field and optional `Membership`.
 Conflicting candidates, groups without a single eligible account and owning
 group inheritance can add blockers. Qualifying `group@` inheritance warnings
 remain when local directory records change or are unavailable. They now appear

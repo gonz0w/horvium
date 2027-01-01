@@ -107,13 +107,13 @@ func TestShareRootACLCandidates(t *testing.T) {
 		want := ""
 		switch i + 1 {
 		case 1:
-			want = `"Candidate":{"Name":"lee","UID":42}`
+			want = `"Candidate":{"Name":"lee","UID":42,"PrimaryGID":42}`
 		case 2:
-			want = `"Candidate":{"Name":"lee","UID":42,"Membership":"supplementary"}`
+			want = `"Candidate":{"Name":"lee","UID":42,"PrimaryGID":42,"Membership":"supplementary"}`
 		case 3, 8:
-			want = `"Candidate":{"Name":"lee","UID":42,"Membership":"primary"}`
+			want = `"Candidate":{"Name":"lee","UID":42,"PrimaryGID":42,"Membership":"primary"}`
 		case 4:
-			want = `"Candidate":{"Name":"pat","UID":43,"Membership":"primary"}`
+			want = `"Candidate":{"Name":"pat","UID":43,"PrimaryGID":43,"Membership":"primary"}`
 		}
 		if !strings.Contains(string(b), want) || (want == "" && strings.Contains(string(b), `"Candidate"`)) {
 			t.Fatalf("unexpected account for entry %d: %s", i+1, b)
@@ -165,10 +165,11 @@ func TestShareRootGroupMembership(t *testing.T) {
 	// A group@ entry follows the inspected directory's group.
 	for _, tc := range []struct {
 		primary, other string
+		primaryID      uint32
 		want           [4]string
 	}{
-		{"42", "45", [4]string{"supplementary", "primary", "supplementary", ""}},
-		{"45", "42", [4]string{"primary", "supplementary", "primary", ""}},
+		{"42", "45", 42, [4]string{"supplementary", "primary", "supplementary", ""}},
+		{"45", "42", 45, [4]string{"primary", "supplementary", "primary", ""}},
 	} {
 		dir, err := sharing.ParseLocalDirectory("lee:*:100:"+tc.primary+"::/:/usr/sbin/nologin\n", "home:*:"+tc.primary+":\nextra:*:"+tc.other+":lee\n")
 		if err != nil {
@@ -187,7 +188,7 @@ func TestShareRootGroupMembership(t *testing.T) {
 			t.Fatal(report, err)
 		}
 		for i, entry := range report.ACL {
-			want := ShareCandidate{Name: "lee", UID: 100, Membership: tc.want[i]}
+			want := ShareCandidate{Name: "lee", UID: 100, PrimaryGID: tc.primaryID, Membership: tc.want[i]}
 			if entry.Candidate == nil || *entry.Candidate != want {
 				t.Fatalf("entry %d, primary GID %s: want %+v, got %+v", entry.Index, tc.primary, want, entry.Candidate)
 			}
@@ -225,6 +226,31 @@ func TestShareRootCandidateWithScopeBlockers(t *testing.T) {
 			}
 		} else if len(report.Blockers) != 3 || row.Candidate != nil || row.LocalIdentity == nil || row.LocalIdentity.State != "unavailable" || row.ID == nil || *row.ID != 45 {
 			t.Fatal(report)
+		}
+	}
+}
+
+func TestShareRootCandidatePrimaryGID(t *testing.T) {
+	for primary, id := range map[string]uint32{"2001": 2001, "2002": 2002} {
+		dir, err := sharing.ParseLocalDirectory("lee:*:1001:"+primary+"::/:/usr/sbin/nologin\n", "home:*:"+primary+":\nfiles:*:3001:lee\n")
+		if err != nil {
+			t.Fatal(err)
+		}
+		report, err := withLocalNames(context.Background(), func(context.Context) (sharing.LocalDirectory, error) { return dir, nil }, func() (ShareRootReport, error) {
+			rows, blockers, e := describeACL([]rootACE{
+				{Tag: 2, ID: 1001, Type: 0x100, Perm: 8},
+				{Tag: 8, ID: 3001, Type: 0x100, Perm: 8},
+				{Tag: 4, ID: ^uint32(0), Type: 0x100, Perm: 8},
+			})
+			return ShareRootReport{OwnerGID: 3001, ACL: rows, Blockers: blockers}, e
+		})
+		if err != nil || len(report.ACL) != 3 || len(report.Blockers) != 0 {
+			t.Fatal(report, err)
+		}
+		for _, row := range report.ACL {
+			if row.Candidate == nil || row.Candidate.PrimaryGID != id {
+				t.Fatalf("entry %d primary GID %s: %+v", row.Index, primary, row.Candidate)
+			}
 		}
 	}
 }
