@@ -13,6 +13,11 @@ Console membership and preview links open exact local names in the same
 observation. Exact name search is case-sensitive and grants no access.
 The Console filters Users by UID and Groups by GID in the cached observation.
 Duplicate numeric IDs remain visible. An ID-only filter does not select a record.
+Identity details, permission preview context and narrowed ID lists link to all
+matching Users or Groups in the same observation, including blocked records.
+The primary GID link remains available when its name is unresolved. A different
+dedicated GID has its own link. ID-only results may be empty and do not select
+a record automatically.
 The inventory API and CLI do not accept this Console filter.
 The authenticated permission preview uses that same generation and reports intended
 rights only for unblocked selections. It grants no access and adds no native claim.

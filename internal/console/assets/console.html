@@ -211,7 +211,7 @@
 <button id="apply-filters" type="submit">Apply</button>
 <a class="reload" href="{{.Path}}">Current generation</a>
 </form>
-{{if .Identity}}<p>More than one local record can have the same numeric ID. Clear the name filter and Candidates only to see all records for an ID.</p>{{end}}
+{{if .Identity}}<p>More than one local record can have the same numeric ID. {{with .AllMatches}}See {{template "identity-link" .}}.{{else}}Clear the name filter and Candidates only to see all records for an ID.{{end}}</p>{{end}}
 {{if .Capacity}}{{template "capacity" .}}{{end}}
 {{if .DatasetCapacity}}{{template "dataset-capacity" .}}{{end}}
 <div class="resource-layout">
@@ -242,6 +242,7 @@
 {{with .Detail.Eligibility}}{{range $membership := .Memberships}}
 <div><dt>{{.Label}}</dt><dd class="mono">{{range $i, $name := .Names}}{{if $i}}, {{end}}{{template "identity-link" (identityLink $membership.Path $.Generation $name)}}{{else}}{{.Empty}}{{end}}</dd></div>
 {{end}}{{end}}</dl>
+{{template "identity-matches" .IdentityLinks}}
 {{if .ChooseCandidate}}<p><a href="{{.ChooseCandidate}}" hx-get="{{.ChooseCandidate}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Choose a sharing candidate</a> to preview permissions.</p>{{end}}
 {{if .Detail.Eligibility}}{{template "identity-eligibility" .Detail.Eligibility}}{{end}}
 <p class="muted">{{if .Identity}}Read-only local observation. Refresh and repeat independent checks before commissioning file access.{{else}}Observation only. Collection-local IDs are not durable device identities. No resource is adopted.{{end}}</p>
@@ -303,6 +304,8 @@ Section read {{time .Freshness.FinishedAt}}; last successful read {{time .Freshn
 </section>{{end}}
 
 {{define "identity-link"}}<a href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">{{.Name}}</a>{{end}}
+
+{{define "identity-matches"}}{{if .}}<p>{{range $i, $link := .}}{{if $i}} · {{end}}{{template "identity-link" $link}}{{end}}</p>{{end}}{{end}}
 
 {{define "identity-eligibility"}}<section class="identity-checks" aria-labelledby="identity-eligibility-title">
 <h3 id="identity-eligibility-title">Sharing eligibility</h3>

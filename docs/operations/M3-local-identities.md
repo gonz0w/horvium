@@ -28,6 +28,19 @@ Clear the numeric field and choose **Apply** to remove it. If the observation
 is stale or unavailable, follow the page's refresh guidance before relying on
 candidate checks.
 
+From a user detail, follow **Users with UID** or **Groups with GID** to inspect
+records sharing the user's UID or primary GID. The primary GID link is available
+even when the primary group name is unresolved. From a group detail, follow
+**Groups with GID**. The same links appear in the dataset picker, selected
+permission preview and an unchanged recheck. The preview also links the
+dedicated group's GID when it differs from the primary GID.
+
+An ID result narrowed by name or **Candidates only** also offers an ID-only
+lookup. Each link keeps the displayed observation and ID and clears the name,
+candidate and page settings. It lists all matching records, including blocked
+records and duplicate IDs, without selecting one. No record may match. Select
+an entry to inspect it, or refresh and reload if the observation is stale.
+
 In a user detail, follow a primary or supplementary group link to inspect that
 group. In a group detail, follow a primary or supplementary member link to inspect
 the user. Each link opens the exact name in the same observation and clears

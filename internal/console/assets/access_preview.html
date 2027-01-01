@@ -27,6 +27,7 @@
 <div><dt>GID</dt><dd class="mono">{{.Result.Group.GID}}</dd></div>
 <div><dt>Candidate membership</dt><dd>{{template "candidate-membership" (eq (len .Result.Group.PrimaryMembers) 1)}}</dd></div>
 </dl>
+{{template "identity-matches" .IdentityLinks}}
 <p><a href="/users">Back to Users</a>{{if .Chosen}} · <a href="{{.Back}}" hx-get="{{.Back}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Choose another dataset</a> · {{with .CandidateURL}}<a href="{{.}}" hx-get="{{.}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Choose another account</a>{{end}}{{end}}</p>
 {{if .Recheck}}<p><a href="{{.Recheck}}" hx-get="{{.Recheck}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Recheck selection</a> after a scheduled refresh or after requesting collection. This checks the observations already available.</p>{{end}}
 {{if .Chosen}}

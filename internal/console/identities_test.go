@@ -325,6 +325,20 @@ func TestIdentityCandidateFilterWithheld(t *testing.T) {
 	}
 }
 
+func checkIdentityIDLink(t *testing.T, body, generation, path, id string) string {
+	t.Helper()
+	target := path + "?" + url.Values{"generation": {generation}, "id": {id}}.Encode()
+	label := "Users with UID " + id
+	if path == "/groups" {
+		label = "Groups with GID " + id
+	}
+	link := `href="` + target + `" hx-get="` + target + `" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">` + label + `</a>`
+	if !strings.Contains(html.UnescapeString(body), link) {
+		t.Fatal("missing same-observation ID link", label)
+	}
+	return target
+}
+
 func TestIdentityMembershipLinks(t *testing.T) {
 	h, m := identityFixture(t, false)
 	cookie, _ := login(t, h)
@@ -356,6 +370,8 @@ func TestIdentityMembershipLinks(t *testing.T) {
 		user := get("/users?generation="+id+"&selected=reader&candidates=true", 200)
 		link(user, files)
 		link(user, archive)
+		checkIdentityIDLink(t, user, id, "/users", "1001")
+		checkIdentityIDLink(t, user, id, "/groups", "2001")
 		for _, path := range []string{files, archive} {
 			group := get(path, 200)
 			link(group, reader)
@@ -376,6 +392,11 @@ func TestIdentityMembershipLinks(t *testing.T) {
 		preview := get(accessPreviewURL(observation.AccessSelection{Generation: id, User: "reader", Group: "files", Dataset: "vault/photos"}), 200)
 		link(preview, reader)
 		link(preview, files)
+		checkIdentityIDLink(t, preview, id, "/users", "1001")
+		checkIdentityIDLink(t, preview, id, "/groups", "2001")
+		if strings.Count(preview, ">Groups with GID 2001</a>") != 1 {
+			t.Fatal("identical primary and dedicated group lookup repeated")
+		}
 		for _, name := range []string{"read", "Reader", "missing"} {
 			body := get(exact("/users", name), 200)
 			if !strings.Contains(body, "No exact match") || strings.Contains(body, `id="row-reader"`) {
@@ -429,8 +450,14 @@ func TestIdentityNumericLookup(t *testing.T) {
 			}
 			page := get(target(), 200)
 			q.Set("selected", tc.second)
-			if !strings.Contains(page, `href="`+target()+`" hx-get="`+target()+`"`) || !strings.Contains(get(target(), 200), `id="detail-title"`) {
+			detail := get(target(), 200)
+			if !strings.Contains(page, `href="`+target()+`" hx-get="`+target()+`"`) || !strings.Contains(detail, `id="detail-title"`) {
 				t.Fatal("lost ID on detail")
+			}
+			lookup := checkIdentityIDLink(t, detail, gen, tc.path, "0")
+			all := get(lookup, 200)
+			if !strings.Contains(all, `id="row-`+tc.first+`"`) || !strings.Contains(all, `id="row-`+tc.second+`"`) || strings.Contains(all, `id="detail-title"`) {
+				t.Fatal("lookup lost duplicate records or selected one")
 			}
 			base := tc.path + "?generation=" + gen + "&id="
 			single := get(base+tc.id, 200)
@@ -442,7 +469,11 @@ func TestIdentityNumericLookup(t *testing.T) {
 				t.Fatal("combined lookup lost candidate")
 			}
 			for _, filter := range []string{"0&candidates=true", "0&filter=" + tc.candidate, "4294967294"} {
-				if !strings.Contains(get(base+filter, 200), "No matches on this page") {
+				miss := get(base+filter, 200)
+				if filter != "4294967294" {
+					checkIdentityIDLink(t, miss, gen, tc.path, "0")
+				}
+				if !strings.Contains(miss, "No matches on this page") {
 					t.Fatal("expected no matches", filter)
 				}
 			}

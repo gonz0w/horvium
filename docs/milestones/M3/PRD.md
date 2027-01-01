@@ -33,6 +33,11 @@ an empty search from a check that needs a fresh observation.
 Operators can filter Users by UID and Groups by GID to inspect local records
 for an ID reported by first-use inspection. All matches remain visible, including
 duplicate IDs. An ID filter alone does not select a record.
+From identity details and permission preview context, operators can follow a
+UID or GID link to all matching local records in the same observation. The
+primary GID remains available for this lookup when its group name is unresolved.
+The dedicated group's GID is separate when it differs from the primary GID.
+An ID list narrowed by name or candidates also offers the ID-only lookup.
 Operators inspecting a dataset can find a candidate by part or all of a user or
 group name and preview the pair's permissions. They can return to the same
 filtered page and search mode to compare another account without finding the

@@ -109,6 +109,11 @@ func TestDatasetFirstPermissions(t *testing.T) {
 				t.Fatal("picker offered inspection before selection")
 			}
 			for _, view := range []string{chosen, datasets} {
+				checkIdentityIDLink(t, view, id, "/users", "1001")
+				checkIdentityIDLink(t, view, id, "/groups", "2001")
+				if group == "team-51" {
+					checkIdentityIDLink(t, view, id, "/groups", "3051")
+				}
 				if !strings.Contains(view, "<dt>Candidate membership</dt><dd>"+membership+"</dd>") ||
 					!strings.Contains(view, `<dt>Primary GID</dt><dd class="mono">2001</dd>`) ||
 					link(view, "files") != "/groups?exact=true&filter=files&generation="+id {
@@ -302,6 +307,26 @@ func TestDatasetFirstUnresolvedPrimaryGroup(t *testing.T) {
 		w := serve(h, r)
 		if w.Code != 200 || !strings.Contains(w.Body.String(), "<td>Unresolved<br>Primary GID: 2001</td>") {
 			t.Fatal("unresolved primary group must retain the observed GID", w.Code)
+		}
+		for _, path := range []string{"/users?exact=true&filter=reader&generation=", "/access-preview?user=reader&group=team&generation="} {
+			r := req("GET", path+m.State().CurrentID, "")
+			r.AddCookie(cookie)
+			if fragment {
+				r.Header.Set("HX-Request", "true")
+			}
+			body := serve(h, r).Body.String()
+			if !strings.Contains(body, "Unresolved") {
+				t.Fatal("unresolved primary name replaced")
+			}
+			target := checkIdentityIDLink(t, body, m.State().CurrentID, "/groups", "2001")
+			search := req("GET", target, "")
+			search.AddCookie(cookie)
+			if fragment {
+				search.Header.Set("HX-Request", "true")
+			}
+			if !strings.Contains(serve(h, search).Body.String(), "No matches on this page") {
+				t.Fatal("missing GID substituted a group")
+			}
 		}
 	}
 }
