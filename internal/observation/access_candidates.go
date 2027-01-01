@@ -19,6 +19,7 @@ type AccessCandidate struct {
 }
 
 type CandidateQuery struct {
+	UID, GID   *uint32
 	Membership string
 	Filter     string
 	Offset     int
@@ -130,8 +131,11 @@ func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID 
 		if q.Membership != "" && (q.Membership == "primary") != primary {
 			continue
 		}
-		_, known := userIndex[group.CandidateUser]
-		if group.CandidateUser != "" && known && (q.matches(group.Name) || q.matches(group.CandidateUser)) {
+		user, known := userIndex[group.CandidateUser]
+		if !known || (q.UID != nil && users[user].UID != *q.UID) || (q.GID != nil && group.GID != *q.GID) {
+			continue
+		}
+		if group.CandidateUser != "" && (q.matches(group.Name) || q.matches(group.CandidateUser)) {
 			indices = append(indices, i)
 		}
 	}

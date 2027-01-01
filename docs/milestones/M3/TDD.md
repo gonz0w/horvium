@@ -90,6 +90,15 @@ which retain the name and exact mode without the membership filter. Reject
 invalid or duplicate membership values and return fields without both candidate
 filter and offset. Keep API and CLI behavior unchanged.
 
+Filter dataset-first candidate pairs by exact UID and candidate GID, separately
+and together with name and membership filters. Cover blank, zero and the maximum
+supported ID, malformed, duplicate, leading-zero and out-of-range inputs.
+Check totals and paging after filtering, empty results, and the same-observation
+ID-only Users and Groups links, including blocked records and no preselection.
+In full HTML and HTMX, verify page links and **Choose another account** retain
+both ID filters and **Clear filter** resets them with the other filters. Reject
+invalid return fields. Preserve API and CLI inputs and qualification limits.
+
 Before choosing an account, compare the candidate picker's pool name, GUID,
 reported state, mount path or state, read-only status, nested mount count and blockers with the
 selected permission preview. Cover healthy and blocked datasets in full HTML

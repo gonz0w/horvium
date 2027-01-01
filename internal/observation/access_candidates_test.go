@@ -39,11 +39,17 @@ func TestAccessCandidates(t *testing.T) {
 	if err != nil || page.Dataset.Name != "fixture/data-00000" || page.Dataset.GUID != "1" || page.Total != 56 || len(page.Rows) != 50 || !page.More || page.Rows[0].Group != "files-00" || page.Rows[49].Group != "files-49" || page.Rows[0].UID != 1201 || page.Rows[0].GID != 2000 || !page.Rows[0].Primary {
 		t.Fatal("first candidate page", page, err)
 	}
+	reader, writer, blocked, last, primary := uint32(1201), uint32(1202), uint32(1203), uint32(2054), uint32(2100)
 	for _, tc := range []struct {
 		query       CandidateQuery
 		total, rows int
 		first       string
 	}{
+		{CandidateQuery{UID: &reader, Offset: 50}, 55, 5, "files-50"},
+		{CandidateQuery{UID: &reader, GID: &last}, 1, 1, "files-54"},
+		{CandidateQuery{UID: &writer, GID: &last}, 0, 0, ""},
+		{CandidateQuery{GID: &primary}, 0, 0, ""},
+		{CandidateQuery{UID: &blocked}, 0, 0, ""},
 		{CandidateQuery{Membership: "primary", Offset: 50}, 55, 5, "files-50"},
 		{CandidateQuery{Membership: "supplementary", Filter: "files"}, 1, 1, "writer-files"},
 		{CandidateQuery{Membership: "supplementary", Filter: "reader", ExactName: true}, 0, 0, ""},
