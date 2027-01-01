@@ -54,9 +54,12 @@ Reject mixed selections and unknown GUIDs. Verify cached reads and unchanged
 API inputs. Check keyboard operation and narrow layouts at final qualification.
 
 Verify primary and supplementary membership for candidate pairs and the selected
-pair in the dataset picker, permission preview and unchanged recheck. Compare
-the user's primary GID and resolved primary group with the candidate group and
-its GID. Follow the primary group link to its exact name in the same observation.
+pair in the dataset picker, permission preview and unchanged recheck. Before
+account selection, compare each candidate row's primary group and GID with its
+user and candidate group, including a supplementary candidate and an unresolved
+primary group that still shows its GID. Follow the resolved primary group link to
+its exact name in the same observation. Verify name searches still match only
+the user or candidate group and retain filtering and paging behavior.
 Exercise full HTML and HTMX and preserve stale handling and changed-selection
 withholding. The display does not establish effective membership or access.
 

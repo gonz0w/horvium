@@ -16,7 +16,7 @@ import (
 func TestAccessCandidates(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now().UTC()
-	dir := sharing.LocalDirectory{Users: []sharing.LocalUser{{Name: "reader", UID: 1201}, {Name: "writer", UID: 1202, Candidates: []string{"writer-files"}}, {Name: "blocked", UID: 1203, Candidates: []string{"unsafe"}, Blockers: []string{"Local blocker"}}}}
+	dir := sharing.LocalDirectory{Users: []sharing.LocalUser{{Name: "reader", UID: 1201, PrimaryGID: 2000, PrimaryGroup: "files-00"}, {Name: "writer", UID: 1202, PrimaryGID: 2100, Candidates: []string{"writer-files"}}, {Name: "blocked", UID: 1203, Candidates: []string{"unsafe"}, Blockers: []string{"Local blocker"}}}}
 	// Supply reverse order to exercise ordering independently of collection order.
 	for i := 54; i >= 0; i-- {
 		name := fmt.Sprintf("files-%02d", i)
@@ -60,6 +60,10 @@ func TestAccessCandidates(t *testing.T) {
 	page, err = m.AccessCandidates(ctx, id, "1", CandidateQuery{Offset: 50})
 	if err != nil || page.Total != 56 || len(page.Rows) != 6 || page.More || page.Rows[0].Group != "files-50" || page.Rows[5].User != "writer" || page.Rows[5].GID != 3000 || page.Rows[5].Primary {
 		t.Fatal("second candidate page", page, err)
+	}
+	if page.Rows[0].PrimaryGroup != "files-00" || page.Rows[0].PrimaryGID != 2000 ||
+		page.Rows[5].PrimaryGroup != "" || page.Rows[5].PrimaryGID != 2100 {
+		t.Fatal("primary group context lost across users", page.Rows)
 	}
 	for _, tc := range []struct {
 		filter string

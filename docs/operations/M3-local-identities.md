@@ -52,11 +52,15 @@ open a read-only permission preview.
    A blocked dataset can still be inspected.
    An empty blocker list leaves further checks to complete and grants no access.
 2. Compare the candidate users and groups, including their UIDs and GIDs.
-   **Membership** shows whether the candidate group is the user's primary or a
-   supplementary group in the local observation. The list shows up to 50 pairs
-   per page, ordered by group name. To narrow it, enter part of a user or group
-   name in **Filter by user or group**. Select **Exact name** to match a full
-   name. Both searches are case-sensitive. An empty name does not restrict the
+   Each row also shows the user's **Primary group** and primary GID. Follow a
+   resolved primary group name to inspect its exact record in the same
+   observation. An unresolved name appears as **Unresolved**, with the primary
+   GID still shown. **Membership** shows whether the candidate group is the
+   user's primary or a supplementary group in the local observation. The list
+   shows up to 50 pairs per page, ordered by group name. To narrow it, enter
+   part of a user or candidate group name in **Filter by user or candidate
+   group**. Select **Exact name** to match a full name. Both searches are
+   case-sensitive. An empty name does not restrict the
    results by name. Select **Primary** or **Supplementary** under **Membership**
    to narrow the pairs by relationship, or leave **All memberships** selected.
    Choose **Apply** to start at the first page. Choose **Clear filter** to clear
