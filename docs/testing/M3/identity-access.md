@@ -1,0 +1,78 @@
+# Record identity and SMB access qualification
+
+Use this record for the SMB-T02 identity checks for M3-SMB-ID-001 under
+[#150](https://github.com/gonz0w/horvium/issues/150), including the allowed
+and denied access observations relevant to M3-SMB-ACCESS-001. The
+[M3 Test Design](../../milestones/M3/TDD.md#fixture-and-client-matrix) owns
+the fixture, client matrix and complete cases. This record does not authorize
+provisioning or execution. A lab and its native and client work need separate
+approval. The [first-use procedure](first-use.md) covers the independent host
+inspection, which alone cannot establish SMB access or denial.
+
+## Identify the run and fixture
+
+Use the separately approved isolated lab and disposable FreeBSD 15.1/amd64
+fixture in the Test Design. Record the source commit, binary identities, OS
+build, test operator, procedure revision and execution times. Identify the
+disposable pool and child filesystem, their GUIDs and mount, the unshared
+sibling sentinel, and the unrelated service and export used as continuity
+controls. Record expected values outside the target filesystem. Do not use
+operator disks, datasets or backup history as fixtures.
+
+Identify synthetic file user A, dedicated group, authenticated nonmember B,
+independent administrator and anonymous client by their roles. Record the
+independent native observations of A's UID, primary GID, dedicated group and
+GID, sole membership, effective identity and root and nested ACLs. Include
+observation times, tools and versions. Link the first-use report and its
+independent comparison when available. Record its blockers and pending items.
+Keep credentials, file contents and host inventory dumps out of the receipt.
+
+For each client cell, record the client and OS build, client and mount versions,
+mount options, negotiated dialect, signing, encryption and server identity.
+Identify the role and, where established, the session for each attempt. Use separate
+sessions and clean credential caches as specified in the Test Design. Link the
+server-side evidence of a fresh login to the matching principal and session.
+For B, record successful authentication to the same instance before the share
+denies access. A missing or incompatible client leaves that matrix cell open.
+
+## Record each case
+
+Use a separate row or receipt for each fixture state, client, role and attempt.
+Record the observation time, reviewed and current identity and ACL evidence,
+object and session, operation, expected result, actual result, and references to
+supporting evidence. Use the following cases from the adopted design.
+
+| Case | Evidence to connect to the result |
+| --- | --- |
+| Identity or ACL drift | Record the reviewed and changed values for each group membership change, UID or SID replacement under the same name, disabled A, substituted administrator and root ACL change. Record the refusal before activation and the observed effects. |
+| Credential separation | Record the management credential's SMB login attempt and A's host administration attempt, with the actual outcomes and corresponding identity evidence. |
+| Allowed access | Record A's successful file-user session and the effective UID, group and ACL for root and nested objects. First confirm an uncached read of the ordinary sibling file matches the expected size and digest. |
+| Stricter file | In the same share-allowed session, record separate read, write and truncate results for the restricted sibling. Each requires a filesystem denial, zero bytes transferred and unchanged contents and ACL. |
+| Other principals | Record B's successful authentication to the same instance and the resulting access denial. Record the anonymous attempt and actual result separately. |
+
+Pair each client observation with its server evidence. For the two sibling
+files, record the grant, exact names, object identities and generations, ACL
+fingerprints, sizes and content digests before and after the attempts. Record
+the measured byte count and the server's reason for each denial. An unexpected
+transfer or modification is a failure even if the client displays an error.
+
+The [engineering design](../../milestones/M3/EDD.md) describes the synthetic
+stricter-file comparison and its evidence boundaries. A failed connection,
+failed authentication, missing file or unidentified cause does not establish
+filesystem ACL denial. If the cause or binding to the session and object cannot
+be established, record the result as unverified. Do not infer a native or
+client result from a synthetic comparison.
+
+## Preserve the outcome
+
+For each case, record pass, fail, skip or unverified with the actual result and
+limitations. Record the sentinel and unrelated service and export observations
+before and after the case. Stop the affected case if fixture identity is
+uncertain, an unexpected effect occurs, observations cannot be reconciled or a
+required control fails. Preserve useful diagnostics and record authorized
+teardown, including any unverified cleanup. Retire verified run-owned disposable
+media under the existing retention policy.
+
+Link the compact receipt to #150. Keep missing cases and the wider native,
+client, browser, accessibility, recovery and end-to-end gates open. This record
+does not itself establish a supported configuration or complete those gates.
