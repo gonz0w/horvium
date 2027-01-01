@@ -80,6 +80,14 @@ the user or candidate group and retain filtering and paging behavior.
 Exercise full HTML and HTMX and preserve stale handling and changed-selection
 withholding. The display does not establish effective membership or access.
 
+From a selected preview for a user with multiple candidate groups, follow
+**Compare groups for this user** in full HTML and HTMX. Verify the first
+candidate page retains only the dataset GUID, observation and UID, and selects
+no pair. Check a single candidate omits the link, the ordinary return link keeps
+its prior behavior, an unchanged recheck offers comparison and a changed
+recheck does not. In an unblocked first-use reference, check the selected
+candidate membership and compare the report only for the same group name and GID.
+
 Filter candidate pairs by primary and supplementary membership, alone and
 with partial and exact name searches. Verify the default includes both types,
 filtering occurs before paging, and **Apply** starts at the first page. Follow

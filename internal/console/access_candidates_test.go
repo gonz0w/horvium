@@ -103,7 +103,7 @@ func TestDatasetFirstPermissions(t *testing.T) {
 			checkPoolSearch(t, h, cookie, fragment, chosen, id, "vault", "18446744073709551615")
 			datasets := get(link(chosen, "Choose another dataset"), 200)
 			if group == "team-51" {
-				checkFirstUse(t, chosen, "vault/photos", "/vault/photos", "team-51 (GID 3051)")
+				checkFirstUse(t, chosen, "vault/photos", "/vault/photos", "team-51 (GID 3051)", "Supplementary")
 			}
 			if strings.Contains(results, "share-inspect") || strings.Contains(datasets, "share-inspect") {
 				t.Fatal("picker offered inspection before selection")
@@ -137,7 +137,19 @@ func TestDatasetFirstPermissions(t *testing.T) {
 		checkIdentityIDLink(t, numeric, id, "/users", "1001")
 		checkIdentityIDLink(t, numeric, id, "/groups", "3051")
 		chosenByID := link(numeric, "Preview permissions")
-		backByID := link(get(chosenByID, 200), "Choose another account")
+		selectedByID := get(chosenByID, 200)
+		compare := link(selectedByID, "Compare groups for this user")
+		if compare != picker+"&uid=1001" {
+			t.Fatal("comparison retained unrelated filters", compare)
+		}
+		allGroups := get(compare, 200)
+		if !strings.Contains(allGroups, "1–50 of 53") || strings.Contains(allGroups, "Proposed permissions") || !strings.Contains(allGroups, "<td>Primary</td>") || !strings.Contains(allGroups, "<td>Supplementary</td>") {
+			t.Fatal("comparison lost groups or selected one")
+		}
+		if link(get(link(allGroups, "Preview permissions"), 200), "Choose another account") != compare {
+			t.Fatal("lost comparison after choosing a group")
+		}
+		backByID := link(selectedByID, "Choose another account")
 		if link(get(backByID, 200), "Preview permissions") != chosenByID || !strings.Contains(backByID, "uid=1001") || !strings.Contains(backByID, "gid=3051") || link(numeric, "Clear filter") != picker {
 			t.Fatal("numeric return", backByID)
 		}

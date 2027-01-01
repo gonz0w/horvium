@@ -28,7 +28,7 @@
 <div><dt>Candidate membership</dt><dd>{{template "candidate-membership" (eq (len .Result.Group.PrimaryMembers) 1)}}</dd></div>
 </dl>
 {{template "identity-matches" .IdentityLinks}}
-<p><a href="/users">Back to Users</a>{{if .Chosen}} · <a href="{{.Back}}" hx-get="{{.Back}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Choose another dataset</a> · {{with .CandidateURL}}<a href="{{.}}" hx-get="{{.}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Choose another account</a>{{end}}{{end}}</p>
+<p><a href="/users">Back to Users</a>{{if .Chosen}} · <a href="{{.Back}}" hx-get="{{.Back}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Choose another dataset</a> · {{with .CandidateURL}}<a href="{{.}}" hx-get="{{.}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Choose another account</a>{{end}}{{with .GroupComparison}} · {{template "identity-link" .}}{{end}}{{end}}</p>
 {{if .Recheck}}<p><a href="{{.Recheck}}" hx-get="{{.Recheck}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Recheck selection</a> after a scheduled refresh or after requesting collection. This checks the observations already available.</p>{{end}}
 {{if .Chosen}}
 <section class="section" aria-labelledby="preview-dataset-title">
@@ -62,10 +62,11 @@
 <div><dt>Mount</dt><dd>{{.Result.Mount.Path}}</dd></div>
 <div><dt>Selected user</dt><dd>{{.Result.User.Name}} (UID {{.Result.User.UID}})</dd></div>
 <div><dt>Dedicated group</dt><dd>{{.Result.Group.Name}} (GID {{.Result.Group.GID}})</dd></div>
+<div><dt>Candidate membership</dt><dd>{{template "candidate-membership" (eq (len .Result.Group.PrimaryMembers) 1)}}</dd></div>
 </dl>
 <p>On the host, set <code>CONFIG</code> to the absolute path of the service’s protected configuration. Set <code>DATASET</code> and <code>MOUNT</code> to the values above.</p>
 <p><code>horvium share-inspect -config "$CONFIG" -dataset "$DATASET" -mount "$MOUNT"</code></p>
-<p>The host checks the filesystem independently. Confirm that <code>Dataset</code> and <code>Mount</code> still match. Compare local identity matches with the user and group above, and each ACL <code>Candidate</code> name and UID with the selected user. The dedicated group may differ from the user's primary group and the directory owner group.</p>
+<p>The host checks the filesystem independently. Confirm that <code>Dataset</code> and <code>Mount</code> still match. Compare local identity matches with the user and group above, and each ACL <code>Candidate</code> name and UID with the selected user. Compare <code>Candidate.Membership</code> only when the group name and GID match the dedicated group above. The directory owner group may differ.</p>
 <p>Read <code>Blockers</code> even when the command exits successfully, and review <code>Pending</code>. Inspect the ordered ACL entries and indexed blockers, including inheritance and deny order. This inspection grants no access. Effective rights require independent verification.</p>
 </section>
 {{end}}

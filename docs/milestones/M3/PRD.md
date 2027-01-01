@@ -46,6 +46,9 @@ They can also filter candidate pairs by exact UID and dedicated-group GID,
 combined with name and membership. From those filters they can inspect all
 local records with either ID in the same observation, including when no pair
 matches. The ID lookup does not select a record.
+When a selected user has multiple candidate groups, operators can open the
+same dataset's candidate list filtered to that user's UID. They choose a pair
+deliberately. This comparison is also available after an unchanged recheck.
 They can see whether each candidate group is the user's primary or a
 supplementary group and filter the candidates by that relationship. Candidate
 rows and the preview identify the user's primary group and GID separately from
@@ -104,8 +107,10 @@ blockers. A blocked selection does not offer the first-use reference.
 An operator can inspect the selected filesystem locally before first use without
 changing it. This inspection does not authorize a grant.
 An unblocked mounted selection provides a first-use inspection reference with
-the dataset, mount, selected user and UID, and dedicated group and GID. The
-same reference appears after an unchanged recheck. A fixed command example uses
+the dataset, mount, selected user and UID, dedicated group and GID, and candidate
+membership. Operators compare membership only when the report identifies the
+same group name and GID. The same reference appears after an unchanged recheck.
+A fixed command example uses
 operator-supplied variables. Blocked and changed selections do not offer it.
 When supported, inspection presents ordered NFSv4 ACL entries and conservative
 blockers for review. Operators can compare numeric owner and named ACL IDs
