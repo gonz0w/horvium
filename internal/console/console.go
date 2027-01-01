@@ -18,6 +18,7 @@ import (
 	"github.com/gonz0w/horvium/internal/admin"
 	"github.com/gonz0w/horvium/internal/inventory"
 	"github.com/gonz0w/horvium/internal/observation"
+	"github.com/gonz0w/horvium/internal/sharing"
 )
 
 //go:embed assets/*
@@ -39,6 +40,7 @@ type row struct {
 }
 type option struct{ Value, Label string }
 type view struct {
+	IdentityID                                                                                    string
 	CandidatePicker                                                                               *candidatePicker
 	ChooseCandidate                                                                               string
 	RefreshLink                                                                                   string
@@ -205,6 +207,7 @@ func parseQuery(r *http.Request, html bool) (observation.Query, string, error) {
 		if r.URL.Path == "/users" || r.URL.Path == "/groups" {
 			allowed["candidates"] = true
 			allowed["exact"] = true
+			allowed["id"] = true
 		}
 	}
 	for k, v := range values {
@@ -213,6 +216,13 @@ func parseQuery(r *http.Request, html bool) (observation.Query, string, error) {
 		}
 	}
 	q := observation.Query{Generation: values.Get("generation"), Filter: values.Get("filter"), Sort: values.Get("sort")}
+	if raw := values.Get("id"); raw != "" {
+		id, valid := sharing.ParsePublicID(raw)
+		if !valid {
+			return q, "", observation.ErrQuery
+		}
+		q.IdentityID = &id
+	}
 	for key, target := range map[string]*bool{"candidates": &q.CandidatesOnly, "exact": &q.ExactName} {
 		if values.Has(key) {
 			if values.Get(key) != "true" {
@@ -240,6 +250,9 @@ func parseQuery(r *http.Request, html bool) (observation.Query, string, error) {
 }
 func queryURL(path string, q observation.Query, selected string) string {
 	v := url.Values{"generation": {q.Generation}, "offset": {strconv.Itoa(q.Offset)}, "limit": {strconv.Itoa(q.Limit)}, "sort": {q.Sort}, "filter": {q.Filter}, "descending": {strconv.FormatBool(q.Descending)}}
+	if q.IdentityID != nil {
+		v.Set("id", strconv.FormatUint(uint64(*q.IdentityID), 10))
+	}
 	if q.ExactName {
 		v.Set("exact", "true")
 	}
@@ -366,6 +379,9 @@ func (a *app) page(w http.ResponseWriter, r *http.Request) {
 	}
 	if q.Sort == "" {
 		q.Sort = "name"
+	}
+	if q.IdentityID != nil {
+		v.IdentityID = strconv.FormatUint(uint64(*q.IdentityID), 10)
 	}
 	v.ExactName = q.ExactName
 	v.CandidatesOnly = q.CandidatesOnly

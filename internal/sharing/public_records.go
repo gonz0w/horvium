@@ -60,9 +60,9 @@ func publicName(name string) bool {
 	return true
 }
 
-// Unrelated system rows can have ID zero. The reviewed IDs have already
-// passed the stricter grant profile.
-func publicID(s string) (uint32, bool) {
+// ParsePublicID accepts canonical decimal UIDs and GIDs from public records.
+// System rows can have ID zero. Grants require separate, stricter checks.
+func ParsePublicID(s string) (uint32, bool) {
 	if len(s) == 0 || len(s) > 10 || (len(s) > 1 && s[0] == '0') {
 		return 0, false
 	}
@@ -88,8 +88,8 @@ func (p publicRecords) projectAccount(s observation, groups []groupRef, reverse 
 	}
 	found := false
 	accountsOK := publicRows(p.passwd, 7, func(row []string) bool {
-		uid, uok := publicID(row[2])
-		gid, gok := publicID(row[3])
+		uid, uok := ParsePublicID(row[2])
+		gid, gok := ParsePublicID(row[3])
 		if !uok || !gok {
 			return false
 		}
@@ -122,7 +122,7 @@ func (p publicRecords) projectAccount(s observation, groups []groupRef, reverse 
 	}
 	seen := make(map[uint32]bool, len(groups))
 	ok := publicRows(p.group, 4, func(row []string) bool {
-		gid, valid := publicID(row[2])
+		gid, valid := ParsePublicID(row[2])
 		if !valid {
 			return false
 		}

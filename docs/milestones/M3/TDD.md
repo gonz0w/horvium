@@ -21,6 +21,14 @@ links preserve the generation and allow inspection of non-candidates.
 Compare exact, partial, case-mismatched, missing and blank names. Check
 candidate filtering, stale records, explicit selections and invalid queries.
 
+On Users and Groups, filter by exact UID and GID in full HTML and HTMX. Cover
+blank, zero and the maximum supported value, malformed and duplicate query
+parameters, leading zeros and out-of-range values. Include duplicate IDs and
+blocked records, combinations with name, exact-name and candidate filters,
+counts, paging and selection links. An ID-only filter must not select a record.
+Check missing, stale and unavailable observations and confirm that lookup does
+not collect or grant access. Keep the filter out of storage, API and CLI queries.
+
 For candidate discovery, check primary and supplementary sole members, blocked
 and shared groups, and a sole member without the corresponding candidate.
 Exercise candidates first on both lists with filtering, descending order and

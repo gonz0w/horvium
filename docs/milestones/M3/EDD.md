@@ -23,6 +23,15 @@ case-sensitively before pagination, then open the matching detail when no
 explicit selection was supplied. An empty name leaves the list unrestricted
 by name. The candidate filter can further narrow either list.
 
+Users and Groups accept an optional `id` filter in the Console for UID and GID,
+respectively. Blank leaves IDs unrestricted. Otherwise accept canonical ASCII
+decimal from 0 through 4294967294, without leading zeros. Match the numeric ID
+alongside name and candidate filters before counting, sorting and paging. Keep
+every matching record, including duplicate IDs. Retain the filter in detail and
+page links. An ID-only query does not select a record. Stale and unavailable
+observations retain their existing handling. The API and CLI do not accept this
+Console filter, and lookup reads only the cached observation.
+
 Link primary and supplementary memberships and the two identities in a
 permission preview by exact name within the displayed generation. Drop the
 source list's filters and offset so blocked records remain inspectable.

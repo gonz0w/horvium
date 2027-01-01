@@ -16,6 +16,18 @@ select **Exact name** and choose **Apply**. The match is case-sensitive. An empt
 name shows all entries, and you can combine this search with **Candidates only**.
 Clear **Exact name** and apply again to search for part of a name.
 
+To look up a numeric ID from a first-use inspection, enter it in **Filter by
+UID** on Users or **Filter by GID** on Groups, then choose **Apply**. Use an
+ASCII decimal number from 0 through 4294967294, without leading zeros. A blank
+field leaves the numeric ID unrestricted. The number combines with the name,
+exact-name and candidate filters before counting and pagination. To inspect
+every record with that ID, including blocked records, clear the name and
+**Candidates only** first. The results include every matching record, including
+records with duplicate IDs. The numeric filter alone does not select a record.
+Clear the numeric field and choose **Apply** to remove it. If the observation
+is stale or unavailable, follow the page's refresh guidance before relying on
+candidate checks.
+
 In a user detail, follow a primary or supplementary group link to inspect that
 group. In a group detail, follow a primary or supplementary member link to inspect
 the user. Each link opens the exact name in the same observation and clears
@@ -233,6 +245,10 @@ or ambiguous. If the local directory is unavailable or changes during inspection
 the result is `unavailable`, a blocker is reported, and numeric IDs remain
 available for review. Check the local directory as described below, then retry.
 Special principals such as `owner@`, `group@` and `everyone@` remain symbolic.
+To inspect a numeric owner or named ACL ID in the Console, use the UID or GID
+filter on Users or Groups. Clear any name and candidate filters to include all
+matching local records. The Console shows its own observation, which may differ
+from the independent host inspection.
 
 Some allow entries also include a `Candidate` with a local account `Name` and
 `UID`. Compare every candidate with the user and UID in the permission preview.

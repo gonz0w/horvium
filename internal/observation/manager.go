@@ -72,6 +72,7 @@ type State struct {
 	Host, GEOM, Pools, Datasets Freshness
 }
 type Query struct {
+	IdentityID                            *uint32 // UID for users, GID for groups. Nil leaves the list unrestricted by ID.
 	Generation, Filter, Sort              string
 	Descending, CandidatesOnly, ExactName bool
 	Offset, Limit                         int

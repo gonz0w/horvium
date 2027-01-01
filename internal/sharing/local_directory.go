@@ -99,8 +99,8 @@ func ParseLocalDirectory(passwd, group string) (LocalDirectory, error) {
 	primary := make(map[uint32][]int)
 	emptyPasswords := make([]bool, 0)
 	if !localRows(passwd, 7, func(row []string) bool {
-		uid, validUID := publicID(row[2])
-		gid, validGID := publicID(row[3])
+		uid, validUID := ParsePublicID(row[2])
+		gid, validGID := ParsePublicID(row[3])
 		if _, duplicate := users[row[0]]; duplicate || !validUID || !validGID || len(out.Users) == maxLocalRows {
 			return false
 		}
@@ -121,7 +121,7 @@ func ParseLocalDirectory(passwd, group string) (LocalDirectory, error) {
 	groupIDs := make(map[uint32][]int)
 	memberships := 0
 	if !localRows(group, 4, func(row []string) bool {
-		gid, validGID := publicID(row[2])
+		gid, validGID := ParsePublicID(row[2])
 		if _, duplicate := groups[row[0]]; duplicate || !validGID || len(out.Groups) == maxLocalRows {
 			return false
 		}

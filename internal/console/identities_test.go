@@ -150,7 +150,7 @@ func TestIdentityConsoleDiscovery(t *testing.T) {
 func TestIdentityConsoleUnavailableAndQueries(t *testing.T) {
 	h, _ := identityFixture(t, true)
 	cookie, _ := login(t, h)
-	for _, path := range []string{"/users", "/groups"} {
+	for _, path := range []string{"/users", "/groups", "/users?id=0", "/groups?id=0"} {
 		r := req("GET", path, "")
 		r.AddCookie(cookie)
 		w := serve(h, r)
@@ -313,7 +313,7 @@ func TestIdentityCandidateFilterWithheld(t *testing.T) {
 		config.StaleAfter = time.Nanosecond
 		h, _ := identityFixtureConfig(t, unavailable, config)
 		cookie, _ := login(t, h)
-		for _, path := range []string{"/users?candidates=true&selected=reader", "/groups?candidates=true&offset=1"} {
+		for _, path := range []string{"/users?candidates=true&selected=reader", "/groups?candidates=true&offset=1", "/users?id=1001&candidates=true", "/groups?id=2001&candidates=true"} {
 			r := req("GET", path, "")
 			r.AddCookie(cookie)
 			w := serve(h, r)
@@ -388,5 +388,73 @@ func TestIdentityMembershipLinks(t *testing.T) {
 		for _, path := range []string{reader + "&exact=true", reader + "&selected=operator", "/groups?exact=no", "/api/users?exact=true", "/storage/datasets?exact=true"} {
 			get(path, 400)
 		}
+	}
+}
+
+func TestIdentityNumericLookup(t *testing.T) {
+	h, m := identityFixtureCollector(t, observation.DefaultConfig(), fixtureSource{}, nil, func(context.Context) (sharing.LocalDirectory, error) {
+		return sharing.ParseLocalDirectory(
+			"alpha:*:0:0::/root:/bin/sh\nbeta:*:0:0::/root:/bin/sh\nreader:*:1001:2001::/:/usr/sbin/nologin\n",
+			"first:*:0:\nsecond:*:0:\nfiles:*:2001:\n")
+	})
+	cookie, _ := login(t, h)
+	gen := m.State().CurrentID
+	for _, fragment := range []bool{false, true} {
+		get := func(target string, status int) string {
+			t.Helper()
+			r := req("GET", target, "")
+			r.AddCookie(cookie)
+			if fragment {
+				r.Header.Set("HX-Request", "true")
+			}
+			w := serve(h, r)
+			if w.Code != status || fragment && strings.Contains(w.Body.String(), "<!doctype") {
+				t.Fatalf("%s returned %d, want %d", target, w.Code, status)
+			}
+			return html.UnescapeString(w.Body.String())
+		}
+		for _, tc := range []struct{ path, label, first, second, id, candidate string }{
+			{"/users", "UID", "alpha", "beta", "1001", "reader"},
+			{"/groups", "GID", "first", "second", "2001", "files"},
+		} {
+			q := url.Values{"generation": {gen}, "filter": {""}, "sort": {"name"}, "descending": {"false"}, "limit": {"1"}, "offset": {"0"}, "id": {"0"}}
+			target := func() string { return tc.path + "?" + q.Encode() }
+			body := get(target(), 200)
+			if !strings.Contains(body, "Filter by "+tc.label) || !strings.Contains(body, `name="id" value="0"`) || !strings.Contains(body, "2 matching items") || !strings.Contains(body, `id="row-`+tc.first+`"`) || strings.Contains(body, `id="detail-title"`) {
+				t.Fatal("numeric lookup lost duplicates or selected a record", tc.path)
+			}
+			q.Set("offset", "1")
+			if !strings.Contains(body, `href="`+target()+`" hx-get="`+target()+`"`) {
+				t.Fatal("lost ID on next page")
+			}
+			page := get(target(), 200)
+			q.Set("selected", tc.second)
+			if !strings.Contains(page, `href="`+target()+`" hx-get="`+target()+`"`) || !strings.Contains(get(target(), 200), `id="detail-title"`) {
+				t.Fatal("lost ID on detail")
+			}
+			base := tc.path + "?generation=" + gen + "&id="
+			single := get(base+tc.id, 200)
+			if !strings.Contains(single, `id="row-`+tc.candidate+`"`) || strings.Contains(single, `id="detail-title"`) {
+				t.Fatal("ID alone should list the single match without selecting it")
+			}
+			get(base+"0&selected="+tc.candidate, 400)
+			if !strings.Contains(get(base+tc.id+"&candidates=true&exact=true&filter="+tc.candidate, 200), `href="/access-preview?`) {
+				t.Fatal("combined lookup lost candidate")
+			}
+			for _, filter := range []string{"0&candidates=true", "0&filter=" + tc.candidate, "4294967294"} {
+				if !strings.Contains(get(base+filter, 200), "No matches on this page") {
+					t.Fatal("expected no matches", filter)
+				}
+			}
+			if !strings.Contains(get(base, 200), "3 matching items") {
+				t.Fatal("blank ID restricted list")
+			}
+			for _, bad := range []string{"-1", "%2B1", "00", "1.5", "1e2", "4294967295", "4294967296", "1&id=1", "%201"} {
+				get(base+bad, 400)
+			}
+			get("/api"+tc.path+"?id=0", 400)
+		}
+		get("/storage/datasets?id=0", 400)
+		get("/access-preview?id=0", 400)
 	}
 }
