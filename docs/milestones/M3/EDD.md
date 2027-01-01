@@ -257,8 +257,14 @@ the directory check, with at most 254 entries. Failed, malformed, unknown or
 changed ACLs return nonzero without a partial report. Unsupported ACL capability
 omits the array. Entry-indexed blockers conservatively identify explicit broad
 `everyone@` access and ACL or ownership changes allowed to non-owner principals
-or inherited from a propagating owner entry. They do not evaluate effective
-rights. Review inherited entries, deny order and the ACL independently. Existing
+or inherited from a propagating owner entry. Flag an allow entry with `delete`
+for a non-owner principal when it applies to the root, and an allow entry with
+`execute` and `file_inherit` for any principal, including `owner@` and an
+`inherit_only` entry. A `delete_child` right alone and directory traversal
+without `file_inherit` do not trigger these findings. The warnings depend on the
+ACL and remain available if local directory records change or are unavailable.
+They do not evaluate effective rights. Review inherited entries, deny order and
+the ACL independently. Existing
 blockers and pending checks remain distinct, and a completed blocked inspection
 still exits zero. ACL data is not exposed over HTTP.
 

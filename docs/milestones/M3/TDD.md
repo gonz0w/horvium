@@ -229,7 +229,14 @@ the 254-entry bound. Failed, malformed, unknown or changed ACLs return nonzero w
 no partial report. Unsupported capability omits the array. Check entry-indexed
 blockers for explicit broad `everyone@` access and non-owner control grants,
 preserved earlier findings, separate pending checks and zero exit for completed
-blocked inspection. Inheritance, deny order and effective rights remain subject to
+blocked inspection. Check an indexed finding for a non-owner allow entry with
+`delete` applying to the root, and for any allow entry with `execute` and
+`file_inherit`, including `owner@` and `inherit_only`. Cover `delete_child`
+alone, traversal without file inheritance, non-allow entries and `inherit_only`
+root deletion as negative cases. Verify these ACL findings survive changed or
+unavailable local records, with numeric evidence preserved and candidates
+withheld. Verify candidate behavior for stable records.
+Inheritance, deny order and effective rights remain subject to
 independent ACL review. Verify no ACL data is exposed over HTTP and retain native,
 browser and end-to-end qualification gates.
 

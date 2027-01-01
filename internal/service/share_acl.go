@@ -33,6 +33,8 @@ type aclBit struct {
 
 const (
 	maxRootEntries   = 254
+	executeRight     = 0x0001
+	deleteRight      = 0x0800
 	writeACL         = 0x2000
 	writeOwner       = 0x4000
 	fileInherit      = 0x01
@@ -41,9 +43,9 @@ const (
 )
 
 var rootRights = []aclBit{
-	{0x0001, "execute"}, {0x0008, "list_directory"}, {0x0010, "add_file"}, {0x0020, "add_subdirectory"},
+	{executeRight, "execute"}, {0x0008, "list_directory"}, {0x0010, "add_file"}, {0x0020, "add_subdirectory"},
 	{0x0040, "read_named_attributes"}, {0x0080, "write_named_attributes"}, {0x0100, "delete_child"},
-	{0x0200, "read_attributes"}, {0x0400, "write_attributes"}, {0x0800, "delete"}, {0x1000, "read_acl"},
+	{0x0200, "read_attributes"}, {0x0400, "write_attributes"}, {deleteRight, "delete"}, {0x1000, "read_acl"},
 	{writeACL, "write_acl"}, {writeOwner, "write_owner"}, {0x8000, "synchronize"},
 }
 var rootFlags = []aclBit{
@@ -119,6 +121,14 @@ func describeACL(entries []rootACE) ([]ShareACE, []string, error) {
 		}
 		const ancillaryReads = 0x0040 | 0x0200 | 0x1000 | 0x8000
 		row.allowsBeyondReads = raw.Perm&^ancillaryReads != 0
+		// Deleting a child and traversing a directory are expected. Check
+		// separately for deletion of the root and execution on child files.
+		if raw.Perm&deleteRight != 0 && row.Principal != "owner@" && raw.Flags&inheritOnly == 0 {
+			blockers = append(blockers, fmt.Sprintf("ACL entry %d lists delete on the share root for a non-owner principal. Review root protection separately from delete_child.", row.Index))
+		}
+		if raw.Perm&executeRight != 0 && raw.Flags&fileInherit != 0 {
+			blockers = append(blockers, fmt.Sprintf("ACL entry %d lists execute with file_inherit. Verify that child files cannot be executed through the share.", row.Index))
+		}
 		// Children can have a different owning group. This finding depends
 		// only on the ACL, even when local names cannot be resolved.
 		if row.Principal == "group@" && row.allowsBeyondReads && raw.Flags&(fileInherit|directoryInherit|inheritOnly) != 0 {

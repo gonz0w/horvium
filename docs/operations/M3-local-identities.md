@@ -313,6 +313,12 @@ Unsupported capability omits `ACL`. Read the entries in their original order.
   `inherit_only` before drawing conclusions about the directory or its children.
   Rights use directory labels. An inherited file entry can give those bits a
   different meaning.
+- Review an `allow` entry flagged for `delete` on the root for a non-owner
+  principal. `inherit_only` entries do not apply to the root. `delete_child`
+  concerns children and alone does not trigger this warning.
+- Review an `allow` entry flagged for `execute` with `file_inherit`, including
+  `owner@` and `inherit_only` entries. On a directory, `execute` also permits
+  traversal. File inheritance can carry that bit to files.
 - Check `Pending` separately. These findings flag individual rules. They do
   not evaluate group membership or deny order or prove client access.
 

@@ -25,7 +25,8 @@ func TestShareRootACL(t *testing.T) {
 	if g := rows[2]; g.Index != 3 || g.Principal != "group" || g.ID == nil || *g.ID != 1200 || !slices.Contains(g.Rights, "list_directory") || !slices.Contains(g.Rights, "add_file") || !slices.Contains(g.Flags, "file_inherit") || !slices.Contains(g.Flags, "inherited") {
 		t.Fatal("missing group inheritance or rights", g)
 	}
-	if len(blockers) != 2 || !strings.Contains(blockers[0], "4") || !strings.Contains(blockers[1], "5") {
+	if len(blockers) != 3 || !strings.Contains(blockers[0], "entry 3 lists execute with file_inherit") ||
+		!strings.Contains(blockers[1], "entry 4 lists ACL or ownership changes") || !strings.Contains(blockers[2], "entry 5 lists broad rights") {
 		t.Fatal("wrong entry warnings", blockers)
 	}
 	data, _ := json.Marshal(rows[0])
@@ -92,5 +93,37 @@ func TestShareRootGroupInheritance(t *testing.T) {
 		if !strings.Contains(blockers[i], want+" uses group@ inheritance") {
 			t.Fatal(blockers)
 		}
+	}
+}
+
+func TestShareRootDeleteAndFileExecution(t *testing.T) {
+	const special = ^uint32(0)
+	rows, blockers, err := describeACL([]rootACE{
+		{Tag: 8, ID: 42, Type: 0x100, Perm: 0x0801, Flags: 3},
+		{Tag: 1, ID: special, Type: 0x100, Perm: 0x0801, Flags: 9},
+		{Tag: 2, ID: 43, Type: 0x100, Perm: 0x0800, Flags: 0x80},
+		{Tag: 4, ID: special, Type: 0x100, Perm: 0x0800},
+	})
+	if err != nil || len(rows) != 4 || len(blockers) != 5 {
+		t.Fatal(blockers, err)
+	}
+	for i, want := range []string{"entry 1 lists delete", "entry 1 lists execute", "entry 2 lists execute", "entry 3 lists delete", "entry 4 lists delete"} {
+		if !strings.Contains(blockers[i], want) {
+			t.Fatal(blockers)
+		}
+	}
+
+	// Root ownership, traversal and deleting children have different scopes.
+	_, blockers, err = describeACL([]rootACE{
+		{Tag: 1, ID: special, Type: 0x100, Perm: 0x0801},
+		{Tag: 8, ID: 42, Type: 0x100, Perm: 0x0101, Flags: 2},
+		{Tag: 8, ID: 42, Type: 0x100, Perm: 0x0800, Flags: 9},
+		{Tag: 2, ID: 43, Type: 0x100, Perm: 1, Flags: 0x80},
+		{Tag: 2, ID: 43, Type: 0x200, Perm: 0x0801, Flags: 1},
+		{Tag: 2, ID: 43, Type: 0x400, Perm: 0x0801, Flags: 1},
+		{Tag: 2, ID: 43, Type: 0x800, Perm: 0x0801, Flags: 1},
+	})
+	if err != nil || len(blockers) != 0 {
+		t.Fatal(blockers, err)
 	}
 }
