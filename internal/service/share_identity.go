@@ -85,8 +85,9 @@ func withLocalNames(ctx context.Context, collect func(context.Context) (sharing.
 
 // ShareCandidate is a local file account to compare with the preview.
 type ShareCandidate struct {
-	Name string
-	UID  uint32
+	Name       string
+	UID        uint32
+	Membership string `json:",omitempty"`
 }
 
 // Use the same sole-member relationships as the preview. A named account
@@ -101,7 +102,14 @@ func (r *ShareRootReport) reviewCandidates(dir sharing.LocalDirectory) {
 		account := &ShareCandidate{Name: u.Name, UID: u.UID}
 		users[u.Name] = account
 		for _, name := range u.Candidates {
-			groups[name] = account
+			// Membership belongs to this group, not to the account shared
+			// with direct user entries and other candidate groups.
+			member := *account
+			member.Membership = "supplementary"
+			if name == u.PrimaryGroup {
+				member.Membership = "primary"
+			}
+			groups[name] = &member
 		}
 	}
 

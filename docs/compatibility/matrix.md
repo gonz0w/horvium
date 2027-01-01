@@ -86,9 +86,12 @@ When supported it also reports ordered ACL entries and conservative entry-indexe
 blockers. Local JSON adds owner and named ACL identity matches from public records.
 Changed or unavailable records leave numeric IDs visible and block first use.
 Allow entries can identify a candidate account for comparison with the preview.
+Group-based candidates add optional `Membership` as `primary` or `supplementary`.
+Compare this value with the preview only for the same group. Direct-user
+candidates omit the field. Strict JSON consumers must accept the added field.
 Conflicting candidates, groups without a single eligible account and owning
-group inheritance can add blockers. Strict consumers must accept the added fields. Inherited entries, deny order
-and effective rights require further review.
+group inheritance can add blockers. Inherited entries, deny order and effective
+rights require further review.
 Native, browser and end-to-end qualification remain pending.
 Use matching CLI and service versions for permission previews. The CLI rejects
 older previews without mount evidence. Older strict clients reject the new field.

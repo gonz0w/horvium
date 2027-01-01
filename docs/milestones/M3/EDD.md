@@ -284,10 +284,15 @@ the current group comparison for `inherit_only`. Keep `owner@` and
 `everyone@` under their existing checks.
 
 Attach the optional `Candidate` account name (`Name`) and `UID` to each
-such match. Block an unmatched account or group by index and identify each
-candidate whose UID differs from the first, referencing both entries. The
-first match has no authority. Compare every candidate manually with the
-preview. Deny order and inherited outcomes still require separate review.
+such match. For named-group and current `group@` candidates, add optional
+`Membership` as `primary` or `supplementary` from the observed sole-member
+relationship. Omit it for direct user candidates. Compare membership with the
+preview only for the same group, using the named entry's `ID` and
+`LocalIdentity` or `OwnerGID` and `LocalGroup` for `group@`. Strict JSON
+consumers must accept the added field. Block an unmatched account or group by
+index and identify each candidate whose UID differs from the first, referencing
+both entries. The first match has no authority. Compare every candidate manually
+with the preview. Deny order and inherited outcomes still require separate review.
 
 ## Who owns each change
 

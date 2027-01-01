@@ -241,11 +241,16 @@ and unchanged numeric IDs. Confirm local matches independently on FreeBSD
 before relying on them during the client access and denial checks.
 
 For the single-user review, compare direct user, sole supplementary member
-and current owning group entries pointing to the same account. Check a
-different account references both indices. Cover shared groups, blocked
-users, propagating and inherit-only owning groups, deny and ancillary-only
-entries. Withhold all candidates on directory drift or failure. Retain the
-independent native and client gates.
+and current owning group entries pointing to the same account. Check named
+groups with primary and supplementary membership and the current `group@`
+membership in the JSON candidate. Omit `Membership` on a direct user and omit
+the candidate for `inherit_only` `group@`. Compare the reported membership
+with the preview only when the group name and ID identify the same group.
+Check strict consumers can accept the optional field. Check that a different
+account references both indices. Cover shared groups, blocked users, propagating
+and inherit-only owning groups, deny and ancillary-only entries. Withhold all
+candidates on directory drift or failure. Retain the independent native and
+client gates.
 
 ## Evidence needed for each requirement
 

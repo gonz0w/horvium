@@ -284,6 +284,14 @@ unblocked inventory checks. Named users and groups can have a candidate, as can
 member. Entries granting only `read_named_attributes`, `read_attributes`,
 `read_acl` or `synchronize` do not receive a candidate from this check.
 
+A group-based candidate includes `Membership`, either `primary` or
+`supplementary`. Compare it with **Candidate membership** in the preview only
+when both observations refer to the same group. For a named group, compare the
+ACL entry's `ID` and `LocalIdentity` name with the selected group and GID. For
+`group@`, compare `OwnerGID` and the `LocalGroup` name with that group and GID.
+A direct user candidate omits `Membership`. Strict JSON consumers must accept
+this optional field.
+
 Review the indexed blockers for resolved entries without a candidate and for
 entries that identify conflicting candidate UIDs. Propagating or `inherit_only`
 `group@` entries are also flagged for review. An `inherit_only` `group@` entry
