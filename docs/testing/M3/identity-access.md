@@ -1,8 +1,9 @@
 # Record identity and SMB access qualification
 
-Use this record for the SMB-T02 identity checks and SMB-T03 exchange and denial
-checks for M3-SMB-ID-001 under [#150](https://github.com/gonz0w/horvium/issues/150),
-including access observations relevant to M3-SMB-ACCESS-001. The
+Use this record for the identity and permission checks under
+[#150](https://github.com/gonz0w/horvium/issues/150). SMB-T02 and SMB-T03
+cover identity (M3-SMB-ID-001). SMB-T03 and SMB-T04 cover file exchange,
+denial, inheritance and isolation (M3-SMB-ACCESS-001). The
 [M3 Test Design](../../milestones/M3/TDD.md#fixture-and-client-matrix) owns
 the fixture, client matrix and complete cases. This record does not authorize
 provisioning or execution. A lab and its native and client work need separate
@@ -92,6 +93,33 @@ whether any data or directory listing was returned, and the server-side hashes,
 ACLs and entries before and after. Denial requires no data or listing and
 unchanged hashes, ACLs and entries. If the result or its binding cannot be
 established, record it as unverified.
+
+## Record inheritance and isolation
+
+For SMB-T04, link each client session and object to the run and fixture above.
+For Finder and Linux separately, record creation of files and directories two
+levels deep. For each object, record its name, type, parent, owner and inherited
+rights. Compare independent server observations with the
+[reviewed ACL policy](../../milestones/M3/EDD.md#grant-access-without-granting-control).
+Verify that root still owns the share root and A's bound UID owns the new
+objects. Check the dedicated group's effective rights on each child. The
+owning GID alone cannot establish inheritance. Record the expected and
+observed rights and their sources.
+
+Compare client and server modification times at the recorded client precision.
+Compare the name sent with the name read back, including names with spaces
+and a supported non-ASCII name.
+
+On each client, record the object, operation, expected denial and actual
+result for each attempt by A to change the ACL, transfer ownership, grant B
+access, remove the share root or follow a link to the sibling sentinel.
+Record the expected restriction
+and actual result for snapshot and alternate stream checks. Link independent
+before and after observations of the affected objects, sentinel and unrelated
+export. Include the relevant ownership, ACL, content and entry evidence needed
+to identify any change. Report a mismatch, forbidden access, data disclosure
+or unexpected change as a failure. If an observation or its binding to the
+object and session cannot be established, record the case as unverified.
 
 ## Preserve the outcome
 
