@@ -109,7 +109,8 @@ Successful output is a newline-terminated JSON report, even with blockers.
 Inspection failures return no report. Output errors and short writes return
 `output unavailable` and can leave partial output that must be discarded.
 The [FreeBSD first-use procedure](../testing/M3/first-use.md) describes the
-pending native checks. The [identity and access record](../testing/M3/identity-access.md)
+pending native checks, including [indexed ACL cases and controls](../testing/M3/first-use.md#compare-indexed-acl-findings).
+The [identity and access record](../testing/M3/identity-access.md)
 describes the separate evidence needed for effective rights, client exchange,
 SMB denial, inheritance, isolation, rotation and retirement.
 The [blank worksheet](../testing/M3/identity-worksheet.md) organizes those

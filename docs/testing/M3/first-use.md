@@ -99,6 +99,33 @@ Exit zero means the inspection completed, including when blockers are present.
 It does not mean the target is approved for use. Record a skip for each case
 that cannot be exercised. A capability blocker leaves ACL comparisons open.
 
+### Compare indexed ACL findings
+
+Use separately recorded fixture states with NFSv4 ACL support. Compare each
+entry's one-based `Index`, type, principal, rights and flags with the independent
+ACL observation. For each `allow` entry, match each expected blocker to its
+index. The control excludes only the finding in that row.
+
+| Finding | Expect this blocker | Control without this blocker |
+| --- | --- | --- |
+| Root deletion | Any principal except `owner@` with `delete` applying to the root | `delete_child` alone, `owner@` with `delete`, or `delete` with `inherit_only` |
+| File execution | `execute` with `file_inherit`, even for `owner@` or with `inherit_only` | Directory traversal with `execute` but no `file_inherit` |
+| Owning group inheritance | `group@` with rights beyond ancillary reads and at least one of `file_inherit`, `directory_inherit` or `inherit_only` | The same rights without those flags, or only ancillary reads with those flags |
+| Broad access | `everyone@` with rights beyond ancillary reads | `everyone@` with only ancillary reads |
+| ACL or ownership changes | `write_acl` or `write_owner` for any principal except `owner@`, or for `owner@` with `file_inherit` or `directory_inherit` | `owner@` with the same rights and neither inheritance flag |
+
+A named group with `delete` and `execute`, `file_inherit` and no `inherit_only`
+should produce both the root deletion and file execution findings at the same
+index. A `deny`, `audit` or `alarm` entry produces none of these findings.
+A preceding `deny` does not suppress a later `allow` finding.
+
+The ancillary reads are `read_named_attributes`, `read_attributes`, `read_acl`
+and `synchronize`. Repeat relevant cases when local directory observations
+change or are unavailable. Expect the directory blocker, withheld candidates,
+preserved numeric IDs and the same ACL-derived findings when inspection otherwise
+completes. Record other blockers and `Pending` separately. These indexed findings
+do not evaluate deny order, inheritance or effective client rights.
+
 ## Stop, preserve evidence and close the fixture
 
 Stop the affected case if the target or fixture identity is uncertain, an
