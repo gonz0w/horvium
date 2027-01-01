@@ -187,6 +187,10 @@
 <label for="filter">Filter by name</label>
 <input id="filter" name="filter" value="{{.Filter}}" maxlength="4096" type="search">
 </div>
+{{if .Identity}}<div>
+<label for="identity-id">Filter by {{if same .Path "/groups"}}GID{{else}}UID{{end}}</label>
+<input id="identity-id" name="id" value="{{.IdentityID}}" type="text" inputmode="numeric" pattern="(0|[1-9][0-9]{0,9})" title="Enter a decimal ID from 0 to 4294967294 without leading zeros, or leave blank">
+</div>{{end}}
 <div>
 <label for="sort">Sort by</label>
 <select id="sort" name="sort">{{range .Options}}<option value="{{.Value}}" {{if same $.Sort .Value}}selected{{end}}>{{.Label}}</option>{{end}}</select>
@@ -207,6 +211,7 @@
 <button id="apply-filters" type="submit">Apply</button>
 <a class="reload" href="{{.Path}}">Current generation</a>
 </form>
+{{if .Identity}}<p>More than one local record can have the same numeric ID. Clear the name filter and Candidates only to see all records for an ID.</p>{{end}}
 {{if .Capacity}}{{template "capacity" .}}{{end}}
 {{if .DatasetCapacity}}{{template "dataset-capacity" .}}{{end}}
 <div class="resource-layout">
@@ -222,7 +227,7 @@
 <th scope="row">
 <a id="row-{{.Key}}" href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true" {{if .Selected}}aria-current="true"{{end}}>{{.Name}}</a>
 </th>{{range .Cells}}<td class="mono">{{.}}</td>{{end}}</tr>{{else}}<tr>
-<td colspan="{{columns .Columns}}">{{if .CandidatesWithheld}}Request collection and load the current observation to check candidates.{{else if .CandidatesOnly}}No matching candidates on this page. Change the name filter or clear Candidates only and choose Apply.{{else if and .ExactName .Filter (eq .Total 0) (same (printf "%s" .Freshness.Status) "ok")}}No exact match in this observation. Check the spelling and case or clear Exact name and choose Apply.{{else if same (printf "%s" .Freshness.Status) "ok"}}No matching resources in this observation.{{else}}This section is unavailable. No resource count is implied.{{end}}</td>
+<td colspan="{{columns .Columns}}">{{if .CandidatesWithheld}}Request collection and load the current observation to check candidates.{{else if ne (printf "%s" .Freshness.Status) "ok"}}This section is unavailable. No resource count is implied.{{else if .IdentityID}}No matches on this page. Change the filters or return to a previous page.{{else if .CandidatesOnly}}No matching candidates on this page. Change the name filter or clear Candidates only and choose Apply.{{else if and .ExactName .Filter (eq .Total 0)}}No exact match in this observation. Check the spelling and case or clear Exact name and choose Apply.{{else}}No matching resources in this observation.{{end}}</td>
 </tr>{{end}}</tbody>
 </table>
 </div>

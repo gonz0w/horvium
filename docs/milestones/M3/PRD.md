@@ -30,6 +30,9 @@ direction and inspect both identities from the permission preview without
 switching observations.
 Operators can narrow either list to entries with sharing candidates and tell
 an empty search from a check that needs a fresh observation.
+Operators can filter Users by UID and Groups by GID to inspect local records
+for an ID reported by first-use inspection. All matches remain visible, including
+duplicate IDs. An ID filter alone does not select a record.
 Operators inspecting a dataset can find a candidate by part or all of a user or
 group name and preview the pair's permissions. They can return to the same
 filtered page and search mode to compare another account without finding the

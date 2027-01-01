@@ -35,7 +35,7 @@ func (m *Manager) query(q Query) (Query, error) {
 // ValidateDatasetQuery checks picker navigation without reading or sorting inventory.
 func (m *Manager) ValidateDatasetQuery(q Query) (Query, error) {
 	q, err := m.query(q)
-	if err != nil || q.CandidatesOnly || q.ExactName {
+	if err != nil || q.CandidatesOnly || q.ExactName || q.IdentityID != nil {
 		return q, ErrQuery
 	}
 	switch q.Sort {
@@ -154,8 +154,8 @@ func guidCompare(a, b string) int {
 	}
 	return cmp.Compare(a, b)
 }
-func page[T any](ctx context.Context, m *Manager, q Query, section int, items func(*generation) []T, name func(T) string, compare func(T, T) int, detach func(T) T, candidate func(T) bool) (Page[T], error) {
-	if (q.CandidatesOnly || q.ExactName) && (section != identitySection || candidate == nil) {
+func page[T any](ctx context.Context, m *Manager, q Query, section int, items func(*generation) []T, name func(T) string, compare func(T, T) int, detach func(T) T, include func(T) bool) (Page[T], error) {
+	if (q.CandidatesOnly || q.ExactName || q.IdentityID != nil) && (section != identitySection || include == nil) {
 		return Page[T]{}, ErrQuery
 	}
 	if err := ctx.Err(); err != nil {
@@ -189,7 +189,7 @@ func page[T any](ctx context.Context, m *Manager, q Query, section int, items fu
 		} else {
 			match = strings.Contains(name(v), q.Filter)
 		}
-		if match && (!q.CandidatesOnly || candidate(v)) {
+		if match && (include == nil || include(v)) {
 			indices = append(indices, i)
 		}
 	}

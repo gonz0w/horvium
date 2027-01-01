@@ -158,6 +158,20 @@ func TestIdentityCandidatesOnly(t *testing.T) {
 	m.now = func() time.Time { return now }
 	m.collect(ctx)
 	id := m.State().CurrentID
+	blocked := uint32(200)
+	byID := Query{Generation: id, IdentityID: &blocked}
+	if users, err := m.Users(ctx, byID); err != nil || users.Total != 1 || len(users.Rows) != 1 || users.Rows[0].Name != "blocked" {
+		t.Fatal("numeric filter hid a blocked user", users, err)
+	}
+	if _, err := m.ValidateDatasetQuery(byID); !errors.Is(err, ErrQuery) {
+		t.Fatal("dataset accepted identity ID", err)
+	}
+	if _, err := m.Pools(ctx, byID); !errors.Is(err, ErrQuery) {
+		t.Fatal("pool accepted identity ID", err)
+	}
+	if _, err := m.Providers(ctx, byID); !errors.Is(err, ErrQuery) {
+		t.Fatal("provider accepted identity ID", err)
+	}
 	q := Query{Generation: id, CandidatesOnly: true, Sort: "uid", Descending: true, Limit: 1}
 	users, err := m.Users(ctx, q)
 	if err != nil || users.Total != 2 || !users.More || len(users.Rows) != 1 || users.Rows[0].Name != "anna" {

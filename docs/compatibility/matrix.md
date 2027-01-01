@@ -11,6 +11,9 @@ Stale or unavailable checks withhold filtered rows and counts. The inventory
 API and CLI retain their existing filters.
 Console membership and preview links open exact local names in the same
 observation. Exact name search is case-sensitive and grants no access.
+The Console filters Users by UID and Groups by GID in the cached observation.
+Duplicate numeric IDs remain visible. An ID-only filter does not select a record.
+The inventory API and CLI do not accept this Console filter.
 The authenticated permission preview uses that same generation and reports intended
 rights only for unblocked selections. It grants no access and adds no native claim.
 The Console also opens this preview from dataset details. Operators can
