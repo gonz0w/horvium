@@ -100,6 +100,7 @@ func TestDatasetFirstPermissions(t *testing.T) {
 				t.Fatal("supplementary candidate lost its GID")
 			}
 			chosen := get(link(results, "Preview permissions"), 200)
+			checkPoolSearch(t, h, cookie, fragment, chosen, id, "vault", "18446744073709551615")
 			datasets := get(link(chosen, "Choose another dataset"), 200)
 			for _, view := range []string{chosen, datasets} {
 				if !strings.Contains(view, "<dt>Candidate membership</dt><dd>"+membership+"</dd>") ||
@@ -136,6 +137,7 @@ func TestDatasetFirstPermissions(t *testing.T) {
 			t.Fatal("primary group context did not follow candidate results")
 		}
 		for _, page := range []string{body, miss, lastPage} {
+			checkPoolSearch(t, h, cookie, fragment, page, id, "vault", "18446744073709551615")
 			if !strings.Contains(page, "<dt>Read-only mount</dt><dd>No</dd>") || !strings.Contains(page, "<dt>Nested mounts</dt><dd>0</dd>") {
 				t.Fatal("missing mount details while browsing candidates")
 			}

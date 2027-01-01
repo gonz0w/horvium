@@ -23,8 +23,9 @@ primary or supplementary. Candidate rows and the preview distinguish the user's
 primary group and GID from the candidate group and link a resolved primary group
 within the same observation. An unresolved primary group still shows the primary
 GID. Effective membership and access remain unverified.
-Before account selection, the candidate picker shows cached pool state, mount
-observation and dataset blockers, including on later pages and empty searches.
+Before account selection, the candidate picker shows cached pool name, GUID,
+state, mount observation and dataset blockers, including on later pages and
+empty searches.
 Confirmed mounts show read-only status and nested mount count there and in the
 dataset picker. Unconfirmed mounts do not imply either value.
 Blocked datasets remain inspectable. Independent checks still need verification.
@@ -41,9 +42,12 @@ the comparison's current observation. The operator checks identifiers and select
 again. API and CLI recheck inputs remain unchanged. Native, browser and end-to-end
 qualification remain pending.
 The Console dataset picker compares cached used, available and referenced bytes,
-pool health, mount observations and blockers before selection. The candidate
-picker, selected preview and unchanged recheck preview show the same three
-observed byte values. A missing pool record prevents selection. The values do
+pool name, GUID, health, mount observations and blockers before selection. Both
+pickers and selected and unchanged recheck previews can search the pool name in
+the same observation without preselection. Similar pool names require GUID
+comparison. A missing pool record offers no pool search or dataset selection.
+The candidate picker, selected preview and unchanged recheck preview show the
+same three observed byte values. The values do
 not establish first-use emptiness, eligibility, actual permissions or native support.
 Console picker links retain the filtered page when returning from a preview.
 Clearing a filter keeps the sort order and page size. Direct preview links

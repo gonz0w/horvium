@@ -46,7 +46,10 @@ open a read-only permission preview.
 1. In **Storage**, open **Datasets** and select the dataset to inspect.
    Follow **Choose a sharing candidate** in its detail. Before choosing an
    account, review the observed **Used**, **Available** and **Referenced**
-   bytes, reported pool state, mount point or mount state and dataset blockers.
+   bytes, pool name, GUID and reported state, mount point or mount state and
+   dataset blockers. Choose **Search pools** to find the pool in **Storage** →
+   **Pools** using the same observation. Results can include similar names.
+   Compare the GUID before selecting a pool.
    A confirmed mount also shows **Read-only mount** and **Nested mounts**.
    These findings remain visible on later pages and when no candidates match.
    A blocked dataset can still be inspected.
@@ -97,13 +100,16 @@ a starting point for review. The preview does not grant access.
    the local blockers first. The selected user and group keep the same generation
    when you continue to the dataset picker.
 2. Filter the dataset list by name, sort it or move between pages. Compare the
-   observed **Used**, **Available** and **Referenced** bytes, pool health,
-   mount path or state and blockers for each visible dataset. For a confirmed
+   observed **Used**, **Available** and **Referenced** bytes, pool name, GUID,
+   health, mount path or state and blockers for each visible dataset. For a confirmed
    mount, the mount point cell also shows **Read-only mount** and **Nested
    mounts**. Use **Sort by** to order the rows by any of the three byte values.
-   Choose the exact dataset to open its permission preview. A blocked dataset can
-   still be opened for review. If its pool record is unavailable, refresh the
-   observation and retry before selecting it. To remove a filter, including when
+   Choose **Search pools** on a row to search the pool name in the same
+   observation. Results can include similar names and no pool is preselected.
+   Compare the GUID before choosing a pool. Choose the exact dataset to open its
+   permission preview. A blocked dataset can still be opened for review. If its
+   pool record is unavailable, its row offers neither pool search nor dataset
+   selection. Refresh the observation and retry before selecting it. To remove a filter, including when
    no datasets match, use **Clear filter**. The list returns to the first page
    and keeps the sort, order and page size.
 3. Check the UID, GID, pool and dataset names and both GUIDs. A pool root or a
@@ -140,7 +146,9 @@ use **Recheck selection** again. An active collection or newer observation does
 not trigger another collection.
 
 An unchanged selection shows an updated preview with the current observed byte
-values. Use its recheck link for the
+values. Its **Search pools** link searches the pool name in that observation
+without preselecting a result. Compare the GUID because similar names can appear.
+The selected preview also offers this search. Use its recheck link for the
 next comparison. If the selection changed, review the **Before** and **After**
 values. Use **Look up user** or **Look up group** to find the original name in
 the observation shown as current in the comparison. These exact searches include

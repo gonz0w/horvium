@@ -69,7 +69,7 @@ func New(c admin.Config, a *admin.Auth, m *observation.Manager) (http.Handler, e
 	if e != nil {
 		return nil, e
 	}
-	t, e := template.New("console").Funcs(template.FuncMap{"identityLink": identityLink, "columns": func(columns []string) int { return len(columns) + 1 }, "time": timestamp, "status": freshness, "bytes": bytesValue, "known": known, "count": count, "same": func(a, b string) bool { return a == b }}).ParseFS(assets, "assets/*.html")
+	t, e := template.New("console").Funcs(template.FuncMap{"identityLink": identityLink, "poolSearch": poolSearch, "columns": func(columns []string) int { return len(columns) + 1 }, "time": timestamp, "status": freshness, "bytes": bytesValue, "known": known, "count": count, "same": func(a, b string) bool { return a == b }}).ParseFS(assets, "assets/*.html")
 	if e != nil {
 		return nil, e
 	}

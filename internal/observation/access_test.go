@@ -92,13 +92,13 @@ func TestAccessDatasetPage(t *testing.T) {
 	m.collect(ctx)
 	q := Query{Generation: m.State().CurrentID, Limit: 1}
 	page, err := m.AccessDatasets(ctx, q)
-	if err != nil || len(page.Rows) != 1 || page.Rows[0].Name != "fixture" || page.Rows[0].PoolHealth != "DEGRADED" || len(page.Rows[0].Blockers) != 3 || page.Total != 3 || !page.More {
+	if err != nil || len(page.Rows) != 1 || page.Rows[0].Name != "fixture" || page.Rows[0].Pool.Health != "DEGRADED" || len(page.Rows[0].Blockers) != 3 || page.Total != 3 || !page.More {
 		t.Fatal("root and pool checks", page, err)
 	}
 	q.Filter = "data"
 	q.Offset = 1
 	page, err = m.AccessDatasets(ctx, q)
-	if err != nil || len(page.Rows) != 1 || page.Rows[0].Name != "other/data" || page.Rows[0].PoolHealth != "" || len(page.Rows[0].Blockers) == 0 || page.More || page.Total != 2 {
+	if err != nil || len(page.Rows) != 1 || page.Rows[0].Name != "other/data" || page.Rows[0].Pool != (inventory.Pool{}) || len(page.Rows[0].Blockers) == 0 || page.More || page.Total != 2 {
 		t.Fatal("missing pool", page, err)
 	}
 	m.collect(ctx)

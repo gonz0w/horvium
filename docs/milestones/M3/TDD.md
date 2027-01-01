@@ -73,13 +73,22 @@ which retain the name and exact mode without the membership filter. Reject
 invalid or duplicate membership values and return fields without both candidate
 filter and offset. Keep API and CLI behavior unchanged.
 
-Before choosing an account, compare the candidate picker's reported pool state,
-mount path or state, read-only status, nested mount count and blockers with the
+Before choosing an account, compare the candidate picker's pool name, GUID,
+reported state, mount path or state, read-only status, nested mount count and blockers with the
 selected permission preview. Cover healthy and blocked datasets in full HTML
 and HTMX, including an empty search
 and a later page. Keep blocked previews inspectable, identify further checks
 when no blockers are observed, and retain missing-pool and stale handling.
 Verify that the display causes no collection, grant, API or CLI change.
+
+Compare pool names, GUIDs and reported states across both pickers, selected
+previews and unchanged rechecks in full HTML and HTMX. Follow **Search pools**
+from each, and verify the same generation and pool name substring filter with
+no preselection. Include similar pool names and compare GUIDs. Cover blocked
+datasets, empty and later picker pages, stale observations and a missing pool
+record. A missing pool offers no pool search or dataset selection. Changed
+rechecks keep rights withheld and require reselection. Verify that searches
+do not trigger collection or change API and CLI behavior.
 
 Compare distinct observed used, available and referenced byte values across
 the dataset picker, candidate picker, selected preview and unchanged recheck

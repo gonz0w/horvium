@@ -4,6 +4,7 @@ package console
 import (
 	"encoding/json"
 	"html"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -25,6 +26,27 @@ func checkPreviewCapacity(t *testing.T, body, used, available, referenced string
 			t.Fatal("missing dataset capacity", want)
 		}
 	}
+}
+
+func checkPoolSearch(t *testing.T, h http.Handler, cookie *http.Cookie, fragment bool, body, generation, pool, guid string) string {
+	t.Helper()
+	target := "/storage/pools?" + url.Values{"generation": {generation}, "filter": {pool}}.Encode()
+	body = html.UnescapeString(body)
+	if !strings.Contains(body, ">"+pool+"<") || !strings.Contains(body, guid) ||
+		!strings.Contains(body, `href="`+target+`" hx-get="`+target+`"`) || !strings.Contains(body, ">Search pools</a>") {
+		t.Fatal("missing observed pool or same-generation search", pool, guid)
+	}
+	r := req("GET", target, "")
+	r.AddCookie(cookie)
+	if fragment {
+		r.Header.Set("HX-Request", "true")
+	}
+	w := serve(h, r)
+	list := w.Body.String()
+	if w.Code != 200 || !strings.Contains(list, `id="row-`+guid+`"`) || strings.Contains(list, `id="detail-title"`) || fragment && strings.Contains(list, "<!doctype") {
+		t.Fatal("expected matching pool without preselection", pool, w.Code)
+	}
+	return list
 }
 
 func TestAccessPreviewJourney(t *testing.T) {
@@ -171,9 +193,10 @@ func TestAccessPreviewDatasetComparison(t *testing.T) {
 		t.Run(health, func(t *testing.T) {
 			snapshot := fixtureSnapshot()
 			snapshot.Pools.Data[0].Health = health
+			snapshot.Pools.Data = append(snapshot.Pools.Data, inventory.Pool{Name: "vault-old", GUID: "777", Health: "ONLINE"})
 			snapshot.Datasets.Data = append(snapshot.Datasets.Data,
 				inventory.Dataset{Name: "vault", GUID: "22"},
-				inventory.Dataset{Name: "absent/photos", GUID: "23"})
+				inventory.Dataset{Name: "absent/photos", GUID: "23"}, inventory.Dataset{Name: "vault-old/photos", GUID: "24"})
 			h, m := identityFixtureSource(t, false, observation.DefaultConfig(), capacitySource{snapshot: snapshot})
 			cookie, _ := login(t, h)
 			selection := observation.AccessSelection{Generation: m.State().CurrentID, User: "reader", Group: "files"}
@@ -198,15 +221,21 @@ func TestAccessPreviewDatasetComparison(t *testing.T) {
 					t.Fatal("missing comparison rows")
 				}
 				entries := regexp.MustCompile(`(?s)<tr>.*?</tr>`).FindAllString(rows[1], -1)
-				if len(entries) != 4 {
-					t.Fatal("expected all four dataset rows", len(entries))
+				if len(entries) != 5 {
+					t.Fatal("expected all five dataset rows", len(entries))
 				}
 				for _, row := range entries {
 					if !strings.Contains(row, ">vault/photos</a>") && (strings.Contains(row, "Read-only mount") || strings.Contains(row, "Nested mounts")) {
 						t.Fatal("invented mount facts", row)
 					}
 					switch {
+					case strings.Contains(row, ">vault-old/photos</a>"):
+						checkPoolSearch(t, h, cookie, fragment, row, selection.Generation, "vault-old", "777")
 					case strings.Contains(row, ">vault/photos</a>"):
+						list := checkPoolSearch(t, h, cookie, fragment, row, selection.Generation, "vault", "18446744073709551615")
+						if !strings.Contains(list, `id="row-777"`) {
+							t.Fatal("expected both pools matching the substring")
+						}
 						if !strings.Contains(row, `<td class="mono">123 B</td><td class="mono">456 B</td><td class="mono">789 B</td>`) {
 							t.Fatal("wrong dataset capacity", row)
 						}

@@ -10,9 +10,9 @@ import (
 
 type AccessDataset struct {
 	inventory.Dataset
-	PoolHealth string
-	Mount      MountSummary
-	Blockers   []string
+	Pool     inventory.Pool
+	Mount    MountSummary
+	Blockers []string
 }
 
 // Share the exact pool and mount checks with the selected preview.
@@ -61,17 +61,17 @@ func (m *Manager) AccessDatasets(ctx context.Context, q Query) (Page[AccessDatas
 	}
 
 	// Bound the index by page size rather than the total pool count.
-	health := make(map[string]string, len(page.Rows))
+	pools := make(map[string]inventory.Pool, len(page.Rows))
 	for _, ds := range page.Rows {
 		pool, _, _ := strings.Cut(ds.Name, "/")
-		health[pool] = ""
+		pools[pool] = inventory.Pool{}
 	}
 	for i, pool := range g.snapshot.Pools.Data {
 		if i%256 == 0 && ctx.Err() != nil {
 			return Page[AccessDataset]{}, ctx.Err()
 		}
-		if _, visible := health[pool.Name]; visible {
-			health[pool.Name] = pool.Health
+		if _, visible := pools[pool.Name]; visible {
+			pools[pool.Name] = pool
 		}
 	}
 	out := Page[AccessDataset]{Generation: page.Generation, Total: page.Total, Offset: page.Offset, More: page.More, Freshness: page.Freshness}
@@ -80,11 +80,11 @@ func (m *Manager) AccessDatasets(ctx context.Context, q Query) (Page[AccessDatas
 			return Page[AccessDataset]{}, err
 		}
 		pool, _, _ := strings.Cut(ds.Name, "/")
-		row := AccessDataset{Dataset: ds, PoolHealth: health[pool]}
-		if row.PoolHealth == "" {
+		row := AccessDataset{Dataset: ds, Pool: pools[pool]}
+		if row.Pool.Health == "" {
 			row.Blockers = []string{"No matching pool was observed. Refresh the inventory before choosing this dataset."}
 		} else {
-			row.Mount, row.Blockers = g.mounts.datasetChecks(ds.Name, row.PoolHealth)
+			row.Mount, row.Blockers = g.mounts.datasetChecks(ds.Name, row.Pool.Health)
 		}
 		out.Rows = append(out.Rows, row)
 	}

@@ -101,14 +101,14 @@ func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID 
 			return AccessCandidatePage{}, ctx.Err()
 		}
 		if pool.Name == poolName {
-			checked.PoolHealth = pool.Health
+			checked.Pool = pool
 			break
 		}
 	}
-	if checked.PoolHealth == "" {
+	if checked.Pool.Health == "" {
 		return AccessCandidatePage{}, ErrUnavailable
 	}
-	checked.Mount, checked.Blockers = g.mounts.datasetChecks(dataset.Name, checked.PoolHealth)
+	checked.Mount, checked.Blockers = g.mounts.datasetChecks(dataset.Name, checked.Pool.Health)
 	// The public directory bounds this index and the matching group indices.
 	users := g.identities.directory.Users
 	userIndex := make(map[string]int, len(users))
