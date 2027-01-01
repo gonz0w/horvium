@@ -187,10 +187,15 @@ Only numbers offer ID searches. An old ID may now
 match different records, multiple records, blocked records or no records.
 These searches do not select a record. **Search datasets** searches for the
 original dataset name in that observation without selecting a dataset. Names can
-be missing or reused. Check the UID, GID and dataset and pool GUIDs, then select
+be missing or reused. When the selected dataset or pool is no longer observed,
+the comparison shows its former name and GUID with **No longer observed** in
+**After**. It still compares the original pool when the dataset is missing and
+reports a changed pool GUID or health. Mount details are compared only when both
+records are present. Check the UID, GID and dataset and pool GUIDs, then select
 the identity and dataset again. The comparison withholds proposed rights until
-you make a new selection. You can also start again from **Users**. If the
-baseline has expired or an observation is stale or unavailable, obtain a
+you make a new selection. The changed result also withholds the preview, pool
+search and first-use inspection reference. You can also start again from
+**Users**. If the baseline has expired or an observation is stale or unavailable, obtain a
 current observation and reselect. When mount evidence is
 unavailable or the selection exceeds the form limit, use the standard collection
 request and choose a fresh selection afterward. Normal previews still require

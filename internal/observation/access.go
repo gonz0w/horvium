@@ -143,17 +143,16 @@ func (g *generation) accessFacts(ctx context.Context, s AccessSelection) (Access
 			break
 		}
 	}
-	if p.Dataset.Name == "" {
-		return p, nil
-	}
-	pool, _, _ := strings.Cut(p.Dataset.Name, "/")
+	// The pool may still exist under the selected name after a dataset
+	// disappears. Keep its independent observation for the recheck.
+	pool, _, _ := strings.Cut(s.Dataset, "/")
 	for _, v := range g.snapshot.Pools.Data {
 		if v.Name == pool {
 			p.Pool = v
 			break
 		}
 	}
-	if p.Pool.Name == "" {
+	if p.Dataset.Name == "" || p.Pool.Name == "" {
 		return p, nil
 	}
 	p.Mount, p.Blockers = g.mounts.datasetChecks(p.Dataset.Name, p.Pool.Health)

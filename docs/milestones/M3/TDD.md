@@ -173,6 +173,12 @@ the former numeric IDs into the current generation, including a primary group
 that still exists and reused or absent IDs. Check the missing marker has no ID
 link. Require deliberate reselection and keep the fresh Users fallback. Confirm
 that no proposed rights or automatic preview appear in the changed result.
+Remove the selected dataset and pool separately and together. Verify their former
+names and GUIDs and **No longer observed** values in JSON, full HTML and HTMX.
+With the dataset absent, cover a surviving pool with unchanged values and one
+with a changed GUID and health. Confirm mount comparisons are omitted when either
+record is missing and that a changed result withholds pool search and first-use
+inspection. API and CLI inputs and the JSON result shape remain unchanged.
 Vary selected names, IDs, primary and supplementary groups, membership, pool and
 dataset GUIDs, pool health, visible mount checks and blockers. Usage changes alone
 do not change the selection. Cover current and retained prior baseline, expired,
