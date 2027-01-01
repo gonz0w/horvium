@@ -17,6 +17,22 @@ type accessRecheckView struct {
 	UserLookup, GroupLookup, DatasetSearch identityCandidate
 }
 
+// IDLookup searches both columns in the compared observation. A previous
+// ID may now identify different records or none at all.
+func (v *accessRecheckView) IDLookup(field, id string) *identityCandidate {
+	var path string
+	switch field {
+	case "UID":
+		path = "/users"
+	case "Primary GID", "GID":
+		path = "/groups"
+	default:
+		return nil
+	}
+	link := identityIDLink(path, v.Result.CurrentGeneration, id)
+	return &link
+}
+
 func accessRecheckURL(selection observation.AccessSelection) string {
 	values := url.Values{"generation": {selection.Generation}, "user": {selection.User}, "group": {selection.Group}, "dataset": {selection.Dataset}}
 	return "/access-recheck?" + values.Encode()

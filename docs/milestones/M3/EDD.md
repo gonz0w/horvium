@@ -178,7 +178,11 @@ selection shows before and after differences, withholds rights and requires a ne
 selection. In the changed result, **Look up user** and **Look up group** search
 the original names exactly in the comparison's current generation, including
 noncandidates. **Search datasets** searches for the original dataset name as a
-substring in that generation without preselection. Operators check IDs and GUIDs
+substring in that generation without preselection. For a changed UID, primary
+GID or dedicated GID, both before and after values link to the existing exact ID
+filter in that current generation. An old ID may be missing or reused. Results
+can include duplicate or blocked records. These links do not select a record.
+Operators check IDs and GUIDs
 and reselect because names can be missing or reused. Retain the fresh Users
 fallback. These Console links do not change API or CLI inputs and do not open a
 preview automatically. Expired, stale or unavailable observations do not

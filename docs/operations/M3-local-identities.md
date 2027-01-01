@@ -177,7 +177,11 @@ The selected preview also offers this search. Use its recheck link for the
 next comparison. If the selection changed, review the **Before** and **After**
 values. Use **Look up user** or **Look up group** to find the original name in
 the observation shown as current in the comparison. These exact searches include
-identities without sharing candidates. **Search datasets** searches for the
+identities without sharing candidates. For a changed UID, primary GID or
+dedicated GID, the **Before** and **After** numbers each offer a link to find
+matching users or groups in that same current observation. An old ID may now
+match different records, multiple records, blocked records or no records.
+These searches do not select a record. **Search datasets** searches for the
 original dataset name in that observation without selecting a dataset. Names can
 be missing or reused. Check the UID, GID and dataset and pool GUIDs, then select
 the identity and dataset again. The comparison withholds proposed rights until

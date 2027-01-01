@@ -163,7 +163,10 @@ For a changed selection, follow **Look up user**, **Look up group** and
 **Search datasets** in full HTML and HTMX. Verify the comparison's current
 generation, exact identity names, substring dataset search and no dataset
 preselection. Cover missing and reused names, noncandidates and changed IDs or
-GUIDs. Require deliberate reselection and keep the fresh Users fallback. Confirm
+GUIDs. For changed UID, primary GID and dedicated GID, follow both before and
+after ID links in full HTML and HTMX and verify the current generation and exact
+filter. Cover reused and missing old IDs, duplicate and blocked records, and no
+automatic selection. Require deliberate reselection and keep the fresh Users fallback. Confirm
 that no proposed rights or automatic preview appear in the changed result.
 Vary selected names, IDs, primary and supplementary groups, membership, pool and
 dataset GUIDs, pool health, visible mount checks and blockers. Usage changes alone
