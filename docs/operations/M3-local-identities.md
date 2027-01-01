@@ -216,8 +216,13 @@ records are present. Check the UID, GID and dataset and pool GUIDs, then select
 the identity and dataset again. The comparison withholds proposed rights until
 you make a new selection. The changed result also withholds the preview, pool
 search and first-use inspection reference. You can also start again from
-**Users**. If the baseline has expired or an observation is stale or unavailable, obtain a
-current observation and reselect. When mount evidence is
+**Users**.
+
+If a preview, dataset-first candidate picker or recheck reports an expired or
+unavailable observation, request collection if needed. Follow
+**Choose from the current Users observation** or **Choose from the current
+Datasets observation**, then make a fresh selection. These links do not carry
+the previous selection, generation or filters. When mount evidence is
 unavailable or the selection exceeds the form limit, use the standard collection
 request and choose a fresh selection afterward. Normal previews still require
 one matching generation.

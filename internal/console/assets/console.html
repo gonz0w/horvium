@@ -102,11 +102,17 @@
 </p>{{template "collector" .}}
 {{if and .Preview .Preview.Chosen (not .Error) (not .RefreshSelection)}}<p>Requesting collection will return you to Users. Choose the selection again after collection finishes.</p>{{end}}
 {{if .Error}}<section class="notice" role="alert">
+{{if and (or .CandidatePicker .Preview .Recheck) (or (same .ErrorCode "unavailable") (same .ErrorCode "generation_expired"))}}
+<h2>{{if same .ErrorCode "generation_expired"}}Observation expired{{else}}Inventory unavailable{{end}}</h2>
+<p class="mono">{{.ErrorCode}}</p>
+<p>No access granted. Start a fresh permission preview and select the dataset again. If the inventory is stale or unavailable, use <strong>Request collection</strong> and wait for it to finish before starting again.</p>
+<p><a href="/users">Choose from the current Users observation</a> or <a href="/storage/datasets">Choose from the current Datasets observation</a>.</p>
+{{else}}
 <h2>{{.Error}}</h2>
 <p class="mono">{{.ErrorCode}}</p>
 <a href="{{.Path}}">Reload current observation</a>
-{{if and .CandidatePicker (or (same .ErrorCode "unavailable") (same .ErrorCode "generation_expired"))}}<p>Request collection and select the dataset again. Its pool, dataset and local identity records must all be available in a current observation.</p>{{end}}
 {{if or .Preview .Recheck}}<p><a href="/users">Choose from the current Users observation</a> to start a fresh permission preview.</p>{{end}}
+{{end}}
 </section>{{else}}<p class="generation">Observation <code>{{.Generation}}</code>
 </p>{{if .CandidatePicker}}{{template "access-candidates" .}}{{else if .Recheck}}{{template "access-recheck" .Recheck}}{{else if .Preview}}{{template "access-preview" .Preview}}{{else if .Overview}}{{template "overview" .}}{{else}}{{template "storage" .}}{{end}}{{end}}</main>{{end}}
 

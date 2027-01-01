@@ -395,3 +395,59 @@ func TestDatasetFirstUnresolvedPrimaryGroup(t *testing.T) {
 		}
 	}
 }
+
+func TestAccessRestartFromCurrentObservation(t *testing.T) {
+	for _, unavailable := range []bool{false, true} {
+		source := &recheckConsoleSource{}
+		h, m := identityFixtureSource(t, unavailable, observation.DefaultConfig(), source)
+		cookie, _ := login(t, h)
+		generation, status := "expired", 409
+		if unavailable {
+			generation, status = m.State().CurrentID, 503
+		}
+		selection := observation.AccessSelection{Generation: generation, User: "reader", Group: "files", Dataset: "vault/photos"}
+		paths := []string{accessPreviewURL(selection), accessRecheckURL(selection), "/access-preview?dataset_guid=18446744073709551614&filter=reader&primary_gid=2001&generation=" + generation}
+		selection.Dataset = ""
+		paths = append(paths, accessPreviewURL(selection))
+		for _, path := range paths {
+			for _, fragment := range []bool{false, true} {
+				r := req("GET", path, "")
+				r.AddCookie(cookie)
+				if fragment {
+					r.Header.Set("HX-Request", "true")
+				}
+				w := serve(h, r)
+				body := w.Body.String()
+				_, rest, ok := strings.Cut(body, `role="alert">`)
+				alert, _, end := strings.Cut(rest, "</section>")
+				if w.Code != status || !ok || !end || strings.Contains(body, "<!doctype") == fragment {
+					t.Fatalf("unexpected response %s %d fragment %t", path, w.Code, fragment)
+				}
+				if !strings.Contains(alert, `<a href="/users">Choose from the current Users observation</a>`) || !strings.Contains(alert, `<a href="/storage/datasets">Choose from the current Datasets observation</a>`) || strings.Count(alert, "<a ") != 2 || !strings.Contains(alert, "Request collection") {
+					t.Fatal("missing fresh start", alert)
+				}
+				for _, forbidden := range []string{"Proposed permissions", "share-inspect", `name="generation"`, `name="return" value="/access-recheck"`, "/access-preview?", "/access-recheck?"} {
+					if strings.Contains(body, forbidden) {
+						t.Fatal("retained stale selection", forbidden)
+					}
+				}
+			}
+		}
+		if !unavailable {
+			for _, path := range []string{"/users", "/storage/datasets"} {
+				r := req("GET", path, "")
+				r.AddCookie(cookie)
+				w := serve(h, r)
+				if w.Code != 200 || !strings.Contains(w.Body.String(), m.State().CurrentID) || strings.Contains(w.Body.String(), `id="detail-title"`) {
+					t.Fatal("restart did not open current list", path, w.Code)
+				}
+			}
+		}
+		source.mu.Lock()
+		reads := source.reads
+		source.mu.Unlock()
+		if reads != 1 {
+			t.Fatal("restart triggered collection", reads)
+		}
+	}
+}
