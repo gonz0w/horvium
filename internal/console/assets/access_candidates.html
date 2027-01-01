@@ -15,7 +15,7 @@
 <form class="filters" action="/access-preview" method="get" hx-get="/access-preview" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">
 <input type="hidden" name="generation" value="{{.Generation}}">
 <input type="hidden" name="dataset_guid" value="{{.CandidatePicker.GUID}}">
-<div><label for="filter">Filter by user or group</label><input type="search" id="filter" name="filter" value="{{.Filter}}" maxlength="4096"></div>
+<div><label for="filter">Filter by user or candidate group</label><input type="search" id="filter" name="filter" value="{{.Filter}}" maxlength="4096"></div>
 <label class="candidate-filter"><input type="checkbox" name="exact" value="true"{{if .ExactName}} checked{{end}}> Exact name</label>
 <div><label for="membership">Membership</label>
 <select id="membership" name="membership">
@@ -29,9 +29,11 @@
 {{if .CandidatePicker.Rows}}
 <div class="table-scroll"><table>
 <caption>Matching user and group pairs · {{.CandidatePicker.First}}–{{.CandidatePicker.Last}} of {{.Total}}</caption>
-<thead><tr><th scope="col">Group</th><th scope="col">GID</th><th scope="col">User</th><th scope="col">UID</th><th scope="col">Membership</th><th scope="col">Permissions</th></tr></thead>
+<thead><tr><th scope="col">Candidate group</th><th scope="col">GID</th><th scope="col">User</th><th scope="col">UID</th><th scope="col">Primary group</th><th scope="col">Membership</th><th scope="col">Permissions</th></tr></thead>
 <tbody>{{range .CandidatePicker.Rows}}<tr>
-<th scope="row" class="mono">{{template "identity-link" (identityLink "/groups" $.Generation .Group)}}</th><td>{{.GID}}</td><td class="mono">{{template "identity-link" (identityLink "/users" $.Generation .User)}}</td><td>{{.UID}}</td><td>{{template "candidate-membership" .Primary}}</td>
+<th scope="row" class="mono">{{template "identity-link" (identityLink "/groups" $.Generation .Group)}}</th><td>{{.GID}}</td><td class="mono">{{template "identity-link" (identityLink "/users" $.Generation .User)}}</td><td>{{.UID}}</td>
+<td>{{if .PrimaryGroup}}{{template "identity-link" (identityLink "/groups" $.Generation .PrimaryGroup)}}{{else}}Unresolved{{end}}<br>Primary GID: {{.PrimaryGID}}</td>
+<td>{{template "candidate-membership" .Primary}}</td>
 <td><a aria-label="Preview permissions for {{.User}} with {{.Group}}" href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Preview permissions</a></td>
 </tr>{{end}}</tbody>
 </table></div>

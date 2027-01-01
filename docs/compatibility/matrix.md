@@ -19,9 +19,10 @@ compare another account on the same dataset. Returning from a candidate preview
 preserves the name and membership filters, matching mode and page. The Console
 can narrow candidates to primary or supplementary memberships before paging.
 Candidate rows and preview context show whether the local group membership is
-primary or supplementary. The preview distinguishes the user's primary group
-and GID from the selected candidate group and links a resolved primary group
-within the same observation. Effective membership and access remain unverified.
+primary or supplementary. Candidate rows and the preview distinguish the user's
+primary group and GID from the candidate group and link a resolved primary group
+within the same observation. An unresolved primary group still shows the primary
+GID. Effective membership and access remain unverified.
 Before account selection, the candidate picker shows cached pool state, mount
 observation and dataset blockers, including on later pages and empty searches.
 Confirmed mounts show read-only status and nested mount count there and in the

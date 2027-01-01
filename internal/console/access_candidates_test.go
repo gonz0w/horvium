@@ -2,6 +2,7 @@
 package console
 
 import (
+	"context"
 	"fmt"
 	"html"
 	"net/url"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/gonz0w/horvium/internal/inventory"
 	"github.com/gonz0w/horvium/internal/observation"
+	"github.com/gonz0w/horvium/internal/sharing"
 )
 
 func TestDatasetFirstPermissions(t *testing.T) {
@@ -52,7 +54,7 @@ func TestDatasetFirstPermissions(t *testing.T) {
 		}
 		body := get(picker, 200)
 		checkPreviewCapacity(t, body, "123 B", "456 B", "789 B")
-		for _, want := range []string{"vault/photos", guid, "Reported pool state", "ONLINE", "Mount point", "/vault/photos", "Observed blockers", "No blocker observed", "Further checks remain", "reader", "files", "1001", "2001", "1–50 of 53", "Filter by user or group", "No access granted"} {
+		for _, want := range []string{"vault/photos", guid, "Reported pool state", "ONLINE", "Mount point", "/vault/photos", "Observed blockers", "No blocker observed", "Further checks remain", "reader", "files", "1001", "2001", "1–50 of 53", ">files</a><br>Primary GID: 2001", "Filter by user or candidate group", "No access granted"} {
 			if !strings.Contains(body, want) {
 				t.Fatal("missing picker detail", want)
 			}
@@ -90,6 +92,13 @@ func TestDatasetFirstPermissions(t *testing.T) {
 			if !strings.Contains(results, ">Membership</th>") || !strings.Contains(results, "<td>"+membership+"</td>") {
 				t.Fatal("missing candidate membership", group)
 			}
+			if !strings.Contains(results, ">Candidate group</th>") || !strings.Contains(results, ">Primary group</th>") ||
+				!strings.Contains(results, ">files</a><br>Primary GID: 2001") || link(results, "files") != "/groups?exact=true&filter=files&generation="+id {
+				t.Fatal("missing primary group on candidate row", group)
+			}
+			if group == "team-51" && !strings.Contains(results, ">team-51</a></th><td>3051</td>") {
+				t.Fatal("supplementary candidate lost its GID")
+			}
 			chosen := get(link(results, "Preview permissions"), 200)
 			datasets := get(link(chosen, "Choose another dataset"), 200)
 			for _, view := range []string{chosen, datasets} {
@@ -123,6 +132,9 @@ func TestDatasetFirstPermissions(t *testing.T) {
 		firstPage := get(picker+"&membership=supplementary&filter=reader&exact=true", 200)
 		nextPage := link(firstPage, "Next page")
 		lastPage := get(nextPage, 200)
+		if !strings.Contains(lastPage, ">files</a><br>Primary GID: 2001") || strings.Contains(miss, "Primary GID:") {
+			t.Fatal("primary group context did not follow candidate results")
+		}
 		for _, page := range []string{body, miss, lastPage} {
 			if !strings.Contains(page, "<dt>Read-only mount</dt><dd>No</dd>") || !strings.Contains(page, "<dt>Nested mounts</dt><dd>0</dd>") {
 				t.Fatal("missing mount details while browsing candidates")
@@ -152,6 +164,9 @@ func TestDatasetFirstPermissions(t *testing.T) {
 			if !strings.Contains(miss, "No exact match") || strings.Contains(miss, "Preview permissions") || link(miss, "Clear filter") != picker {
 				t.Fatal("exact search recovery", term)
 			}
+		}
+		if results := get(exact+"&filter=files&membership=supplementary", 200); !strings.Contains(results, "No exact match") {
+			t.Fatal("primary name matched unrelated supplementary candidates")
 		}
 		group := get(exact+"&filter=team-51", 200)
 		if !strings.Contains(group, "1–1 of 1") || !strings.Contains(group, "team-51") {
@@ -258,6 +273,27 @@ func TestDatasetFirstBlockedChecks(t *testing.T) {
 			if strings.Contains(body, "Preview permissions") != (suffix == "") || strings.Contains(body, "No blocker observed") || strings.Contains(body, "/vault/photos") {
 				t.Fatal("blocked selection or mount details changed")
 			}
+		}
+	}
+}
+
+func TestDatasetFirstUnresolvedPrimaryGroup(t *testing.T) {
+	h, m := identityFixtureCollector(t, observation.DefaultConfig(), fixtureSource{}, nil, func(context.Context) (sharing.LocalDirectory, error) {
+		return sharing.LocalDirectory{
+			Users:  []sharing.LocalUser{{Name: "reader", UID: 1001, PrimaryGID: 2001, Candidates: []string{"team"}}},
+			Groups: []sharing.LocalGroup{{Name: "team", GID: 3001, SupplementaryMembers: []string{"reader"}}},
+		}, nil
+	})
+	cookie, _ := login(t, h)
+	for _, fragment := range []bool{false, true} {
+		r := req("GET", "/access-preview?dataset_guid=18446744073709551614&generation="+m.State().CurrentID, "")
+		r.AddCookie(cookie)
+		if fragment {
+			r.Header.Set("HX-Request", "true")
+		}
+		w := serve(h, r)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), "<td>Unresolved<br>Primary GID: 2001</td>") {
+			t.Fatal("unresolved primary group must retain the observed GID", w.Code)
 		}
 	}
 }

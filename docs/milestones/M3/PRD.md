@@ -35,9 +35,10 @@ group name and preview the pair's permissions. They can return to the same
 filtered page and search mode to compare another account without finding the
 dataset again.
 They can see whether each candidate group is the user's primary or a
-supplementary group and filter the candidates by that relationship. The preview
-also identifies the user's primary group and GID so operators can distinguish
-them from the selected candidate group.
+supplementary group and filter the candidates by that relationship. Candidate
+rows and the preview identify the user's primary group and GID separately from
+the candidate group. A resolved primary group links to its exact record in the
+same observation. An unresolved primary group still shows the primary GID.
 Before choosing an account, they can review the selected dataset's reported
 pool state, mount observation and blockers, including when no candidates match.
 For a confirmed mount, the observation includes read-only status and nested

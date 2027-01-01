@@ -13,9 +13,9 @@ import (
 const AccessCandidatePageSize = 50
 
 type AccessCandidate struct {
-	User, Group string
-	UID, GID    uint32
-	Primary     bool
+	User, Group, PrimaryGroup string
+	UID, GID, PrimaryGID      uint32
+	Primary                   bool
 }
 
 type CandidateQuery struct {
@@ -110,13 +110,14 @@ func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID 
 	}
 	checked.Mount, checked.Blockers = g.mounts.datasetChecks(dataset.Name, checked.PoolHealth)
 	// The public directory bounds this index and the matching group indices.
-	users := make(map[string]uint32, len(g.identities.directory.Users))
-	for i, user := range g.identities.directory.Users {
+	users := g.identities.directory.Users
+	userIndex := make(map[string]int, len(users))
+	for i, user := range users {
 		if i%256 == 0 && ctx.Err() != nil {
 			return AccessCandidatePage{}, ctx.Err()
 		}
 		if len(user.Blockers) == 0 {
-			users[user.Name] = user.UID
+			userIndex[user.Name] = i
 		}
 	}
 	groups := g.identities.groups
@@ -129,7 +130,7 @@ func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID 
 		if q.Membership != "" && (q.Membership == "primary") != primary {
 			continue
 		}
-		_, known := users[group.CandidateUser]
+		_, known := userIndex[group.CandidateUser]
 		if group.CandidateUser != "" && known && (q.matches(group.Name) || q.matches(group.CandidateUser)) {
 			indices = append(indices, i)
 		}
@@ -149,9 +150,11 @@ func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID 
 	page.More = end < len(indices)
 	for _, i := range indices[offset:end] {
 		group := groups[i]
+		user := users[userIndex[group.CandidateUser]]
 		page.Rows = append(page.Rows, AccessCandidate{
 			User: group.CandidateUser, Group: group.Name,
-			UID: users[group.CandidateUser], GID: group.GID,
+			UID: user.UID, GID: group.GID,
+			PrimaryGroup: user.PrimaryGroup, PrimaryGID: user.PrimaryGID,
 			Primary: len(group.PrimaryMembers) == 1,
 		})
 	}

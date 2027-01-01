@@ -49,6 +49,11 @@ func identityFixtureMounts(t *testing.T, unavailable bool, config observation.Co
 		}
 		return dir, nil
 	}
+	return identityFixtureCollector(t, config, source, records, collect)
+}
+
+func identityFixtureCollector(t *testing.T, config observation.Config, source observation.Source, records []observation.MountRecord, collect func(context.Context) (sharing.LocalDirectory, error)) (http.Handler, *observation.Manager) {
+	t.Helper()
 	m, err := observation.NewWithSharing(config, source, nil, collect, func(context.Context) (observation.MountTable, error) {
 		return observation.MountTable{StateDirectory: "/var/db/horvium", HelperSocket: "/var/run/h.sock", Records: records}, nil
 	})
