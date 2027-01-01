@@ -42,6 +42,10 @@ Operators inspecting a dataset can find a candidate by part or all of a user or
 group name and preview the pair's permissions. They can return to the same
 filtered page and search mode to compare another account without finding the
 dataset again.
+They can also filter candidate pairs by exact UID and dedicated-group GID,
+combined with name and membership. From those filters they can inspect all
+local records with either ID in the same observation, including when no pair
+matches. The ID lookup does not select a record.
 They can see whether each candidate group is the user's primary or a
 supplementary group and filter the candidates by that relationship. Candidate
 rows and the preview identify the user's primary group and GID separately from

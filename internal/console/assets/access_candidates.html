@@ -18,6 +18,8 @@
 <input type="hidden" name="dataset_guid" value="{{.CandidatePicker.GUID}}">
 <div><label for="filter">Filter by user or candidate group</label><input type="search" id="filter" name="filter" value="{{.Filter}}" maxlength="4096"></div>
 <label class="candidate-filter"><input type="checkbox" name="exact" value="true"{{if .ExactName}} checked{{end}}> Exact name</label>
+<div><label for="candidate-uid">UID</label><input id="candidate-uid" name="uid" value="{{.CandidatePicker.UID}}" type="text" inputmode="numeric" pattern="(0|[1-9][0-9]{0,9})" title="Enter a decimal UID from 0 to 4294967294 without leading zeros, or leave blank"></div>
+<div><label for="candidate-gid">Candidate GID</label><input id="candidate-gid" name="gid" value="{{.CandidatePicker.GID}}" type="text" inputmode="numeric" pattern="(0|[1-9][0-9]{0,9})" title="Enter a decimal candidate group ID from 0 to 4294967294 without leading zeros, or leave blank"></div>
 <div><label for="membership">Membership</label>
 <select id="membership" name="membership">
 <option value="">All memberships</option>
@@ -39,12 +41,13 @@
 </tr>{{end}}</tbody>
 </table></div>
 {{else if and .ExactName .Filter (eq .Total 0)}}<p>No exact match among sharing candidates with these filters. Check the spelling and case or choose Clear filter.</p>
-{{else if or .Filter .CandidatePicker.Membership}}<p>No matching candidates on this page. Clear the filter or try another name.</p>
+{{else if or .Filter .CandidatePicker.Membership .CandidatePicker.IDLinks}}<p>No matching candidates on this page. Clear the filter or change your search.</p>
 {{else if .Previous}}<p>No candidates on this page. Return to the previous page.</p>
 {{else}}<p>No local candidates found.</p>{{end}}
 {{if or .Previous .Next}}<nav class="pagination" aria-label="Candidate pages">
 {{with .Previous}}<a href="{{.}}" hx-get="{{.}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Previous page</a>{{end}}
 {{with .Next}}<a href="{{.}}" hx-get="{{.}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Next page</a>{{end}}
 </nav>{{end}}
-<p>To check membership and local blockers, {{template "identity-link" .CandidatePicker.Users}} or {{template "identity-link" .CandidatePicker.Groups}} with the same name search. The membership filter applies only to sharing candidates. These lists include accounts and groups without sharing candidates.</p>
+<p>To check membership and local blockers, {{template "identity-link" .CandidatePicker.Users}} or {{template "identity-link" .CandidatePicker.Groups}} with the same name search. These name searches ignore membership and numeric filters. These lists include accounts and groups without sharing candidates.</p>
+{{template "identity-matches" .CandidatePicker.IDLinks}}
 </section>{{end}}

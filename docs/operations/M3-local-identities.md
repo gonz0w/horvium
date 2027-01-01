@@ -91,17 +91,22 @@ open a read-only permission preview.
    case-sensitive. An empty name does not restrict the
    results by name. Select **Primary** or **Supplementary** under **Membership**
    to narrow the pairs by relationship, or leave **All memberships** selected.
+   To use IDs from first-use inspection, enter an exact **UID** or
+   **Candidate GID**. The candidate GID identifies the dedicated group, which can differ
+   from the user's primary GID. Use ASCII decimal from 0 through 4294967294
+   without leading zeros. A blank field leaves that ID unrestricted. These IDs
+   combine with the name and membership filters before counting and paging.
    Choose **Apply** to start at the first page. Choose **Clear filter** to clear
-   the name, exact-name option and membership filter and show all pairs from
-   the first page.
+   the name, exact-name option, membership and ID filters and show all pairs
+   from the first page.
    Follow a candidate user or group name to inspect that exact identity's
    memberships and local blockers in the same observation.
 3. Choose **Preview permissions** for a pair. Review the dataset and pool
    identifiers, observed blockers, proposed permissions, required denials and
    independent checks described below. A blocked dataset can still be opened
    for review. Use **Choose another account** to return to the same filtered
-   page, search mode and membership filter and compare another candidate for the
-   same dataset and observation. Page links keep these filters too.
+   page, search mode, membership and ID filters and compare another candidate
+   for the same dataset and observation. Page links keep these filters too.
    A direct, identity-first or rechecked preview opens the first unfiltered
    candidate page instead.
 
@@ -112,7 +117,11 @@ that the identity is missing. Choose **Search Users** or **Search Groups** to
 inspect all matching identities, including blocked records. These links keep the
 applied name and search mode in the same observation, start at the first page
 and leave **Candidates only** clear. They do not apply the candidate membership
-filter. If the selected dataset's pool record is unavailable, or the observation
+or ID filters. When a UID or candidate GID is applied, follow **Users with UID**
+or **Groups with GID** to inspect every matching local record in the same
+observation, including blocked records. These ID-only links remain available
+when no candidate pairs match and do not select a record. If the selected
+dataset's pool record is unavailable, or the observation
 is stale or unavailable, request collection,
 load the current observation and select the dataset again. A candidate remains
 a starting point for review. The preview does not grant access.

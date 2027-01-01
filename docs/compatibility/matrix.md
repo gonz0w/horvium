@@ -26,6 +26,11 @@ search candidate users and groups by partial or exact case-sensitive name and
 compare another account on the same dataset. Returning from a candidate preview
 preserves the name and membership filters, matching mode and page. The Console
 can narrow candidates to primary or supplementary memberships before paging.
+It can also filter pairs by exact UID and candidate-group GID together with the
+name and membership filters. Page links and return from a preview retain these
+filters. ID-only links open all matching Users or Groups in the same observation,
+including blocked records and empty results, without selecting a record. API and
+CLI inputs remain unchanged.
 Candidate rows and preview context show whether the local group membership is
 primary or supplementary. Candidate rows and the preview distinguish the user's
 primary group and GID from the candidate group and link a resolved primary group
