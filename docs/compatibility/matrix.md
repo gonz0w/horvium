@@ -93,7 +93,9 @@ Conflicting candidates, groups without a single eligible account and owning
 group inheritance can add blockers. Qualifying `group@` inheritance warnings
 remain when local directory records change or are unavailable. They now appear
 before local identity findings. Match blockers by ACL entry index, regardless
-of their position in the list. Inherited entries,
+of their position in the list. Inspection also flags non-owner `delete` allows
+that apply to the root and `execute` allows with `file_inherit`. These warnings
+remain if local directory records change or are unavailable. Inherited entries,
 deny order and effective rights require further review.
 Native, browser and end-to-end qualification remain pending.
 Use matching CLI and service versions for permission previews. The CLI rejects

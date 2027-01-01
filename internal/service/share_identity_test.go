@@ -194,3 +194,37 @@ func TestShareRootGroupMembership(t *testing.T) {
 		}
 	}
 }
+
+func TestShareRootCandidateWithScopeBlockers(t *testing.T) {
+	dir, err := sharing.ParseLocalDirectory("lee:*:42:45::/:/usr/sbin/nologin\n", "files:*:45:\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{"stable", "changed", "unavailable"} {
+		calls := 0
+		report, err := withLocalNames(context.Background(), func(context.Context) (sharing.LocalDirectory, error) {
+			calls++
+			if mode == "changed" && calls == 2 {
+				return sharing.LocalDirectory{Users: dir.Users}, nil
+			}
+			if mode == "unavailable" {
+				return sharing.LocalDirectory{}, ErrRuntime
+			}
+			return dir, nil
+		}, func() (ShareRootReport, error) {
+			rows, blockers, e := describeACL([]rootACE{{Tag: 8, ID: 45, Type: 0x100, Perm: 0x0801, Flags: 1}})
+			return ShareRootReport{ACL: rows, Blockers: blockers}, e
+		})
+		if err != nil || len(report.ACL) != 1 || len(report.Blockers) < 2 || !strings.Contains(report.Blockers[0], "entry 1 lists delete") || !strings.Contains(report.Blockers[1], "entry 1 lists execute") {
+			t.Fatal(report, err)
+		}
+		row := report.ACL[0]
+		if mode == "stable" {
+			if len(report.Blockers) != 2 || row.Candidate == nil || row.Candidate.Name != "lee" || row.Candidate.Membership != "primary" {
+				t.Fatal(report)
+			}
+		} else if len(report.Blockers) != 3 || row.Candidate != nil || row.LocalIdentity == nil || row.LocalIdentity.State != "unavailable" || row.ID == nil || *row.ID != 45 {
+			t.Fatal(report)
+		}
+	}
+}
