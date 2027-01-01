@@ -110,8 +110,8 @@ Inspection failures return no report. Output errors and short writes return
 `output unavailable` and can leave partial output that must be discarded.
 The [FreeBSD first-use procedure](../testing/M3/first-use.md) describes the
 pending native checks. The [identity and access record](../testing/M3/identity-access.md)
-describes the separate evidence needed for effective rights, client exchange
-and SMB denial.
+describes the separate evidence needed for effective rights, client exchange,
+SMB denial, inheritance and isolation.
 Real client qualification remains pending.
 An unblocked mounted preview and an unchanged recheck show candidate membership,
 the selection including primary GID, and a fixed host command example for comparison

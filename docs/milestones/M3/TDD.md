@@ -1780,6 +1780,8 @@ precision and round-trip names including spaces and a supported non-ASCII name.
 A cannot change the ACL, transfer ownership, grant B access, remove the share
 root or follow a link to the sibling sentinel. Check snapshot and alternate
 stream restrictions. Verify the sentinel and unrelated export independently.
+Use the [identity and access record](../../testing/M3/identity-access.md#record-inheritance-and-isolation)
+to connect each client's results with the reviewed policy and preservation evidence.
 
 For the portable synthetic SMB-T02/T04 subset of M3-SMB-ACCESS-001, compare
 an observed ACL profile with an independent expected profile. Require exact
