@@ -106,6 +106,39 @@ func TestDatasetFirstPermissions(t *testing.T) {
 		if link(body, "Preview permissions") != direct || link(get(direct, 200), "Choose another account") != picker {
 			t.Fatal("direct preview must return to first page")
 		}
+		primary := get(picker+"&membership=primary", 200)
+		if !strings.Contains(primary, `value="primary" selected`) || !strings.Contains(primary, "1–1 of 1") || strings.Contains(primary, "team-") ||
+			link(get(link(primary, "Preview permissions"), 200), "Choose another account") != picker+"&membership=primary" {
+			t.Fatal("primary membership selection")
+		}
+		if !strings.Contains(get(picker+"&membership=", 200), "1–50 of 53") {
+			t.Fatal("empty membership must include both types")
+		}
+		miss := get(picker+"&filter=team&membership=primary", 200)
+		if !strings.Contains(miss, "No matching candidates") || link(miss, "Clear filter") != picker {
+			t.Fatal("combined filter recovery")
+		}
+		firstPage := get(picker+"&membership=supplementary&filter=reader&exact=true", 200)
+		nextPage := link(firstPage, "Next page")
+		lastPage := get(nextPage, 200)
+		if !strings.Contains(firstPage, "1–50 of 52") || !strings.Contains(lastPage, "51–52 of 52") ||
+			!strings.Contains(lastPage, `value="supplementary" selected`) || strings.Contains(lastPage, `name="offset"`) ||
+			link(lastPage, "Clear filter") != picker || link(get(link(lastPage, "Previous page"), 200), "Next page") != nextPage {
+			t.Fatal("membership paging")
+		}
+		for label, path := range map[string]string{"Search Users": "/users", "Search Groups": "/groups"} {
+			if link(lastPage, label) != path+"?exact=true&filter=reader&generation="+id {
+				t.Fatal("identity search scope", label)
+			}
+		}
+		selection := link(lastPage, "Preview permissions")
+		if link(get(selection, 200), "Choose another account") != nextPage {
+			t.Fatal("lost membership on return")
+		}
+		get("/api"+selection, 400)
+		for _, bad := range []string{picker + "&membership=other", picker + "&membership=&membership=primary", direct + "&candidate_membership=primary", selection + "&candidate_membership=primary", direct + "&candidate_offset=0&candidate_filter=&candidate_membership=", direct + "&candidate_offset=0&candidate_filter=&candidate_membership=other", direct + "&membership=primary"} {
+			get(bad, 400)
+		}
 		exact := picker + "&exact=true"
 		for _, term := range []string{"read", "Reader", "team"} {
 			miss := get(exact+"&filter="+term, 200)

@@ -52,20 +52,22 @@ open a read-only permission preview.
 2. Compare the candidate users and groups, including their UIDs and GIDs.
    **Membership** shows whether the candidate group is the user's primary or a
    supplementary group in the local observation. The list shows up to 50 pairs
-   per page, ordered by group name. To narrow it,
-   enter part of a user or group name in **Filter by user or group** and choose
-   **Apply**. To match a full user or group name, select **Exact name** before
-   applying. Both searches are case-sensitive. An empty name shows all pairs.
-   Applying a search starts at the first page. Choose **Clear filter** to clear
-   the name and **Exact name** and see all pairs from the first page.
+   per page, ordered by group name. To narrow it, enter part of a user or group
+   name in **Filter by user or group**. Select **Exact name** to match a full
+   name. Both searches are case-sensitive. An empty name does not restrict the
+   results by name. Select **Primary** or **Supplementary** under **Membership**
+   to narrow the pairs by relationship, or leave **All memberships** selected.
+   Choose **Apply** to start at the first page. Choose **Clear filter** to clear
+   the name, exact-name option and membership filter and show all pairs from
+   the first page.
    Follow a candidate user or group name to inspect that exact identity's
    memberships and local blockers in the same observation.
 3. Choose **Preview permissions** for a pair. Review the dataset and pool
    identifiers, observed blockers, proposed permissions, required denials and
    independent checks described below. A blocked dataset can still be opened
    for review. Use **Choose another account** to return to the same filtered
-   page and search mode and compare another candidate for the same dataset and
-   observation. Page links also keep the search mode.
+   page, search mode and membership filter and compare another candidate for the
+   same dataset and observation. Page links keep these filters too.
    A direct, identity-first or rechecked preview opens the first unfiltered
    candidate page instead.
 
@@ -75,8 +77,9 @@ clear or change the filter. A search with no candidate pairs does not establish
 that the identity is missing. Choose **Search Users** or **Search Groups** to
 inspect all matching identities, including blocked records. These links keep the
 applied name and search mode in the same observation, start at the first page
-and leave **Candidates only** clear. If the selected dataset's pool record is
-unavailable, or the observation is stale or unavailable, request collection,
+and leave **Candidates only** clear. They do not apply the candidate membership
+filter. If the selected dataset's pool record is unavailable, or the observation
+is stale or unavailable, request collection,
 load the current observation and select the dataset again. A candidate remains
 a starting point for review. The preview does not grant access.
 

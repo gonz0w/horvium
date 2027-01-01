@@ -19,9 +19,14 @@ type AccessCandidate struct {
 }
 
 type CandidateQuery struct {
-	Filter    string
-	Offset    int
-	ExactName bool
+	Membership string
+	Filter     string
+	Offset     int
+	ExactName  bool
+}
+
+func (q CandidateQuery) ValidMembership() bool {
+	return q.Membership == "" || q.Membership == "primary" || q.Membership == "supplementary"
 }
 
 func (q CandidateQuery) matches(name string) bool {
@@ -43,7 +48,7 @@ type AccessCandidatePage struct {
 func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID string, q CandidateQuery) (AccessCandidatePage, error) {
 	offset := q.Offset
 	_, err := m.query(Query{Generation: generation, Filter: q.Filter, Offset: offset, Limit: AccessCandidatePageSize})
-	if err != nil || generation == "" || datasetGUID == "" || len(datasetGUID) > m.config.Limits.MaxFieldBytes {
+	if err != nil || !q.ValidMembership() || generation == "" || datasetGUID == "" || len(datasetGUID) > m.config.Limits.MaxFieldBytes {
 		return AccessCandidatePage{}, ErrQuery
 	}
 	if err := ctx.Err(); err != nil {
@@ -119,6 +124,10 @@ func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID 
 	for i, group := range groups {
 		if i%256 == 0 && ctx.Err() != nil {
 			return AccessCandidatePage{}, ctx.Err()
+		}
+		primary := len(group.PrimaryMembers) == 1
+		if q.Membership != "" && (q.Membership == "primary") != primary {
+			continue
 		}
 		_, known := users[group.CandidateUser]
 		if group.CandidateUser != "" && known && (q.matches(group.Name) || q.matches(group.CandidateUser)) {

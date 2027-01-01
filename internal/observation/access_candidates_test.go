@@ -39,6 +39,23 @@ func TestAccessCandidates(t *testing.T) {
 	if err != nil || page.Dataset.Name != "fixture/data-00000" || page.Dataset.GUID != "1" || page.Total != 56 || len(page.Rows) != 50 || !page.More || page.Rows[0].Group != "files-00" || page.Rows[49].Group != "files-49" || page.Rows[0].UID != 1201 || page.Rows[0].GID != 2000 || !page.Rows[0].Primary {
 		t.Fatal("first candidate page", page, err)
 	}
+	for _, tc := range []struct {
+		query       CandidateQuery
+		total, rows int
+		first       string
+	}{
+		{CandidateQuery{Membership: "primary", Offset: 50}, 55, 5, "files-50"},
+		{CandidateQuery{Membership: "supplementary", Filter: "files"}, 1, 1, "writer-files"},
+		{CandidateQuery{Membership: "supplementary", Filter: "reader", ExactName: true}, 0, 0, ""},
+	} {
+		got, err := m.AccessCandidates(ctx, id, "1", tc.query)
+		if err != nil || got.Total != tc.total || len(got.Rows) != tc.rows || got.More || (tc.rows > 0 && got.Rows[0].Group != tc.first) {
+			t.Fatal("membership filter", tc.query, got, err)
+		}
+	}
+	if _, err := m.AccessCandidates(ctx, id, "1", CandidateQuery{Membership: "unknown"}); !errors.Is(err, ErrQuery) {
+		t.Fatal("invalid membership", err)
+	}
 	page.Rows[0].User = "mutated"
 	page, err = m.AccessCandidates(ctx, id, "1", CandidateQuery{Offset: 50})
 	if err != nil || page.Total != 56 || len(page.Rows) != 6 || page.More || page.Rows[0].Group != "files-50" || page.Rows[5].User != "writer" || page.Rows[5].GID != 3000 || page.Rows[5].Primary {
