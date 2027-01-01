@@ -14,6 +14,19 @@ import (
 	"github.com/gonz0w/horvium/internal/observation"
 )
 
+func checkPreviewCapacity(t *testing.T, body, used, available, referenced string) {
+	t.Helper()
+	for _, want := range []string{
+		`<dt>Used</dt><dd class="mono">` + used + `</dd>`,
+		`<dt>Available</dt><dd class="mono">` + available + `</dd>`,
+		`<dt>Referenced</dt><dd class="mono">` + referenced + `</dd>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatal("missing dataset capacity", want)
+		}
+	}
+}
+
 func TestAccessPreviewJourney(t *testing.T) {
 	h, m := identityFixture(t, false)
 	for _, route := range []struct {
@@ -172,7 +185,7 @@ func TestAccessPreviewDatasetComparison(t *testing.T) {
 				}
 				w := serve(h, r)
 				body := w.Body.String()
-				for _, want := range []string{"Reported pool state", "Mount point", "Observed blockers", "Further checks remain"} {
+				for _, want := range []string{`<th scope="col">Used</th><th scope="col">Available</th><th scope="col">Referenced</th>`, "Reported pool state", "Mount point", "Observed blockers", "Further checks remain"} {
 					if w.Code != 200 || !strings.Contains(body, want) {
 						t.Fatal("dataset comparison missing", want, w.Code)
 					}
@@ -191,6 +204,9 @@ func TestAccessPreviewDatasetComparison(t *testing.T) {
 				for _, row := range entries {
 					switch {
 					case strings.Contains(row, ">vault/photos</a>"):
+						if !strings.Contains(row, `<td class="mono">123 B</td><td class="mono">456 B</td><td class="mono">789 B</td>`) {
+							t.Fatal("wrong dataset capacity", row)
+						}
 						if !strings.Contains(row, "/vault/photos") || !strings.Contains(row, health) {
 							t.Fatal("mounted dataset facts missing", row)
 						}
@@ -220,7 +236,7 @@ func TestAccessPreviewDatasetComparison(t *testing.T) {
 
 func TestAccessPreviewReturnToResults(t *testing.T) {
 	snapshot := fixtureSnapshot()
-	snapshot.Datasets.Data = append(snapshot.Datasets.Data, inventory.Dataset{Name: "vault/photos-old", GUID: "22", Used: 456})
+	snapshot.Datasets.Data = append(snapshot.Datasets.Data, inventory.Dataset{Name: "vault/photos-old", GUID: "22", Used: 456, Available: 100, Referenced: 999})
 	h, m := identityFixtureSource(t, false, observation.DefaultConfig(), capacitySource{snapshot: snapshot})
 	cookie, _ := login(t, h)
 	for _, fragment := range []bool{false, true} {
@@ -249,6 +265,14 @@ func TestAccessPreviewReturnToResults(t *testing.T) {
 		path := "/access-preview?" + q.Encode()
 		row := follow(get(path, 200), "vault/photos")
 		chosen := get(row, 200)
+		checkPreviewCapacity(t, chosen, "123 B", "456 B", "789 B")
+		for key, name := range map[string]string{"available": "vault/photos", "referenced": "vault/photos-old"} {
+			first := strings.Replace(strings.Replace(path, "offset=1", "offset=0", 1), "sort=used", "sort="+key, 1)
+			selected := follow(get(first, 200), name)
+			if follow(get(selected, 200), "Choose another dataset") != first {
+				t.Fatal("lost capacity sort", key)
+			}
+		}
 		back := follow(chosen, "Choose another dataset")
 		if back != path || follow(get(back, 200), "vault/photos") != row {
 			t.Fatal("lost filtered page", back)
@@ -260,6 +284,9 @@ func TestAccessPreviewReturnToResults(t *testing.T) {
 		for _, filter := range []string{"photos", "missing & <none>"} {
 			q.Set("filter", filter)
 			body := get("/access-preview?"+q.Encode(), 200)
+			if filter != "photos" && !strings.Contains(body, `colspan="8">No matching datasets`) {
+				t.Fatal("empty comparison must span all columns")
+			}
 			clear := follow(body, "Clear filter")
 			q.Set("filter", "")
 			q.Set("offset", "0")

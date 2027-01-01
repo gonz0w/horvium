@@ -114,10 +114,13 @@ rows (at most 500) need pool lookups and mount checks. Scan the cached pool
 records once for the names on this page. Apply the same pool-root, pool health
 and mount rules as the individual preview. No host access occurs during lookup.
 
-Show observed pool health, mount point or state and each blocker alongside
-the dataset name, GUID and usage. A missing pool record leaves the dataset
+Show observed used, available and referenced bytes alongside pool health,
+mount point or state, each blocker, the dataset name and GUID. Show the same
+three byte values in the candidate picker, selected preview and unchanged
+recheck preview. A missing pool record leaves the dataset
 visible without a link or invented mount facts. Other blocked rows still open
-a preview for review. A clear row cannot establish access or first-use safety.
+a preview for review. The displayed values and a clear row cannot establish
+access or first-use emptiness.
 The general dataset inventory, API and CLI keep their existing contracts.
 
 Console dataset links carry the complete filter, sort, direction, offset and

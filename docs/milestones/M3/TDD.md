@@ -77,6 +77,14 @@ and a later page. Keep blocked previews inspectable, identify further checks
 when no blockers are observed, and retain missing-pool and stale handling.
 Verify that the display causes no collection, grant, API or CLI change.
 
+Compare distinct observed used, available and referenced byte values across
+the dataset picker, candidate picker, selected preview and unchanged recheck
+preview in full HTML and HTMX. Sort dataset rows by available and referenced
+values and verify their order against the displayed values. Cover empty and
+blocked rows, missing pools, paging and changed recheck withholding. Confirm
+that capacity values do not establish first-use emptiness or access and that
+no additional collection, grant, API or CLI change occurs.
+
 Open a candidate from a filtered later page. Follow **Choose another account**
 back to the same dataset, generation, filter and page in full HTML and HTMX.
 Compare another candidate and clear the filter to return to the first page.

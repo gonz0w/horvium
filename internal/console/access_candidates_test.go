@@ -51,6 +51,7 @@ func TestDatasetFirstPermissions(t *testing.T) {
 			t.Fatal("lost dataset selection", picker)
 		}
 		body := get(picker, 200)
+		checkPreviewCapacity(t, body, "123 B", "456 B", "789 B")
 		for _, want := range []string{"vault/photos", guid, "Reported pool state", "ONLINE", "Mount point", "/vault/photos", "Observed blockers", "No blocker observed", "Further checks remain", "reader", "files", "1001", "2001", "1–50 of 53", "Filter by user or group", "No access granted"} {
 			if !strings.Contains(body, want) {
 				t.Fatal("missing picker detail", want)
@@ -115,6 +116,7 @@ func TestDatasetFirstPermissions(t *testing.T) {
 			t.Fatal("empty membership must include both types")
 		}
 		miss := get(picker+"&filter=team&membership=primary", 200)
+		checkPreviewCapacity(t, miss, "123 B", "456 B", "789 B")
 		if !strings.Contains(miss, "No matching candidates") || link(miss, "Clear filter") != picker {
 			t.Fatal("combined filter recovery")
 		}

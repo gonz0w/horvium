@@ -12,9 +12,8 @@ import (
 )
 
 type previewDataset struct {
-	Name, GUID, Used, URL, PoolHealth string
-	Mount                             observation.MountSummary
-	Blockers                          []string
+	observation.AccessDataset
+	URL string
 }
 
 type accessPreviewView struct {
@@ -174,7 +173,7 @@ func (a *app) accessPreview(w http.ResponseWriter, r *http.Request) {
 		preview.Filter, preview.Sort, preview.Desc = q.Filter, q.Sort, strconv.FormatBool(q.Descending)
 		preview.Limit, preview.Offset, preview.Total = q.Limit, q.Offset, page.Total
 		for _, dataset := range page.Rows {
-			row := previewDataset{Name: dataset.Name, GUID: dataset.GUID, Used: bytesValue(dataset.Used), PoolHealth: dataset.PoolHealth, Mount: dataset.Mount, Blockers: dataset.Blockers}
+			row := previewDataset{AccessDataset: dataset}
 			if dataset.PoolHealth != "" {
 				s := selection
 				s.Dataset = dataset.Name
