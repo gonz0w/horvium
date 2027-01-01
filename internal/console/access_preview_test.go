@@ -60,6 +60,7 @@ func checkFirstUse(t *testing.T, body, dataset, mount, group, membership string)
 		"<dt>Dataset</dt><dd>" + html.EscapeString(dataset) + "</dd>",
 		"<dt>Mount</dt><dd>" + html.EscapeString(mount) + "</dd>",
 		"<dt>Selected user</dt><dd>reader (UID 1001)</dd>",
+		"<dt>Primary GID</dt><dd>2001</dd>", "Candidate.PrimaryGID",
 		"<dt>Dedicated group</dt><dd>" + group + "</dd>",
 		`<code>horvium share-inspect -config "$CONFIG" -dataset "$DATASET" -mount "$MOUNT"</code>`,
 		"<dt>Candidate membership</dt><dd>" + membership + "</dd>", "Candidate.Membership", "Blockers", "Pending", "Candidate",

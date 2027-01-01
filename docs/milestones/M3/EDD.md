@@ -248,8 +248,9 @@ export isolation, enrollment or ACL behavior. No privileged helper is added.
 
 For an unblocked mounted selection, the Console presents an **Inspect first use
 on FreeBSD** reference, including after a same-observation or unchanged recheck.
-Show the dataset, mount, selected user and UID, dedicated group and GID, and
-candidate membership for comparison with the local report. Compare membership
+Show the dataset, mount, selected user, UID and primary GID, dedicated group
+and GID, and candidate membership for comparison with the local report. Compare
+each candidate's name, UID and primary GID with the selection. Compare membership
 only when the report identifies the same group name and GID. Identify the
 dedicated group separately from the user's primary group and the directory owner
 group. Provide the fixed
@@ -315,14 +316,15 @@ when directory records change or are unavailable. Omit the current group
 comparison for `inherit_only`. Keep `owner@` and `everyone@` under their
 existing checks.
 
-Attach the optional `Candidate` account name (`Name`) and `UID` to each
-such match. For named-group and current `group@` candidates, add optional
-`Membership` as `primary` or `supplementary` from the observed sole-member
+Attach the optional `Candidate` with account `Name`, `UID` and numeric
+`PrimaryGID` to each such match, including direct users. For named-group and
+current `group@` candidates, add optional `Membership` as `primary` or
+`supplementary` from the observed sole-member
 relationship. Omit it for direct user candidates. Compare membership with the
 preview only for the same group, using the named entry's `ID` and
 `LocalIdentity` or `OwnerGID` and `LocalGroup` for `group@`. Strict JSON
-consumers must accept the added field. Block an unmatched account or group by
-index and identify each candidate whose UID differs from the first, referencing
+consumers must accept the added `PrimaryGID` field. Block an unmatched account
+or group by index and identify each candidate whose UID differs from the first, referencing
 both entries. The first match has no authority. Compare every candidate manually
 with the preview. Deny order and inherited outcomes still require separate review.
 

@@ -234,8 +234,8 @@ Mount identity, path safety, exports, enrollment and ACL checks remain independe
 Native, browser and end-to-end qualification remain pending.
 
 For the selected preview's first-use reference, check the dataset, mount, user,
-UID, dedicated group and GID in full HTML and HTMX. Include a supplementary
-dedicated group whose GID differs from the primary GID. Verify the fixed command
+UID, primary GID, dedicated group and GID in full HTML and HTMX. Include a
+supplementary dedicated group whose GID differs from the primary GID. Verify the fixed command
 uses quoted variables without inserting observed values. Cover same-observation
 and unchanged rechecks. Withhold the reference for picker, blocked, changed,
 stale and unavailable selections. Confirm it initiates no command, collection,
@@ -278,11 +278,14 @@ before relying on them during the client access and denial checks.
 For the single-user review, compare direct user, sole supplementary member
 and current owning group entries pointing to the same account. Check named
 groups with primary and supplementary membership and the current `group@`
-membership in the JSON candidate. Omit `Membership` on a direct user and omit
-the candidate for `inherit_only` `group@`. Compare the reported membership
-with the preview only when the group name and ID identify the same group.
-Check strict consumers can accept the optional field. Check that a different
-account references both indices. Cover shared groups, blocked users, propagating
+membership in the JSON candidate. Require numeric `PrimaryGID` for direct
+users, named groups and current `group@` candidates. Change the primary GID
+while retaining the UID and supplementary dedicated group, and verify the
+reported value supports comparison with the preview. Omit `Membership` on a
+direct user and omit the candidate for `inherit_only` `group@`. Compare the
+reported membership with the preview only when the group name and ID identify the same group.
+Check strict consumers can accept the added `PrimaryGID` field and optional
+`Membership`. Check that a different account references both indices. Cover shared groups, blocked users, propagating
 and inherit-only owning groups, deny and ancillary-only entries. Withhold all
 candidates on directory drift or failure. For stable, changed and unavailable
 directory observations, check one indexed inheritance blocker per `group@`

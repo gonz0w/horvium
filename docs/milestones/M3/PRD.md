@@ -109,9 +109,11 @@ blockers. A blocked selection does not offer the first-use reference.
 An operator can inspect the selected filesystem locally before first use without
 changing it. This inspection does not authorize a grant.
 An unblocked mounted selection provides a first-use inspection reference with
-the dataset, mount, selected user and UID, dedicated group and GID, and candidate
-membership. Operators compare membership only when the report identifies the
-same group name and GID. The same reference appears after an unchanged recheck.
+the dataset, mount, selected user, UID and primary GID, dedicated group and GID,
+and candidate membership. Operators compare each report candidate's name, UID
+and primary GID with the selection. They compare membership only when the report
+identifies the same group name and GID. The same reference appears after an
+unchanged recheck.
 A fixed command example uses
 operator-supplied variables. Blocked and changed selections do not offer it.
 When supported, inspection presents ordered NFSv4 ACL entries and conservative

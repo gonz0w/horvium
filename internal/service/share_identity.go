@@ -87,6 +87,7 @@ func withLocalNames(ctx context.Context, collect func(context.Context) (sharing.
 type ShareCandidate struct {
 	Name       string
 	UID        uint32
+	PrimaryGID uint32
 	Membership string `json:",omitempty"`
 }
 
@@ -99,7 +100,7 @@ func (r *ShareRootReport) reviewCandidates(dir sharing.LocalDirectory) {
 		if len(u.Blockers) != 0 || len(u.Candidates) == 0 {
 			continue
 		}
-		account := &ShareCandidate{Name: u.Name, UID: u.UID}
+		account := &ShareCandidate{Name: u.Name, UID: u.UID, PrimaryGID: u.PrimaryGID}
 		users[u.Name] = account
 		for _, name := range u.Candidates {
 			// Membership belongs to this group, not to the account shared
