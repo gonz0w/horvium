@@ -251,7 +251,10 @@ protected configuration and directory. Check for an exact, unique, unblocked
 mount before and after inspection. Verify the descriptor walk follows no
 symlinks. Check the bounded one-entry emptiness observation,
 root ownership, NFSv4 ACL capability, output fields and omission of child names.
-Exit zero indicates a completed inspection even when blocked. Unavailable,
+Require a complete newline-terminated JSON report on exit zero, including when
+blocked. Inspection failure returns no report. Check that an output error or
+short write returns nonzero with `output unavailable`. Partial output must be
+discarded. Unavailable,
 mismatched or unsafe targets and changed mounts return nonzero. Verify no
 token, network or writes and retain the GUID, enrollment and qualification gates.
 

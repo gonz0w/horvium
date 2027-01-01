@@ -280,7 +280,10 @@ The JSON reports `Dataset`, `Mount`, `OwnerUID`, `OwnerGID`, `LocalOwner`,
 `LocalGroup`, `Empty`, `NFSv4ACL`, `Blockers` and `Pending`. Empty means no entry
 was visible in a one-entry check.
 NFSv4 ACL capability does not establish effective rights, and child names are not
-returned. Exit zero means the inspection completed, including when blockers remain.
+returned. Exit zero means the command wrote a complete JSON report ending in a
+newline, including when blockers remain. An inspection failure returns nonzero
+without a report. An output error or short write returns nonzero with the
+diagnostic `output unavailable`. Discard any partial output.
 
 `LocalOwner` and `LocalGroup` compare the numeric owner IDs with the public local
 user and group records. Named user and group ACL entries also have a
