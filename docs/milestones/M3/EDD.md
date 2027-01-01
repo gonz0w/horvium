@@ -59,7 +59,9 @@ Accept `primary` or `supplementary` to select one. Resolve the dataset by GUID
 in the current cached generation. Require fresh identity, pool and dataset
 observations and a matching pool record.
 Show the reported pool state, mount path or state and observed blockers before
-account selection, including on later pages and when no candidates match. Use
+account selection, including on later pages and when no candidates match. For
+a confirmed mount show read-only status and nested mount count, as in the
+selected preview. Show unknown details for unconfirmed mounts. Use
 the same cached dataset checks as the selected permission preview. Keep blocked
 datasets inspectable. An empty blocker list does not complete the independent
 checks or grant access.
@@ -115,8 +117,10 @@ records once for the names on this page. Apply the same pool-root, pool health
 and mount rules as the individual preview. No host access occurs during lookup.
 
 Show observed used, available and referenced bytes alongside pool health,
-mount point or state, each blocker, the dataset name and GUID. Show the same
-three byte values in the candidate picker, selected preview and unchanged
+mount point or state, each blocker, the dataset name and GUID. For confirmed
+mounts show read-only status and nested mount count in the mount point cell.
+For other mount states identify the state without inventing those values. Show
+the same three byte values in the candidate picker, selected preview and unchanged
 recheck preview. A missing pool record leaves the dataset
 visible without a link or invented mount facts. Other blocked rows still open
 a preview for review. The displayed values and a clear row cannot establish

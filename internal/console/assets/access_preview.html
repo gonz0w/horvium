@@ -1,5 +1,10 @@
 <!-- SPDX-License-Identifier: BSD-3-Clause -->
 {{define "candidate-membership"}}{{if .}}Primary{{else}}Supplementary{{end}}{{end}}
+{{define "preview-mount"}}
+<div><dt>Mount point</dt><dd>{{if eq .State "mounted"}}<span class="mono">{{.Path}}</span>{{else}}Unknown ({{.State}}){{end}}</dd></div>
+<div><dt>Read-only mount</dt><dd>{{if eq .State "mounted"}}{{if .IsReadOnly}}Yes{{else}}No{{end}}{{else}}Unknown{{end}}</dd></div>
+<div><dt>Nested mounts</dt><dd>{{if eq .State "mounted"}}{{.Nested}}{{else}}Unknown{{end}}</dd></div>
+{{end}}
 {{define "preview-capacity"}}
 <div><dt>Used</dt><dd class="mono">{{bytes .Used}}</dd></div>
 <div><dt>Available</dt><dd class="mono">{{bytes .Available}}</dd></div>
@@ -27,9 +32,7 @@
 <div><dt>Dataset GUID</dt><dd class="mono">{{.Result.Dataset.GUID}}</dd></div>
 <div><dt>Pool</dt><dd class="mono">{{.Result.Pool.Name}}</dd></div>
 <div><dt>Pool GUID</dt><dd class="mono">{{.Result.Pool.GUID}}</dd></div>
-<div><dt>Mount point</dt><dd>{{if eq .Result.Mount.State "mounted"}}{{.Result.Mount.Path}}{{else}}Unknown ({{.Result.Mount.State}}){{end}}</dd></div>
-<div><dt>Read-only mount</dt><dd>{{if eq .Result.Mount.State "mounted"}}{{if .Result.Mount.IsReadOnly}}Yes{{else}}No{{end}}{{else}}Unknown{{end}}</dd></div>
-<div><dt>Nested mounts</dt><dd>{{if eq .Result.Mount.State "mounted"}}{{.Result.Mount.Nested}}{{else}}Unknown{{end}}</dd></div>
+{{template "preview-mount" .Result.Mount}}
 <div><dt>Reported pool state</dt><dd>{{.Result.Pool.Health}}</dd></div>
 {{template "preview-capacity" .Result.Dataset}}
 </dl>
@@ -72,7 +75,7 @@
 <p>{{.Total}} matching datasets in observation <code>{{.Selection.Generation}}</code>.</p>
 <div class="table-scroll"><table><caption>Observed datasets for this permission preview</caption>
 <thead><tr><th scope="col">Name</th><th scope="col">Dataset GUID</th><th scope="col">Used</th><th scope="col">Available</th><th scope="col">Referenced</th><th scope="col">Reported pool state</th><th scope="col">Mount point</th><th scope="col">Observed blockers</th></tr></thead>
-<tbody>{{range .Rows}}<tr><th scope="row">{{if .URL}}<a href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">{{.Name}}</a>{{else}}<span class="mono">{{.Name}}</span>{{end}}</th><td class="mono">{{.GUID}}</td><td class="mono">{{bytes .Used}}</td><td class="mono">{{bytes .Available}}</td><td class="mono">{{bytes .Referenced}}</td><td>{{if .PoolHealth}}{{.PoolHealth}}{{else}}Pool unavailable{{end}}</td><td>{{if not .PoolHealth}}Unavailable{{else if eq .Mount.State "mounted"}}<span class="mono">{{.Mount.Path}}</span>{{else}}Unknown ({{.Mount.State}}){{end}}</td><td>{{if .Blockers}}<ul>{{range .Blockers}}<li>{{.}}</li>{{end}}</ul>{{else if .PoolHealth}}No blocker observed.{{else}}Pool information is unavailable.{{end}}</td></tr>{{else}}<tr><td colspan="8">No matching datasets. Change the filter to inspect other rows in this observation.</td></tr>{{end}}</tbody>
+<tbody>{{range .Rows}}<tr><th scope="row">{{if .URL}}<a href="{{.URL}}" hx-get="{{.URL}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">{{.Name}}</a>{{else}}<span class="mono">{{.Name}}</span>{{end}}</th><td class="mono">{{.GUID}}</td><td class="mono">{{bytes .Used}}</td><td class="mono">{{bytes .Available}}</td><td class="mono">{{bytes .Referenced}}</td><td>{{if .PoolHealth}}{{.PoolHealth}}{{else}}Pool unavailable{{end}}</td><td>{{if not .PoolHealth}}Unavailable{{else if eq .Mount.State "mounted"}}<span class="mono">{{.Mount.Path}}</span><br>Read-only mount: {{if .Mount.IsReadOnly}}Yes{{else}}No{{end}}<br>Nested mounts: {{.Mount.Nested}}{{else}}Unknown ({{.Mount.State}}){{end}}</td><td>{{if .Blockers}}<ul>{{range .Blockers}}<li>{{.}}</li>{{end}}</ul>{{else if .PoolHealth}}No blocker observed.{{else}}Pool information is unavailable.{{end}}</td></tr>{{else}}<tr><td colspan="8">No matching datasets. Change the filter to inspect other rows in this observation.</td></tr>{{end}}</tbody>
 </table></div>
 <nav class="pagination" aria-label="Dataset pages">{{if .Previous}}<a href="{{.Previous}}" hx-get="{{.Previous}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Previous page</a>{{end}}<span>Offset {{.Offset}} · Up to {{.Limit}} items</span>{{if .Next}}<a href="{{.Next}}" hx-get="{{.Next}}" hx-target="#workspace" hx-swap="outerHTML" hx-push-url="true">Next page</a>{{end}}</nav>
 </section>

@@ -202,19 +202,22 @@ func TestAccessPreviewDatasetComparison(t *testing.T) {
 					t.Fatal("expected all four dataset rows", len(entries))
 				}
 				for _, row := range entries {
+					if !strings.Contains(row, ">vault/photos</a>") && (strings.Contains(row, "Read-only mount") || strings.Contains(row, "Nested mounts")) {
+						t.Fatal("invented mount facts", row)
+					}
 					switch {
 					case strings.Contains(row, ">vault/photos</a>"):
 						if !strings.Contains(row, `<td class="mono">123 B</td><td class="mono">456 B</td><td class="mono">789 B</td>`) {
 							t.Fatal("wrong dataset capacity", row)
 						}
-						if !strings.Contains(row, "/vault/photos") || !strings.Contains(row, health) {
+						if !strings.Contains(row, "/vault/photos") || !strings.Contains(row, health) || !strings.Contains(row, "Read-only mount: No") || !strings.Contains(row, "Nested mounts: 0") {
 							t.Fatal("mounted dataset facts missing", row)
 						}
 						if strings.Contains(row, "The pool is not online and healthy.") != (health != "ONLINE") {
 							t.Fatal("pool blockers differ from preview", row)
 						}
 					case strings.Contains(row, "vault/&lt;img"):
-						if !strings.Contains(row, "missing") || !strings.Contains(row, "No ZFS mount was observed for this dataset.") || !strings.Contains(row, `href="/access-preview?`) {
+						if !strings.Contains(row, "Unknown (missing)") || !strings.Contains(row, "No ZFS mount was observed for this dataset.") || !strings.Contains(row, `href="/access-preview?`) {
 							t.Fatal("blocked dataset cannot be inspected", row)
 						}
 					case strings.Contains(row, ">vault</a>"):
@@ -231,6 +234,36 @@ func TestAccessPreviewDatasetComparison(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestAccessPreviewBlockedMountDetails(t *testing.T) {
+	h, m := identityFixtureMounts(t, false, observation.DefaultConfig(), fixtureSource{}, []observation.MountRecord{
+		{Type: "zfs", Source: "vault/photos", Path: "/vault/photos", ReadOnly: true},
+		{Type: "tmpfs", Path: "/vault/photos/a"},
+		{Type: "tmpfs", Path: "/vault/photos/b"},
+	})
+	cookie, _ := login(t, h)
+	id := m.State().CurrentID
+	account := "/access-preview?generation=" + id + "&user=reader&group=files"
+	for _, tc := range []struct{ path, mode, nested string }{
+		{account + "&filter=photos", "Read-only mount: Yes", "Nested mounts: 2"},
+		{"/access-preview?generation=" + id + "&dataset_guid=18446744073709551614&filter=reader", "<dt>Read-only mount</dt><dd>Yes</dd>", "<dt>Nested mounts</dt><dd>2</dd>"},
+		{account + "&dataset=vault/photos", "<dt>Read-only mount</dt><dd>Yes</dd>", "<dt>Nested mounts</dt><dd>2</dd>"},
+	} {
+		for _, fragment := range []bool{false, true} {
+			r := req("GET", tc.path, "")
+			r.AddCookie(cookie)
+			if fragment {
+				r.Header.Set("HX-Request", "true")
+			}
+			w := serve(h, r)
+			for _, want := range []string{tc.mode, tc.nested, "The filesystem is mounted read-only.", "Other filesystems are mounted inside this tree."} {
+				if w.Code != 200 || !strings.Contains(w.Body.String(), want) {
+					t.Fatalf("%s fragment %t status %d missing %q", tc.path, fragment, w.Code, want)
+				}
+			}
+		}
 	}
 }
 

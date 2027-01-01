@@ -24,6 +24,8 @@ and GID from the selected candidate group and links a resolved primary group
 within the same observation. Effective membership and access remain unverified.
 Before account selection, the candidate picker shows cached pool state, mount
 observation and dataset blockers, including on later pages and empty searches.
+Confirmed mounts show read-only status and nested mount count there and in the
+dataset picker. Unconfirmed mounts do not imply either value.
 Blocked datasets remain inspectable. Independent checks still need verification.
 Candidate names open exact local identity details. Search links carry the
 applied name and matching mode to all users or groups in the same observation,
