@@ -224,6 +224,12 @@ Submit the selected preview collection form with and without HTMX. Check the
 fixed recheck destination, original selection, repeat submissions during and
 after collection, updated baseline and changed-selection recovery. Reject
 unknown, duplicate, incomplete, expired and mismatched input without collecting.
+When a newer observation is already available, verify HTMX replaces the
+workspace with the validated comparison and replaces the URL with its recheck
+GET. Confirm that changed selections withhold proposed rights, unchanged
+selections advance the baseline, and neither starts another collection. When
+the generation is unchanged, including during an active collection, confirm
+the status and recheck link remain available. The standard form still redirects.
 For an expired baseline or unavailable observation, require 409 or 503
 respectively. Verify the standard form renders a full recovery page and HTMX
 retargets the workspace. Both responses offer fresh Users and Datasets links

@@ -70,6 +70,11 @@ Only numeric values link to current-observation searches. The operator checks
 identifiers and selects again. API and CLI recheck inputs and result shape remain
 unchanged. Native, browser and end-to-end
 qualification remain pending.
+When a selected preview's collection request finds a newer retained observation,
+HTMX immediately shows the comparison and replaces the address with the recheck
+GET. Changed selections withhold rights and unchanged selections use the newer
+baseline. No additional collection starts. When the baseline is still current,
+the status retains its recheck link. Standard submissions continue to redirect.
 Expired or unavailable Console GETs for a permission preview, dataset-first
 candidate picker or recheck offer fresh Users and Datasets entry points without
 the old selection, generation or filters. Collection may be requested before

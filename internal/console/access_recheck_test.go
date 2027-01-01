@@ -258,6 +258,40 @@ func TestAccessRecheckQueryAndRecovery(t *testing.T) {
 	}
 }
 
+func TestAccessRefreshChangedSelection(t *testing.T) {
+	source := &recheckConsoleSource{}
+	h, m := identityFixtureSource(t, false, observation.DefaultConfig(), source)
+	cookie, csrf := login(t, h)
+	id := m.State().CurrentID
+	sel := observation.AccessSelection{Generation: id, User: "reader", Group: "files", Dataset: "vault/photos"}
+	source.mu.Lock()
+	source.changed = true
+	source.mu.Unlock()
+	refreshRecheckFixture(t, m, id)
+	current := m.State().CurrentID
+	form := url.Values{"return": {"/access-recheck"}, "generation": {id}, "user": {"reader"}, "group": {"files"}, "dataset": {"vault/photos"}, "csrf": {csrf}}
+	r := req("POST", "/refresh", form.Encode())
+	r.AddCookie(cookie)
+	r.Header.Set("HX-Request", "true")
+	w := serve(h, r)
+	if w.Code != 200 || w.Header().Get("HX-Retarget") != "#workspace" || w.Header().Get("HX-Replace-Url") != accessRecheckURL(sel) {
+		t.Fatal("missing replacement workspace", w.Code, w.Header())
+	}
+	for _, want := range []string{"Selection changed", "Original identifiers", "999", "Look up user", "Search datasets"} {
+		if !strings.Contains(w.Body.String(), want) {
+			t.Fatal("missing changed comparison", want)
+		}
+	}
+	for _, stale := range []string{"Proposed permissions", "share-inspect", `name="return" value="/access-recheck"`, "Collection requested"} {
+		if strings.Contains(w.Body.String(), stale) {
+			t.Fatal("retained old preview", stale)
+		}
+	}
+	if m.State().Collecting || m.State().CurrentID != current {
+		t.Fatal("redundant collection")
+	}
+}
+
 func TestAccessRefreshSelection(t *testing.T) {
 	for _, hx := range []bool{false, true} {
 		source := &recheckConsoleSource{}
@@ -274,7 +308,7 @@ func TestAccessRefreshSelection(t *testing.T) {
 			}
 		}
 		form := url.Values{"return": {"/access-recheck"}, "generation": {id}, "user": {"reader"}, "group": {"files"}, "dataset": {"vault/photos"}, "csrf": {csrf}}
-		post := func() {
+		post := func(current string) {
 			r = req("POST", "/refresh", form.Encode())
 			r.AddCookie(cookie)
 			if hx {
@@ -282,8 +316,12 @@ func TestAccessRefreshSelection(t *testing.T) {
 			}
 			w = serve(h, r)
 			want := accessRecheckURL(sel)
-			if hx {
-				if w.Header().Get("HX-Retarget") != "" || !strings.Contains(w.Body.String(), `id="refresh-status"`) {
+			if hx && current != "" {
+				if w.Code != 200 || w.Header().Get("HX-Retarget") != "#workspace" || w.Header().Get("HX-Replace-Url") != want || !strings.Contains(w.Body.String(), "Selection unchanged") || !strings.Contains(w.Body.String(), `name="generation" value="`+current+`"`) {
+					t.Fatal("missing available comparison", w.Code, w.Header())
+				}
+			} else if hx {
+				if w.Header().Get("HX-Replace-Url") != "" || w.Header().Get("HX-Retarget") != "" || !strings.Contains(w.Body.String(), `id="refresh-status"`) {
 					t.Fatal("successful refresh must only update status")
 				}
 				if w.Code != 200 || !strings.Contains(w.Body.String(), `href="`+html.EscapeString(want)+`"`) || !strings.Contains(w.Body.String(), "Recheck selection") || strings.Contains(w.Body.String(), "Load current observation") {
@@ -297,11 +335,11 @@ func TestAccessRefreshSelection(t *testing.T) {
 		func() {
 			source.mu.Lock()
 			defer source.mu.Unlock()
-			post()
+			post("")
 			if !m.State().Collecting || hx && !strings.Contains(w.Body.String(), "Collection requested") {
 				t.Fatal("missing collection reservation")
 			}
-			post()
+			post("")
 			if hx && strings.Contains(w.Body.String(), "Collection requested") {
 				t.Fatal("duplicate reservation")
 			}
@@ -313,7 +351,7 @@ func TestAccessRefreshSelection(t *testing.T) {
 			time.Sleep(time.Millisecond)
 		}
 		current := m.State().CurrentID
-		post()
+		post(current)
 		if m.State().Collecting || m.State().CurrentID != current || hx && strings.Contains(w.Body.String(), "Collection requested") {
 			t.Fatal("redundant collection")
 		}
