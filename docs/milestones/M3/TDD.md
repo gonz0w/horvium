@@ -906,6 +906,8 @@ formats remain unchanged, version 3 `rotating` blocks replay and regrant, and
 rotation or permanent removal. Retain records for compatible recovery on rollback.
 These tests use no secrets and do not qualify actual service or ACL effects,
 production persistence, native behavior or real client denial.
+The [identity and access record](../../testing/M3/identity-access.md#record-credential-rotation)
+connects separately authorized rotation observations to old and successor access.
 
 For M3-SMB-ID-001, M3-SMB-ACCESS-001, M3-SMB-CLIENT-001,
 M3-SMB-REVOKE-001 and M3-SMB-RECOVERY-001, exercise the private
