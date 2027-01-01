@@ -71,9 +71,13 @@ substring of either name before paging. With `exact=true`, match the complete
 user or group name. An empty name does not restrict pairs by name. Apply the
 membership filter with the name filter before paging. Show 50 pairs per page in
 group name order with both numeric IDs and the observed
-primary or supplementary membership of each pair. Link each user and
-group name to its exact identity detail in the same generation. Provide
-**Search Users** and **Search Groups** even when no pairs match. These links
+primary or supplementary membership of each pair. Show the user's primary GID
+and resolved primary group in each row, separately from the candidate group and
+its GID. Link a resolved primary group to its exact identity detail in the same
+generation. Show Unresolved and retain the primary GID when the name is missing.
+The name filter continues to match the user or candidate group. Link each user
+and candidate group name to its exact identity detail in the same generation.
+Provide **Search Users** and **Search Groups** even when no pairs match. These links
 carry the applied name filter and exact mode to the corresponding identity list
 in the same generation, with its first page and no candidate-only or membership
 filter. This allows inspection of blocked records without treating an empty candidate list
