@@ -92,6 +92,8 @@ reference. The checks use existing observations. Native behavior and browser
 qualification remain pending, as do independent mount identity and safety checks.
 Local read-only first-use inspection reports visible emptiness, root ownership and
 NFSv4 ACL capability. It does not prove GUID, enrollment or effective ACL rights.
+The [FreeBSD first-use procedure](../testing/M3/first-use.md) describes the
+pending native checks.
 An unblocked mounted preview and an unchanged recheck show candidate membership,
 the selection including primary GID, and a fixed host command example for comparison
 with the independent local report.

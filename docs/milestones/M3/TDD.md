@@ -241,10 +241,15 @@ and unchanged rechecks. Withhold the reference for picker, blocked, changed,
 stale and unavailable selections. Confirm it initiates no command, collection,
 report upload or permission change, and leaves API and CLI behavior unchanged.
 
-For M3-SMB-SCOPE-001 and M3-SMB-ACCESS-001, cover partial SMB-T01/T02 local
-first-use inspection. Require caller access to protected configuration and the
-directory, exact unique unblocked mount checks before and after, and descriptor
-walking without symlinks. Check the bounded one-entry emptiness observation,
+For the native first-use checks in SMB-T01 and SMB-T02, follow the
+[disposable FreeBSD procedure](../../testing/M3/first-use.md). Record the
+identity comparison separately from client access and denial. A completed
+inspection alone cannot satisfy M3-SMB-ID-001.
+
+For M3-SMB-SCOPE-001 and M3-SMB-ACCESS-001, require caller access to the
+protected configuration and directory. Check for an exact, unique, unblocked
+mount before and after inspection. Verify the descriptor walk follows no
+symlinks. Check the bounded one-entry emptiness observation,
 root ownership, NFSv4 ACL capability, output fields and omission of child names.
 Exit zero indicates a completed inspection even when blocked. Unavailable,
 mismatched or unsafe targets and changed mounts return nonzero. Verify no
