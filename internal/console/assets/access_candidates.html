@@ -5,9 +5,10 @@
 <dl class="facts">
 <div><dt>Dataset GUID</dt><dd class="mono">{{.GUID}}</dd></div>
 {{template "preview-capacity" .Dataset}}
-<div><dt>Reported pool state</dt><dd>{{.PoolHealth}}</dd></div>
+{{template "preview-pool" .Pool}}
 {{template "preview-mount" .Mount}}
 </dl>
+<p>{{template "identity-link" (poolSearch $.Generation .Pool.Name)}} and compare the pool GUID. Similar names may appear.</p>
 <h3>Observed blockers</h3>
 {{if .Blockers}}<ul>{{range .Blockers}}<li>{{.}}</li>{{end}}</ul>{{else}}<p>No blocker observed. Further checks remain.</p>{{end}}
 {{end}}

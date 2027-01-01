@@ -58,9 +58,9 @@ page `offset` with them. An absent or empty `membership` includes both types.
 Accept `primary` or `supplementary` to select one. Resolve the dataset by GUID
 in the current cached generation. Require fresh identity, pool and dataset
 observations and a matching pool record.
-Show the reported pool state, mount path or state and observed blockers before
-account selection, including on later pages and when no candidates match. For
-a confirmed mount show read-only status and nested mount count, as in the
+Show the pool name, GUID, reported state, mount path or state and observed
+blockers before account selection, including on later pages and when no
+candidates match. For a confirmed mount show read-only status and nested mount count, as in the
 selected preview. Show unknown details for unconfirmed mounts. Use
 the same cached dataset checks as the selected permission preview. Keep blocked
 datasets inspectable. An empty blocker list does not complete the independent
@@ -120,8 +120,8 @@ rows (at most 500) need pool lookups and mount checks. Scan the cached pool
 records once for the names on this page. Apply the same pool-root, pool health
 and mount rules as the individual preview. No host access occurs during lookup.
 
-Show observed used, available and referenced bytes alongside pool health,
-mount point or state, each blocker, the dataset name and GUID. For confirmed
+Show observed used, available and referenced bytes alongside pool name, GUID
+and health, mount point or state, each blocker, the dataset name and GUID. For confirmed
 mounts show read-only status and nested mount count in the mount point cell.
 For other mount states identify the state without inventing those values. Show
 the same three byte values in the candidate picker, selected preview and unchanged
@@ -130,6 +130,13 @@ visible without a link or invented mount facts. Other blocked rows still open
 a preview for review. The displayed values and a clear row cannot establish
 access or first-use emptiness.
 The general dataset inventory, API and CLI keep their existing contracts.
+
+Provide **Search pools** for each matching pool in the dataset picker, the
+candidate picker, the selected preview and an unchanged recheck preview. Search
+Storage Pools by the pool name as a substring in the same generation. Do not
+preselect a pool. Similar names can appear, so the operator compares the GUID.
+A dataset row with no pool record offers neither selection nor pool search.
+The search reads the cached observation and does not trigger collection.
 
 Console dataset links carry the complete filter, sort, direction, offset and
 page size. Validate these together using the dataset query limits, without

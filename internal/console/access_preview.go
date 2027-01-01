@@ -11,6 +11,13 @@ import (
 	"github.com/gonz0w/horvium/internal/observation"
 )
 
+// Search within the displayed observation. Substring matches may include
+// other pools, so leave the results unselected for GUID comparison.
+func poolSearch(generation, name string) identityCandidate {
+	values := url.Values{"generation": {generation}, "filter": {name}}
+	return identityCandidate{Name: "Search pools", URL: "/storage/pools?" + values.Encode()}
+}
+
 type previewDataset struct {
 	observation.AccessDataset
 	URL string
@@ -174,7 +181,7 @@ func (a *app) accessPreview(w http.ResponseWriter, r *http.Request) {
 		preview.Limit, preview.Offset, preview.Total = q.Limit, q.Offset, page.Total
 		for _, dataset := range page.Rows {
 			row := previewDataset{AccessDataset: dataset}
-			if dataset.PoolHealth != "" {
+			if dataset.Pool.Health != "" {
 				s := selection
 				s.Dataset = dataset.Name
 				row.URL = previewPickerURL(s, q)

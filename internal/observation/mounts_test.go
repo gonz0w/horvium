@@ -54,7 +54,7 @@ func TestAccessPreviewMounts(t *testing.T) {
 			t.Fatalf("mount %s, got %+v, blockers %v, error %v", state, p.Mount, p.Blockers, e)
 		}
 		page, e := m.AccessDatasets(ctx, Query{Generation: s.Generation})
-		if e != nil || len(page.Rows) != 1 || page.Rows[0].PoolHealth != p.Pool.Health || !reflect.DeepEqual(page.Rows[0].Mount, p.Mount) || !reflect.DeepEqual(page.Rows[0].Blockers, p.Blockers) {
+		if e != nil || len(page.Rows) != 1 || page.Rows[0].Pool != p.Pool || !reflect.DeepEqual(page.Rows[0].Mount, p.Mount) || !reflect.DeepEqual(page.Rows[0].Blockers, p.Blockers) {
 			t.Fatal("picker differs from selected mount preview", page, e)
 		}
 		candidates, e := m.AccessCandidates(ctx, s.Generation, p.Dataset.GUID, CandidateQuery{Filter: "absent"})

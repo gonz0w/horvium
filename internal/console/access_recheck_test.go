@@ -95,6 +95,7 @@ func TestAccessRecheckJourney(t *testing.T) {
 		if w.Code != 200 || !strings.Contains(w.Body.String(), "Selection unchanged") || fragment && strings.Contains(w.Body.String(), "<!doctype") || !strings.Contains(w.Body.String(), `id="workspace"`) || !strings.Contains(w.Body.String(), "generation="+current) || !strings.Contains(w.Body.String(), "Proposed permissions") {
 			t.Fatal("unchanged selection recheck", w.Code)
 		}
+		checkPoolSearch(t, h, cookie, fragment, w.Body.String(), current, "vault", "18446744073709551615")
 		checkPreviewCapacity(t, w.Body.String(), "124 B", "455 B", "790 B")
 		if !strings.Contains(w.Body.String(), "<dt>Candidate membership</dt><dd>Primary</dd>") ||
 			!strings.Contains(html.UnescapeString(w.Body.String()), "/groups?exact=true&filter=files&generation="+current) {
@@ -107,6 +108,11 @@ func TestAccessRecheckJourney(t *testing.T) {
 	var result observation.AccessRecheck
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil || result.Selection.Generation != original || result.CurrentGeneration != current || result.Preview == nil || result.Preview.Generation != current || len(result.Changes) != 0 {
 		t.Fatal("recheck JSON parity", w.Code)
+	}
+	source.mu.Lock()
+	defer source.mu.Unlock()
+	if source.reads != 2 {
+		t.Fatal("pool search initiated collection", source.reads)
 	}
 }
 
@@ -128,7 +134,7 @@ func TestAccessRecheckChangedSelection(t *testing.T) {
 			t.Fatal("changed selection missing", want, w.Code)
 		}
 	}
-	for _, forbidden := range []string{"Proposed permissions", "Required denials", "<dt>Available</dt>", "<dt>Referenced</dt>", "Candidate membership", "Choose another dataset", `name="return" value="/access-recheck"`} {
+	for _, forbidden := range []string{"Search pools", "Proposed permissions", "Required denials", "<dt>Available</dt>", "<dt>Referenced</dt>", "Candidate membership", "Choose another dataset", `name="return" value="/access-recheck"`} {
 		if strings.Contains(w.Body.String(), forbidden) {
 			t.Fatal("changed selection retained preview", forbidden)
 		}

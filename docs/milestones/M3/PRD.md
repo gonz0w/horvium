@@ -39,8 +39,10 @@ supplementary group and filter the candidates by that relationship. Candidate
 rows and the preview identify the user's primary group and GID separately from
 the candidate group. A resolved primary group links to its exact record in the
 same observation. An unresolved primary group still shows the primary GID.
-Before choosing an account, they can review the selected dataset's reported
-pool state, mount observation and blockers, including when no candidates match.
+Before choosing an account, they can review the selected dataset's pool name,
+GUID, reported state, mount observation and blockers, including when no
+candidates match. They can search pools in the same observation and compare
+the GUID before choosing a pool from the results.
 For a confirmed mount, the observation includes read-only status and nested
 mount count.
 An empty blocker list still leaves independent checks to complete.
@@ -49,12 +51,15 @@ local users and groups for the applied name, including blocked records, in the
 same observation. An empty candidate result does not establish that an
 identity is missing.
 Before selecting a dataset, operators can compare observed used, available and
-referenced bytes, pool health, mounts and blockers across the visible rows in
-the permission picker. Confirmed mounts include read-only status and nested
+referenced bytes, pool name, GUID and health, mounts and blockers across the
+visible rows in the permission picker. Confirmed mounts include read-only status and nested
 mount count. Unavailable observations do not imply either value. The same byte
 values appear when choosing an account, in the selected preview and in an
 unchanged recheck preview. These values do
 not establish first-use emptiness or access.
+Each row with a matching pool can search for that pool in the same observation.
+The selected preview and unchanged recheck preview offer the same pool search.
+Search results may contain similar names and do not preselect a pool.
 Operators can return from a preview to the same results and clear a filter
 without starting over from Users or Groups.
 An authenticated operator can review a read-only permission preview for an exact
