@@ -267,7 +267,10 @@ directories by descriptor without following symlinks. It reports `Dataset`, `Mou
 `OwnerUID`, `OwnerGID`, `Empty`, `NFSv4ACL`, `Blockers` and `Pending`. Emptiness is
 limited to whether one directory entry is visible. Root ownership and NFSv4 ACL
 `fpathconf` capability do not establish actual rights. Child names are not returned.
-Exit zero means inspection completed even if blocked. An unavailable, mismatched or
+Exit zero means the command wrote a complete newline-terminated JSON report,
+even if blocked. Inspection failure returns no report. An output error or short
+write returns nonzero with `output unavailable` and may leave partial output,
+which must be discarded. An unavailable, mismatched or
 unsafe target or changed mount observation returns nonzero. This is not GUID or enrollment
 proof and does not grant access or qualify native, browser or end-to-end behavior.
 

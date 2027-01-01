@@ -38,7 +38,12 @@ func runShareInspect(ctx context.Context, args []string, out io.Writer, inspect 
 	if err != nil {
 		return err
 	}
-	if json.NewEncoder(out).Encode(report) != nil {
+	data, err := json.Marshal(report)
+	if err != nil {
+		return errors.New("output unavailable")
+	}
+	data = append(data, '\n')
+	if n, err := out.Write(data); err != nil || n != len(data) {
 		return errors.New("output unavailable")
 	}
 	return nil

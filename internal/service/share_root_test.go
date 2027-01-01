@@ -3,10 +3,90 @@ package service
 
 import (
 	"context"
+	"errors"
+	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/gonz0w/horvium/internal/observation"
+	"github.com/gonz0w/horvium/internal/sharing"
 )
+
+// Keep the dedicated group and UID constant while the primary group changes
+// either before inspection or between the two local directory observations.
+func TestShareRootFirstUseComparison(t *testing.T) {
+	target := observation.MountRecord{Type: "zfs", Source: "tank/photos", Path: "/data/photos", FSID: [2]int32{1, 2}}
+	sample := func(context.Context) (observation.MountTable, error) {
+		return observation.MountTable{StateDirectory: "/var/db/horvium", HelperSocket: "/var/run/h.sock", Records: []observation.MountRecord{target}}, nil
+	}
+	for _, tc := range []struct {
+		name, first           string
+		populated, aclChanged bool
+	}{
+		{name: "changed before inspection", first: "2002"},
+		{name: "changed during inspection", first: "2001"},
+		{name: "populated", first: "2002", populated: true},
+		{name: "unstable ACL", first: "2002", aclChanged: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			primary := tc.first
+			collect := func(context.Context) (sharing.LocalDirectory, error) {
+				return sharing.ParseLocalDirectory("lee:*:1001:"+primary+"::/:/usr/sbin/nologin\n", "home:*:"+primary+":\nfiles:*:3001:lee\n")
+			}
+			read := func(context.Context, observation.MountRecord) (rootFacts, error) {
+				acl := []rootACE{
+					{Tag: 2, ID: 1001, Type: 0x100, Perm: 8},
+					{Tag: 8, ID: 3001, Type: 0x100, Perm: 8},
+					{Tag: 4, ID: ^uint32(0), Type: 0x100, Perm: 8},
+				}
+				empty, entries, err := inspectContents(true, func() ([]rootACE, error) { return acl, nil }, func() (bool, error) {
+					primary = "2002"
+					if tc.aclChanged {
+						acl[1].ID++
+					}
+					return !tc.populated, nil
+				})
+				return rootFacts{gid: 3001, empty: empty, nfs4: true, acl: entries}, err
+			}
+			r, err := withLocalNames(t.Context(), collect, func() (ShareRootReport, error) {
+				return inspectShareRoot(t.Context(), target.Source, target.Path, sample, read)
+			})
+			if tc.aclChanged {
+				if !errors.Is(err, errRootACL) || !reflect.DeepEqual(r, ShareRootReport{}) {
+					t.Fatal("unstable ACL returned a report", r, err)
+				}
+				return
+			}
+			if err != nil || r.Empty == tc.populated || len(r.ACL) != 3 || len(r.Pending) == 0 || r.OwnerGID != 3001 {
+				t.Fatal(r, err)
+			}
+			if tc.first != "2002" {
+				if len(r.Blockers) != 1 || !strings.Contains(r.Blockers[0], "Local identity records") || r.LocalGroup.State != "unavailable" || r.ACL[1].ID == nil || *r.ACL[1].ID != 3001 {
+					t.Fatal("lost directory blocker or numeric evidence", r)
+				}
+				for _, entry := range r.ACL {
+					if entry.Candidate != nil {
+						t.Fatal("candidate survived drift", entry)
+					}
+				}
+				return
+			}
+			if tc.populated {
+				if len(r.Blockers) != 1 || !strings.Contains(r.Blockers[0], "visible entries") {
+					t.Fatal(r.Blockers)
+				}
+			} else if len(r.Blockers) != 0 {
+				t.Fatal(r.Blockers)
+			}
+			for i, membership := range []string{"", "supplementary", "supplementary"} {
+				want := ShareCandidate{Name: "lee", UID: 1001, PrimaryGID: 2002, Membership: membership}
+				if c := r.ACL[i].Candidate; c == nil || *c != want {
+					t.Fatalf("entry %d: got %+v, want %+v", i+1, c, want)
+				}
+			}
+		})
+	}
+}
 
 func TestShareRootInspection(t *testing.T) {
 	ctx := context.Background()
