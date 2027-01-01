@@ -122,30 +122,41 @@ func TestShareRootACLCandidates(t *testing.T) {
 	if len(r.Blockers) != 5 {
 		t.Fatal(r.Blockers)
 	}
-	for i, want := range []string{"ACL entry 4", "ACL entry 5", "ACL entry 6", "ACL entry 7", "ACL entry 8"} {
+	for i, want := range []string{"ACL entry 7", "ACL entry 8", "ACL entry 4", "ACL entry 5", "ACL entry 6"} {
 		if !strings.Contains(r.Blockers[i], want) {
 			t.Fatal(r.Blockers)
 		}
 	}
-	if !strings.Contains(r.Blockers[0], "entry 1") {
+	if !strings.Contains(r.Blockers[2], "entry 1") {
 		t.Fatal(r.Blockers)
 	}
 
-	calls := 0
-	changed, err := withLocalNames(context.Background(), func(context.Context) (sharing.LocalDirectory, error) {
-		calls++
-		if calls == 2 {
-			return sharing.LocalDirectory{}, ErrRuntime
-		}
-		return dir, nil
-	}, inspect)
-	if err != nil || len(changed.Blockers) != 1 {
-		t.Fatal(changed, err)
-	}
-	for _, entry := range changed.ACL {
-		if entry.Candidate != nil {
-			t.Fatal("candidate from unavailable directory", entry)
-		}
+	for _, mode := range []string{"changed", "first failed", "last failed"} {
+		t.Run(mode, func(t *testing.T) {
+			calls := 0
+			changed, err := withLocalNames(context.Background(), func(context.Context) (sharing.LocalDirectory, error) {
+				calls++
+				if calls == 1 && mode == "first failed" || calls == 2 && mode == "last failed" {
+					return sharing.LocalDirectory{}, ErrRuntime
+				}
+				if calls == 2 && mode == "changed" {
+					return sharing.LocalDirectory{Users: dir.Users}, nil
+				}
+				return dir, nil
+			}, inspect)
+			if err != nil || len(changed.Blockers) != 3 {
+				t.Fatal(changed.Blockers, err)
+			}
+			for i, want := range []string{"ACL entry 7 uses group@ inheritance", "ACL entry 8 uses group@ inheritance", "Local identity records changed or are unavailable"} {
+				if !strings.Contains(changed.Blockers[i], want) {
+					t.Fatal(changed.Blockers)
+				}
+			}
+			data, e := json.Marshal(changed)
+			if e != nil || strings.Contains(string(data), `"Candidate"`) || strings.Contains(string(data), `"Name"`) || !strings.Contains(string(data), `"ID":45`) || changed.OwnerGID != 42 {
+				t.Fatal("unexpected local identity evidence", string(data), e)
+			}
+		})
 	}
 }
 

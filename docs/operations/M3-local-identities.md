@@ -293,11 +293,13 @@ A direct user candidate omits `Membership`. Strict JSON consumers must accept
 this optional field.
 
 Review the indexed blockers for resolved entries without a candidate and for
-entries that identify conflicting candidate UIDs. Propagating or `inherit_only`
-`group@` entries are also flagged for review. An `inherit_only` `group@` entry
-does not include a candidate. This inspection does not evaluate inheritance or
-effective access, and it does not bind the local result to the preview generation.
-Review the ACL and complete the pending checks before taking further action.
+entries that identify conflicting candidate UIDs. A `group@` allow entry with
+rights beyond the ancillary reads above is also flagged if it has `file_inherit`,
+`directory_inherit` or `inherit_only`. The indexed warning remains if the local
+directory changes or cannot be read. An `inherit_only` `group@` entry does not
+include a candidate. This inspection does not evaluate inheritance or effective
+access, and it does not bind the local result to the preview generation. Review
+the ACL and complete the pending checks before taking further action.
 
 When supported, `ACL` lists entries in order with one-based `Index`, `Principal`,
 `Type`, `Rights` and `Flags`. Numeric named users and groups also have `ID`.

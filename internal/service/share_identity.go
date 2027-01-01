@@ -131,12 +131,7 @@ func (r *ShareRootReport) reviewCandidates(dir sharing.LocalDirectory) {
 				entry.Candidate = groups[entry.LocalIdentity.Name]
 			}
 		case "group@":
-			// Children can have a different owning group.
-			only := slices.Contains(entry.Flags, "inherit_only")
-			if only || slices.Contains(entry.Flags, "file_inherit") || slices.Contains(entry.Flags, "directory_inherit") {
-				r.Blockers = append(r.Blockers, fmt.Sprintf("ACL entry %d uses group@ inheritance. Verify the owning groups of children separately.", entry.Index))
-			}
-			if only {
+			if slices.Contains(entry.Flags, "inherit_only") {
 				continue
 			}
 			entry.Candidate = groups[r.LocalGroup.Name]

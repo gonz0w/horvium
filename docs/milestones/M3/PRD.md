@@ -107,6 +107,8 @@ spot conflicting candidates before comparing them with the selected user.
 For a group-based candidate, the inspection reports whether that account is a
 primary or supplementary member. Operators compare membership with the preview
 when both observations identify the same group.
+An indexed warning for qualifying `group@` inheritance remains available when
+local directory records change or cannot be read during inspection.
 Effective rights still require independent verification.
 
 | ID | Observable result |
