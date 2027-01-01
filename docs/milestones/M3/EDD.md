@@ -216,6 +216,12 @@ and reselect because names can be missing or reused. Retain the fresh Users
 fallback. These Console links do not change API or CLI inputs and do not open a
 preview automatically. Expired, stale or unavailable observations do not
 establish a match.
+On an expired or unavailable Console GET for the permission preview,
+dataset-first candidate picker or recheck, offer **Choose from the current
+Users observation** and **Choose from the current Datasets observation**.
+Each starts without the previous selection, generation or filters. Advise the
+operator to request collection if needed and reselect. Preserve other errors,
+refresh submissions and API and CLI behavior.
 Normal previews keep their same-generation rules. Recheck adds no writes, retention
 extension or authority and does not qualify native, browser or end-to-end behavior.
 

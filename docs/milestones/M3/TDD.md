@@ -206,6 +206,13 @@ With the dataset absent, cover a surviving pool with unchanged values and one
 with a changed GUID and health. Confirm mount comparisons are omitted when either
 record is missing and that a changed result withholds pool search and first-use
 inspection. API and CLI inputs and the JSON result shape remain unchanged.
+For expired and unavailable Console GETs on the permission preview,
+dataset-first candidate picker and recheck, exercise full HTML and HTMX.
+Verify the alert offers **Choose from the current Users observation** and
+**Choose from the current Datasets observation** with no old selection,
+generation or filters. Confirm collection guidance, withheld preview and no
+automatic collection. Check other errors, refresh submissions and API and CLI
+behavior remain unchanged.
 Vary selected names, IDs, primary and supplementary groups, membership, pool and
 dataset GUIDs, pool health, visible mount checks and blockers. Usage changes alone
 do not change the selection. Cover current and retained prior baseline, expired,
