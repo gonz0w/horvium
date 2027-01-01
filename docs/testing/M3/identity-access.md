@@ -3,7 +3,8 @@
 Use this record for the identity and permission checks under
 [#150](https://github.com/gonz0w/horvium/issues/150). SMB-T02 and SMB-T03
 cover identity (M3-SMB-ID-001). SMB-T03 and SMB-T04 cover file exchange,
-denial, inheritance and isolation (M3-SMB-ACCESS-001). The
+denial, inheritance and isolation (M3-SMB-ACCESS-001). SMB-T09 connects
+credential and ACL retirement to withdrawal (M3-SMB-REVOKE-001). The
 [M3 Test Design](../../milestones/M3/TDD.md#fixture-and-client-matrix) owns
 the fixture, client matrix and complete cases. This record does not authorize
 provisioning or execution. A lab and its native and client work need separate
@@ -120,6 +121,45 @@ export. Include the relevant ownership, ACL, content and entry evidence needed
 to identify any change. Report a mismatch, forbidden access, data disclosure
 or unexpected change as a failure. If an observation or its binding to the
 object and session cannot be established, record the case as unverified.
+
+## Record retirement and withdrawal
+
+For SMB-T09, record the fresh authorization for the specific retirement and
+identify the reviewed grant, account and credential generation, dataset, root,
+ACL and preserved objects. Link the observations to the run and fixture above.
+For credential retirement, record the reviewed account mapping and independent
+observations of the scoped credential's status before and after retirement.
+Link the retired generation to the server's authentication result for a fresh
+login attempt. A share denial alone cannot establish credential retirement.
+Keep secrets and raw authentication records out of the receipt.
+
+Link the service withdrawal evidence owned by
+[#151](https://github.com/gonz0w/horvium/issues/151). It must identify the old
+writable handle on one client and the pending reconnect on the other. Record
+uncached reads and writes through the old handle, the reconnect attempt and
+the attempt to open a fresh session separately. Record server
+denial and bytes committed after revocation, including the observations after
+service restart and credential retirement. The expected result is denial and
+no new bytes committed. A failed session closure prevents a successful result.
+Do not treat a changed configuration as proof of withdrawal.
+
+For permanent removal, link the withdrawal and restart results to the later
+ACL observation and fresh denial. Compare the same dataset and root, the root
+grant and projected inheritance, and the child ACLs with the reviewed baseline.
+Record the newer ACL revision and the identity used for the comparison.
+Verify removal of the root grant and projected inheritance, full root denial
+and unchanged child ACL decisions. Compare independent observations of data,
+ownership, descendants and unrelated accounts and services before and after
+removal to confirm preservation. Do not recursively rewrite child
+ACLs. Retirement does not authorize reuse of identifiers. Retired IDs remain
+quarantined while a file, ACL or restorable copy refers to them.
+
+Record failures and unknown outcomes with their evidence. If closure or
+containment cannot be established, preserve the actual result and follow the
+design's [isolation and reconciliation requirements](../../milestones/M3/EDD.md#contention-changes-and-recovery).
+Do not infer success from a missing observation or automatically restore
+access. A previously downloaded
+copy cannot be recalled.
 
 ## Preserve the outcome
 

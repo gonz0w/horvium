@@ -1937,6 +1937,8 @@ Verify denial at the server and no new bytes committed after revocation.
 Repeat after service restart and credential retirement. A failed session
 closure prevents a success result. Preserve data, ownership and unrelated
 accounts. A previously downloaded copy cannot be recalled.
+Use the [identity and access record](../../testing/M3/identity-access.md#record-retirement-and-withdrawal)
+to link credential and ACL retirement to the separate withdrawal evidence.
 
 The synthetic [permanent removal comparison](../../../internal/sharing/removal.go)
 covers an SMB-T04/T08/T09 subset for M3-SMB-REVOKE-001, separately from
