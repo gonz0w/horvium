@@ -49,6 +49,84 @@ func checkPoolSearch(t *testing.T, h http.Handler, cookie *http.Cookie, fragment
 	return list
 }
 
+func checkFirstUse(t *testing.T, body, dataset, mount, group string) {
+	t.Helper()
+	_, rest, ok := strings.Cut(body, `<h2 id="first-use-title">Inspect first use on FreeBSD</h2>`)
+	section, _, ended := strings.Cut(rest, "</section>")
+	if !ok || !ended {
+		t.Fatal("missing first-use comparison")
+	}
+	for _, want := range []string{
+		"<dt>Dataset</dt><dd>" + html.EscapeString(dataset) + "</dd>",
+		"<dt>Mount</dt><dd>" + html.EscapeString(mount) + "</dd>",
+		"<dt>Selected user</dt><dd>reader (UID 1001)</dd>",
+		"<dt>Dedicated group</dt><dd>" + group + "</dd>",
+		`<code>horvium share-inspect -config "$CONFIG" -dataset "$DATASET" -mount "$MOUNT"</code>`,
+		"Blockers", "Pending", "Candidate",
+	} {
+		if !strings.Contains(section, want) {
+			t.Fatal("missing first-use detail", want)
+		}
+	}
+	if strings.Count(body, "horvium share-inspect") != 1 || strings.Contains(section, "<form") || strings.Contains(section, "<button") {
+		t.Fatal("expected only a static inspection example")
+	}
+}
+
+func TestAccessPreviewInspectionValues(t *testing.T) {
+	const dataset = "vault/photos"
+	const mount = "/vault/photos & <family> '$HOME'"
+	h, m := identityFixtureMounts(t, false, observation.DefaultConfig(), fixtureSource{}, []observation.MountRecord{{Type: "zfs", Source: dataset, Path: mount}})
+	cookie, _ := login(t, h)
+	selection := observation.AccessSelection{Generation: m.State().CurrentID, User: "reader", Group: "files", Dataset: dataset}
+	for _, fragment := range []bool{false, true} {
+		r := req("GET", accessPreviewURL(selection), "")
+		r.AddCookie(cookie)
+		if fragment {
+			r.Header.Set("HX-Request", "true")
+		}
+		w := serve(h, r)
+		if w.Code != 200 || strings.Contains(w.Body.String(), mount) {
+			t.Fatal("unsafe or failed inspection preview", w.Code)
+		}
+		checkFirstUse(t, w.Body.String(), dataset, mount, "files (GID 2001)")
+	}
+}
+
+func TestAccessPreviewInspectionWithheld(t *testing.T) {
+	for _, tc := range []struct {
+		state   string
+		status  int
+		records []observation.MountRecord
+	}{
+		{"unavailable", 200, nil},
+		{"missing", 200, []observation.MountRecord{{Type: "zfs", Source: "vault/other", Path: "/vault/other"}}},
+		{"stale", 409, []observation.MountRecord{{Type: "zfs", Source: "vault/photos", Path: "/vault/photos"}}},
+	} {
+		t.Run(tc.state, func(t *testing.T) {
+			config := observation.DefaultConfig()
+			if tc.state == "stale" {
+				config.StaleAfter = time.Nanosecond
+			}
+			h, m := identityFixtureMounts(t, false, config, fixtureSource{}, tc.records)
+			cookie, _ := login(t, h)
+			selection := observation.AccessSelection{Generation: m.State().CurrentID, User: "reader", Group: "files", Dataset: "vault/photos"}
+			for _, fragment := range []bool{false, true} {
+				r := req("GET", accessPreviewURL(selection), "")
+				r.AddCookie(cookie)
+				if fragment {
+					r.Header.Set("HX-Request", "true")
+				}
+				w := serve(h, r)
+				body := w.Body.String()
+				if w.Code != tc.status || strings.Contains(body, "first-use-title") || strings.Contains(body, "share-inspect") || tc.status == 200 && !strings.Contains(body, "Unknown ("+tc.state+")") {
+					t.Fatal("unexpected first-use guidance or mount state", w.Code)
+				}
+			}
+		})
+	}
+}
+
 func TestAccessPreviewJourney(t *testing.T) {
 	h, m := identityFixture(t, false)
 	for _, route := range []struct {
@@ -151,7 +229,7 @@ func TestAccessPreviewQueriesAndRecovery(t *testing.T) {
 	r = req("GET", "/access-preview?"+q.Encode(), "")
 	r.AddCookie(cookie)
 	w := serve(h, r)
-	if w.Code != 409 || !strings.Contains(w.Body.String(), "Choose from the current Users observation") || !strings.Contains(w.Body.String(), `href="/users"`) || strings.Contains(w.Body.String(), "Proposed permissions") {
+	if w.Code != 409 || strings.Contains(w.Body.String(), "share-inspect") || !strings.Contains(w.Body.String(), "Choose from the current Users observation") || !strings.Contains(w.Body.String(), `href="/users"`) || strings.Contains(w.Body.String(), "Proposed permissions") {
 		t.Fatal("expired preview recovery", w.Code)
 	}
 	config := observation.DefaultConfig()
@@ -287,6 +365,9 @@ func TestAccessPreviewBlockedMountDetails(t *testing.T) {
 				r.Header.Set("HX-Request", "true")
 			}
 			w := serve(h, r)
+			if strings.Contains(w.Body.String(), "share-inspect") || strings.Contains(w.Body.String(), "first-use-title") {
+				t.Fatal("blocked mount offered inspection")
+			}
 			for _, want := range []string{tc.mode, tc.nested, "The filesystem is mounted read-only.", "Other filesystems are mounted inside this tree."} {
 				if w.Code != 200 || !strings.Contains(w.Body.String(), want) {
 					t.Fatalf("%s fragment %t status %d missing %q", tc.path, fragment, w.Code, want)

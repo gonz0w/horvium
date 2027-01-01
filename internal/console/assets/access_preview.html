@@ -52,8 +52,22 @@
 <section class="section" aria-labelledby="preview-pending-title"><h2 id="preview-pending-title">Still to verify</h2>
 <ul>{{range .Result.Pending}}<li>{{.}}</li>{{end}}</ul>
 <p>Verify the enrolled dataset, mount safety, effective identity, Samba credentials and actual NFSv4 ACL behavior before granting file access.</p>
-{{if not .Result.Blockers}}<p>For a local first-use inspection, use the exact dataset and mount point shown above with <code>horvium share-inspect -config CONFIG -dataset DATASET -mount MOUNT</code> on the host. Compare local identity matches with the user and group above, and compare each ACL candidate name and UID with the selected user. Review the ordered ACL entries and indexed blockers, including inherited entries and deny order. Effective rights need independent verification.</p>{{end}}
 </section>
+{{if and (not .Result.Blockers) (eq .Result.Mount.State "mounted")}}
+<section class="section" aria-labelledby="first-use-title">
+<h2 id="first-use-title">Inspect first use on FreeBSD</h2>
+<dl class="facts">
+<div><dt>Dataset</dt><dd>{{.Result.Dataset.Name}}</dd></div>
+<div><dt>Mount</dt><dd>{{.Result.Mount.Path}}</dd></div>
+<div><dt>Selected user</dt><dd>{{.Result.User.Name}} (UID {{.Result.User.UID}})</dd></div>
+<div><dt>Dedicated group</dt><dd>{{.Result.Group.Name}} (GID {{.Result.Group.GID}})</dd></div>
+</dl>
+<p>On the host, set <code>CONFIG</code> to the absolute path of the service’s protected configuration. Set <code>DATASET</code> and <code>MOUNT</code> to the values above.</p>
+<p><code>horvium share-inspect -config "$CONFIG" -dataset "$DATASET" -mount "$MOUNT"</code></p>
+<p>The host checks the filesystem independently. Confirm that <code>Dataset</code> and <code>Mount</code> still match. Compare local identity matches with the user and group above, and each ACL <code>Candidate</code> name and UID with the selected user. The dedicated group may differ from the user's primary group and the directory owner group.</p>
+<p>Read <code>Blockers</code> even when the command exits successfully, and review <code>Pending</code>. Inspect the ordered ACL entries and indexed blockers, including inheritance and deny order. This inspection grants no access. Effective rights require independent verification.</p>
+</section>
+{{end}}
 {{else}}
 <section class="section" aria-labelledby="preview-picker-title">
 <h2 id="preview-picker-title">Choose dataset</h2>

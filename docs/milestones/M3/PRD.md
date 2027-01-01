@@ -76,6 +76,10 @@ The preview reports available mount observations and withholds proposed rights
 when those observations identify a blocker or cannot be used.
 An operator can inspect the selected filesystem locally before first use without
 changing it. This inspection does not authorize a grant.
+An unblocked mounted selection provides a first-use inspection reference with
+the dataset, mount, selected user and UID, and dedicated group and GID. The
+same reference appears after an unchanged recheck. A fixed command example uses
+operator-supplied variables. Blocked and changed selections do not offer it.
 When supported, inspection presents ordered NFSv4 ACL entries and conservative
 blockers for review. Operators can compare numeric owner and named ACL IDs
 with local names and identify missing, ambiguous or unavailable matches.

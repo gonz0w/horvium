@@ -191,6 +191,17 @@ overlap with management paths or `/etc`, `/boot`, `/dev` or `/root`.
 These checks do not establish mount identity, path safety,
 export isolation, enrollment or ACL behavior. No privileged helper is added.
 
+For an unblocked mounted selection, the Console presents an **Inspect first use
+on FreeBSD** reference, including after a same-observation or unchanged recheck.
+Show the dataset, mount, selected user and UID, and dedicated group and GID for
+comparison with the local report. Identify the dedicated group separately from
+the user's primary group and the directory owner group. Provide the fixed
+`share-inspect` example with quoted operator-supplied variables and no observed
+values interpolated into the command. Do not show this reference for the picker,
+blocked, changed, stale or unavailable selections. The Console does not execute
+the command or receive its report. The host inspection is independent of the
+preview observation. Blockers and pending checks still need review.
+
 The local FreeBSD `share-inspect` command reads a protected configuration and an
 exact dataset and mount under the caller's permissions. It uses no token or network.
 It requires an exact unique unblocked mount before and after inspection and walks
