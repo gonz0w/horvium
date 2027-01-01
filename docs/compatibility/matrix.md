@@ -90,8 +90,11 @@ Group-based candidates add optional `Membership` as `primary` or `supplementary`
 Compare this value with the preview only for the same group. Direct-user
 candidates omit the field. Strict JSON consumers must accept the added field.
 Conflicting candidates, groups without a single eligible account and owning
-group inheritance can add blockers. Inherited entries, deny order and effective
-rights require further review.
+group inheritance can add blockers. Qualifying `group@` inheritance warnings
+remain when local directory records change or are unavailable. They now appear
+before local identity findings. Match blockers by ACL entry index, regardless
+of their position in the list. Inherited entries,
+deny order and effective rights require further review.
 Native, browser and end-to-end qualification remain pending.
 Use matching CLI and service versions for permission previews. The CLI rejects
 older previews without mount evidence. Older strict clients reject the new field.

@@ -72,3 +72,25 @@ func TestShareRootACLSamples(t *testing.T) {
 		}
 	}
 }
+
+func TestShareRootGroupInheritance(t *testing.T) {
+	const special = ^uint32(0)
+	rows, blockers, err := describeACL([]rootACE{
+		{Tag: 4, ID: special, Type: 0x100, Perm: 8, Flags: 1},
+		{Tag: 4, ID: special, Type: 0x100, Perm: 8, Flags: 2},
+		{Tag: 4, ID: special, Type: 0x100, Perm: 8, Flags: 8},
+		{Tag: 4, ID: special, Type: 0x100, Perm: 8, Flags: 11},
+		{Tag: 4, ID: special, Type: 0x100, Perm: 8, Flags: 0x80},
+		{Tag: 4, ID: special, Type: 0x200, Perm: 8, Flags: 3},
+		{Tag: 4, ID: special, Type: 0x100, Perm: 0x9240, Flags: 3},
+		{Tag: 8, ID: 42, Type: 0x100, Perm: 8, Flags: 3},
+	})
+	if err != nil || len(rows) != 8 || len(blockers) != 4 {
+		t.Fatal(blockers, err)
+	}
+	for i, want := range []string{"entry 1", "entry 2", "entry 3", "entry 4"} {
+		if !strings.Contains(blockers[i], want+" uses group@ inheritance") {
+			t.Fatal(blockers)
+		}
+	}
+}

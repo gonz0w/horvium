@@ -270,18 +270,21 @@ Each has a `State` of `matched` with a unique `Name`, `missing` or `ambiguous`.
 Missing or ambiguous named entries add indexed blockers. Ownership checks still
 use the numeric UID even when several names share UID zero. If either observation
 fails or the two differ, mark all matches `unavailable`, omit names and add one
-directory blocker while preserving the numeric inspection. No membership lists,
-NSS queries or preview generation binding are involved.
+directory blocker while preserving the numeric inspection and ACL-derived
+inheritance findings. No membership lists, NSS queries or preview generation
+binding are involved.
 
-For stable observations, review allow entries beyond ancillary reads
-(`read_named_attributes`, `read_attributes`, `read_acl` and `synchronize`).
-Use the existing unblocked local users with candidate groups. A named user
+For candidate matching, use stable directory observations and review allow entries
+beyond ancillary reads (`read_named_attributes`, `read_attributes`, `read_acl`
+and `synchronize`). Use the existing unblocked local users with candidate groups. A named user
 maps directly to that account. A named group maps through the same sole-member
 candidate relationship used in the preview. For `group@`, use the current
-directory group only. Flag file or directory propagation and `inherit_only`
-on these `group@` entries because children can have different groups. Omit
-the current group comparison for `inherit_only`. Keep `owner@` and
-`everyone@` under their existing checks.
+directory group only. For a `group@` allow entry beyond ancillary reads, add
+one indexed blocker when `file_inherit`, `directory_inherit` or `inherit_only`
+is present because children can have different groups. This ACL finding remains
+when directory records change or are unavailable. Omit the current group
+comparison for `inherit_only`. Keep `owner@` and `everyone@` under their
+existing checks.
 
 Attach the optional `Candidate` account name (`Name`) and `UID` to each
 such match. For named-group and current `group@` candidates, add optional

@@ -37,6 +37,7 @@ const (
 	writeOwner       = 0x4000
 	fileInherit      = 0x01
 	directoryInherit = 0x02
+	inheritOnly      = 0x08
 )
 
 var rootRights = []aclBit{
@@ -47,7 +48,7 @@ var rootRights = []aclBit{
 }
 var rootFlags = []aclBit{
 	{fileInherit, "file_inherit"}, {directoryInherit, "directory_inherit"}, {0x04, "no_propagate_inherit"},
-	{0x08, "inherit_only"}, {0x10, "successful_access"}, {0x20, "failed_access"}, {0x80, "inherited"},
+	{inheritOnly, "inherit_only"}, {0x10, "successful_access"}, {0x20, "failed_access"}, {0x80, "inherited"},
 }
 
 func aclLabels(bits uint32, known []aclBit) ([]string, bool) {
@@ -118,6 +119,11 @@ func describeACL(entries []rootACE) ([]ShareACE, []string, error) {
 		}
 		const ancillaryReads = 0x0040 | 0x0200 | 0x1000 | 0x8000
 		row.allowsBeyondReads = raw.Perm&^ancillaryReads != 0
+		// Children can have a different owning group. This finding depends
+		// only on the ACL, even when local names cannot be resolved.
+		if row.Principal == "group@" && row.allowsBeyondReads && raw.Flags&(fileInherit|directoryInherit|inheritOnly) != 0 {
+			blockers = append(blockers, fmt.Sprintf("ACL entry %d uses group@ inheritance. Verify the owning groups of children separately.", row.Index))
+		}
 		if row.Principal == "everyone@" && row.allowsBeyondReads {
 			blockers = append(blockers, fmt.Sprintf("ACL entry %d lists broad rights for everyone@. Review its scope and inheritance.", row.Index))
 		}

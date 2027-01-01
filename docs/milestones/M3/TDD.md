@@ -249,8 +249,13 @@ with the preview only when the group name and ID identify the same group.
 Check strict consumers can accept the optional field. Check that a different
 account references both indices. Cover shared groups, blocked users, propagating
 and inherit-only owning groups, deny and ancillary-only entries. Withhold all
-candidates on directory drift or failure. Retain the independent native and
-client gates.
+candidates on directory drift or failure. For stable, changed and unavailable
+directory observations, check one indexed inheritance blocker per `group@`
+allow entry beyond ancillary reads with `file_inherit`, `directory_inherit` or
+`inherit_only`. Cover combined flags, entries without those flags, deny entries
+and ancillary-only rights. On directory drift or failure, retain the separate
+directory blocker and numeric IDs without names or candidates. Retain the
+independent native and client gates.
 
 ## Evidence needed for each requirement
 
