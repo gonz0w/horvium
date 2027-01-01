@@ -60,6 +60,10 @@ withholds proposed rights for specified mount blockers. Native behavior and brow
 qualification remain pending, as do independent mount identity and safety checks.
 Local read-only first-use inspection reports visible emptiness, root ownership and
 NFSv4 ACL capability. It does not prove GUID, enrollment or effective ACL rights.
+An unblocked mounted preview and an unchanged recheck show the selection and a
+fixed host command example for comparison with the independent local report.
+The Console does not run the command or receive its report. Blocked and changed
+selections do not show this reference.
 When supported it also reports ordered ACL entries and conservative entry-indexed
 blockers. Local JSON adds owner and named ACL identity matches from public records.
 Changed or unavailable records leave numeric IDs visible and block first use.

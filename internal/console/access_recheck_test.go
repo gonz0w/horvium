@@ -76,6 +76,7 @@ func TestAccessRecheckJourney(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "No newer observation") || !strings.Contains(w.Body.String(), "Proposed permissions") || !strings.Contains(w.Body.String(), "No access granted") {
 		t.Fatal("same generation recheck", w.Code)
 	}
+	checkFirstUse(t, w.Body.String(), "vault/photos", "/vault/photos", "files (GID 2001)")
 	checkPreviewCapacity(t, w.Body.String(), "123 B", "456 B", "789 B")
 	source.mu.Lock()
 	reads := source.reads
@@ -95,6 +96,7 @@ func TestAccessRecheckJourney(t *testing.T) {
 		if w.Code != 200 || !strings.Contains(w.Body.String(), "Selection unchanged") || fragment && strings.Contains(w.Body.String(), "<!doctype") || !strings.Contains(w.Body.String(), `id="workspace"`) || !strings.Contains(w.Body.String(), "generation="+current) || !strings.Contains(w.Body.String(), "Proposed permissions") {
 			t.Fatal("unchanged selection recheck", w.Code)
 		}
+		checkFirstUse(t, w.Body.String(), "vault/photos", "/vault/photos", "files (GID 2001)")
 		checkPoolSearch(t, h, cookie, fragment, w.Body.String(), current, "vault", "18446744073709551615")
 		checkPreviewCapacity(t, w.Body.String(), "124 B", "455 B", "790 B")
 		if !strings.Contains(w.Body.String(), "<dt>Candidate membership</dt><dd>Primary</dd>") ||
@@ -134,7 +136,7 @@ func TestAccessRecheckChangedSelection(t *testing.T) {
 			t.Fatal("changed selection missing", want, w.Code)
 		}
 	}
-	for _, forbidden := range []string{"Search pools", "Proposed permissions", "Required denials", "<dt>Available</dt>", "<dt>Referenced</dt>", "Candidate membership", "Choose another dataset", `name="return" value="/access-recheck"`} {
+	for _, forbidden := range []string{"share-inspect", "first-use-title", "Search pools", "Proposed permissions", "Required denials", "<dt>Available</dt>", "<dt>Referenced</dt>", "Candidate membership", "Choose another dataset", `name="return" value="/access-recheck"`} {
 		if strings.Contains(w.Body.String(), forbidden) {
 			t.Fatal("changed selection retained preview", forbidden)
 		}
@@ -174,7 +176,7 @@ func TestAccessRecheckInspectChanges(t *testing.T) {
 			return body
 		}
 		body := get(accessRecheckURL(selection))
-		if strings.Contains(body, "/access-preview?") || strings.Contains(body, "Proposed permissions") {
+		if strings.Contains(body, "share-inspect") || strings.Contains(body, "/access-preview?") || strings.Contains(body, "Proposed permissions") {
 			t.Fatal("changed selection must be chosen again")
 		}
 		for _, tc := range []struct{ label, path, filter, want string }{

@@ -188,8 +188,16 @@ Use matching service and CLI versions.
 
 ## Inspect first use on the host
 
-For an unblocked selected preview, use its exact dataset name and mount point on
-the FreeBSD host. The caller needs access to the protected configuration and the
+An unblocked mounted preview includes **Inspect first use on FreeBSD** with the
+dataset, mount point, selected user and UID, and dedicated group and GID. The
+same reference appears in an unchanged recheck. Use these values to compare the
+local report, including each ACL `Candidate` name and UID. The dedicated group
+can differ from the user's primary group and from the directory owner group.
+Review `Blockers` and `Pending` in the report. The host observation is independent
+of the preview, so confirm the selection again if the facts differ or have changed.
+
+Use the exact dataset name and mount point on the FreeBSD host. The caller needs
+access to the protected configuration and the
 directory, including read access to the parent directories. Use the absolute
 path to the same configuration used by the service. The local command does
 not contact the management API or require a token. It checks the current
@@ -199,7 +207,8 @@ mount independently of the preview generation.
 horvium share-inspect -config "$CONFIG" -dataset "$DATASET" -mount "$MOUNT"
 ```
 
-Set the three variables to the reviewed values before running the command.
+Set the three variables to the reviewed values before running the command. The
+Console displays the example but does not execute it or receive the report.
 Read `Blockers` first. A non-root owner, a visible entry or missing NFSv4 ACL
 support blocks first use. Select a different empty filesystem if the directory
 contains data. Do not clear an existing directory to make this check pass.

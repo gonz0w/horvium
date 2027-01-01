@@ -102,6 +102,12 @@ func TestDatasetFirstPermissions(t *testing.T) {
 			chosen := get(link(results, "Preview permissions"), 200)
 			checkPoolSearch(t, h, cookie, fragment, chosen, id, "vault", "18446744073709551615")
 			datasets := get(link(chosen, "Choose another dataset"), 200)
+			if group == "team-51" {
+				checkFirstUse(t, chosen, "vault/photos", "/vault/photos", "team-51 (GID 3051)")
+			}
+			if strings.Contains(results, "share-inspect") || strings.Contains(datasets, "share-inspect") {
+				t.Fatal("picker offered inspection before selection")
+			}
 			for _, view := range []string{chosen, datasets} {
 				if !strings.Contains(view, "<dt>Candidate membership</dt><dd>"+membership+"</dd>") ||
 					!strings.Contains(view, `<dt>Primary GID</dt><dd class="mono">2001</dd>`) ||

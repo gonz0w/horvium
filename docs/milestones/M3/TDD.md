@@ -174,6 +174,14 @@ Exercise two mount samples bracketing inventory collection and overlap with
 Mount identity, path safety, exports, enrollment and ACL checks remain independent.
 Native, browser and end-to-end qualification remain pending.
 
+For the selected preview's first-use reference, check the dataset, mount, user,
+UID, dedicated group and GID in full HTML and HTMX. Include a supplementary
+dedicated group whose GID differs from the primary GID. Verify the fixed command
+uses quoted variables without inserting observed values. Cover same-observation
+and unchanged rechecks. Withhold the reference for picker, blocked, changed,
+stale and unavailable selections. Confirm it initiates no command, collection,
+report upload or permission change, and leaves API and CLI behavior unchanged.
+
 For M3-SMB-SCOPE-001 and M3-SMB-ACCESS-001, cover partial SMB-T01/T02 local
 first-use inspection. Require caller access to protected configuration and the
 directory, exact unique unblocked mount checks before and after, and descriptor
