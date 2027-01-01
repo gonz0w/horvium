@@ -40,6 +40,7 @@ func TestAccessCandidates(t *testing.T) {
 		t.Fatal("first candidate page", page, err)
 	}
 	reader, writer, blocked, last, primary := uint32(1201), uint32(1202), uint32(1203), uint32(2054), uint32(2100)
+	readerPrimary, dedicated := uint32(2000), uint32(3000)
 	for _, tc := range []struct {
 		query       CandidateQuery
 		total, rows int
@@ -49,6 +50,10 @@ func TestAccessCandidates(t *testing.T) {
 		{CandidateQuery{UID: &reader, GID: &last}, 1, 1, "files-54"},
 		{CandidateQuery{UID: &writer, GID: &last}, 0, 0, ""},
 		{CandidateQuery{GID: &primary}, 0, 0, ""},
+		{CandidateQuery{PrimaryGID: &primary}, 1, 1, "writer-files"},
+		{CandidateQuery{PrimaryGID: &primary, UID: &writer, GID: &dedicated, Membership: "supplementary"}, 1, 1, "writer-files"},
+		{CandidateQuery{PrimaryGID: &dedicated, GID: &dedicated}, 0, 0, ""},
+		{CandidateQuery{PrimaryGID: &readerPrimary, Offset: 50}, 55, 5, "files-50"},
 		{CandidateQuery{UID: &blocked}, 0, 0, ""},
 		{CandidateQuery{Membership: "primary", Offset: 50}, 55, 5, "files-50"},
 		{CandidateQuery{Membership: "supplementary", Filter: "files"}, 1, 1, "writer-files"},

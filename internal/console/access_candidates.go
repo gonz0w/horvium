@@ -18,12 +18,12 @@ type candidateRow struct {
 
 type candidatePicker struct {
 	observation.AccessDataset
-	Membership, UID, GID string
-	IDLinks              []identityCandidate
-	Clear                string
-	Users, Groups        identityCandidate
-	First, Last          int
-	Rows                 []candidateRow
+	Membership, UID, GID, PrimaryGID string
+	IDLinks                          []identityCandidate
+	Clear                            string
+	Users, Groups                    identityCandidate
+	First, Last                      int
+	Rows                             []candidateRow
 }
 
 // A blank form field leaves the ID unrestricted. Return links omit unset
@@ -49,6 +49,9 @@ func candidateID(q url.Values, key string, allowBlank bool) (*uint32, error) {
 func setCandidateIDs(q url.Values, prefix string, page observation.CandidateQuery) {
 	if page.UID != nil {
 		q.Set(prefix+"uid", strconv.FormatUint(uint64(*page.UID), 10))
+	}
+	if page.PrimaryGID != nil {
+		q.Set(prefix+"primary_gid", strconv.FormatUint(uint64(*page.PrimaryGID), 10))
 	}
 	if page.GID != nil {
 		q.Set(prefix+"gid", strconv.FormatUint(uint64(*page.GID), 10))
@@ -114,9 +117,14 @@ func (a *app) candidateReturn(values url.Values, preview *accessPreviewView) err
 	if err != nil {
 		return err
 	}
+	primaryGID, err := candidateID(values, "candidate_primary_gid", false)
+	if err != nil {
+		return err
+	}
+	values.Del("candidate_primary_gid")
 	values.Del("candidate_uid")
 	values.Del("candidate_gid")
-	if uid == nil && gid == nil && membership == "" && !exact && !values.Has("candidate_filter") && !values.Has("candidate_offset") {
+	if uid == nil && gid == nil && primaryGID == nil && membership == "" && !exact && !values.Has("candidate_filter") && !values.Has("candidate_offset") {
 		return nil
 	}
 	if len(values) != 6 || values.Get("dataset") == "" || len(values["candidate_filter"]) != 1 || len(values["candidate_offset"]) != 1 {
@@ -131,7 +139,7 @@ func (a *app) candidateReturn(values url.Values, preview *accessPreviewView) err
 	if _, err := a.manager.ValidateDatasetQuery(observation.Query{Filter: filter, Offset: offset}); err != nil {
 		return err
 	}
-	preview.CandidatePage = observation.CandidateQuery{UID: uid, GID: gid, Filter: filter, Offset: offset, ExactName: exact, Membership: membership}
+	preview.CandidatePage = observation.CandidateQuery{UID: uid, GID: gid, PrimaryGID: primaryGID, Filter: filter, Offset: offset, ExactName: exact, Membership: membership}
 	if !preview.CandidatePage.ValidMembership() {
 		return observation.ErrQuery
 	}
@@ -146,7 +154,7 @@ func candidateOffset(q url.Values) (int, error) {
 			return 0, observation.ErrQuery
 		}
 		switch name {
-		case "generation", "dataset_guid", "filter", "offset", "membership", "uid", "gid":
+		case "generation", "dataset_guid", "filter", "offset", "membership", "uid", "gid", "primary_gid":
 		case "exact":
 			if entries[0] != "true" {
 				return 0, observation.ErrQuery
@@ -177,18 +185,22 @@ func (a *app) accessCandidates(w http.ResponseWriter, r *http.Request, q url.Val
 	picker.Membership = q.Get("membership")
 	uid, uidErr := candidateID(q, "uid", true)
 	gid, gidErr := candidateID(q, "gid", true)
-	if uidErr != nil || gidErr != nil {
+	primaryGID, primaryErr := candidateID(q, "primary_gid", true)
+	if uidErr != nil || gidErr != nil || primaryErr != nil {
 		a.fail(w, r, observation.ErrQuery, false, v)
 		return
 	}
-	picker.UID, picker.GID = q.Get("uid"), q.Get("gid")
+	picker.UID, picker.GID, picker.PrimaryGID = q.Get("uid"), q.Get("gid"), q.Get("primary_gid")
 	if uid != nil {
 		picker.IDLinks = append(picker.IDLinks, identityIDLink("/users", v.Generation, picker.UID))
 	}
 	if gid != nil {
 		picker.IDLinks = append(picker.IDLinks, identityIDLink("/groups", v.Generation, picker.GID))
 	}
-	query := observation.CandidateQuery{UID: uid, GID: gid, Membership: picker.Membership, Filter: v.Filter, Offset: offset, ExactName: v.ExactName}
+	if primaryGID != nil && picker.PrimaryGID != picker.GID {
+		picker.IDLinks = append(picker.IDLinks, identityIDLink("/groups", v.Generation, picker.PrimaryGID))
+	}
+	query := observation.CandidateQuery{UID: uid, GID: gid, PrimaryGID: primaryGID, Membership: picker.Membership, Filter: v.Filter, Offset: offset, ExactName: v.ExactName}
 	page, err := a.manager.AccessCandidates(r.Context(), v.Generation, q.Get("dataset_guid"), query)
 	if err != nil {
 		a.fail(w, r, err, false, v)
@@ -201,7 +213,7 @@ func (a *app) accessCandidates(w http.ResponseWriter, r *http.Request, q url.Val
 		picker.First, picker.Last = offset+1, offset+len(page.Rows)
 	}
 	v.Total = page.Total
-	filtered := v.Filter != "" || v.ExactName || picker.Membership != "" || uid != nil || gid != nil
+	filtered := v.Filter != "" || v.ExactName || picker.Membership != "" || uid != nil || gid != nil || primaryGID != nil
 	for _, pair := range page.Rows {
 		s := observation.AccessSelection{Generation: v.Generation, Dataset: picker.Name, User: pair.User, Group: pair.Group}
 		values := previewValues(s)
