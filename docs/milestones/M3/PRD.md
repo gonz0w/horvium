@@ -88,6 +88,9 @@ recovering the original selection from browser history.
 If a permission preview, dataset-first candidate picker or recheck encounters an
 expired or unavailable observation, operators can start again from the current
 Users or Datasets observation. They request collection if needed and reselect.
+The same recovery is available when a selected preview's collection request
+is rejected because the observation expired or became unavailable. The stale
+preview is withheld and the rejected request does not start collection.
 When a selection changes, operators can look up the original identity names and
 search the original dataset name in the comparison's current observation before
 checking identifiers and selecting again. The Console shows the original UID,

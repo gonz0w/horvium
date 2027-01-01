@@ -220,8 +220,7 @@ On an expired or unavailable Console GET for the permission preview,
 dataset-first candidate picker or recheck, offer **Choose from the current
 Users observation** and **Choose from the current Datasets observation**.
 Each starts without the previous selection, generation or filters. Advise the
-operator to request collection if needed and reselect. Preserve other errors,
-refresh submissions and API and CLI behavior.
+operator to request collection if needed and reselect.
 Normal previews keep their same-generation rules. Recheck adds no writes, retention
 extension or authority and does not qualify native, browser or end-to-end behavior.
 
@@ -234,11 +233,17 @@ when that generation is still current and no collection is active. The form
 uses the updated baseline after an unchanged comparison. It does not extend
 retention. Other return paths and the JSON refresh contract reject these fields.
 
-A standard submission redirects to the server-built comparison URL. HTMX keeps
-the displayed preview and offers the same link in the status message. Collection
-is asynchronous. Use the existing recheck action after it finishes. An incomplete
-picker, a changed selection, unavailable mount data or an oversized selection
-keeps the ordinary inventory refresh behavior.
+A successful standard submission redirects to the server-built comparison URL.
+HTMX keeps the displayed preview and offers the same link in the status message.
+If validation finds an expired baseline or unavailable observation, reject the
+request without collecting and withhold the stale preview. Render the fresh Users
+and Datasets recovery links without selection, generation or filters. Return 409
+for an expired baseline and 503 for unavailable inventory. Render the full page
+for a standard form and retarget the HTMX response to the workspace. Preserve
+other errors, ordinary refresh submissions, and API and CLI behavior.
+Collection is asynchronous. Use the existing recheck action after it finishes.
+An incomplete picker, a changed selection, unavailable mount data or an
+oversized selection keeps the ordinary inventory refresh behavior.
 
 The collection worker obtains a bounded unprivileged FreeBSD mount observation
 using `getfsstat` with `MNT_NOWAIT`, with two samples bracketing inventory collection.

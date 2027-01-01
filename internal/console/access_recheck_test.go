@@ -283,6 +283,9 @@ func TestAccessRefreshSelection(t *testing.T) {
 			w = serve(h, r)
 			want := accessRecheckURL(sel)
 			if hx {
+				if w.Header().Get("HX-Retarget") != "" || !strings.Contains(w.Body.String(), `id="refresh-status"`) {
+					t.Fatal("successful refresh must only update status")
+				}
 				if w.Code != 200 || !strings.Contains(w.Body.String(), `href="`+html.EscapeString(want)+`"`) || !strings.Contains(w.Body.String(), "Recheck selection") || strings.Contains(w.Body.String(), "Load current observation") {
 					t.Fatal("fragment lost selection", w.Code, w.Body.String())
 				}
@@ -520,5 +523,49 @@ func TestAccessRecheckMissingStorage(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestAccessRefreshRecovery(t *testing.T) {
+	for _, unavailable := range []bool{false, true} {
+		source := &recheckConsoleSource{}
+		h, m := identityFixtureSource(t, unavailable, observation.DefaultConfig(), source)
+		cookie, csrf := login(t, h)
+		id := m.State().CurrentID
+		generation, status, code := "expired", 409, "generation_expired"
+		if unavailable {
+			generation, status, code = id, 503, "unavailable"
+		}
+		form := url.Values{"return": {"/access-recheck"}, "generation": {generation}, "user": {"reader"}, "group": {"files"}, "dataset": {"vault/photos"}, "csrf": {csrf}}
+		for _, hx := range []bool{false, true} {
+			r := req("POST", "/refresh", form.Encode())
+			r.AddCookie(cookie)
+			target := ""
+			if hx {
+				r.Header.Set("HX-Request", "true")
+				target = "#workspace"
+			}
+			w := serve(h, r)
+			body := w.Body.String()
+			if w.Code != status || w.Header().Get("HX-Retarget") != target || strings.Contains(body, "<!doctype") == hx || !strings.Contains(body, `id="workspace"`) {
+				t.Fatalf("refresh recovery %s hx=%t: status %d target %q", code, hx, w.Code, w.Header().Get("HX-Retarget"))
+			}
+			_, rest, ok := strings.Cut(body, `role="alert">`)
+			alert, _, end := strings.Cut(rest, "</section>")
+			if !ok || !end || !strings.Contains(alert, code) || !strings.Contains(alert, `href="/users"`) || !strings.Contains(alert, `href="/storage/datasets"`) || !strings.Contains(alert, "Request collection") {
+				t.Fatal("missing restart guidance", alert)
+			}
+			for _, old := range []string{"Proposed permissions", "share-inspect", "vault/photos", `name="generation"`, "/access-recheck"} {
+				if strings.Contains(body, old) {
+					t.Fatal("retained old selection", old)
+				}
+			}
+		}
+		source.mu.Lock()
+		reads := source.reads
+		source.mu.Unlock()
+		if reads != 1 || m.State().Collecting || m.State().CurrentID != id {
+			t.Fatal("failed request started collection")
+		}
 	}
 }

@@ -222,10 +222,12 @@ If a preview, dataset-first candidate picker or recheck reports an expired or
 unavailable observation, request collection if needed. Follow
 **Choose from the current Users observation** or **Choose from the current
 Datasets observation**, then make a fresh selection. These links do not carry
-the previous selection, generation or filters. When mount evidence is
-unavailable or the selection exceeds the form limit, use the standard collection
-request and choose a fresh selection afterward. Normal previews still require
-one matching generation.
+the previous selection, generation or filters. The same choices appear if a
+selected preview's collection request is rejected because its observation
+expired or became unavailable. The rejected request starts no collection.
+When mount evidence is unavailable or the selection exceeds the form limit,
+use the standard collection request and choose a fresh selection afterward.
+Normal previews still require one matching generation.
 
 Recheck compares identity names and IDs, primary and supplementary groups and
 membership, pool and dataset GUIDs, pool health, visible mount checks and blockers.

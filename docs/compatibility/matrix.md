@@ -73,8 +73,10 @@ qualification remain pending.
 Expired or unavailable Console GETs for a permission preview, dataset-first
 candidate picker or recheck offer fresh Users and Datasets entry points without
 the old selection, generation or filters. Collection may be requested before
-reselection. Other errors, refresh submissions and API and CLI behavior retain
-their existing contracts.
+reselection. A selected preview's collection submission also offers these
+fresh entry points when its baseline expires or inventory is unavailable.
+The rejected request does not start collection. Other errors, ordinary refresh
+submissions and API and CLI behavior retain their existing contracts.
 The Console dataset picker compares cached used, available and referenced bytes,
 pool name, GUID, health, mount observations and blockers before selection. Both
 pickers and selected and unchanged recheck previews can search the pool name in
