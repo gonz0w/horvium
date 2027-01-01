@@ -349,6 +349,7 @@ func TestAccessPreviewBlockedMountDetails(t *testing.T) {
 		{Type: "zfs", Source: "vault/photos", Path: "/vault/photos", ReadOnly: true},
 		{Type: "tmpfs", Path: "/vault/photos/a"},
 		{Type: "tmpfs", Path: "/vault/photos/b"},
+		{Type: "autofs", Path: "/vault"},
 	})
 	cookie, _ := login(t, h)
 	id := m.State().CurrentID
@@ -368,7 +369,7 @@ func TestAccessPreviewBlockedMountDetails(t *testing.T) {
 			if strings.Contains(w.Body.String(), "share-inspect") || strings.Contains(w.Body.String(), "first-use-title") {
 				t.Fatal("blocked mount offered inspection")
 			}
-			for _, want := range []string{tc.mode, tc.nested, "The filesystem is mounted read-only.", "Other filesystems are mounted inside this tree."} {
+			for _, want := range []string{tc.mode, tc.nested, "An ancestor mount is neither ZFS nor UFS.", "The filesystem is mounted read-only.", "Other filesystems are mounted inside this tree."} {
 				if w.Code != 200 || !strings.Contains(w.Body.String(), want) {
 					t.Fatalf("%s fragment %t status %d missing %q", tc.path, fragment, w.Code, want)
 				}

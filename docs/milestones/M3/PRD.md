@@ -93,6 +93,10 @@ require both records. The changed result withholds the preview and its pool sear
 and first-use inspection reference until a new selection is made.
 The preview reports available mount observations and withholds proposed rights
 when those observations identify a blocker or cannot be used.
+The preview and both pickers also flag an observed ancestor mount that is not
+ZFS or UFS, or an exact `.zfs` component in the dataset or mount path. They
+retain the mounted facts and other blockers. A recheck reports changes to these
+blockers. A blocked selection does not offer the first-use reference.
 An operator can inspect the selected filesystem locally before first use without
 changing it. This inspection does not authorize a grant.
 An unblocked mounted selection provides a first-use inspection reference with

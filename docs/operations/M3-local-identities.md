@@ -215,7 +215,12 @@ The selected dataset and both pickers show the observed mount point, read-only
 status and nested mount count when mounted. Missing, ambiguous or unavailable
 mount observations do not supply those details. A dataset row with no pool
 record reports the mount as unavailable. Mount blockers withhold proposed
-rights. The observation does not establish mount identity, path safety, exports,
+rights and the first-use inspection reference. The preview and both pickers flag
+an observed ancestor mount other than ZFS or UFS, and an exact `.zfs` path
+component in the selected dataset or mount. Mounted facts and other blockers
+remain visible. If these blockers change, the recheck reports the change.
+Review the mount path and its ancestors on the host before selecting again.
+The observation does not establish mount identity, path safety, exports,
 enrollment or ACL behavior. Those checks remain independent.
 
 In the permission preview JSON, check `Mount.State` first. Only `mounted` includes `Path`, `ReadOnly`

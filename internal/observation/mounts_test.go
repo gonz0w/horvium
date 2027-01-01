@@ -70,6 +70,14 @@ func TestAccessPreviewMounts(t *testing.T) {
 	if got := check("mounted", false); got.Path != "/data" || *got.Nested != 0 || *got.ReadOnly || calls != 2 {
 		t.Fatal("wrong mount or read count", got, calls)
 	}
+	baseline := AccessSelection{m.State().CurrentID, "reader", "files", "fixture/data-00000"}
+	table.Records[1] = MountRecord{Type: "autofs", Path: "/"}
+	check("mounted", true)
+	result, err := m.AccessRecheck(ctx, baseline)
+	if err != nil || result.Preview != nil || len(result.Changes) != 1 || result.Changes[0].Field != "Storage blockers" {
+		t.Fatal("ancestor change retained preview", result, err)
+	}
+	table = testMountTable()
 	table.Records[0].ReadOnly = true
 	if !*check("mounted", true).ReadOnly {
 		t.Fatal("read-only flag lost")
@@ -104,4 +112,30 @@ func TestAccessPreviewMounts(t *testing.T) {
 	fail = false
 	drift = true
 	check("unavailable", true)
+}
+
+func TestAccessInspectionPaths(t *testing.T) {
+	for _, tc := range []struct {
+		dataset, mount, kind, ancestor string
+		blocked                        bool
+	}{
+		{"tank/files", "/data/files", "autofs", "/data", true},
+		{"tank/files", "/data/files", "nfs", "/data", true},
+		{"tank/files", "/data/files", "ufs", "/data", false},
+		{"tank/files", "/data/files", "zfs", "/data", false},
+		{"tank/files", "/database/files", "autofs", "/data", false},
+		{"tank/files", "/data/.zfs/sub", "ufs", "/", true},
+		{"tank/files", "/data/.zfs", "ufs", "/", true},
+		{"tank/.zfs/sub", "/data/files", "ufs", "/", true},
+		{"tank/.zfs-old", "/data/.zfs-old", "ufs", "/", false},
+	} {
+		table := testMountTable()
+		table.Records[0] = MountRecord{Type: "zfs", Source: tc.dataset, Path: tc.mount}
+		table.Records[1] = MountRecord{Type: tc.kind, Source: "other", Path: tc.ancestor}
+		summary, blockers := table.datasetChecks(tc.dataset, "ONLINE")
+		_, ok := table.ShareRoot(tc.dataset, tc.mount)
+		if summary.State != "mounted" || summary.Path != tc.mount || (len(blockers) > 0) != tc.blocked || ok == tc.blocked {
+			t.Errorf("%+v: summary %v blockers %v inspection %t", tc, summary, blockers, ok)
+		}
+	}
 }

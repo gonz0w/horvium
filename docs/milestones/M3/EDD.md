@@ -221,7 +221,12 @@ read-only status and nested mount count when mounted. Missing, ambiguous and
 unavailable observations are identified without inventing details. Withhold proposed
 rights for unavailable or inconsistent observations, missing or multiple matches,
 stacked or nested mounts, read-only mounts, root, detected nullfs aliases and
-overlap with management paths or `/etc`, `/boot`, `/dev` or `/root`.
+overlap with management paths or `/etc`, `/boot`, `/dev` or `/root`. Also
+block an observed ancestor mount other than ZFS or UFS and an exact `.zfs`
+component in the dataset or mount path. Keep mounted facts and other blockers
+visible in both pickers and the preview. A recheck reports changed blockers.
+Withhold the first-use reference when these blockers are present. These checks
+use the collected mount records and add no host probes.
 These checks do not establish mount identity, path safety,
 export isolation, enrollment or ACL behavior. No privileged helper is added.
 

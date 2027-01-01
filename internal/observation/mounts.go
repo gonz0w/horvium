@@ -77,6 +77,15 @@ func below(dir, v string) bool {
 }
 func overlaps(a, b string) bool { return a == b || below(a, b) || below(b, a) }
 
+func hasZFSControlDirectory(name string) bool {
+	for component := range strings.SplitSeq(name, "/") {
+		if component == ".zfs" {
+			return true
+		}
+	}
+	return false
+}
+
 func (t MountTable) inspect(dataset string, blockers []string) (MountSummary, []string) {
 	if len(t.Records) == 0 {
 		return MountSummary{State: "unavailable"}, append(blockers, "Mount information was unavailable or changed during collection. Refresh the inventory.")
@@ -95,7 +104,7 @@ func (t MountTable) inspect(dataset string, blockers []string) (MountSummary, []
 	if out.Path == "" {
 		return MountSummary{State: "missing"}, append(blockers, "No ZFS mount was observed for this dataset. Check its mount on the host.")
 	}
-	aliases := false
+	aliases, unsupportedAncestor := false, false
 	matches := 0
 	for _, r := range t.Records {
 		if r.Path == out.Path {
@@ -104,12 +113,23 @@ func (t MountTable) inspect(dataset string, blockers []string) (MountSummary, []
 		if below(out.Path, r.Path) {
 			(*out.Nested)++
 		}
+		if r.Type != "zfs" && r.Type != "ufs" && below(r.Path, out.Path) {
+			unsupportedAncestor = true
+		}
 		if r.Type == "nullfs" && (overlaps(out.Path, r.Source) || below(r.Path, out.Path)) {
 			aliases = true
 		}
 	}
 	if matches != 1 {
 		return MountSummary{State: "ambiguous"}, append(blockers, "Multiple filesystems use this mount point. Resolve the stacked mounts.")
+	}
+	// First-use inspection walks the path from the root. Keep the observed
+	// mount visible even when an ancestor or component prevents that walk.
+	if unsupportedAncestor {
+		blockers = append(blockers, "An ancestor mount is neither ZFS nor UFS. Choose a filesystem under local ZFS or UFS mounts.")
+	}
+	if hasZFSControlDirectory(dataset) || hasZFSControlDirectory(out.Path) {
+		blockers = append(blockers, "The dataset or mount path contains a .zfs component. Choose a dedicated filesystem outside the snapshot directory.")
 	}
 	if *out.ReadOnly {
 		blockers = append(blockers, "The filesystem is mounted read-only. Choose a writable dataset.")
@@ -152,7 +172,7 @@ func (t MountTable) ShareRoot(dataset, mount string) (MountRecord, bool) {
 		return MountRecord{}, false
 	}
 	for _, v := range strings.Split(dataset, "/") {
-		if v == ".." || v == "." || v == ".zfs" {
+		if v == ".." || v == "." {
 			return MountRecord{}, false
 		}
 	}
@@ -162,9 +182,6 @@ func (t MountTable) ShareRoot(dataset, mount string) (MountRecord, bool) {
 	}
 	var target MountRecord
 	for _, r := range t.Records {
-		if below(r.Path, mount) && r.Type != "zfs" && r.Type != "ufs" {
-			return MountRecord{}, false
-		}
 		if r.Path == mount {
 			target = r
 		}

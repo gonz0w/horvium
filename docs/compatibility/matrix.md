@@ -74,7 +74,11 @@ Selected Console previews with mount evidence that fit the form limit retain
 their comparison inputs when requesting collection. Ordinary forms redirect to
 recheck and HTMX provides a link. API and CLI contracts are unchanged.
 The preview includes a bounded unprivileged `getfsstat` mount observation and
-withholds proposed rights for specified mount blockers. Native behavior and browser
+withholds proposed rights for specified mount blockers. It flags an observed
+non-ZFS/non-UFS ancestor mount or an exact `.zfs` component in the dataset or
+mount path. Both pickers and the preview retain mounted facts and other blockers,
+and changed blockers appear on recheck. Blocked selections withhold the first-use
+reference. The checks use existing observations. Native behavior and browser
 qualification remain pending, as do independent mount identity and safety checks.
 Local read-only first-use inspection reports visible emptiness, root ownership and
 NFSv4 ACL capability. It does not prove GUID, enrollment or effective ACL rights.
