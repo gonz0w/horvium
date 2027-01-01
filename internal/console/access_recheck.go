@@ -2,6 +2,7 @@
 package console
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -122,7 +123,17 @@ func (a *app) refreshAccess(w http.ResponseWriter, r *http.Request) {
 	s := observation.AccessSelection{Generation: form.Get("generation"), User: form.Get("user"), Group: form.Get("group"), Dataset: form.Get("dataset")}
 	requested, err := a.manager.RefreshAccess(r.Context(), s)
 	v := view{Path: "/users", Title: "Recheck selection", Identity: true, CSRF: admin.RequestCSRF(r), State: a.manager.State()}
-	if r.Header.Get("HX-Request") == "true" {
+	fragment := r.Header.Get("HX-Request") == "true"
+	if errors.Is(err, observation.ErrExpired) || errors.Is(err, observation.ErrUnavailable) || errors.Is(err, observation.ErrNotRunning) {
+		// A status-only update would leave the old permission preview visible.
+		v.Recheck = &accessRecheckView{}
+		if fragment {
+			w.Header().Set("HX-Retarget", "#workspace")
+		}
+		a.fail(w, r, err, false, v)
+		return
+	}
+	if fragment {
 		if err != nil {
 			_, v.ErrorCode, v.Error = resultError(err)
 		} else {

@@ -224,6 +224,12 @@ Submit the selected preview collection form with and without HTMX. Check the
 fixed recheck destination, original selection, repeat submissions during and
 after collection, updated baseline and changed-selection recovery. Reject
 unknown, duplicate, incomplete, expired and mismatched input without collecting.
+For an expired baseline or unavailable observation, require 409 or 503
+respectively. Verify the standard form renders a full recovery page and HTMX
+retargets the workspace. Both responses offer fresh Users and Datasets links
+without the prior selection, generation or filters, and withhold proposed rights.
+Confirm no collection begins. Preserve the other error and success paths and
+the API and CLI contracts.
 Keep existing CSRF and body limits. Check the ordinary refresh fallback for
 unavailable mount observations and oversized form data. Verify the live status
 announcement and keyboard navigation during final browser qualification.
