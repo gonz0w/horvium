@@ -90,7 +90,9 @@ checks or grant access.
 Use the same candidate pairs as Groups. By default, match a case-sensitive
 substring of either name before paging. With `exact=true`, match the complete
 user or group name. An empty name does not restrict pairs by name. Optional
-`uid` and `gid` filters match the user's UID and candidate group's GID exactly.
+`uid`, `primary_gid` and `gid` filters match the user's UID, primary GID and
+candidate group's GID exactly. The user's primary GID can differ from the
+candidate group's GID.
 Accept canonical ASCII decimal IDs from 0 through 4294967294, with no leading
 zeros. A blank value is unrestricted. Combine the ID, membership and name
 filters before counting and paging. Show 50 pairs per page in
@@ -104,9 +106,10 @@ and candidate group name to its exact identity detail in the same generation.
 Provide **Search Users** and **Search Groups** even when no pairs match. These links
 carry the applied name filter and exact mode to the corresponding identity list
 in the same generation, with its first page and no candidate-only or membership
-filter. For an applied UID or GID also provide the corresponding ID-only Users
-or Groups lookup in the same generation. Include these links for empty results,
-leave records unselected and allow blocked records to appear. An empty candidate
+filter. For an applied UID, primary GID or candidate GID also provide the
+corresponding ID-only Users or Groups lookup in the same generation. Show one
+Groups lookup when both GID filters have the same value. Include these links for
+empty results, leave records unselected and allow blocked records to appear. An empty candidate
 list does not establish that an identity is missing. Selecting a pair opens the
 existing preview by dataset name in the same generation, which validates the
 selection again. A selected
@@ -115,9 +118,10 @@ comes from a filtered or later candidate page, its Console link carries both
 `candidate_filter` and `candidate_offset` so the return link restores that page.
 The link may also carry `candidate_exact=true` and `candidate_membership` with
 both fields to preserve exact matching and the `primary` or `supplementary`
-membership filter. Carry `candidate_uid` and `candidate_gid` when the corresponding
-ID filters are set. Page links retain the applied filters. Reject partial,
-duplicate or invalid return fields. Applying a search starts at the first page.
+membership filter. Carry `candidate_uid`, `candidate_primary_gid` and
+`candidate_gid` when the corresponding ID filters are set. Page links retain the
+applied filters. Reject partial, duplicate or invalid return fields. Applying a
+search starts at the first page.
 A direct, identity-first or rechecked preview opens the first unfiltered candidate page.
 Clearing the name, exact mode, membership and ID filters also returns to the first
 page. No new collection or API and CLI inputs are required.

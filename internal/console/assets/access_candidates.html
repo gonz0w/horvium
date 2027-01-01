@@ -19,6 +19,7 @@
 <div><label for="filter">Filter by user or candidate group</label><input type="search" id="filter" name="filter" value="{{.Filter}}" maxlength="4096"></div>
 <label class="candidate-filter"><input type="checkbox" name="exact" value="true"{{if .ExactName}} checked{{end}}> Exact name</label>
 <div><label for="candidate-uid">UID</label><input id="candidate-uid" name="uid" value="{{.CandidatePicker.UID}}" type="text" inputmode="numeric" pattern="(0|[1-9][0-9]{0,9})" title="Enter a decimal UID from 0 to 4294967294 without leading zeros, or leave blank"></div>
+<div><label for="candidate-primary-gid">Primary GID</label><input id="candidate-primary-gid" name="primary_gid" value="{{.CandidatePicker.PrimaryGID}}" type="text" inputmode="numeric" pattern="(0|[1-9][0-9]{0,9})" title="Enter a decimal primary group ID from 0 to 4294967294 without leading zeros, or leave blank"></div>
 <div><label for="candidate-gid">Candidate GID</label><input id="candidate-gid" name="gid" value="{{.CandidatePicker.GID}}" type="text" inputmode="numeric" pattern="(0|[1-9][0-9]{0,9})" title="Enter a decimal candidate group ID from 0 to 4294967294 without leading zeros, or leave blank"></div>
 <div><label for="membership">Membership</label>
 <select id="membership" name="membership">

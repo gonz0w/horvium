@@ -91,9 +91,10 @@ open a read-only permission preview.
    case-sensitive. An empty name does not restrict the
    results by name. Select **Primary** or **Supplementary** under **Membership**
    to narrow the pairs by relationship, or leave **All memberships** selected.
-   To use IDs from first-use inspection, enter an exact **UID** or
-   **Candidate GID**. The candidate GID identifies the dedicated group, which can differ
-   from the user's primary GID. Use ASCII decimal from 0 through 4294967294
+   To use IDs from first-use inspection, enter an exact **UID**, **Primary GID**
+   or **Candidate GID**. Compare **Primary GID** with `Candidate.PrimaryGID`
+   in the report. The candidate GID identifies the dedicated group, which can
+   differ from the user's primary GID. Use ASCII decimal from 0 through 4294967294
    without leading zeros. A blank field leaves that ID unrestricted. These IDs
    combine with the name and membership filters before counting and paging.
    Choose **Apply** to start at the first page. Choose **Clear filter** to clear
@@ -117,10 +118,11 @@ that the identity is missing. Choose **Search Users** or **Search Groups** to
 inspect all matching identities, including blocked records. These links keep the
 applied name and search mode in the same observation, start at the first page
 and leave **Candidates only** clear. They do not apply the candidate membership
-or ID filters. When a UID or candidate GID is applied, follow **Users with UID**
-or **Groups with GID** to inspect every matching local record in the same
-observation, including blocked records. These ID-only links remain available
-when no candidate pairs match and do not select a record. If the selected
+or ID filters. When a UID, primary GID or candidate GID is applied, follow
+**Users with UID** or **Groups with GID** to inspect every matching local record
+in the same observation, including blocked records. These ID-only links remain available
+when no candidate pairs match and do not select a record. When the two GID
+filters have the same value, one Groups link covers both. If the selected
 dataset's pool record is unavailable, or the observation
 is stale or unavailable, request collection,
 load the current observation and select the dataset again. A candidate remains

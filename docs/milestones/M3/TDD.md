@@ -98,14 +98,19 @@ which retain the name and exact mode without the membership filter. Reject
 invalid or duplicate membership values and return fields without both candidate
 filter and offset. Keep API and CLI behavior unchanged.
 
-Filter dataset-first candidate pairs by exact UID and candidate GID, separately
-and together with name and membership filters. Cover blank, zero and the maximum
+Filter dataset-first candidate pairs by exact UID, primary GID and candidate GID,
+separately and together with name and membership filters. Include a supplementary
+group whose GID differs from the user's primary GID and compare the latter with
+`Candidate.PrimaryGID`. Cover blank, zero and the maximum
 supported ID, malformed, duplicate, leading-zero and out-of-range inputs.
 Check totals and paging after filtering, empty results, and the same-observation
 ID-only Users and Groups links, including blocked records and no preselection.
+Show one Groups lookup when both GID filters have the same value and separate
+lookups when they differ.
 In full HTML and HTMX, verify page links and **Choose another account** retain
-both ID filters and **Clear filter** resets them with the other filters. Reject
-invalid return fields. Preserve API and CLI inputs and qualification limits.
+all ID filters and **Clear filter** resets them with the other filters. Verify
+the UID-only group comparison clears the primary GID filter. Reject invalid
+return fields. Preserve API and CLI inputs and qualification limits.
 
 Before choosing an account, compare the candidate picker's pool name, GUID,
 reported state, mount path or state, read-only status, nested mount count and blockers with the

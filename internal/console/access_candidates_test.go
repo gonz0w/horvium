@@ -128,14 +128,19 @@ func TestDatasetFirstPermissions(t *testing.T) {
 		if link(body, "Preview permissions") != direct || link(get(direct, 200), "Choose another account") != picker {
 			t.Fatal("direct preview must return to first page")
 		}
-		numeric := get(picker+"&uid=1001&gid=3051&membership=supplementary&filter=reader&exact=true", 200)
-		for _, want := range []string{`name="uid" value="1001"`, `name="gid" value="3051"`, "1–1 of 1", "team-51"} {
+		numeric := get(picker+"&uid=1001&gid=3051&primary_gid=2001&membership=supplementary&filter=reader&exact=true", 200)
+		for _, want := range []string{`name="uid" value="1001"`, `name="gid" value="3051"`, `name="primary_gid" value="2001"`, "1–1 of 1", "team-51"} {
 			if !strings.Contains(numeric, want) {
 				t.Fatal("missing numeric candidate filter", want)
 			}
 		}
 		checkIdentityIDLink(t, numeric, id, "/users", "1001")
 		checkIdentityIDLink(t, numeric, id, "/groups", "3051")
+		checkIdentityIDLink(t, numeric, id, "/groups", "2001")
+		sameGroup := get(picker+"&gid=2001&primary_gid=2001", 200)
+		if strings.Count(sameGroup, "Groups with GID 2001") != 1 {
+			t.Fatal("duplicate or missing group lookup")
+		}
 		chosenByID := link(numeric, "Preview permissions")
 		selectedByID := get(chosenByID, 200)
 		compare := link(selectedByID, "Compare groups for this user")
@@ -150,11 +155,23 @@ func TestDatasetFirstPermissions(t *testing.T) {
 			t.Fatal("lost comparison after choosing a group")
 		}
 		backByID := link(selectedByID, "Choose another account")
-		if link(get(backByID, 200), "Preview permissions") != chosenByID || !strings.Contains(backByID, "uid=1001") || !strings.Contains(backByID, "gid=3051") || link(numeric, "Clear filter") != picker {
+		if link(get(backByID, 200), "Preview permissions") != chosenByID || !strings.Contains(backByID, "uid=1001") || !strings.Contains(backByID, "primary_gid=2001") || !strings.Contains(backByID, "gid=3051") || link(numeric, "Clear filter") != picker {
 			t.Fatal("numeric return", backByID)
 		}
 		get("/api"+chosenByID, 400)
-		byUID := get(picker+"&uid=1001&gid=", 200)
+		byPrimary := picker + "&primary_gid=2001"
+		firstByPrimary := get(byPrimary, 200)
+		nextByPrimary := link(firstByPrimary, "Next page")
+		lastByPrimary := get(nextByPrimary, 200)
+		if !strings.Contains(nextByPrimary, "primary_gid=2001") || link(lastByPrimary, "Previous page") != byPrimary || link(get(link(lastByPrimary, "Preview permissions"), 200), "Choose another account") != nextByPrimary || link(firstByPrimary, "Clear filter") != picker {
+			t.Fatal("primary GID paging and return")
+		}
+		mismatch := get(picker+"&gid=3051&primary_gid=3051", 200)
+		checkIdentityIDLink(t, mismatch, id, "/groups", "3051")
+		if !strings.Contains(mismatch, "No matching candidates") || strings.Contains(mismatch, "Preview permissions") {
+			t.Fatal("matched dedicated GID as primary")
+		}
+		byUID := get(picker+"&uid=1001&gid=&primary_gid=", 200)
 		nextByUID := link(byUID, "Next page")
 		later := get(nextByUID, 200)
 		if !strings.Contains(nextByUID, "uid=1001") || link(later, "Previous page") != picker+"&uid=1001" || link(get(link(later, "Preview permissions"), 200), "Choose another account") != nextByUID {
@@ -170,10 +187,10 @@ func TestDatasetFirstPermissions(t *testing.T) {
 		if result := get(checkIdentityIDLink(t, blocked, id, "/users", "1002"), 200); !strings.Contains(result, `id="row-operator"`) || strings.Contains(result, `id="detail-title"`) {
 			t.Fatal("blocked ID lookup")
 		}
-		for _, suffix := range []string{"&uid=01", "&gid=4294967295", "&uid=-1", "&gid=1&gid=1", "&uid=1&uid=", "&gid=+1"} {
+		for _, suffix := range []string{"&primary_gid=01", "&primary_gid=4294967295", "&primary_gid=1&primary_gid=2", "&uid=01", "&gid=4294967295", "&uid=-1", "&gid=1&gid=1", "&uid=1&uid=", "&gid=+1"} {
 			get(picker+suffix, 400)
 		}
-		for _, suffix := range []string{"&candidate_uid=1", "&candidate_gid=", "&candidate_filter=&candidate_offset=0&candidate_gid=01", "&candidate_filter=&candidate_offset=0&candidate_uid=2&candidate_uid=2", "&uid=1001"} {
+		for _, suffix := range []string{"&candidate_primary_gid=2001", "&candidate_filter=&candidate_offset=0&candidate_primary_gid=", "&candidate_filter=&candidate_offset=0&candidate_primary_gid=01", "&candidate_uid=1", "&candidate_gid=", "&candidate_filter=&candidate_offset=0&candidate_gid=01", "&candidate_filter=&candidate_offset=0&candidate_uid=2&candidate_uid=2", "&uid=1001"} {
 			get(direct+suffix, 400)
 		}
 		primary := get(picker+"&membership=primary", 200)

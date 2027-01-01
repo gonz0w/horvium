@@ -19,11 +19,11 @@ type AccessCandidate struct {
 }
 
 type CandidateQuery struct {
-	UID, GID   *uint32
-	Membership string
-	Filter     string
-	Offset     int
-	ExactName  bool
+	UID, GID, PrimaryGID *uint32
+	Membership           string
+	Filter               string
+	Offset               int
+	ExactName            bool
 }
 
 func (q CandidateQuery) ValidMembership() bool {
@@ -132,7 +132,10 @@ func (m *Manager) AccessCandidates(ctx context.Context, generation, datasetGUID 
 			continue
 		}
 		user, known := userIndex[group.CandidateUser]
-		if !known || (q.UID != nil && users[user].UID != *q.UID) || (q.GID != nil && group.GID != *q.GID) {
+		if !known || (q.GID != nil && group.GID != *q.GID) {
+			continue
+		}
+		if (q.UID != nil && users[user].UID != *q.UID) || (q.PrimaryGID != nil && users[user].PrimaryGID != *q.PrimaryGID) {
 			continue
 		}
 		if group.CandidateUser != "" && (q.matches(group.Name) || q.matches(group.CandidateUser)) {
