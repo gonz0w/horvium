@@ -123,6 +123,11 @@ func TestDatasetFirstPermissions(t *testing.T) {
 		firstPage := get(picker+"&membership=supplementary&filter=reader&exact=true", 200)
 		nextPage := link(firstPage, "Next page")
 		lastPage := get(nextPage, 200)
+		for _, page := range []string{body, miss, lastPage} {
+			if !strings.Contains(page, "<dt>Read-only mount</dt><dd>No</dd>") || !strings.Contains(page, "<dt>Nested mounts</dt><dd>0</dd>") {
+				t.Fatal("missing mount details while browsing candidates")
+			}
+		}
 		if !strings.Contains(firstPage, "1–50 of 52") || !strings.Contains(lastPage, "51–52 of 52") ||
 			!strings.Contains(lastPage, `value="supplementary" selected`) || strings.Contains(lastPage, `name="offset"`) ||
 			link(lastPage, "Clear filter") != picker || link(get(link(lastPage, "Previous page"), 200), "Next page") != nextPage {
@@ -245,7 +250,7 @@ func TestDatasetFirstBlockedChecks(t *testing.T) {
 			}
 			w := serve(h, r)
 			body := w.Body.String()
-			for _, want := range []string{"DEGRADED", "Unknown (missing)", "A pool root cannot be shared.", "The pool is not online and healthy.", "No ZFS mount was observed for this dataset.", "No access granted"} {
+			for _, want := range []string{"DEGRADED", "Unknown (missing)", "<dt>Read-only mount</dt><dd>Unknown</dd>", "<dt>Nested mounts</dt><dd>Unknown</dd>", "A pool root cannot be shared.", "The pool is not online and healthy.", "No ZFS mount was observed for this dataset.", "No access granted"} {
 				if w.Code != 200 || !strings.Contains(body, want) {
 					t.Fatal("missing dataset finding", want, w.Code)
 				}

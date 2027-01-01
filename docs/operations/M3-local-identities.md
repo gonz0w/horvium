@@ -47,8 +47,9 @@ open a read-only permission preview.
    Follow **Choose a sharing candidate** in its detail. Before choosing an
    account, review the observed **Used**, **Available** and **Referenced**
    bytes, reported pool state, mount point or mount state and dataset blockers.
-   These findings remain visible on later pages
-   and when no candidates match. A blocked dataset can still be inspected.
+   A confirmed mount also shows **Read-only mount** and **Nested mounts**.
+   These findings remain visible on later pages and when no candidates match.
+   A blocked dataset can still be inspected.
    An empty blocker list leaves further checks to complete and grants no access.
 2. Compare the candidate users and groups, including their UIDs and GIDs.
    **Membership** shows whether the candidate group is the user's primary or a
@@ -93,8 +94,9 @@ a starting point for review. The preview does not grant access.
    when you continue to the dataset picker.
 2. Filter the dataset list by name, sort it or move between pages. Compare the
    observed **Used**, **Available** and **Referenced** bytes, pool health,
-   mount path or state and blockers for each visible dataset. Use **Sort by**
-   to order the rows by any of the three byte values.
+   mount path or state and blockers for each visible dataset. For a confirmed
+   mount, the mount point cell also shows **Read-only mount** and **Nested
+   mounts**. Use **Sort by** to order the rows by any of the three byte values.
    Choose the exact dataset to open its permission preview. A blocked dataset can
    still be opened for review. If its pool record is unavailable, refresh the
    observation and retry before selecting it. To remove a filter, including when
@@ -159,11 +161,12 @@ original `generation`, `user`, `group` and `dataset`. The CLI uses the same inpu
 with `inventory -resource access-recheck` and the existing endpoint and protected
 token input.
 
-The selected dataset also shows the observed mount point, read-only status and
-nested mount count when mounted. Missing, ambiguous or unavailable observations
-are reported without those details. Mount blockers withhold proposed rights. The
-observation does not establish mount identity, path safety, exports, enrollment or
-ACL behavior. Those checks remain independent.
+The selected dataset and both pickers show the observed mount point, read-only
+status and nested mount count when mounted. Missing, ambiguous or unavailable
+mount observations do not supply those details. A dataset row with no pool
+record reports the mount as unavailable. Mount blockers withhold proposed
+rights. The observation does not establish mount identity, path safety, exports,
+enrollment or ACL behavior. Those checks remain independent.
 
 In the permission preview JSON, check `Mount.State` first. Only `mounted` includes `Path`, `ReadOnly`
 and `Nested`. For `missing`, check the selected filesystem on the host. For
