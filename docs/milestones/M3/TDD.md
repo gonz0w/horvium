@@ -388,6 +388,11 @@ A cannot administer the host. Inspect the effective UID, group and ACL for
 the root and nested objects. Confirm the server denies a file with a stricter
 filesystem ACL even when the share allows A.
 
+Use the [identity and access record](../../testing/M3/identity-access.md)
+to connect the native observations to each client result. Keep the stricter
+file denial for A separate from the share denial for authenticated B in
+SMB-T03. Neither result substitutes for the other.
+
 The bounded [#150 pickup](https://github.com/gonz0w/horvium/issues/150#issuecomment-8099104217)
 adds portable synthetic decision coverage for comparing the reviewed file-only
 identity, dedicated group, credential binding and root ACL profile with fresh

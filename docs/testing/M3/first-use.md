@@ -118,3 +118,8 @@ Native inspection, real SMB client access and denial, browser and manual
 accessibility, recovery and end-to-end acceptance remain separate gates. Link
 actual evidence to the owning issue without marking those gates complete from
 this procedure alone.
+
+For a separately authorized SMB run, link this receipt from the
+[identity and access record](identity-access.md). Reconfirm the identity and
+filesystem on the active share before comparing client results. The empty
+first-use directory cannot establish access to a populated share.
