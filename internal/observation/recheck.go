@@ -90,6 +90,8 @@ func compareAccess(old, latest *generation, a, b AccessPreview) []AccessChange {
 	}
 	if b.User.Name == "" {
 		add("User", a.User.Name, "No longer observed")
+		add("UID", accessID(a.User.UID), "No longer observed")
+		add("Primary GID", accessID(a.User.PrimaryGID), "No longer observed")
 	} else {
 		add("UID", accessID(a.User.UID), accessID(b.User.UID))
 		add("Primary group", a.User.PrimaryGroup, b.User.PrimaryGroup)
@@ -99,6 +101,7 @@ func compareAccess(old, latest *generation, a, b AccessPreview) []AccessChange {
 	}
 	if b.Group.Name == "" {
 		add("Group", a.Group.Name, "No longer observed")
+		add("GID", accessID(a.Group.GID), "No longer observed")
 	} else {
 		add("GID", accessID(a.Group.GID), accessID(b.Group.GID))
 		add("Primary members", strings.Join(a.Group.PrimaryMembers, ", "), strings.Join(b.Group.PrimaryMembers, ", "))

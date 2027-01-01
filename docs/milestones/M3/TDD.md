@@ -166,7 +166,12 @@ preselection. Cover missing and reused names, noncandidates and changed IDs or
 GUIDs. For changed UID, primary GID and dedicated GID, follow both before and
 after ID links in full HTML and HTMX and verify the current generation and exact
 filter. Cover reused and missing old IDs, duplicate and blocked records, and no
-automatic selection. Require deliberate reselection and keep the fresh Users fallback. Confirm
+automatic selection. Remove the selected user, dedicated group and both in turn.
+Check former UID, primary GID and dedicated GID values in the JSON changes and
+full HTML and HTMX, with **No longer observed** for the missing bindings. Follow
+the former numeric IDs into the current generation, including a primary group
+that still exists and reused or absent IDs. Check the missing marker has no ID
+link. Require deliberate reselection and keep the fresh Users fallback. Confirm
 that no proposed rights or automatic preview appear in the changed result.
 Vary selected names, IDs, primary and supplementary groups, membership, pool and
 dataset GUIDs, pool health, visible mount checks and blockers. Usage changes alone

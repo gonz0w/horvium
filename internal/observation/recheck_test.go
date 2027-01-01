@@ -4,6 +4,7 @@ package observation
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -74,5 +75,28 @@ func TestAccessRecheck(t *testing.T) {
 	now = now.Add(2 * time.Minute)
 	if _, e = m.AccessRecheck(ctx, s); !errors.Is(e, ErrExpired) {
 		t.Fatal("stale recheck", e)
+	}
+}
+
+func TestAccessRecheckMissingBindingScope(t *testing.T) {
+	before := AccessPreview{
+		User:  sharing.LocalUser{Name: "reader", UID: 1001, PrimaryGID: 2001},
+		Group: sharing.LocalGroup{Name: "files", GID: 3001},
+	}
+	for _, tc := range []struct {
+		name    string
+		current AccessPreview
+		want    []AccessChange
+	}{
+		{"user", AccessPreview{Group: before.Group}, []AccessChange{{"User", "reader", "No longer observed"}, {"UID", "1001", "No longer observed"}, {"Primary GID", "2001", "No longer observed"}}},
+		{"group", AccessPreview{User: before.User}, []AccessChange{{"Group", "files", "No longer observed"}, {"GID", "3001", "No longer observed"}}},
+	} {
+		before.Dataset.Name, tc.current.Dataset.Name = "vault/photos", "vault/photos"
+		before.Pool.Name, tc.current.Pool.Name = "vault", "vault"
+		g := &generation{}
+		got := compareAccess(g, g, before, tc.current)
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("missing %s changed unexpected bindings: %v", tc.name, got)
+		}
 	}
 }

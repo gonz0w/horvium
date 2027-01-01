@@ -7,6 +7,7 @@ import (
 	"html"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -389,5 +390,52 @@ func TestAccessRecheckChangedIDs(t *testing.T) {
 	defer source.mu.Unlock()
 	if source.reads != 2 {
 		t.Fatal("inspection initiated collection", source.reads)
+	}
+}
+
+func TestAccessRecheckMissingIdentities(t *testing.T) {
+	source := &recheckConsoleSource{}
+	mounts := []observation.MountRecord{{Type: "zfs", Source: "vault/photos", Path: "/vault/photos"}}
+	h, m := identityFixtureCollector(t, observation.DefaultConfig(), source, mounts, func(context.Context) (sharing.LocalDirectory, error) {
+		source.mu.Lock()
+		defer source.mu.Unlock()
+		if source.reads == 1 {
+			return sharing.ParseLocalDirectory("reader:*:1001:2001::/:/usr/sbin/nologin\n", "home:*:2001:\nfiles:*:3001:reader\n")
+		}
+		return sharing.ParseLocalDirectory("other:*:1001:2001::/:/bin/sh\n", "home:*:2001:\n")
+	})
+	cookie, _ := login(t, h)
+	selection := observation.AccessSelection{Generation: m.State().CurrentID, User: "reader", Group: "files", Dataset: "vault/photos"}
+	refreshRecheckFixture(t, m, selection.Generation)
+	current := m.State().CurrentID
+	path := accessRecheckURL(selection)
+	r := req("GET", "/api"+path, "")
+	r.AddCookie(cookie)
+	w := serve(h, r)
+	var result observation.AccessRecheck
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil || result.Preview != nil || result.CurrentGeneration != current {
+		t.Fatal("invalid missing identity comparison", w.Code)
+	}
+	for field, before := range map[string]string{"User": "reader", "UID": "1001", "Primary GID": "2001", "Group": "files", "GID": "3001"} {
+		if !slices.Contains(result.Changes, observation.AccessChange{Field: field, Before: before, After: "No longer observed"}) {
+			t.Errorf("missing previous %s in %v", field, result.Changes)
+		}
+	}
+	for _, fragment := range []bool{false, true} {
+		get := recheckGetter(t, h, cookie, fragment)
+		body := get(path)
+		if strings.Count(body, `<td class="mono">No longer observed</td>`) != 5 || strings.Contains(body, "Proposed permissions") || strings.Contains(body, "/access-preview?") {
+			t.Fatal("missing bindings must be plain text without a preview")
+		}
+		for _, tc := range []struct{ path, id, want string }{
+			{"/users", "1001", `id="row-other"`},
+			{"/groups", "2001", `id="row-home"`},
+			{"/groups", "3001", "No matches on this page"},
+		} {
+			result := get(checkIdentityIDLink(t, body, current, tc.path, tc.id))
+			if !strings.Contains(result, tc.want) || strings.Contains(result, `id="detail-title"`) {
+				t.Fatal("unexpected former ID lookup", tc.id)
+			}
+		}
 	}
 }

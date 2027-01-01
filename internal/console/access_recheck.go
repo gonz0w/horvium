@@ -8,6 +8,7 @@ import (
 
 	"github.com/gonz0w/horvium/internal/admin"
 	"github.com/gonz0w/horvium/internal/observation"
+	"github.com/gonz0w/horvium/internal/sharing"
 )
 
 type accessRecheckView struct {
@@ -27,6 +28,9 @@ func (v *accessRecheckView) IDLookup(field, id string) *identityCandidate {
 	case "Primary GID", "GID":
 		path = "/groups"
 	default:
+		return nil
+	}
+	if _, ok := sharing.ParsePublicID(id); !ok {
 		return nil
 	}
 	link := identityIDLink(path, v.Result.CurrentGeneration, id)
