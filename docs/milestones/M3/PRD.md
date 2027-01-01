@@ -86,6 +86,11 @@ the comparison keeps its former IDs and reports that their bindings are no longe
 observed. The old primary GID can still match a group. Names and IDs can be missing
 or reused, and IDs can match multiple or blocked records. Only numeric values link
 to ID searches. A lookup does not select a record.
+When the selected dataset or pool is no longer observed, the comparison retains
+its former name and GUID. It checks the original pool independently when the
+dataset is missing and reports a changed pool GUID or health. Mount comparisons
+require both records. The changed result withholds the preview and its pool search
+and first-use inspection reference until a new selection is made.
 The preview reports available mount observations and withholds proposed rights
 when those observations identify a blocker or cannot be used.
 An operator can inspect the selected filesystem locally before first use without

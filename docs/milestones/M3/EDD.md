@@ -186,6 +186,11 @@ is missing, retain its former UID and primary GID or dedicated GID in the change
 with **No longer observed** for the missing binding. A missing user does not imply
 its former primary group is missing. Only numeric values link to an ID search.
 These links do not select a record.
+For a missing dataset or pool, show the former name and GUID with **No longer
+observed** as the current value. Compare the original pool independently even
+when the dataset is absent. If the pool is present, report changes to its GUID
+and health. Skip mount comparisons unless both records are present. The changed
+result withholds the preview, proposed rights, pool search and first-use inspection.
 Operators check IDs and GUIDs
 and reselect because names can be missing or reused. Retain the fresh Users
 fallback. These Console links do not change API or CLI inputs and do not open a

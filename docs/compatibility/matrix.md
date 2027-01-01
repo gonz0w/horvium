@@ -51,6 +51,10 @@ dedicated GID values link to exact ID searches in that same
 observation. Results can be empty or include reused IDs, duplicates and blocked
 records. When a selected user or dedicated group disappears, the comparison
 retains its former IDs and marks the missing bindings as no longer observed.
+For a missing dataset or pool, it retains the former name and GUID. The original
+pool is compared independently when the dataset is missing, including GUID and
+health changes when present. Mount comparisons require both records. A changed
+result withholds the preview, pool search and first-use inspection.
 Only numeric values link to current-observation searches. The operator checks
 identifiers and selects again. API and CLI recheck inputs and result shape remain
 unchanged. Native, browser and end-to-end

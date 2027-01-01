@@ -110,15 +110,20 @@ func compareAccess(old, latest *generation, a, b AccessPreview) []AccessChange {
 	}
 	if b.Dataset.Name == "" {
 		add("Dataset", a.Dataset.Name, "No longer observed")
-		return changes
+		add("Dataset GUID", a.Dataset.GUID, "No longer observed")
+	} else {
+		add("Dataset GUID", a.Dataset.GUID, b.Dataset.GUID)
 	}
-	add("Dataset GUID", a.Dataset.GUID, b.Dataset.GUID)
 	if b.Pool.Name == "" {
 		add("Pool", a.Pool.Name, "No longer observed")
+		add("Pool GUID", a.Pool.GUID, "No longer observed")
 		return changes
 	}
 	add("Pool GUID", a.Pool.GUID, b.Pool.GUID)
 	add("Pool health", a.Pool.Health, b.Pool.Health)
+	if b.Dataset.Name == "" {
+		return changes
+	}
 	add("Mount state", a.Mount.State, b.Mount.State)
 	add("Mount point", a.Mount.Path, b.Mount.Path)
 	if a.Mount.State == "mounted" && b.Mount.State == "mounted" {

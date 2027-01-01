@@ -22,6 +22,7 @@ type recheckConsoleSource struct {
 	mu      sync.Mutex
 	changed bool
 	reads   int
+	update  func(*inventory.Snapshot)
 }
 
 func (s *recheckConsoleSource) Collect(context.Context, string) (inventory.Snapshot, error) {
@@ -32,6 +33,9 @@ func (s *recheckConsoleSource) Collect(context.Context, string) (inventory.Snaps
 	if s.reads > 1 {
 		ds := &result.Datasets.Data[0]
 		ds.Used, ds.Available, ds.Referenced = 124, 455, 790
+		if s.update != nil {
+			s.update(&result)
+		}
 	}
 	if s.changed {
 		result.Datasets.Data[0].GUID = "999"
@@ -437,5 +441,64 @@ func TestAccessRecheckMissingIdentities(t *testing.T) {
 				t.Fatal("unexpected former ID lookup", tc.id)
 			}
 		}
+	}
+}
+
+func TestAccessRecheckMissingStorage(t *testing.T) {
+	const missing = "No longer observed"
+	baseline := fixtureSnapshot()
+	ds, pool := baseline.Datasets.Data[0], baseline.Pools.Data[0]
+	datasetGone := []observation.AccessChange{
+		{Field: "Dataset", Before: ds.Name, After: missing},
+		{Field: "Dataset GUID", Before: ds.GUID, After: missing},
+	}
+	poolGone := []observation.AccessChange{
+		{Field: "Pool", Before: pool.Name, After: missing},
+		{Field: "Pool GUID", Before: pool.GUID, After: missing},
+	}
+	for _, tc := range []struct {
+		name   string
+		update func(*inventory.Snapshot)
+		want   []observation.AccessChange
+	}{
+		{"dataset", func(s *inventory.Snapshot) { s.Datasets.Data = nil }, datasetGone},
+		{"pool", func(s *inventory.Snapshot) { s.Pools.Data = nil }, poolGone},
+		{"both", func(s *inventory.Snapshot) { s.Datasets.Data = nil; s.Pools.Data = nil }, slices.Concat(datasetGone, poolGone)},
+		{"replacement pool", func(s *inventory.Snapshot) {
+			s.Datasets.Data = nil
+			s.Pools.Data[0].GUID = "987"
+			s.Pools.Data[0].Health = "DEGRADED"
+		}, slices.Concat(datasetGone, []observation.AccessChange{
+			{Field: "Pool GUID", Before: pool.GUID, After: "987"},
+			{Field: "Pool health", Before: pool.Health, After: "DEGRADED"},
+		})},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h, m := identityFixtureSource(t, false, observation.DefaultConfig(), &recheckConsoleSource{update: tc.update})
+			cookie, _ := login(t, h)
+			selection := observation.AccessSelection{Generation: m.State().CurrentID, User: "reader", Group: "files", Dataset: ds.Name}
+			refreshRecheckFixture(t, m, selection.Generation)
+			path := accessRecheckURL(selection)
+			r := req("GET", "/api"+path, "")
+			r.AddCookie(cookie)
+			w := serve(h, r)
+			var result observation.AccessRecheck
+			if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil || result.Preview != nil || result.CurrentGeneration != m.State().CurrentID || !slices.Equal(result.Changes, tc.want) {
+				t.Fatal("unexpected storage comparison", w.Code, result.Changes)
+			}
+			for _, fragment := range []bool{false, true} {
+				body := recheckGetter(t, h, cookie, fragment)(path)
+				for _, change := range tc.want {
+					if !strings.Contains(body, `<th scope="row">`+change.Field+`</th>`) || !strings.Contains(body, `<td class="mono">`+change.Before+`</td>`) || !strings.Contains(body, `<td class="mono">`+change.After+`</td>`) {
+						t.Fatal("missing comparison", change)
+					}
+				}
+				for _, forbidden := range []string{"Search pools", "share-inspect", "Proposed permissions", "/access-preview?", "Groups with GID", "Users with UID"} {
+					if strings.Contains(body, forbidden) {
+						t.Fatal("unexpected action", forbidden)
+					}
+				}
+			}
+		})
 	}
 }
