@@ -3,8 +3,9 @@
 Use this record for the identity and permission checks under
 [#150](https://github.com/gonz0w/horvium/issues/150). SMB-T02 and SMB-T03
 cover identity (M3-SMB-ID-001). SMB-T03 and SMB-T04 cover file exchange,
-denial, inheritance and isolation (M3-SMB-ACCESS-001). SMB-T09 connects
-credential and ACL retirement to withdrawal (M3-SMB-REVOKE-001). The
+denial, inheritance and isolation (M3-SMB-ACCESS-001). SMB-T09 covers
+withdrawal, credential rotation and permanent removal of the root grant
+(M3-SMB-REVOKE-001). The
 [M3 Test Design](../../milestones/M3/TDD.md#fixture-and-client-matrix) owns
 the fixture, client matrix and complete cases. This record does not authorize
 provisioning or execution. A lab and its native and client work need separate
@@ -158,8 +159,35 @@ Record failures and unknown outcomes with their evidence. If closure or
 containment cannot be established, preserve the actual result and follow the
 design's [isolation and reconciliation requirements](../../milestones/M3/EDD.md#contention-changes-and-recovery).
 Do not infer success from a missing observation or automatically restore
-access. A previously downloaded
-copy cannot be recalled.
+access. A previously downloaded copy cannot be recalled.
+
+## Record credential rotation
+
+Record who authorized the rotation and which grant, account, run and original
+handle they reviewed. Identify both credential generations without recording
+secrets. Use the [withdrawal evidence](#record-retirement-and-withdrawal)
+to show when old access ended and how denial was verified through restart
+before the new grant.
+
+For the new grant, verify that the newer credential maps to the same account
+by Samba name and SID. Confirm the ACL is unchanged from the reviewed
+baseline. After replacement, link each client's results to server evidence
+for the same rotation and service generation.
+
+| Access path | Evidence to record |
+| --- | --- |
+| Retired credential | A fresh login refusal on each client and continued denial for every old session and handle. |
+| Replacement credential | A distinct new session on each client and fresh results for file exchange, nested directories, contention, outsider denial and isolation. |
+
+Compare the complete tree with the approved baseline, including the files
+identified by old handles. Record the observed differences and limitations.
+
+Only permanent removal calls for removing the root grant. Record a refusal
+if the baseline changes before intent. If a check fails after intent, keep
+the outcome uncertain and preserve evidence for reconciliation without replay or
+automatic regrant. A historical rotation record alone does not establish the
+later access checks. The Test Design's portable comparisons are synthetic and
+do not establish real service, ACL or client behavior.
 
 ## Preserve the outcome
 
