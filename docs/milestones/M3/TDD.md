@@ -299,6 +299,8 @@ withheld. Verify candidate behavior for stable records.
 Inheritance, deny order and effective rights remain subject to
 independent ACL review. Verify no ACL data is exposed over HTTP and retain native,
 browser and end-to-end qualification gates.
+The [first-use case table](../../testing/M3/first-use.md#compare-indexed-acl-findings)
+connects these indexed findings with their controls for fixture evidence.
 
 For local name matching, bracket the inspection with directory observations.
 Check duplicate UID zero, equal user and group numbers, missing and duplicate
