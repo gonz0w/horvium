@@ -199,7 +199,13 @@ mount observation in the permission preview. Exercise mounted, missing, ambiguou
 and unavailable states, including read-only and nested mounts. Withhold proposed
 rights for unavailable or inconsistent observations, missing or multiple matches,
 stacked or nested mounts, read-only mounts, root, management path overlap and
-detected nullfs aliases. Verify displayed values are limited to observed facts.
+detected nullfs aliases. Cover observed non-ZFS/non-UFS ancestor mounts and
+exact `.zfs` components in dataset and mount paths. Check component boundaries,
+including similar names and unrelated mounts, and allow ZFS and UFS ancestors.
+Preserve mounted facts and other blockers in both pickers and selected previews.
+Verify changed blockers appear on recheck and withhold proposed rights and the
+first-use reference. Exercise full HTML and HTMX and verify displayed values are
+limited to observed facts. Confirm these checks use the existing observation.
 Exercise two mount samples bracketing inventory collection and overlap with
 `/etc`, `/boot`, `/dev`, `/root` and management paths.
 Mount identity, path safety, exports, enrollment and ACL checks remain independent.
