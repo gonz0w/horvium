@@ -189,9 +189,11 @@ supplementary groups, membership, pool and dataset GUIDs, pool health, visible m
 checks and blockers. Usage counters are excluded. With no newer observation it
 reports that state. An unchanged selection returns an updated preview. A changed
 selection shows before and after differences, withholds rights and requires a new
-selection. In the changed result, **Look up user** and **Look up group** search
-the original names exactly in the comparison's current generation, including
-noncandidates. **Search datasets** searches for the original dataset name as a
+selection. The changed Console result also shows the original UID, primary GID,
+dedicated GID, dataset GUID and pool GUID together from the validated baseline,
+including when only one field changed. In the changed result, **Look up user** and
+**Look up group** search the original names exactly in the comparison's current
+generation, including noncandidates. **Search datasets** searches for the original dataset name as a
 substring in that generation without preselection. For a changed UID, primary
 GID or dedicated GID, each numeric before and after value links to the existing
 exact ID filter in that current generation. An old ID may be missing or reused. Results
