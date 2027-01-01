@@ -77,6 +77,18 @@ func (p *accessPreviewView) CandidateURL() string {
 	return candidateURL(p.Result.Generation, p.Result.Dataset.GUID, p.CandidatePage)
 }
 
+// Start a separate comparison without narrowing it to the original group
+// or changing the return link to the operator's previous search.
+func (p *accessPreviewView) GroupComparison() *identityCandidate {
+	if !p.Chosen || len(p.Result.User.Candidates) < 2 {
+		return nil
+	}
+	return &identityCandidate{
+		Name: "Compare groups for this user",
+		URL:  candidateURL(p.Result.Generation, p.Result.Dataset.GUID, observation.CandidateQuery{UID: &p.Result.User.UID}),
+	}
+}
+
 // Candidate return fields describe navigation only. Keep them separate from
 // the dataset picker and the selection validated by AccessPreview.
 func (a *app) candidateReturn(values url.Values, preview *accessPreviewView) error {

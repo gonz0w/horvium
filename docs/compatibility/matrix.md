@@ -48,6 +48,9 @@ including blocked records. An empty candidate result does not establish that
 an identity is missing.
 Direct, identity-first and rechecked previews open the first unfiltered candidate
 page. The API and CLI still require the complete selection.
+When a selected user has multiple candidate groups, the preview and unchanged
+recheck can open the same dataset's first candidate page filtered by that UID.
+No pair is selected. Changed rechecks do not offer this comparison.
 Read-only selection recheck compares the current observation with a retained prior
 baseline and reports changes without granting rights. After a change, Console
 links look up the original user and group names and search the dataset name in
@@ -87,8 +90,10 @@ reference. The checks use existing observations. Native behavior and browser
 qualification remain pending, as do independent mount identity and safety checks.
 Local read-only first-use inspection reports visible emptiness, root ownership and
 NFSv4 ACL capability. It does not prove GUID, enrollment or effective ACL rights.
-An unblocked mounted preview and an unchanged recheck show the selection and a
-fixed host command example for comparison with the independent local report.
+An unblocked mounted preview and an unchanged recheck show candidate membership,
+the selection and a fixed host command example for comparison with the independent
+local report.
+Compare membership only when the report identifies the same group name and GID.
 The Console does not run the command or receive its report. Blocked and changed
 selections do not show this reference.
 When supported it also reports ordered ACL entries and conservative entry-indexed

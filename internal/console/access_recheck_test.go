@@ -59,7 +59,7 @@ func refreshRecheckFixture(t *testing.T, m *observation.Manager, old string) {
 
 func TestAccessRecheckJourney(t *testing.T) {
 	source := &recheckConsoleSource{}
-	h, m := identityFixtureSource(t, false, observation.DefaultConfig(), source)
+	h, m := identityFixtureSource(t, false, observation.DefaultConfig(), source, "extra")
 	for _, route := range []struct {
 		path string
 		want int
@@ -83,7 +83,7 @@ func TestAccessRecheckJourney(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "No newer observation") || !strings.Contains(w.Body.String(), "Proposed permissions") || !strings.Contains(w.Body.String(), "No access granted") {
 		t.Fatal("same generation recheck", w.Code)
 	}
-	checkFirstUse(t, w.Body.String(), "vault/photos", "/vault/photos", "files (GID 2001)")
+	checkFirstUse(t, w.Body.String(), "vault/photos", "/vault/photos", "files (GID 2001)", "Primary")
 	checkIdentityIDLink(t, w.Body.String(), original, "/users", "1001")
 	checkIdentityIDLink(t, w.Body.String(), original, "/groups", "2001")
 	checkPreviewCapacity(t, w.Body.String(), "123 B", "456 B", "789 B")
@@ -105,7 +105,11 @@ func TestAccessRecheckJourney(t *testing.T) {
 		if w.Code != 200 || !strings.Contains(w.Body.String(), "Selection unchanged") || fragment && strings.Contains(w.Body.String(), "<!doctype") || !strings.Contains(w.Body.String(), `id="workspace"`) || !strings.Contains(w.Body.String(), "generation="+current) || !strings.Contains(w.Body.String(), "Proposed permissions") {
 			t.Fatal("unchanged selection recheck", w.Code)
 		}
-		checkFirstUse(t, w.Body.String(), "vault/photos", "/vault/photos", "files (GID 2001)")
+		checkFirstUse(t, w.Body.String(), "vault/photos", "/vault/photos", "files (GID 2001)", "Primary")
+		target := "/access-preview?dataset_guid=18446744073709551614&generation=" + current + "&uid=1001"
+		if !strings.Contains(html.UnescapeString(w.Body.String()), `href="`+target+`" hx-get="`+target+`"`) || !strings.Contains(w.Body.String(), "Compare groups for this user") {
+			t.Fatal("lost current group comparison")
+		}
 		checkIdentityIDLink(t, w.Body.String(), current, "/users", "1001")
 		checkIdentityIDLink(t, w.Body.String(), current, "/groups", "2001")
 		checkPoolSearch(t, h, cookie, fragment, w.Body.String(), current, "vault", "18446744073709551615")
@@ -131,7 +135,7 @@ func TestAccessRecheckJourney(t *testing.T) {
 
 func TestAccessRecheckChangedSelection(t *testing.T) {
 	source := &recheckConsoleSource{}
-	h, m := identityFixtureSource(t, false, observation.DefaultConfig(), source)
+	h, m := identityFixtureSource(t, false, observation.DefaultConfig(), source, "extra")
 	cookie, _ := login(t, h)
 	original := m.State().CurrentID
 	q := url.Values{"generation": {original}, "user": {"reader"}, "group": {"files"}, "dataset": {"vault/photos"}}
@@ -147,7 +151,7 @@ func TestAccessRecheckChangedSelection(t *testing.T) {
 			t.Fatal("changed selection missing", want, w.Code)
 		}
 	}
-	for _, forbidden := range []string{"Users with UID", "Groups with GID", "share-inspect", "first-use-title", "Search pools", "Proposed permissions", "Required denials", "<dt>Available</dt>", "<dt>Referenced</dt>", "Candidate membership", "Choose another dataset", `name="return" value="/access-recheck"`} {
+	for _, forbidden := range []string{"Compare groups for this user", "Users with UID", "Groups with GID", "share-inspect", "first-use-title", "Search pools", "Proposed permissions", "Required denials", "<dt>Available</dt>", "<dt>Referenced</dt>", "Candidate membership", "Choose another dataset", `name="return" value="/access-recheck"`} {
 		if strings.Contains(w.Body.String(), forbidden) {
 			t.Fatal("changed selection retained preview", forbidden)
 		}

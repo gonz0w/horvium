@@ -49,7 +49,7 @@ func checkPoolSearch(t *testing.T, h http.Handler, cookie *http.Cookie, fragment
 	return list
 }
 
-func checkFirstUse(t *testing.T, body, dataset, mount, group string) {
+func checkFirstUse(t *testing.T, body, dataset, mount, group, membership string) {
 	t.Helper()
 	_, rest, ok := strings.Cut(body, `<h2 id="first-use-title">Inspect first use on FreeBSD</h2>`)
 	section, _, ended := strings.Cut(rest, "</section>")
@@ -62,7 +62,7 @@ func checkFirstUse(t *testing.T, body, dataset, mount, group string) {
 		"<dt>Selected user</dt><dd>reader (UID 1001)</dd>",
 		"<dt>Dedicated group</dt><dd>" + group + "</dd>",
 		`<code>horvium share-inspect -config "$CONFIG" -dataset "$DATASET" -mount "$MOUNT"</code>`,
-		"Blockers", "Pending", "Candidate",
+		"<dt>Candidate membership</dt><dd>" + membership + "</dd>", "Candidate.Membership", "Blockers", "Pending", "Candidate",
 	} {
 		if !strings.Contains(section, want) {
 			t.Fatal("missing first-use detail", want)
@@ -89,7 +89,10 @@ func TestAccessPreviewInspectionValues(t *testing.T) {
 		if w.Code != 200 || strings.Contains(w.Body.String(), mount) {
 			t.Fatal("unsafe or failed inspection preview", w.Code)
 		}
-		checkFirstUse(t, w.Body.String(), dataset, mount, "files (GID 2001)")
+		checkFirstUse(t, w.Body.String(), dataset, mount, "files (GID 2001)", "Primary")
+		if strings.Contains(w.Body.String(), "Compare groups for this user") {
+			t.Fatal("single candidate offered comparison")
+		}
 	}
 }
 

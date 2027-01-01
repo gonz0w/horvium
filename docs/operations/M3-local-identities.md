@@ -164,6 +164,13 @@ record in that observation. The same context appears before dataset selection
 and in an unchanged recheck preview. These local records do not establish
 effective membership or client access. The preview and identity views are read-only.
 
+When the selected user has more than one candidate group, choose **Compare
+groups for this user** to open the first candidate page for that UID and the
+same dataset and observation. Other candidate filters are cleared. Review the
+groups and choose a pair deliberately. The link also appears after an unchanged
+recheck. A changed recheck requires reselection and does not offer it. **Choose
+another account** keeps its existing return behavior.
+
 Use **Choose another dataset** to return to the same filtered page, sort, order
 and page size in the same observation. A preview opened without picker context,
 including a rechecked preview, returns to the default dataset list. If the
@@ -242,8 +249,9 @@ Use matching service and CLI versions.
 
 An unblocked mounted preview includes **Inspect first use on FreeBSD** with the
 dataset, mount point, selected user and UID, and dedicated group and GID. The
-same reference appears in an unchanged recheck. Use these values to compare the
-local report, including each ACL `Candidate` name and UID. The dedicated group
+same reference appears in an unchanged recheck and includes **Candidate
+membership**. Use these values to compare the local report, including each ACL
+`Candidate` name and UID. The dedicated group
 can differ from the user's primary group and from the directory owner group.
 Review `Blockers` and `Pending` in the report. The host observation is independent
 of the preview, so confirm the selection again if the facts differ or have changed.

@@ -129,6 +129,13 @@ candidate group and its GID remain separate. This context also appears in the
 dataset picker and an unchanged recheck preview. These public local observations
 do not establish effective membership or access. The API and CLI remain unchanged.
 
+When a selected user has more than one candidate group, provide **Compare
+groups for this user** in the selected preview and an unchanged recheck. Open
+the first candidate page for the same dataset GUID, generation and user UID,
+clearing other candidate filters. Do not select a pair. Preserve the existing
+**Choose another account** return link. A changed recheck does not offer this
+comparison.
+
 An authenticated operator follows a candidate group from user detail to
 `/access-preview`, filters and pages observed datasets, and selects one exact dataset.
 The preview binds the user and UID, group and GID, dataset and pool names and GUIDs
@@ -239,9 +246,11 @@ export isolation, enrollment or ACL behavior. No privileged helper is added.
 
 For an unblocked mounted selection, the Console presents an **Inspect first use
 on FreeBSD** reference, including after a same-observation or unchanged recheck.
-Show the dataset, mount, selected user and UID, and dedicated group and GID for
-comparison with the local report. Identify the dedicated group separately from
-the user's primary group and the directory owner group. Provide the fixed
+Show the dataset, mount, selected user and UID, dedicated group and GID, and
+candidate membership for comparison with the local report. Compare membership
+only when the report identifies the same group name and GID. Identify the
+dedicated group separately from the user's primary group and the directory owner
+group. Provide the fixed
 `share-inspect` example with quoted operator-supplied variables and no observed
 values interpolated into the command. Do not show this reference for the picker,
 blocked, changed, stale or unavailable selections. The Console does not execute
