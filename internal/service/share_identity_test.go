@@ -106,10 +106,14 @@ func TestShareRootACLCandidates(t *testing.T) {
 		}
 		want := ""
 		switch i + 1 {
-		case 1, 2, 3, 8:
+		case 1:
 			want = `"Candidate":{"Name":"lee","UID":42}`
+		case 2:
+			want = `"Candidate":{"Name":"lee","UID":42,"Membership":"supplementary"}`
+		case 3, 8:
+			want = `"Candidate":{"Name":"lee","UID":42,"Membership":"primary"}`
 		case 4:
-			want = `"Candidate":{"Name":"pat","UID":43}`
+			want = `"Candidate":{"Name":"pat","UID":43,"Membership":"primary"}`
 		}
 		if !strings.Contains(string(b), want) || (want == "" && strings.Contains(string(b), `"Candidate"`)) {
 			t.Fatalf("unexpected account for entry %d: %s", i+1, b)
@@ -141,6 +145,41 @@ func TestShareRootACLCandidates(t *testing.T) {
 	for _, entry := range changed.ACL {
 		if entry.Candidate != nil {
 			t.Fatal("candidate from unavailable directory", entry)
+		}
+	}
+}
+
+func TestShareRootGroupMembership(t *testing.T) {
+	// The same account can be the sole member of two groups in different ways.
+	// A group@ entry follows the inspected directory's group.
+	for _, tc := range []struct {
+		primary, other string
+		want           [4]string
+	}{
+		{"42", "45", [4]string{"supplementary", "primary", "supplementary", ""}},
+		{"45", "42", [4]string{"primary", "supplementary", "primary", ""}},
+	} {
+		dir, err := sharing.ParseLocalDirectory("lee:*:100:"+tc.primary+"::/:/usr/sbin/nologin\n", "home:*:"+tc.primary+":\nextra:*:"+tc.other+":lee\n")
+		if err != nil {
+			t.Fatal(err)
+		}
+		report, err := withLocalNames(context.Background(), func(context.Context) (sharing.LocalDirectory, error) { return dir, nil }, func() (ShareRootReport, error) {
+			rows, blockers, e := describeACL([]rootACE{
+				{Tag: 4, ID: ^uint32(0), Type: 0x100, Perm: 8},
+				{Tag: 8, ID: 42, Type: 0x100, Perm: 8},
+				{Tag: 8, ID: 45, Type: 0x100, Perm: 8},
+				{Tag: 2, ID: 100, Type: 0x100, Perm: 8},
+			})
+			return ShareRootReport{OwnerGID: 45, ACL: rows, Blockers: blockers}, e
+		})
+		if err != nil || len(report.Blockers) != 0 || len(report.ACL) != 4 {
+			t.Fatal(report, err)
+		}
+		for i, entry := range report.ACL {
+			want := ShareCandidate{Name: "lee", UID: 100, Membership: tc.want[i]}
+			if entry.Candidate == nil || *entry.Candidate != want {
+				t.Fatalf("entry %d, primary GID %s: want %+v, got %+v", entry.Index, tc.primary, want, entry.Candidate)
+			}
 		}
 	}
 }
