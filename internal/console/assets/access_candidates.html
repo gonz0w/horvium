@@ -4,6 +4,7 @@
 {{with .CandidatePicker}}
 <dl class="facts">
 <div><dt>Dataset GUID</dt><dd class="mono">{{.GUID}}</dd></div>
+{{template "preview-capacity" .Dataset}}
 <div><dt>Reported pool state</dt><dd>{{.PoolHealth}}</dd></div>
 <div><dt>Mount point</dt><dd>{{if eq .Mount.State "mounted"}}<span class="mono">{{.Mount.Path}}</span>{{else}}Unknown ({{.Mount.State}}){{end}}</dd></div>
 </dl>

@@ -37,9 +37,11 @@ links look up the original user and group names and search the dataset name in
 the comparison's current observation. The operator checks identifiers and selects
 again. API and CLI recheck inputs remain unchanged. Native, browser and end-to-end
 qualification remain pending.
-The Console dataset picker compares cached pool health, mount observations and
-blockers before selection. A missing pool record prevents selection. The list
-does not establish eligibility, actual permissions or native support.
+The Console dataset picker compares cached used, available and referenced bytes,
+pool health, mount observations and blockers before selection. The candidate
+picker, selected preview and unchanged recheck preview show the same three
+observed byte values. A missing pool record prevents selection. The values do
+not establish first-use emptiness, eligibility, actual permissions or native support.
 Console picker links retain the filtered page when returning from a preview.
 Clearing a filter keeps the sort order and page size. Direct preview links
 without page settings still open and return to the default list.

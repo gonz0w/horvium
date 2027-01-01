@@ -26,6 +26,10 @@ func (s *recheckConsoleSource) Collect(context.Context, string) (inventory.Snaps
 	defer s.mu.Unlock()
 	s.reads++
 	result := fixtureSnapshot()
+	if s.reads > 1 {
+		ds := &result.Datasets.Data[0]
+		ds.Used, ds.Available, ds.Referenced = 124, 455, 790
+	}
 	if s.changed {
 		result.Datasets.Data[0].GUID = "999"
 		result.Datasets.Data = append(result.Datasets.Data, inventory.Dataset{Name: "vault/photos-old", GUID: "998"})
@@ -72,6 +76,7 @@ func TestAccessRecheckJourney(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "No newer observation") || !strings.Contains(w.Body.String(), "Proposed permissions") || !strings.Contains(w.Body.String(), "No access granted") {
 		t.Fatal("same generation recheck", w.Code)
 	}
+	checkPreviewCapacity(t, w.Body.String(), "123 B", "456 B", "789 B")
 	source.mu.Lock()
 	reads := source.reads
 	source.mu.Unlock()
@@ -80,16 +85,21 @@ func TestAccessRecheckJourney(t *testing.T) {
 	}
 	refreshRecheckFixture(t, m, original)
 	current := m.State().CurrentID
-	r = req("GET", "/access-recheck?"+q.Encode(), "")
-	r.AddCookie(cookie)
-	r.Header.Set("HX-Request", "true")
-	w = serve(h, r)
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "Selection unchanged") || strings.Contains(w.Body.String(), "<!doctype") || !strings.Contains(w.Body.String(), `id="workspace"`) || !strings.Contains(w.Body.String(), "generation="+current) || !strings.Contains(w.Body.String(), "Proposed permissions") {
-		t.Fatal("unchanged selection recheck", w.Code)
-	}
-	if !strings.Contains(w.Body.String(), "<dt>Candidate membership</dt><dd>Primary</dd>") ||
-		!strings.Contains(html.UnescapeString(w.Body.String()), "/groups?exact=true&filter=files&generation="+current) {
-		t.Fatal("unchanged preview lost current membership")
+	for _, fragment := range []bool{false, true} {
+		r = req("GET", "/access-recheck?"+q.Encode(), "")
+		r.AddCookie(cookie)
+		if fragment {
+			r.Header.Set("HX-Request", "true")
+		}
+		w = serve(h, r)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), "Selection unchanged") || fragment && strings.Contains(w.Body.String(), "<!doctype") || !strings.Contains(w.Body.String(), `id="workspace"`) || !strings.Contains(w.Body.String(), "generation="+current) || !strings.Contains(w.Body.String(), "Proposed permissions") {
+			t.Fatal("unchanged selection recheck", w.Code)
+		}
+		checkPreviewCapacity(t, w.Body.String(), "124 B", "455 B", "790 B")
+		if !strings.Contains(w.Body.String(), "<dt>Candidate membership</dt><dd>Primary</dd>") ||
+			!strings.Contains(html.UnescapeString(w.Body.String()), "/groups?exact=true&filter=files&generation="+current) {
+			t.Fatal("unchanged preview lost current membership")
+		}
 	}
 	r = req("GET", "/api/access-recheck?"+q.Encode(), "")
 	r.AddCookie(cookie)
@@ -118,7 +128,7 @@ func TestAccessRecheckChangedSelection(t *testing.T) {
 			t.Fatal("changed selection missing", want, w.Code)
 		}
 	}
-	for _, forbidden := range []string{"Proposed permissions", "Required denials", "Candidate membership", "Choose another dataset", `name="return" value="/access-recheck"`} {
+	for _, forbidden := range []string{"Proposed permissions", "Required denials", "<dt>Available</dt>", "<dt>Referenced</dt>", "Candidate membership", "Choose another dataset", `name="return" value="/access-recheck"`} {
 		if strings.Contains(w.Body.String(), forbidden) {
 			t.Fatal("changed selection retained preview", forbidden)
 		}

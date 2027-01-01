@@ -45,8 +45,9 @@ open a read-only permission preview.
 
 1. In **Storage**, open **Datasets** and select the dataset to inspect.
    Follow **Choose a sharing candidate** in its detail. Before choosing an
-   account, review the reported pool state, mount point or mount state and
-   observed dataset blockers. These findings remain visible on later pages
+   account, review the observed **Used**, **Available** and **Referenced**
+   bytes, reported pool state, mount point or mount state and dataset blockers.
+   These findings remain visible on later pages
    and when no candidates match. A blocked dataset can still be inspected.
    An empty blocker list leaves further checks to complete and grants no access.
 2. Compare the candidate users and groups, including their UIDs and GIDs.
@@ -91,7 +92,9 @@ a starting point for review. The preview does not grant access.
    the local blockers first. The selected user and group keep the same generation
    when you continue to the dataset picker.
 2. Filter the dataset list by name, sort it or move between pages. Compare the
-   observed pool health, mount path or state and blockers for each visible dataset.
+   observed **Used**, **Available** and **Referenced** bytes, pool health,
+   mount path or state and blockers for each visible dataset. Use **Sort by**
+   to order the rows by any of the three byte values.
    Choose the exact dataset to open its permission preview. A blocked dataset can
    still be opened for review. If its pool record is unavailable, refresh the
    observation and retry before selecting it. To remove a filter, including when
@@ -100,7 +103,9 @@ a starting point for review. The preview does not grant access.
 3. Check the UID, GID, pool and dataset names and both GUIDs. A pool root or a
    pool whose health is anything other than `ONLINE` blocks the preview. An
    empty list of blockers still leaves independent checks to complete, both in the
-   dataset list and in the selected preview.
+   dataset list and in the selected preview. The selected preview also shows
+   the three observed byte values. They do not establish that the dataset is
+   empty or that access is possible.
 4. Compare proposed permissions with required denials. The selected user would
    be able to manage files within the share. Only the administrator could
    change its ACL. Review the outstanding checks before planning any change.
@@ -128,7 +133,8 @@ directly. If it says **No newer observation**, wait for collection to finish and
 use **Recheck selection** again. An active collection or newer observation does
 not trigger another collection.
 
-An unchanged selection shows an updated preview. Use its recheck link for the
+An unchanged selection shows an updated preview with the current observed byte
+values. Use its recheck link for the
 next comparison. If the selection changed, review the **Before** and **After**
 values. Use **Look up user** or **Look up group** to find the original name in
 the observation shown as current in the comparison. These exact searches include
