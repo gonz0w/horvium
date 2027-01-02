@@ -282,6 +282,8 @@ discarded. [Check delivery](../../testing/M3/first-use.md#check-report-delivery)
 before interpreting report fields. Unavailable, mismatched or unsafe targets
 and changed mounts return nonzero. Verify no
 token, network or writes and retain the GUID, enrollment and qualification gates.
+The [mount and root cases](../../testing/M3/first-use.md#compare-mount-and-root-identity-cases)
+record the fixture observations and completed ownership blocker separately.
 
 For supported NFSv4 ACLs, verify the ordered array, one-based indices, principals,
 numeric named-user and named-group IDs, entry types, rights and flag lists. Require
