@@ -4,6 +4,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -197,6 +198,63 @@ func TestShareRootMountSamples(t *testing.T) {
 				}
 			} else if report.Dataset != target.Source || report.Mount != target.Path || report.OwnerGID != facts.gid || !report.Empty || !report.NFSv4ACL || len(report.ACL) != 1 || len(report.Blockers) != 0 || len(report.Pending) == 0 {
 				t.Fatal("equal samples lost the completed report", report)
+			}
+		})
+	}
+}
+
+func TestShareRootInterruptedInspection(t *testing.T) {
+	target := observation.MountRecord{Type: "zfs", Source: "tank/photos", Path: "/data/photos", FSID: [2]int32{1, 2}}
+	table := observation.MountTable{StateDirectory: "/var/db/horvium", HelperSocket: "/var/run/h.sock", Records: []observation.MountRecord{target}}
+	facts := rootFacts{gid: 1001, empty: true, nfs4: true, acl: []rootACE{{Tag: 1, ID: ^uint32(0), Type: 0x100, Perm: 8}}}
+	for _, tc := range []struct {
+		name, cancelAfter string
+		rootErr, wantErr  error
+		wantCalls         string
+	}{
+		{name: "cancel before inspection", cancelAfter: "D", wantErr: context.Canceled, wantCalls: "D"},
+		{name: "cancel during root read", cancelAfter: "DMR", wantErr: errRootRead, wantCalls: "DMR"},
+		{name: "cancel during second mount sample", cancelAfter: "DMRM", wantErr: errMountChanged, wantCalls: "DMRM"},
+		{name: "cancel during final directory sample", cancelAfter: "DMRMD", wantErr: context.Canceled, wantCalls: "DMRMD"},
+		{name: "root read fails", rootErr: errors.New("root read unavailable"), wantErr: errRootRead, wantCalls: "DMR"},
+		{name: "wrapped ACL error", rootErr: fmt.Errorf("root read: %w", errRootACL), wantErr: errRootACL, wantCalls: "DMR"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			var calls string
+			record := func(call string) {
+				calls += call
+				if !strings.HasPrefix(tc.wantCalls, calls) {
+					t.Fatalf("unexpected read sequence %q, want %q", calls, tc.wantCalls)
+				}
+				if calls == tc.cancelAfter {
+					cancel()
+				}
+			}
+			collect := func(context.Context) (sharing.LocalDirectory, error) {
+				record("D")
+				return sharing.LocalDirectory{}, nil
+			}
+			sample := func(context.Context) (observation.MountTable, error) {
+				record("M")
+				return table, nil
+			}
+			read := func(_ context.Context, got observation.MountRecord) (rootFacts, error) {
+				record("R")
+				if got != target {
+					t.Fatal("inspection received a different target", got)
+				}
+				return facts, tc.rootErr
+			}
+			report, err := withLocalNames(ctx, collect, func() (ShareRootReport, error) {
+				return inspectShareRoot(ctx, target.Source, target.Path, sample, read)
+			})
+			if err != tc.wantErr || calls != tc.wantCalls {
+				t.Fatalf("error %v, calls %q; want %v, %q", err, calls, tc.wantErr, tc.wantCalls)
+			}
+			if !reflect.DeepEqual(report, ShareRootReport{}) {
+				t.Fatal("interrupted inspection returned a report", report)
 			}
 		})
 	}

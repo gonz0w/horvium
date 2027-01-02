@@ -290,6 +290,14 @@ a change elsewhere in the mount table or a final selection conflict must
 withhold the entire report even if the root read succeeded. These in-memory
 checks leave FreeBSD mount behavior unverified.
 
+In [`TestShareRootInterruptedInspection`](../../../internal/service/share_root_test.go),
+cancel the context during either local identity read, the root read or the
+final mount sample. Check the error at each stage and verify that no later
+read runs. Even cancellation during the last identity read must discard the
+completed root observations. Inject a root read error and a wrapped ACL
+error separately. Require distinct diagnostics and a zero-value report for
+every interrupted inspection.
+
 For supported NFSv4 ACLs, verify the ordered array, one-based indices, principals,
 numeric named-user and named-group IDs, entry types, rights and flag lists. Require
 two matching reads from the held descriptor around the directory check and enforce
