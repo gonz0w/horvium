@@ -120,6 +120,30 @@ Exit zero means the inspection completed, including when blockers are present.
 It does not mean the target is approved for use. Record a skip for each case
 that cannot be exercised. A capability blocker leaves ACL comparisons open.
 
+### Compare mount and root identity cases
+
+Use only the disposable fixture states authorized for the run. Before and
+after inspection, independently record the mount source, path, filesystem
+type, filesystem ID (FSID) and read-only status. Compare the root directory's
+device, inode, generation, mode and ownership. Record observation times,
+sources and the delivery outcome. Skip cases outside the authorized fixture.
+
+| Case | Expected result |
+| --- | --- |
+| Stable exact child mount | An exact, unique, unblocked writable ZFS child mount can produce a completed report. Compare its `Dataset`, `Mount`, `OwnerUID` and `OwnerGID` with independent observations and review any blockers and pending checks. |
+| Unsafe or mismatched target | Expect nonzero status and no report for a missing, ambiguous or read-only mount, another mount inside the selected tree, or a dataset and path that do not match. |
+| Unsafe path | Expect nonzero status and no report for a symbolic link in the path, a `.zfs` component or an ancestor mount other than ZFS or UFS. |
+| Changed mount or root | Expect nonzero status and no report if mount records change during inspection, a sample fails or the reopened path identifies a different directory. Check for a changed FSID even when the path is unchanged. |
+| Stable non-root owner | If all reads and delivery succeed, expect exit zero, the observed nonzero `OwnerUID` and a root ownership blocker. |
+
+The inspection compares the full mount records before and after reading.
+It checks the directory held open across the read and reopens the path to
+verify the same root. The JSON report does not expose those mount and
+root identity comparisons. It does not establish pool or filesystem GUIDs,
+enrollment or protection of the underlying mountpoint. Keep those independent
+checks pending until verified. Apply the [delivery decision](#check-report-delivery)
+before interpreting any output.
+
 ### Compare indexed ACL findings
 
 Use separately recorded fixture states with NFSv4 ACL support. Compare each
