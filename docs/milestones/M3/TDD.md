@@ -294,8 +294,9 @@ Compare the [sampling outcomes](../../testing/M3/first-use.md#compare-acl-sampli
 on the native fixture. The portable
 [`TestShareRootACLSampleBoundaries`](../../../internal/service/share_acl_test.go)
 checks the entry limit, reordered or shortened second samples and read failures
-with synthetic inputs. Verify that an invalid first sample prevents the directory
-read and a directory error prevents the second ACL read.
+with synthetic inputs. Verify that a failed first read, zero entries or more
+than 254 entries prevent the directory read. A directory error prevents the
+second ACL read. Check malformed entries separately during ACL decoding.
 
 Check entry-indexed blockers for explicit broad `everyone@` access and non-owner control grants,
 preserved earlier findings, separate pending checks and zero exit for completed
