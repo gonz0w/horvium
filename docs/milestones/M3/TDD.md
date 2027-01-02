@@ -284,6 +284,11 @@ and changed mounts return nonzero. Verify no
 token, network or writes and retain the GUID, enrollment and qualification gates.
 The [mount and root cases](../../testing/M3/first-use.md#compare-mount-and-root-identity-cases)
 record the fixture observations and completed ownership blocker separately.
+In [`TestShareRootMountSamples`](../../../internal/service/share_root_test.go),
+verify that a failed first sample prevents inspection. A failed second sample,
+a change elsewhere in the mount table or a final selection conflict must
+withhold the entire report even if the root read succeeded. These in-memory
+checks leave FreeBSD mount behavior unverified.
 
 For supported NFSv4 ACLs, verify the ordered array, one-based indices, principals,
 numeric named-user and named-group IDs, entry types, rights and flag lists. Require

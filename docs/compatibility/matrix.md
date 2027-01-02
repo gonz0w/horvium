@@ -112,6 +112,8 @@ Check [report delivery](../testing/M3/first-use.md#check-report-delivery)
 before comparing identities.
 The [mount and root cases](../testing/M3/first-use.md#compare-mount-and-root-identity-cases)
 distinguish inspection refusal from a completed ownership blocker.
+Portable tests cover changes outside the selected mount and failed samples.
+Native mount qualification remains pending.
 The [FreeBSD first-use procedure](../testing/M3/first-use.md) describes the
 pending native checks, including [indexed ACL cases and controls](../testing/M3/first-use.md#compare-indexed-acl-findings).
 Its [ACL sampling outcomes](../testing/M3/first-use.md#compare-acl-sampling-outcomes)
