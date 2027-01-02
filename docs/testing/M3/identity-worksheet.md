@@ -19,7 +19,9 @@ dumps out of the worksheet and linked receipts.
 - Reviewed grant, UID, primary GID, dedicated group and sole membership:
 - Independent identity and ACL baseline, observation times and tool versions:
 - Sentinel, unrelated service and export controls:
-- First-use report, independent comparison, blockers and pending items:
+- First-use exit status, sanitized diagnostic, output completeness and delivery result:
+- Complete first-use report reference, if available:
+- First-use independent comparison, blockers, pending items and missing evidence:
 
 ## Client context
 
