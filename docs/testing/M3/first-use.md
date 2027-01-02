@@ -66,6 +66,13 @@ Without a complete report and a confirmed zero exit status, stop the field
 comparison. A negative test can meet its expected failure condition without
 providing any identity evidence.
 
+The portable synthetic [interrupted inspection test](../../../internal/service/share_root_test.go)
+checks cancellation during either local identity read, the root read or the
+final mount sample. It also checks a root read error and a wrapped ACL error.
+In each case the service stops reading and returns no report. A completed
+inspection with blockers still returns a report. These tests do not establish
+how FreeBSD or the CLI handles process signals.
+
 ### Compare report fields
 
 For a completed report, compare `Dataset`, `Mount`, `OwnerUID`, `OwnerGID`,
