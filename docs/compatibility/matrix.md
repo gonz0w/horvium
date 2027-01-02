@@ -114,6 +114,8 @@ The [mount and root cases](../testing/M3/first-use.md#compare-mount-and-root-ide
 distinguish inspection refusal from a completed ownership blocker.
 The [FreeBSD first-use procedure](../testing/M3/first-use.md) describes the
 pending native checks, including [indexed ACL cases and controls](../testing/M3/first-use.md#compare-indexed-acl-findings).
+Its [ACL sampling outcomes](../testing/M3/first-use.md#compare-acl-sampling-outcomes)
+distinguish synthetic test coverage from pending native qualification.
 It also describes [local identity match and candidate cases](../testing/M3/first-use.md#compare-local-identity-matches-and-candidates).
 The [identity and access record](../testing/M3/identity-access.md)
 describes the separate evidence needed for effective rights, client exchange,
