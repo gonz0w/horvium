@@ -289,8 +289,15 @@ For supported NFSv4 ACLs, verify the ordered array, one-based indices, principal
 numeric named-user and named-group IDs, entry types, rights and flag lists. Require
 two matching reads from the held descriptor around the directory check and enforce
 the 254-entry bound. Failed, malformed, unknown or changed ACLs return nonzero with
-no partial report. Unsupported capability omits the array. Check entry-indexed
-blockers for explicit broad `everyone@` access and non-owner control grants,
+no partial report. Unsupported capability omits the array.
+Compare the [sampling outcomes](../../testing/M3/first-use.md#compare-acl-sampling-outcomes)
+on the native fixture. The portable
+[`TestShareRootACLSampleBoundaries`](../../../internal/service/share_acl_test.go)
+checks the entry limit, reordered or shortened second samples and read failures
+with synthetic inputs. Verify that an invalid first sample prevents the directory
+read and a directory error prevents the second ACL read.
+
+Check entry-indexed blockers for explicit broad `everyone@` access and non-owner control grants,
 preserved earlier findings, separate pending checks and zero exit for completed
 blocked inspection. Check an indexed finding for a non-owner allow entry with
 `delete` applying to the root, and for any allow entry with `execute` and

@@ -74,6 +74,63 @@ func TestShareRootACLSamples(t *testing.T) {
 	}
 }
 
+func TestShareRootACLSampleBoundaries(t *testing.T) {
+	// Keep the fixture bound independent of the implementation constant.
+	ordered := make([]rootACE, 254)
+	for i := range ordered {
+		ordered[i] = rootACE{Tag: 2, ID: uint32(1000 + i), Perm: 8, Type: 0x100}
+	}
+	wantRows := slices.Clone(ordered)
+	reordered := slices.Clone(ordered)
+	reordered[0], reordered[1] = reordered[1], reordered[0]
+	oversized := append(slices.Clone(ordered), rootACE{Tag: 2, ID: 1254, Perm: 8, Type: 0x100})
+	unavailable := errors.New("sample unavailable")
+	for _, tc := range []struct {
+		name              string
+		first, second     []rootACE
+		secondErr, dirErr error
+		wantErr           error
+		wantCalls         string
+	}{
+		{name: "254 ordered entries", first: ordered, second: ordered, wantCalls: "ADA"},
+		{name: "empty first sample", wantErr: errRootACL, wantCalls: "A"},
+		{name: "255 entries", first: oversized, wantErr: errRootACL, wantCalls: "A"},
+		{name: "reordered second sample", first: ordered, second: reordered, wantErr: errRootACL, wantCalls: "ADA"},
+		{name: "shortened second sample", first: ordered, second: ordered[:253], wantErr: errRootACL, wantCalls: "ADA"},
+		{name: "second read fails", first: ordered, second: ordered, secondErr: unavailable, wantErr: errRootACL, wantCalls: "ADA"},
+		{name: "directory read fails", first: ordered, dirErr: unavailable, wantErr: errRootRead, wantCalls: "AD"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls string
+			reads := 0
+			empty, rows, err := inspectContents(true, func() ([]rootACE, error) {
+				calls += "A"
+				reads++
+				if reads == 1 {
+					return tc.first, nil
+				}
+				if reads != 2 {
+					t.Fatal("unexpected additional ACL read")
+				}
+				return tc.second, tc.secondErr
+			}, func() (bool, error) {
+				calls += "D"
+				return true, tc.dirErr
+			})
+			if !errors.Is(err, tc.wantErr) || calls != tc.wantCalls {
+				t.Fatalf("error %v, calls %q; want %v, %q", err, calls, tc.wantErr, tc.wantCalls)
+			}
+			if tc.wantErr != nil {
+				if empty || rows != nil {
+					t.Fatal("failed inspection published partial results", empty, len(rows))
+				}
+			} else if !empty || !slices.Equal(rows, wantRows) {
+				t.Fatal("stable boundary sample lost emptiness or ACL order", empty, len(rows))
+			}
+		})
+	}
+}
+
 func TestShareRootGroupInheritance(t *testing.T) {
 	const special = ^uint32(0)
 	rows, blockers, err := describeACL([]rootACE{

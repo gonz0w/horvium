@@ -144,6 +144,27 @@ enrollment or protection of the underlying mountpoint. Keep those independent
 checks pending until verified. Apply the [delivery decision](#check-report-delivery)
 before interpreting any output.
 
+### Compare ACL sampling outcomes
+
+For a filesystem reporting NFSv4 ACL support, the inspection reads the held
+directory's ACL before and after the emptiness check. The two ordered samples
+must match. The inspection accepts 1 to 254 entries. Compare the completed
+report's one-based indices and ordered entries with an independent observation.
+The report does not expose the two samples separately.
+
+| Case | Expected result |
+| --- | --- |
+| Supported and stable | If both reads match and the entries are valid, a completed report includes the ordered `ACL` array. Review `Blockers` and `Pending` separately. |
+| Failed, changed or invalid ACL | Either read failing, a reordered or shortened sample, an empty or oversized ACL, or a malformed or unknown entry causes inspection to fail without a report. |
+| Directory read failure | If the emptiness check fails, inspection stops without a report. Do not infer that the directory was empty. |
+| Unsupported capability | The emptiness check still runs. A completed report has `NFSv4ACL` false, omits `ACL` and includes a capability blocker. |
+
+Record each actual result and diagnostic under the
+[delivery decision](#check-report-delivery). The portable
+[ACL sample tests](../../../internal/service/share_acl_test.go) use synthetic
+inputs. They do not establish FreeBSD behavior, effective rights or client
+access. Native qualification remains pending.
+
 ### Compare indexed ACL findings
 
 Use separately recorded fixture states with NFSv4 ACL support. Compare each
