@@ -144,6 +144,14 @@ enrollment or protection of the underlying mountpoint. Keep those independent
 checks pending until verified. Apply the [delivery decision](#check-report-delivery)
 before interpreting any output.
 
+The portable synthetic [mount sampling test](../../../internal/service/share_root_test.go)
+compares equal records in distinct samples and checks failed initial and final
+samples, an unrelated mount's changed FSID, and unchanged records with a final
+state-directory overlap. The overlap is a supplied test condition. The local
+CLI loads its configuration once and uses it for both mount samples. These
+synthetic checks do not establish FreeBSD mount or root behavior. Native
+qualification remains pending.
+
 ### Compare ACL sampling outcomes
 
 For a filesystem reporting NFSv4 ACL support, the inspection reads the held

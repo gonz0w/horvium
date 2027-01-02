@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -135,5 +136,68 @@ func TestShareRootInspection(t *testing.T) {
 	records = append(records, observation.MountRecord{Type: "ufs", Path: "/data/photos/sub"})
 	if _, err := run(); err == nil || opens != 0 {
 		t.Fatal("opened an unsafe target")
+	}
+}
+
+func TestShareRootMountSamples(t *testing.T) {
+	target := observation.MountRecord{Type: "zfs", Source: "tank/photos", Path: "/data/photos", FSID: [2]int32{1, 2}}
+	unrelated := observation.MountRecord{Type: "ufs", Source: "/dev/test", Path: "/other", FSID: [2]int32{3, 4}}
+	facts := rootFacts{gid: 1001, empty: true, nfs4: true, acl: []rootACE{{Tag: 1, ID: ^uint32(0), Type: 0x100, Perm: 8}}}
+	unavailable := errors.New("mount sample unavailable")
+	for _, tc := range []struct {
+		name                     string
+		firstErr, secondErr      error
+		unrelatedChange, blocked bool
+		wantErr                  error
+		wantCalls                string
+	}{
+		{name: "equal distinct samples", wantCalls: "MRM"},
+		{name: "first sample fails", firstErr: unavailable, wantErr: errMountChanged, wantCalls: "M"},
+		{name: "second sample fails", secondErr: unavailable, wantErr: errMountChanged, wantCalls: "MRM"},
+		{name: "unrelated mount changes", unrelatedChange: true, wantErr: errMountChanged, wantCalls: "MRM"},
+		{name: "final selection blocked", blocked: true, wantErr: errMountChanged, wantCalls: "MRM"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before := observation.MountTable{StateDirectory: "/var/db/horvium", HelperSocket: "/var/run/h.sock", Records: []observation.MountRecord{target, unrelated}}
+			after := before
+			after.Records = slices.Clone(before.Records)
+			if tc.unrelatedChange {
+				after.Records[1].FSID[0]++
+			}
+			if tc.blocked {
+				after.StateDirectory = target.Path + "/state"
+			}
+			var calls string
+			samples := 0
+			sample := func(context.Context) (observation.MountTable, error) {
+				calls += "M"
+				samples++
+				if samples == 1 {
+					return before, tc.firstErr
+				}
+				if samples != 2 {
+					t.Fatal("unexpected additional mount sample")
+				}
+				return after, tc.secondErr
+			}
+			inspect := func(_ context.Context, got observation.MountRecord) (rootFacts, error) {
+				calls += "R"
+				if got != target {
+					t.Fatal("inspection received a different target", got)
+				}
+				return facts, nil
+			}
+			report, err := inspectShareRoot(t.Context(), target.Source, target.Path, sample, inspect)
+			if !errors.Is(err, tc.wantErr) || calls != tc.wantCalls {
+				t.Fatalf("error %v, calls %q; want %v, %q", err, calls, tc.wantErr, tc.wantCalls)
+			}
+			if tc.wantErr != nil {
+				if !reflect.DeepEqual(report, ShareRootReport{}) {
+					t.Fatal("failed mount comparison returned a report", report)
+				}
+			} else if report.Dataset != target.Source || report.Mount != target.Path || report.OwnerGID != facts.gid || !report.Empty || !report.NFSv4ACL || len(report.ACL) != 1 || len(report.Blockers) != 0 || len(report.Pending) == 0 {
+				t.Fatal("equal samples lost the completed report", report)
+			}
+		})
 	}
 }
