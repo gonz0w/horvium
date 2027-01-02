@@ -278,8 +278,9 @@ root ownership, NFSv4 ACL capability, output fields and omission of child names.
 Require a complete newline-terminated JSON report on exit zero, including when
 blocked. Inspection failure returns no report. Check that an output error or
 short write returns nonzero with `output unavailable`. Partial output must be
-discarded. Unavailable,
-mismatched or unsafe targets and changed mounts return nonzero. Verify no
+discarded. [Check delivery](../../testing/M3/first-use.md#check-report-delivery)
+before interpreting report fields. Unavailable, mismatched or unsafe targets
+and changed mounts return nonzero. Verify no
 token, network or writes and retain the GUID, enrollment and qualification gates.
 
 For supported NFSv4 ACLs, verify the ordered array, one-based indices, principals,

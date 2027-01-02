@@ -47,7 +47,28 @@ directory on that host.
 horvium share-inspect -config "$CONFIG" -dataset "$DATASET" -mount "$MOUNT"
 ```
 
-Record the exit status and compare `Dataset`, `Mount`, `OwnerUID`, `OwnerGID`,
+### Check report delivery
+
+Keep standard output separate from diagnostics. In the
+[worksheet](identity-worksheet.md#run-and-fixture), record the exit status,
+sanitized diagnostic and whether the output was complete. Link a report only
+if it meets the first condition below.
+
+| Observation | Disposition |
+| --- | --- |
+| Exit zero and a complete newline-terminated JSON report | Inspection completed. Read `Blockers` and `Pending`. A completed report can still be blocked. |
+| Nonzero status with `output unavailable` | Report output is unavailable or incomplete. Discard any output, even a fragment that parses as JSON, and leave the comparison unverified. |
+| Inspection fails before delivery | Expect nonzero status and empty standard output. Record the diagnostic. Any report bytes in this case fail the check. |
+| Exit zero but the observed output is empty, malformed or missing its final newline | Record a failed delivery check. Discard the output. |
+| Exit status or output was not captured | Record the missing evidence and leave the comparison unverified. |
+
+Without a complete report and a confirmed zero exit status, stop the field
+comparison. A negative test can meet its expected failure condition without
+providing any identity evidence.
+
+### Compare report fields
+
+For a completed report, compare `Dataset`, `Mount`, `OwnerUID`, `OwnerGID`,
 `Empty`, `NFSv4ACL`, `LocalOwner`, `LocalGroup`, `Blockers` and `Pending`
 against the independent observations. Where supported, compare the ordered
 `ACL` entries, their indices, principals, IDs, types, rights and flags with the
